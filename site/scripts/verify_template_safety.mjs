@@ -309,7 +309,7 @@ test("every {@html} expression is rooted in an in-repo constant", () => {
 // constraint on this list. `periodLong` and `periodMonths` are `period` said as
 // a reader says it, with the same em dash for anything not shaped like one.
 const SAFE_VALUE_SOURCES =
-  /^(fmt0?|fmtDate|signedPct|percentSigned|bgIn|period|periodLong|periodMonths|label|httpUrl|Math\.\w+|Number\.\w+|t|COPY|HOME|rateSourceLabel|deltaPhrase|String|safeText|yearText)\b/;
+  /^(fmt0?|fmtDate|signedPct|percentSigned|bgIn|bgWith|period|periodLong|periodMonths|label|httpUrl|Math\.\w+|Number\.\w+|t|COPY|HOME|rateSourceLabel|deltaPhrase|String|safeText|yearText)\b/;
 
 /**
  * The `{@const NAME = …}` bindings a component declares, as name → expression.

@@ -36,6 +36,7 @@ import {
   decimalText,
   amountText,
   bgIn,
+  bgWith,
   safeText,
   yearText,
 } from "../src/lib/format.js";
@@ -731,4 +732,11 @@ test("a year prints without a thousands separator", () => {
   assert.equal(yearText("2003"), "2003");
   assert.equal(yearText(2026.4), "2026");
   for (const none of [0, -5, null, undefined, NaN, "later"]) assert.equal(yearText(none), "");
+});
+
+test("«със» stands before the amounts read with a с, and «с» before the rest", () => {
+  for (const n of [7, 7.4, 17, 71, 100, 130, 199, 749, 7000, 17_500, 106_400, -7])
+    assert.equal(bgWith(n), "със", String(n));
+  for (const n of [0, 1, 6, 8, 27, 80, 200, 349, 1000, 1250, 35_840, 1_000_000])
+    assert.equal(bgWith(n), "с", String(n));
 });

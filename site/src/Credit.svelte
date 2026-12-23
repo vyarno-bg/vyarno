@@ -745,7 +745,7 @@
             {#if !example}
               <div class="part you">
                 <h3 class="sub">
-                  <span class="l-bg">Какво значи за теб</span>
+                  <span class="l-bg">Какво значи това за теб</span>
                   <span class="l-en">What it means for you</span>
                 </h3>
                 {#if loan.share}
@@ -856,7 +856,8 @@
                   <p class="empty">
                     <JumpTo to="crPrice">
                       <span class="l-bg">
-                        Напиши цената на жилището и тук ще видиш колко свои пари иска банката.
+                        Напиши цената на жилището и тук ще видиш колко от нея трябва да са твои
+                        пари.
                       </span>
                       <span class="l-en">
                         Type the home's price and how much of your own money the bank wants appears
@@ -929,7 +930,7 @@
                so its shrinking reads as a height from zero, and the readout
                names any year under a pointer, a finger or the arrow keys. -->
               <h3 class="sub">
-                <span class="l-bg">Колко от всяка година отива за лихва</span>
+                <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
                 <span class="l-en">How much of each year goes to interest</span>
               </h3>
               <figure class="chart split-fig">
@@ -1030,8 +1031,8 @@
         </h2>
         <p>
           <span class="l-bg">
-            Вноската се смята с лихвата. Две оферти сравнявай по ГПР, годишния процент на разходите:
-            в него са и задължителните такси.
+            Вноската се смята по лихвата. Когато сравняваш две оферти, гледай ГПР, годишния процент
+            на разходите: в него са и задължителните такси.
           </span>
           <span class="l-en">
             The payment is worked out from the interest rate. Compare two offers by the APRC, the
@@ -1206,7 +1207,7 @@
       </div>
       <p>
         <a href="#rise">
-          <span class="l-bg">Колко би ти струвало това →</span>
+          <span class="l-bg">Колко повече ще плащаш, ако се качи →</span>
           <span class="l-en">What that would cost you →</span>
         </a>
       </p>
@@ -1257,11 +1258,8 @@
             <div>
               <p class="point">
                 <span class="l-bg">
-                  От {periodLong(line.from, "bg")} насам делът на тези кредити не е падал под {number(
-                    fixationHistory.trough.value,
-                    1,
-                    "bg"
-                  )}%.
+                  От {periodLong(line.from, "bg")} насам делът на кредитите от първия ред не е падал под
+                  {number(fixationHistory.trough.value, 1, "bg")}%.
                 </span>
                 <span class="l-en">
                   Since {periodLong(line.from, "en")} the share of these loans has not fallen below {number(
@@ -1358,7 +1356,7 @@
               <p class="note">
                 <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
                 · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
-                <span class="l-bg">дял от сумите, а не от броя договори</span>
+                <span class="l-bg">дял от сумите, а не от броя на договорите</span>
                 <span class="l-en">
                   a share of the amounts lent, not of the number of agreements
                 </span>
@@ -1369,9 +1367,9 @@
         <div class="read-body">
           <p>
             <span class="l-bg">
-              БНБ брои заедно кредитите с плаваща лихва и тези с лихва, фиксирана за до една година.
-              Затова първият ред не значи, че лихвата е сигурна за една година, а че банката може да
-              я промени още през нея.
+              БНБ брои заедно кредитите с плаваща лихва и тези, при които лихвата е фиксирана
+              най-много за една година. Затова първият ред не значи, че лихвата е сигурна за една
+              година, а че банката може да я промени още преди годината да е минала.
             </span>
             <span class="l-en">
               BNB counts variable-rate loans and loans fixed for up to a year together. So the first
@@ -1470,7 +1468,10 @@
           </a>
         </p>
         <details class="read">
-          {@render foldHead({ bg: "Защо тук границата е 30%", en: "Why the line here is 30%" })}
+          {@render foldHead({
+            bg: "Защо при нас границата е 30% от дохода",
+            en: "Why our line is 30% of income",
+          })}
           <div class="read-body">
             <p>
               <span class="l-bg">
@@ -1479,8 +1480,8 @@
                 При нашите {integer(limits.prudentDstiPct, "bg")}% остават {euro(
                   limits.leftOn1000.line,
                   "bg"
-                )} и ще ти е по-леко, ако лихвата се качи. Ние мерим по-строго от БНБ и границата ни не
-                се мести.
+                )} и ще ти е по-леко, ако лихвата се качи. Нашата граница е по-строга от тази на БНБ и
+                не я променяме.
               </span>
               <span class="l-en">
                 BNB lets payments reach {integer(limits.dstiMaxPct, "en")}% of take-home income: out
@@ -1511,8 +1512,8 @@
            one is not. -->
       <p>
         <span class="l-bg">
-          Жилищният кредит е обезпечен със самото жилище, затова обикновено е най-евтиният начин да
-          вземеш пари назаем.
+          При жилищния кредит самото жилище е гаранция за банката, затова обикновено това е
+          най-евтиният начин да вземеш пари назаем.
         </span>
         <span class="l-en">
           The home itself stands behind a home loan, which is why it is usually the cheapest way to
@@ -1643,7 +1644,7 @@
           <p class="note">
             <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
             · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
-            <span class="l-bg">до 2026 г. кредитите в лева, оттогава в евро</span>
+            <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
             <span class="l-en">loans in leva until 2026, in euro since</span>
           </p>
         </div>
@@ -1705,7 +1706,7 @@
       <div class="bits">
         <section id="renegotiation">
           <h3>
-            <span class="l-bg">Колко от новите са всъщност стари</span>
+            <span class="l-bg">Колко от новите кредити са всъщност стари</span>
             <span class="l-en">How many new loans are really old</span>
           </h3>
           {@render stat(
@@ -1724,7 +1725,8 @@
               <p>
                 <span class="l-bg">
                   Когато човек договори нова лихва по стар кредит, статистиката го брои за нов.
-                  Затова „рекорден месец за жилищните кредити“ в новините включва и двете.
+                  Затова, когато в новините чуеш за „рекорден месец за жилищните кредити“, вътре са
+                  и новите, и старите с нова лихва.
                 </span>
                 <span class="l-en">
                   When somebody agrees a new rate on an old loan, the statistics count it as a new
@@ -1905,7 +1907,7 @@
           {@const held = savings.series}
           <section id="savings">
             <h3>
-              <span class="l-bg">Колко имат в банките и колко дължат</span>
+              <span class="l-bg">Колко имат домакинствата в банките и колко дължат</span>
               <span class="l-en">What they have against what they owe</span>
             </h3>
             <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
@@ -1914,10 +1916,10 @@
             <p class="ours">
               <strong>{savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}</strong>
               <span class="l-bg">
-                имат домакинствата в банките на всяко евро дълг. През {periodLong(
+                имат домакинствата в банките срещу всяко евро, което дължат. През {periodLong(
                   savings.from,
                   "bg"
-                )} са били {euro(savings.ratioFirst, "bg", 2)}.
+                )} са имали {euro(savings.ratioFirst, "bg", 2)}.
               </span>
               <span class="l-en">
                 is what households have in the banks for every euro they owe. In {periodLong(
@@ -2060,9 +2062,9 @@
               <div class="read-body">
                 <p>
                   <span class="l-bg">
-                    Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото
-                    брои БНБ, защото ЕЦБ брои като домакинства и читалища, църкви и синдикати. И
-                    двете суми тук са на ЕЦБ, за да са броени по един и същи начин. За България ги
+                    Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при
+                    БНБ, защото ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите. И
+                    двете суми тук са от ЕЦБ, за да са сметнати по един и същи начин. За България ги
                     има от {periodLong(savings.startsAt, "bg")}
                   </span>
                   <span class="l-en">
@@ -2082,7 +2084,7 @@
         {#if termDeposit}
           <section id="deposits">
             <h3>
-              <span class="l-bg">Какво плаща банката на теб</span>
+              <span class="l-bg">Колко лихва ти плаща банката</span>
               <span class="l-en">What the bank pays you</span>
             </h3>
             {@render stat(
@@ -2122,7 +2124,7 @@
           {@const home = spread.series.home}
           <section id="business">
             <h3>
-              <span class="l-bg">Какво плащат фирмите</span>
+              <span class="l-bg">Колко лихва плащат фирмите</span>
               <span class="l-en">What companies pay</span>
             </h3>
             {@render stat(
@@ -2231,8 +2233,10 @@
                 <p>
                   <span class="l-bg">
                     Разликата е {number(Math.abs(spread.gap.latest.value), 2, "bg")} пункта (наша сметка:
-                    едната лихва минус другата, за {periodLong(spread.gap.latest.period, "bg")}).
-                    Най-малка е била {signed(spread.gap.narrowest.value, 2, "bg")} през {periodLong(
+                    лихвата за фирма минус лихвата за жилище, за {periodLong(
+                      spread.gap.latest.period,
+                      "bg"
+                    )}). Най-малка е била {signed(spread.gap.narrowest.value, 2, "bg")} през {periodLong(
                       spread.gap.narrowest.period,
                       "bg"
                     )}, най-голяма {signed(spread.gap.widest.value, 2, "bg")} през {periodLong(
@@ -2242,8 +2246,10 @@
                   </span>
                   <span class="l-en">
                     They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (ours:
-                    one rate minus the other, for {periodLong(spread.gap.latest.period, "en")}). The
-                    gap was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
+                    the firms' rate minus the home loans', for {periodLong(
+                      spread.gap.latest.period,
+                      "en"
+                    )}). The gap was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
                       spread.gap.narrowest.period,
                       "en"
                     )} and widest at {signed(spread.gap.widest.value, 2, "en")} in {periodLong(
@@ -2254,9 +2260,9 @@
                 </p>
                 <p>
                   <span class="l-bg">
-                    Двете лихви не се движат задължително заедно. Тази за фирмите следва по-бързо
-                    лихвата на ЕЦБ, а за жилищни кредити банките дават парите, които хората държат
-                    при тях и за които по разплащателна сметка плащат {overnight
+                    Двете лихви невинаги се движат заедно. Тази за фирмите следва по-бързо лихвата
+                    на ЕЦБ. Жилищните кредити банките дават от парите, които хората държат при тях,
+                    а по парите в разплащателна сметка им плащат {overnight
                       ? number(overnight.value, 2, "bg")
                       : "—"}%.
                   </span>
@@ -2276,7 +2282,7 @@
         {#if arrears}
           <section id="arrears">
             <h3>
-              <span class="l-bg">Колко не се плаща навреме</span>
+              <span class="l-bg">Каква част от дълга не се връща навреме</span>
               <span class="l-en">How much is not paid on time</span>
             </h3>
             {@render stat(
@@ -2395,8 +2401,8 @@
                 <p>
                   <span class="l-bg">
                     В новините обикновено излиза числото за всички кредити заедно. Данните тук
-                    излизат около пет месеца след тримесечието, затова са по-стари от лихвите горе.
-                    БНБ има и свое число, смятано по друг начин.
+                    излизат около пет месеца след края на тримесечието, затова са по-стари от
+                    лихвите горе. БНБ има и свое число, смятано по друг начин.
                   </span>
                   <span class="l-en">
                     The news usually quotes the figure for every loan together. These land about

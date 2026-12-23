@@ -1408,7 +1408,10 @@ test("the savings copy follows the basis it actually used", () => {
   const block = savingsItem();
   const branches = block.split('cashEroded.basis === "all_items"').length - 1;
   assert.ok(branches >= 2, "the savings prose must branch on the basis used, in both languages");
-  for (const claim of ["общия ценови индекс на Евростат", "Eurostat's all-items price index"]) {
+  for (const claim of [
+    "общата инфлация за цялата страна по Евростат",
+    "Eurostat's overall inflation",
+  ]) {
     assert.ok(block.includes(claim), `"${claim}" is gone from the savings copy`);
   }
   for (const hedge of ["не се зареди", "didn't load"]) {
@@ -1675,7 +1678,7 @@ test("the chat links say the picture stays behind", () => {
   // Not checked here: that both languages exist and are non-empty. The loop
   // over every COPY entry at the top of this file already fails on that, for
   // these keys and for every key added after them.
-  const travels = { bg: /изречени/i, en: /sentence/i };
+  const travels = { bg: /текст/i, en: /text/i };
   const stays = { bg: /картинк/i, en: /picture|image/i };
   for (const lang of ["bg", "en"]) {
     const note = COPY.shareChatNote[lang];
@@ -2044,11 +2047,11 @@ test("the borrowing page keeps the 30% line where P7 put it", () => {
   // where somebody reasonably concludes ours should match one of them, so the
   // paragraph states that it does not move — and that page is now `/credit/`,
   // which is where the three БНБ limits are rendered.
-  for (const claim of ["по-строго", "stricter"]) {
+  for (const claim of ["по-строга", "stricter"]) {
     assert.ok(CREDIT.includes(claim), `the 30% line no longer says it is ${claim} the regulator's`);
   }
   assert.ok(
-    CREDIT.includes("не се мести") && CREDIT.includes("does not move"),
+    CREDIT.includes("не я променяме") && CREDIT.includes("does not move"),
     "the paragraph no longer says the affordability line stays where it is"
   );
 });

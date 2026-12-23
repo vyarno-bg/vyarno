@@ -616,6 +616,21 @@ export function bgIn(word) {
 }
 
 /**
+ * «с» or «със» before an amount, by the word the amount is read with: «със 7 €»,
+ * «със 106 400 €», «с 35 840 €». Only седем, its teens and tens, and сто begin
+ * with the letter that asks for the long form, and the first group decides.
+ *
+ * @param {number} amount
+ * @returns {"с"|"със"}
+ */
+export function bgWith(amount) {
+  let n = Math.trunc(Math.abs(amount));
+  while (n >= 1000) n = Math.trunc(n / 1000);
+  const long = n === 7 || n === 17 || (n >= 70 && n < 80);
+  return long || (n >= 100 && n < 200) || (n >= 700 && n < 800) ? "със" : "с";
+}
+
+/**
  * A calendar year as plain digits — never grouped.
  *
  * `integer()` groups by locale, so a year through it reads «2 015». Years are

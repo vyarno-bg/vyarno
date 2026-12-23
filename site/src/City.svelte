@@ -37,6 +37,7 @@
     compareDefault,
   } from "./lib/view/city.js";
   import {
+    bgWith,
     bnbRelease,
     dateLong,
     dateShort,
@@ -45,6 +46,7 @@
     httpUrl,
     integer,
     number,
+    ordinalDay,
     percentShare,
     percentSigned,
     periodMonths,
@@ -140,6 +142,7 @@
       ? tight(
           t(SAID.move[history.move.state], $lang, {
             e: eur(Math.abs(history.move.eur)),
+            s: bgWith(history.move.eur),
             y: history.move.year,
           })
         )
@@ -179,8 +182,8 @@
   /** What a sentence says of a change, by the state the view decided. */
   const SAID = {
     move: {
-      up: { bg: "{e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
-      down: { bg: "{e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
+      up: { bg: "{s} {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
+      down: { bg: "{s} {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
       flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
     },
     sales: {
@@ -198,8 +201,8 @@
       },
     },
     gap: {
-      more: { bg: "Това е {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
-      less: { bg: "Това е {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
+      more: { bg: "Това е {s} {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
+      less: { bg: "Това е {s} {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
       same: { bg: "Толкова е и {w}.", en: "It is the same {w}." },
     },
   };
@@ -242,8 +245,8 @@
       <caption>
         {t(
           {
-            bg: "Обявена цена на кв. м {w}, кварталът по средата",
-            en: "Asking price per m² {w}, the middle district",
+            bg: "Обявена цена на кв. м {w}, в квартала по средата",
+            en: "Asking price per m² {w}, in the middle district",
           },
           $lang,
           { w: where }
@@ -334,12 +337,12 @@
                as a mistake in the larger. -->
           <dl class="facts two">
             <div>
-              <dt>{t({ bg: "искат продавачите", en: "sellers ask" }, $lang)}</dt>
+              <dt>{t({ bg: "цените в обявите", en: "asking prices" }, $lang)}</dt>
               <dd class="v mono">{pct(history.move.pct)}</dd>
               <dd class="says">{moved}</dd>
             </div>
             <div>
-              <dt>{t({ bg: "платили са купувачите", en: "buyers paid" }, $lang)}</dt>
+              <dt>{t({ bg: "платените цени", en: "prices paid" }, $lang)}</dt>
               <dd class="v mono">{pct(n.pricePct)}</dd>
               <dd class="says">
                 {tight(
@@ -371,7 +374,7 @@
           <p class="few">
             {t(
               {
-                bg: "имот.bg има цени само за {n} квартала тук. Те са твърде малко, за да се каже с колко се е променила цената за година.",
+                bg: "Тук имот.bg има цени само за {n} квартала. Твърде малко са, за да се каже с колко се е променила цената за година.",
                 en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price changed in a year.",
               },
               $lang,
@@ -488,7 +491,7 @@
             {tight(
               t(
                 {
-                  bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €: с нея стигаш до жилище от {m} кв. м {w}.",
+                  bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €: при нея една такава заплата стига за жилище от {m} кв. м {w}.",
                   en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
                 },
                 $lang,
@@ -517,8 +520,8 @@
           <p>
             {t(
               {
-                bg: "Имот.bg дава средна обявена цена за всеки квартал. Подреждаме кварталите по цена и вземаме този по средата, колкото и обяви да има в него. Сега кварталите са {n}. Сметката е наша, както и промяната спрямо миналата година.",
-                en: "Imot.bg gives an average asking price for each district. We put the districts in order of price and take the middle one, however many listings it has. There are {n} districts now. The sum is ours, and so is the change on last year.",
+                bg: "Имот.bg дава средна обявена цена за всеки квартал. Подреждаме кварталите по цена и взимаме този по средата, колкото и обяви да има в него. Сега кварталите са {n}. Цената за града и промяната спрямо миналата година са наша сметка.",
+                en: "Imot.bg gives an average asking price for each district. We put the districts in order of price and take the middle one, however many listings it has. There are {n} districts now. The price for the city and the change on last year are our sums.",
               },
               $lang,
               { n: page.price.districts ?? "" }
@@ -598,11 +601,11 @@
                 role="img"
                 aria-label={t(
                   {
-                    bg: "Цената на кв. м в {n} града, от най-скъпия към най-евтиния. {c} е на място {k}.",
-                    en: "The price per m² in {n} cities, most expensive to cheapest. {c} is number {k}.",
+                    bg: "Цената на кв. м в {n} града, от най-скъпия към най-евтиния. {c} е на {k} място.",
+                    en: "The price per m² in {n} cities, most expensive to cheapest. {c} is {k}.",
                   },
                   $lang,
-                  { n: s.count, c: name, k: s.rank }
+                  { n: s.count, c: name, k: ordinalDay(s.rank, $lang) }
                 )}
               >
                 {#each s.rows as row, i (row.code)}
@@ -625,12 +628,12 @@
             {t(
               s.above === 0
                 ? {
-                    bg: "Никой от останалите {r} града не е по-скъп.",
+                    bg: "Нито един от останалите {r} града не е по-скъп.",
                     en: "None of the other {r} cities is more expensive.",
                   }
                 : s.below === 0
                   ? {
-                      bg: "Никой от останалите {r} града не е по-евтин.",
+                      bg: "Нито един от останалите {r} града не е по-евтин.",
                       en: "None of the other {r} cities is cheaper.",
                     }
                   : {
@@ -685,15 +688,15 @@
           <p>
             {t(
               {
-                bg: "Сумите са, каквито са били тогава, без поправка за инфлацията.",
-                en: "The sums are of the time, not adjusted for inflation.",
+                bg: "Това са тогавашните цени, без поправка за инфлацията.",
+                en: "These are the prices of the time, not adjusted for inflation.",
               },
               $lang
             )}
             {#if page.pay}
               {t(
                 {
-                  bg: "И заплатите бяха други, затова виж",
+                  bg: "Тогава и заплатите бяха други, затова виж",
                   en: "Pay was different then too, so see",
                 },
                 $lang
@@ -852,11 +855,11 @@
                 $lang,
                 { m: size(m2), w: other.in[$lang], p: eur(other.price.homePrice) }
               )}
-              {t(SAID.gap[gap.state], $lang, { e: eur(gap.eur), w: where })}
+              {t(SAID.gap[gap.state], $lang, { s: bgWith(gap.eur), e: eur(gap.eur), w: where })}
               {#if page.pay && other.pay}
                 {t(
                   {
-                    bg: "Такова жилище струва {b} години средна заплата {wb} и {a} {wa}.",
+                    bg: "Такова жилище струва колкото средната заплата за {b} години {wb} и за {a} години {wa}.",
                     en: "Such a home costs {b} years of average pay {wb} and {a} {wa}.",
                   },
                   $lang,
@@ -968,14 +971,14 @@
           <p class="lead">
             {t(
               {
-                bg: "Жилище от {m} {w} струва колкото {a} години средна заплата, ако всяко евро отива за него.",
+                bg: "Жилище от {m} {w} струва колкото средната заплата за {a} години, ако цялата отива за него.",
                 en: "A home of {m} {w} costs {a} years of average pay, if every euro goes on it.",
               },
               $lang,
               { m: size(m2), w: where, a: fmt(p.years) }
             )}
             {#if p.first}
-              {t({ bg: "През {y} г. бяха {b}.", en: "In {y} it was {b}." }, $lang, {
+              {t({ bg: "През {y} г. бяха {b} години.", en: "In {y} it was {b}." }, $lang, {
                 y: p.first.year,
                 b: fmt(p.first.years),
               })}
@@ -997,7 +1000,7 @@
               <caption>
                 {t(
                   {
-                    bg: "Години средна заплата за жилище от {m} {w}. Заплатата е средната за областта: {r}",
+                    bg: "Колко години средна заплата струва жилище от {m} {w}. Заплатата е средната за областта: {r}",
                     en: "Years of average pay for a home of {m} {w}. The pay is the region's average: {r}",
                   },
                   $lang,

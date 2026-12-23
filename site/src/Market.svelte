@@ -892,7 +892,7 @@
 {#snippet ourSum(explain, urls)}
   <p class="ours">
     <span class="l-bg">
-      Наша сметка: {explain.bg} Евростат не отговаря за нея. Данните, по които смятаме:
+      Наша сметка: {explain.bg} Евростат не отговаря за тази сметка. Данните за нея:
       {#each urls ?? [] as url, i (url)}{i ? ", " : ""}<a
           href={httpUrl(url)}
           target="_blank"
@@ -1622,8 +1622,7 @@
               `Цената: имот.bg публикува средна обявена цена за всеки квартал, а тук е цената на ` +
               `средния квартал: половината са по-скъпи, половината по-евтини. Промяната е спрямо ` +
               `цената, която имот.bg показва за предишната година, и е само за градовете с поне ` +
-              `${m2.changeFrom} квартала. В по-малките един нов квартал в списъка мести числото ` +
-              `повече от самите цени.`,
+              `${m2.changeFrom} квартала. В по-малките един нов квартал в списъка може да промени числото повече от самите цени.`,
             en:
               `The price: imot.bg publishes an average asking price for each district, and this is ` +
               `the price of the middle district: half cost more, half cost less. The change is ` +
@@ -1633,14 +1632,10 @@
           })}
           {@render note({
             bg:
-              `Години заплата: колко струва жилище от ${fmt0(m2.m2)} кв. м на тази цена, разделено ` +
-              `на средната заплата на ръка в областта. Сметката приема, че цялата заплата ` +
-              `отива за жилището, затова числото сравнява градовете, а не казва след колко ` +
-              `години ще купиш. НСИ публикува ` +
+              `Години заплата: цената на жилище от ${fmt0(m2.m2)} кв. м, разделена на средната заплата на ръка в областта за дванайсет месеца. Смятаме, все едно цялата заплата отива за жилището, затова по това число се сравняват градовете, но от него не се разбира след колко години ще купиш. НСИ публикува ` +
               `заплатите по области, не по градове${m2.payPreliminary ? ", и последните още не са окончателни" : ""}.`,
             en:
-              `Years of pay: what a ${fmt0(m2.m2)} m² home costs at that price, divided by the ` +
-              `average take-home wage in the region. It assumes the whole wage goes to the home, so ` +
+              `Years of pay: the price of a ${fmt0(m2.m2)} m² home, divided by twelve months of the average take-home wage in the region. It assumes the whole wage goes to the home, so ` +
               `it is for comparing cities and not for planning. NSI publishes wages by region rather ` +
               `than by city${m2.payPreliminary ? ", and the latest are not final yet" : ""}.`,
           })}
@@ -1663,7 +1658,7 @@
   <section id="prices" class="desk">
     <div class="say">
       <h2>
-        <span class="l-bg">Колко поскъпнаха жилищата</span>
+        <span class="l-bg">С колко поскъпнаха жилищата</span>
         <span class="l-en">How much home prices moved</span>
       </h2>
       {#if indexSeries.latest}
@@ -1730,8 +1725,8 @@
           <table class="fig-table year">
             <caption>
               <span class="l-bg">
-                Платените цени и броят на продажбите за една година: страната и шестте града с над
-                120&nbsp;000 жители
+                С колко се промениха за една година платените цени и броят на продажбите: в страната
+                и в шестте града с над 120&nbsp;000 жители
               </span>
               <span class="l-en">
                 Prices paid and the number of sales over a year: the country and the six cities over
@@ -1829,10 +1824,7 @@
             `cost less then.`,
         })}
         {@render note({
-          bg:
-            `В таблицата долу има и колона без общото поскъпване. То е от отделна сметка на ` +
-            `Евростат за всички разходи на домакинствата и е по-голямо от инфлацията, която ` +
-            `показваме другаде.`,
+          bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. То е от отделна сметка на Евростат за всички разходи на домакинствата и е по-голямо от инфлацията, която показваме другаде.`,
           en:
             `The table below also has a column without the general rise. Eurostat takes it out with ` +
             `its own count of all household spending, which rises faster than inflation, so the ` +
@@ -1927,11 +1919,9 @@
         </h2>
         <p class="answer">
           <span class="l-bg">
-            Жилище от {fmt0(afford.m2)} кв. м в София струва
-            <b>{fmt(afford.capital.latest.value)} години</b>
-            средна заплата на ръка, ако цялата отива за него. През {afford.baseYear}&nbsp;г. беше {fmt(
-              afford.capital.base.value
-            )}.
+            Жилище от {fmt0(afford.m2)} кв. м в София струва колкото средната заплата на ръка за
+            <b>{fmt(afford.capital.latest.value)} години</b>, ако цялата отива за него. През {afford.baseYear}&nbsp;г.
+            бяха {fmt(afford.capital.base.value)}.
           </span>
           <span class="l-en">
             A {fmt0(afford.m2)} m² home in Sofia costs
@@ -1996,12 +1986,10 @@
           {@render howHead()}
           {@render note({
             bg:
-              `Обявената цена на ${fmt0(afford.m2)} кв. м в града, разделена на средната заплата в ` +
-              `областта след осигуровки и данък. Взимаме едно и също тримесечие от всяка година, ` +
+              `Обявената цена на ${fmt0(afford.m2)} кв. м в града, разделена на средната заплата в областта за дванайсет месеца, след осигуровки и данък. Взимаме едно и също тримесечие от всяка година, ` +
               `защото заплатите растат и през годината.`,
             en:
-              `The asking price of ${fmt0(afford.m2)} m² in the city, divided by the average wage ` +
-              `in the region after contributions and tax. The same quarter is taken from every ` +
+              `The asking price of ${fmt0(afford.m2)} m² in the city, divided by twelve months of the average wage in the region, after contributions and tax. The same quarter is taken from every ` +
               `year, because wages also rise through the year.`,
           })}
           {@render numbersTable({
@@ -2119,8 +2107,7 @@
             {@render howHead()}
             {@render note({
               bg:
-                `Евростат дели цените на жилищата на дохода на домакинствата на човек, след данъци и ` +
-                `с помощите, и приема за 100 средното за всички години, за които има данни. ` +
+                `Евростат дели цените на жилищата на дохода, който се пада на един човек в домакинствата след данъците и заедно с помощите, и приема за 100 средното за всички години, за които има данни. ` +
                 `С всяка нова година леко се променят и старите числа. По това число ` +
                 `държавите не се сравняват една с друга: всяка се мери със собственото си ` +
                 `минало.`,
@@ -2167,8 +2154,8 @@
                   sold
                 ) === "up"
                   ? "повече"
-                  : "по-малко"}, отколкото{/if} година по-рано{/if}. Нови са {fmt0(volume.newBuild)} от
-            тях.
+                  : "по-малко"}, отколкото{/if} година по-рано{/if}. От тях {fmt0(volume.newBuild)} са
+            нови.
           </span>
           <span class="l-en">
             In {periodMonths(volume.period, "en")} people bought <b>{fmt0(volume.deals.value)}</b>
@@ -2217,7 +2204,7 @@
           {@render ourSum(
             {
               bg:
-                "промяната сравнява едно и също тримесечие в две години, защото през " +
+                "сравняваме едно и също тримесечие в две поредни години, защото през " +
                 "зимата и през лятото не се продава еднакво.",
               en:
                 "the change compares the same quarter of two years, because winter and summer do " +
@@ -2309,9 +2296,7 @@
             {@render ourSum(
               {
                 bg:
-                  `при средната заплата по НСИ за ${periodMonths(dealYears.wagePeriod, "bg")} ` +
-                  `${euro(deal.avg.value, "bg")} са ${fmt(dealYears.value)} годишни брутни ` +
-                  `заплати за страната. В таблицата по градове годините са сметнати със ` +
+                  `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години, по заплатата на НСИ за ${periodMonths(dealYears.wagePeriod, "bg")}. В таблицата по градове годините са сметнати със ` +
                   `заплатата на ръка и с обявените цени, затова са повече.`,
                 en:
                   `by NSI's wage for ${periodMonths(dealYears.wagePeriod, "en")}, ` +
@@ -2525,7 +2510,7 @@
             {@render howHead()}
             {@render note({
               bg:
-                `Разрешението е план: жилището може да бъде построено години по-късно или никога. ` +
+                `Разрешението е само план: жилището може да се построи години по-късно или изобщо да не се построи. ` +
                 `Броят се жилищата в жилищни сгради, без общежития и социални домове.`,
               en:
                 `A permit is a plan: the home may be built years later or never. The count is of ` +
@@ -2612,7 +2597,7 @@
             {@render ourSum(
               {
                 bg:
-                  `цените на новите жилища са разделени на средното си за ${cost.baseYear}\u00a0г., за да ` +
+                  `цените на новите жилища са разделени на средната си стойност за ${cost.baseYear}\u00a0г., за да ` +
                   `тръгват и двете линии от 100 € в една и съща година.`,
                 en:
                   `the prices of new homes are divided by their own ${cost.baseYear} average, so both ` +
@@ -2804,9 +2789,7 @@
           {@render howHead()}
           {@render note({
             bg:
-              `Класирани са държавите членки, без средните за ЕС и еврозоната. Две с еднакво закръглено число делят ` +
-              `едно място. Всяка линия на графиката тръгва от собствените си 100 €, така че ` +
-              `горната е поскъпнала най-много, а не е най-скъпата.` +
+              `Класирани са държавите членки, без средните за ЕС и еврозоната. Две държави с еднакво число след закръглянето делят едно място. На графиката всяка държава тръгва от 100 €: най-горе е тази, в която жилищата са поскъпнали най-много, а не тази, в която са най-скъпи.` +
               (euSide === "real"
                 ? ` Поскъпването на всичко останало Евростат смята по всички разходи на ` +
                   `домакинствата.`
@@ -2970,10 +2953,9 @@
         {@render ourSum(
           {
             bg:
-              `числата за кредитите са на БНБ и ЕЦБ, а за платеното за жилища на Евростат.` +
+              `числата за кредитите са на БНБ и ЕЦБ, а числото за парите, платени за жилища, е на Евростат.` +
               (borrowed.convertedBefore
-                ? ` Преди ${periodLong(borrowed.convertedBefore, "bg")} са събрани кредитите в левове, ` +
-                  `превалутирани по официалния курс, и тези в евро.`
+                ? ` Преди ${periodLong(borrowed.convertedBefore, "bg")} са събрани кредитите в левове, превърнати в евро по официалния курс, и тези в евро.`
                 : ""),
             en:
               `the lending is BNB's and the ECB's, and what was paid for homes is Eurostat's.` +
@@ -3019,7 +3001,9 @@
         <span class="l-en">How people live</span>
       </h2>
       <span class="in">
-        <span class="l-bg">пренаселени и празни жилища, свое или под наем, сметките</span>
+        <span class="l-bg">
+          пренаселени и празни жилища, кой живее в свое и кой под наем, колко отива за сметки
+        </span>
         <span class="l-en">crowded and empty homes, owned or rented, the bills</span>
       </span>
     </summary>
@@ -3190,7 +3174,7 @@
                   bg:
                     `Преброяването се прави веднъж на десет години и само тогава се броят ` +
                     `всички жилища. Пита се дали жилището е нечий постоянен дом, а не дали някой е ` +
-                    `спал там, затова влизат и жилищата на хора в чужбина.`,
+                    `спал там, затова сред необитаваните са и жилищата на хора в чужбина.`,
                   en:
                     `A census is taken once in ten years and is the only time anybody counts every home. ` +
                     `It asks whether the home is somebody's permanent one and not whether anyone slept ` +
@@ -3275,7 +3259,7 @@
             {@render howHead()}
             {@render note({
               bg:
-                `От годишно изследване на домакинствата. Броят се хората, и децата също, а не жилищата. Не влизат ` +
+                `Данните са от изследване на домакинствата, което се прави всяка година. Броят се хората, и децата също, а не жилищата. Не влизат ` +
                 `живеещите в общежития и социални домове.`,
               en:
                 `From a yearly survey of households. People are counted, children too, and not homes. Those ` +
@@ -3336,8 +3320,7 @@
                outran them is a claim this page does not make (P6). -->
             {@render note({
               bg:
-                `Влизат ток, парно, вода, поддръжка, данък, наемът, а при кредит само лихвата, без ` +
-                `главницата. По-ниско стълбче значи, че по-малко хора дават над 40%, а не че ` +
+                `Влизат токът, парното, водата, поддръжката, данъкът и наемът, а при кредит само лихвата, без главницата. По-ниско стълбче значи, че по-малко хора дават над 40%, а не че ` +
                 `сметките са по-малки: може и доходите да са пораснали повече.`,
               en:
                 `Electricity, heating, water, upkeep, tax and rent are in it, and for a loan the ` +
@@ -3491,7 +3474,7 @@
             {@render note({
               bg:
                 `Хората, които живеят постоянно в страната на 1 януари. „София“ е столицата с ` +
-                `областта ѝ, а „Софийска област“ е тази около нея.`,
+                `областта ѝ, а „Софийска област“ е отделната област около нея.`,
               en:
                 `People who live here permanently on 1 January. “Sofia” is the capital with its own ` +
                 `region, and “Sofia region” is the one around it.`,

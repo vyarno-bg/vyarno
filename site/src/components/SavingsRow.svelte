@@ -5,7 +5,7 @@
    * nobody mistakes for a claim about them.
    */
   import { lang } from "../lib/stores.js";
-  import { euro, integer, yearText } from "../lib/format.js";
+  import { bgWith, euro, integer, yearText } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { SAVINGS_BASE_YEAR, SAVINGS_EXAMPLE_EUR } from "../lib/view/results.js";
 
@@ -32,6 +32,8 @@
     <span class="l-bg">
       {@html t(COPY.cashTxt, "bg", {
         y: yearText(SAVINGS_BASE_YEAR),
+        sc: bgWith(kept) === "с" ? "С" : "Със",
+        st: bgWith(eroded.valueToday),
         c: fmt0(kept),
         t: fmt0(eroded.valueToday),
       })}

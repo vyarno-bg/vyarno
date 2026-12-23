@@ -193,7 +193,7 @@
         )}
         hint={t(
           {
-            bg: "Квадратни метри в областния град. Натисни своя, за да видиш всичко за него.",
+            bg: "Числата са квадратни метри в областния град. Натисни своя, за да видиш всичко за него.",
             en: "Square metres in each regional capital. Press yours to see everything about it.",
           },
           $lang
@@ -240,7 +240,7 @@
             {:else}
               {t(
                 {
-                  bg: "Ще видиш колко е там и къде е повече.",
+                  bg: "Ще видиш за колко квадрата стигат парите там и къде стигат за повече.",
                   en: "See how many you get there, and where you get more.",
                 },
                 $lang
@@ -304,7 +304,7 @@
         <p>
           {t(
             {
-              bg: "Сумата, разделена на цената на квадратен метър в града. имот.bg публикува средна обявена цена за всеки квартал, а тук е цената на средния: половината квартали са по-скъпи, половината по-евтини.",
+              bg: "Делим сумата на цената на квадратен метър в града. имот.bg публикува средна обявена цена за всеки квартал, а ние взимаме тази на квартала по средата: половината квартали са по-скъпи от него, половината са по-евтини.",
               en: "The sum divided by the price per square metre in the city. imot.bg publishes an average asking price for each district, and this is the middle one's: half the districts are dearer, half cheaper.",
             },
             $lang
@@ -314,7 +314,7 @@
           <p>
             {t(
               {
-                bg: "Където кварталите са малко, цената е по-приблизителна: {c}.",
+                bg: "Където кварталите са малко, цената не е толкова точна: {c}.",
                 en: "The price is rougher where there are few districts: {c}.",
               },
               $lang,
@@ -332,7 +332,7 @@
           <p>
             {t(
               {
-                bg: "Картата е за {e} и е еднаква за всички. Твоята сума не се вижда на нея.",
+                bg: "Картинката е за {e} и е еднаква за всички. Твоята сума не се вижда на нея.",
                 en: "The map is drawn for {e}, the same for everybody. Your own sum is not on it.",
               },
               $lang,

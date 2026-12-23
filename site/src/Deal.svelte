@@ -500,14 +500,14 @@
       </summary>
       <div class="body">
         <h3>
-          <span class="l-bg">Върху каква сума</span>
-          <span class="l-en">On what amount</span>
+          <span class="l-bg">Върху каква сума се плаща</span>
+          <span class="l-en">What the charges are on</span>
         </h3>
         <p>
           <span class="l-bg">
-            Нотариалната такса, вписването и местният данък се смятат върху по-голямото от цената по
-            договора и данъчната оценка на имота (ЗННД, чл. 96, ал. 3 и чл. 97, ал. 3; ЗМДТ, чл. 46,
-            ал. 2, т. 1). Комисионата е процент от цената.
+            Нотариалната такса, вписването и местният данък се смятат върху по-високата от двете
+            суми: цената по договора или данъчната оценка на имота (ЗННД, чл. 96, ал. 3 и чл. 97,
+            ал. 3; ЗМДТ, чл. 46, ал. 2, т. 1). Комисионата е процент от цената.
           </span>
           <span class="l-en">
             The notary fee, the registration and the municipal tax are charged on the larger of the
@@ -522,8 +522,8 @@
         </h3>
         <p>
           <span class="l-bg">
-            Тарифата е обнародвана в левове и не е преиздадена в евро. По Закона за въвеждане на
-            еврото всяка сума в лева в действащ акт става сума в евро по курса {number(
+            Тарифата е обнародвана в левове и още няма нова в евро. По Закона за въвеждане на еврото
+            всяка сума в левове в действащ закон, наредба или тарифа се превръща в евро по курса {number(
               table.bgnPerEur,
               5,
               "bg"
@@ -586,7 +586,7 @@
         </div>
         <p class="note">
           <span class="l-bg">
-            Процентът е върху частта над долната граница на реда. Таксата е най-много {euro(
+            Процентът се смята само върху частта над сумата в първата колона. Таксата е най-много {euro(
               table.capCents / 100,
               "bg",
               2
@@ -613,13 +613,13 @@
         </h3>
         <p>
           <span class="l-bg">
-            {pct(law.registry.rateMilli / 10, "bg")}% от сумата, върху която е таксуван актът, но не
-            по-малко от {euro(table.registryMinCents / 100, "bg", 2)} ({number(
+            {pct(law.registry.rateMilli / 10, "bg")}% от сумата, върху която е сметната таксата за
+            акта, но не по-малко от {euro(table.registryMinCents / 100, "bg", 2)} ({number(
               table.registryMinSt / 100,
               0,
               "bg"
-            )} лв.), по тарифата на Агенцията по вписванията, чл. 2, ал. 1. Ипотеката се вписва по същото
-            правило.
+            )} лв.), по тарифата на Агенцията по вписванията, чл. 2, ал. 1. Таксата за вписване на ипотеката
+            се смята по същото правило.
           </span>
           <span class="l-en">
             {pct(law.registry.rateMilli / 10, "en")}% of the amount the deed was charged on, and no
@@ -644,9 +644,9 @@
             )}% (ЗМДТ, чл. 47, ал. 2). От {dateShort(law.transfer.sofia.from, "bg")} в София е {pct(
               law.transfer.sofia.pct,
               "bg"
-            )}%. Процентът на другите общини е в наредбата на общинския съвет и сметката е с
-            най-високия, докато не впишеш процента на своята община. Купувачът плаща данъка, освен
-            ако не сте се уговорили друго или купувачът е в чужбина (чл. 45).
+            )}%. Процентът на другите общини пише в наредбата на общинския съвет. Докато не впишеш
+            своя, смятаме с най-високия. Купувачът плаща данъка, освен ако не сте се уговорили друго
+            или купувачът е в чужбина (чл. 45).
           </span>
           <span class="l-en">
             Each municipality sets its rate between {pct(law.transfer.minPct, "en")}% and {pct(
@@ -672,12 +672,12 @@
         </h3>
         <p>
           <span class="l-bg">
-            Кредитът е най-големият, който БНБ позволява на датата на сделката. Вноската е по същата
-            формула като в калкулатора, с годишната лихва по новите жилищни кредити в България
-            според ЕЦБ. ГПР не влиза във формулата: в него са и таксите по кредита и той служи за
-            сравнение на оферти. Актът за ипотека е сметнат върху сумата на кредита (ЗННД, чл. 97,
-            ал. 1, т. 7). Ако банката впише по-голяма сума, която покрива лихви и разноски, таксите
-            растат.
+            Смятаме с най-големия кредит, който БНБ позволява на датата на сделката. Вноската е по
+            същата формула като в кредитния калкулатор, с годишната лихва по новите жилищни кредити
+            в България според ЕЦБ. ГПР не влиза във формулата: в него са и таксите по кредита и той
+            служи за сравнение на оферти. Таксата за акта за ипотека е сметната върху сумата на
+            кредита (ЗННД, чл. 97, ал. 1, т. 7). Ако банката впише по-голяма сума, която покрива
+            лихви и разноски, таксите растат.
           </span>
           <span class="l-en">
             The loan is the largest share of the price the central bank (BNB) allows on the date of
@@ -695,16 +695,17 @@
         </h3>
         <p>
           <span class="l-bg">
-            Доходът от продажбата не се облага (ЗДДФЛ, чл. 13, ал. 1, т. 1), ако през същата година
-            продаваш едно жилище, твое повече от {law.sale.homeYears} години, или до {law.sale
-              .anyPerYear} имота от какъвто и да е вид, твои повече от {law.sale.anyYears} години. Срокът
-            трябва да е изтекъл: продажба точно на годишнината се облага. Ако в месеца няма такъв ден,
-            срокът изтича в последния му ден. Иначе данъкът е {pct(law.sale.ratePct, "bg")}% (чл.
-            48, ал. 1) върху печалбата, от която законът приспада {pct(law.sale.expensesPct, "bg")}%
-            като разходи (чл. 33, ал. 1). Освобождаването не важи за доход от стопанска дейност като
-            търговец, включително едноличен. Местният данък не е на продавача, освен ако не сте се
-            уговорили друго или купувачът е в чужбина (ЗМДТ, чл. 45). Наследен имот се продава без
-            данък (ЗДДФЛ, чл. 13, ал. 1, т. 26).
+            Доходът от продажбата не се облага (ЗДДФЛ, чл. 13, ал. 1, т. 1), ако през годината
+            продаваш едно жилище, което е било твое повече от {law.sale.homeYears} години, или до {law
+              .sale.anyPerYear} имота от какъвто и да е вид, които са били твои повече от {law.sale
+              .anyYears} години. Срокът трябва да е изтекъл: ако продадеш точно на годишнината, още се
+            плаща данък. Ако в месеца, в който изтича срокът, няма такава дата, той изтича в последния
+            ден на месеца. Иначе данъкът е {pct(law.sale.ratePct, "bg")}% (чл. 48, ал. 1) върху
+            печалбата, намалена с {pct(law.sale.expensesPct, "bg")}% за разходи (чл. 33, ал. 1).
+            Освобождаването не важи за доход от стопанска дейност на търговец, включително
+            едноличен. Продавачът не плаща местния данък, освен ако не сте се уговорили друго или
+            купувачът е в чужбина (ЗМДТ, чл. 45). Наследен имот се продава без данък (ЗДДФЛ, чл. 13,
+            ал. 1, т. 26).
           </span>
           <span class="l-en">
             Income from the sale is not taxed (Personal Income Tax Act, art. 13(1)(1)) if in the
@@ -746,7 +747,9 @@
           </span>
         </li>
         <li>
-          <span class="l-bg">Подарен или построен имот и имот, наследен само отчасти.</span>
+          <span class="l-bg">
+            Имот, който е подарен, построен от теб или наследен само отчасти.
+          </span>
           <span class="l-en">
             A property that was a gift, that you built, or that you inherited only in part.
           </span>
@@ -765,7 +768,7 @@
         </li>
         <li>
           <span class="l-bg">
-            Покупка отпреди 1998 г., чиято цена законът преизчислява с инфлацията.
+            Имот, купен преди 1998 г.: по закон цената му се преизчислява с инфлацията.
           </span>
           <span class="l-en">
             A purchase from before 1998, whose price the law restates for inflation.
@@ -989,8 +992,8 @@
               "dealValuation",
               COPY.dealValuationK,
               {
-                bg: "само ако е над цената: тогава таксите и данъкът са върху нея; пише я в удостоверението от общината за годината на сделката",
-                en: "only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate for the year of the deal",
+                bg: "попълни я само ако е по-висока от цената: тогава таксите и данъкът се смятат върху нея; пише я в удостоверението от общината за годината на сделката",
+                en: "fill it in only if it is above the price: the fees and the tax are then charged on it; it is on the municipality's certificate for the year of the deal",
               },
               valuationText,
               (v) => (valuationText = v)
@@ -1001,10 +1004,10 @@
                 <span class="l-en">{COPY.dealTransferK.en}</span>
                 <span class="hint">
                   <span class="l-bg">
-                    всяка община решава между {pct(law.transfer.minPct, "bg")}% и {pct(
+                    всяка община определя своя, от {pct(law.transfer.minPct, "bg")}% до {pct(
                       law.transfer.maxPct,
                       "bg"
-                    )}%; попълнен е най-високият, който е и този в София
+                    )}%; попълнен е най-високият, колкото е и в София
                   </span>
                   <span class="l-en">
                     each municipality sets it between {pct(law.transfer.minPct, "en")}% and {pct(
@@ -1032,8 +1035,8 @@
                 <span class="l-bg">{COPY.dealCommissionK.bg}</span>
                 <span class="l-en">{COPY.dealCommissionK.en}</span>
                 <span class="hint">
-                  <span class="l-bg"> празно, ако няма брокер </span>
-                  <span class="l-en"> blank if there is no broker </span>
+                  <span class="l-bg"> остави празно, ако няма брокер </span>
+                  <span class="l-en"> leave blank if there is no broker </span>
                 </span>
               </label>
               <span class="unit" data-u="%">
@@ -1058,8 +1061,8 @@
             </label>
             <p class="hint after">
               <span class="l-bg">
-                Тогава за проекта се плаща още веднъж таксата за акта. Когато проектът е от адвокат,
-                тази такса я няма.
+                Тогава таксата за акта се плаща още веднъж, за проекта. Когато проектът е от
+                адвокат, тази втора такса я няма.
               </span>
               <span class="l-en">
                 The draft then costs the deed fee once more. When a lawyer writes the draft, this
@@ -1088,8 +1091,8 @@
                 <span class="l-bg">{COPY.dealCommissionK.bg}</span>
                 <span class="l-en">{COPY.dealCommissionK.en}</span>
                 <span class="hint">
-                  <span class="l-bg">празно, ако няма брокер</span>
-                  <span class="l-en">blank if there is no broker</span>
+                  <span class="l-bg">остави празно, ако няма брокер</span>
+                  <span class="l-en">leave blank if there is no broker</span>
                 </span>
               </label>
               <span class="unit" data-u="%">
@@ -1374,7 +1377,9 @@
             <details class="cited">
               <summary class="disclose">
                 <span class="dc-caret" aria-hidden="true">›</span>
-                <span class="l-bg">Законите, прочетени на {dateShort(table.read, "bg")}</span>
+                <span class="l-bg">
+                  Законите, както ги прочетохме на {dateShort(table.read, "bg")}
+                </span>
                 <span class="l-en">The laws, as read on {dateShort(table.read, "en")}</span>
               </summary>
               <ul>
