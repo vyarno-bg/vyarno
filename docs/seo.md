@@ -274,7 +274,9 @@ nobody asked, and a search result would quote the euro without the sentence that
 says whose pay it is. Under `prerender`, `App.svelte`
 renders `CalcWait` there instead: the region's place, a window tall, holding no
 figure. It states the privacy promise, which is true of every reader, and inside
-a `<noscript>` why there is no calculator. The bundle mounts the cards into it.
+a `<noscript>` why there is no calculator. Under it stand the five question
+headings the menus link to, over outlines with no figure in them. The bundle
+mounts the cards into both.
 
 **The freshness verdict.** `view/freshness.js#dataAge` judges each payload against its
 cadence and the current time, and the build's clock is not the reader's — a page

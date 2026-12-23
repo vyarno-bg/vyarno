@@ -101,9 +101,11 @@ import {
   clampTerm,
   lendingLimitsAhead,
   mortgageInForce,
+  homeArea,
   mortgagePanel,
   offlineLendingLimits,
 } from "./view/home.js";
+import { loanRate, rateIsUsable } from "./view/loan.js";
 import {
   convertPay,
   earnerRanks,
@@ -203,9 +205,6 @@ export class Calculator {
   // ---------------------------------------------------------------------
   data = $state({});
   dataReady = $state(false);
-  dataStale = $state(false);
-  dataDaysOld = $state(0);
-  dataOldestAsOf = $state("");
   /** One row per manifest payload: status, dates, what it feeds. See view/freshness.js#dataAge. */
   dataRows = $state([]);
   /**
@@ -320,6 +319,9 @@ export class Calculator {
   // Whether the user has typed over the live rate. Until they have, the
   // published ECB figure wins on every refresh; after, their number is theirs.
   rateTouched = $state(false);
+  /** Whether `rate` is a figure the reader typed. A box emptied and left is
+      touched and still holds the published one, which is another kind of rate. */
+  rateIsOwn = $state(false);
   term = $state(HOME.termDefaultYears);
   // "auto" → price derived from the imot.bg median × m² (the typical-buyer
   // case). "manual" → the user found the home and typed its asking price, so
@@ -442,9 +444,6 @@ export class Calculator {
     // fires when some payload is genuinely overdue, and the panel shows which.
     // See view/freshness.js#dataAge and the cadences in payloads.js.
     const age = dataAge(this.data, payloadsFor(PAGE));
-    this.dataDaysOld = age.daysOld;
-    this.dataStale = age.stale;
-    this.dataOldestAsOf = age.oldestAsOf;
     this.dataRows = age.rows;
     this.dataAgeNow = age;
   };
@@ -592,6 +591,7 @@ export class Calculator {
     this.m2 = saved.m2;
     this.rate = saved.rate;
     this.rateTouched = saved.rateTouched;
+    this.rateIsOwn = saved.rateTouched;
     // Through the clamp, not verbatim: the BNB maturity cap is published, so a
     // term saved under a longer one would quote a payment no bank may offer.
     this.term = clampTerm(saved.term, this.limits);
@@ -1177,6 +1177,9 @@ export class Calculator {
    * figure stays the country's and is named as the country's.
    */
   basketIsOwn = $derived(this.activePreset !== "official" && this.enteredTotal > 0);
+  /** On the pensioner's basket the amount is a pension: no gross, no contract
+      and no place among the people in work. */
+  onPension = $derived(this.activePreset === "pensioner");
 
   /**
    * The fields a share surface may carry, and nothing else.
@@ -1306,12 +1309,16 @@ export class Calculator {
   // the sentence would simply be false there.
   nationalNet = $derived(bgNetSalary(this.payLadderRows.anchorGross, this.payroll).net);
 
+  /** The square metres the home is priced at (`view/home.js#homeArea`). */
+  area = $derived(homeArea(this.m2));
+  /** The rate with its kind (`view/loan.js#loanRate`), one rule with `/credit/`. */
+  homeRate = $derived(loanRate(this.rateIsOwn ? this.rate : null, this.mortgageRateData.pct));
   homePrice = $derived(
     homePriceFor({
       priceMode: this.priceMode,
       manualPrice: this.manualPrice,
       eurPerM2: this.cityEurPerM2,
-      m2: this.m2,
+      m2: this.area,
       eurPerM2IsReal: this.cityPriceIsLive,
     })
   );
@@ -1323,7 +1330,7 @@ export class Calculator {
       priceMode: this.priceMode,
       manualPrice: this.manualPrice,
       eurPerM2: this.cityEurPerM2,
-      m2: this.m2,
+      m2: this.area,
       eurPerM2IsReal: this.cityPriceIsLive,
     })
   );
@@ -1337,7 +1344,9 @@ export class Calculator {
   );
   // €/m² reading shown to the user as feedback in manual mode:
   // "your €150,000 ÷ 60 m² = €2,500/m² (the Варна median is €1,100/m²)"
-  manualEurPerM2 = $derived(this.m2 > 0 && this.manualPrice > 0 ? this.manualPrice / this.m2 : 0);
+  manualEurPerM2 = $derived(
+    this.area > 0 && this.manualPrice > 0 ? this.manualPrice / this.area : 0
+  );
   homeYearsVal = $derived(homeYears(this.homePrice, this.householdNet));
   // The whole home block, from one call. `rate` is the AAR (ECB MIR new
   // business) — the interest rate the annuity needs. The APRC lives beside it
@@ -1348,7 +1357,8 @@ export class Calculator {
   home = $derived(
     mortgagePanel({
       price: this.homePrice,
-      ratePct: this.rate,
+      ratePct: this.homeRate.pct,
+      rateBasis: this.homeRate.basis,
       termYears: this.term,
       // The HOUSEHOLD's net. A joint application is assessed on the incomes
       // that service the loan, and the 30% line is drawn against the money
@@ -1496,11 +1506,11 @@ export class Calculator {
     // A rate that will not parse leaves the last good one standing rather than
     // writing NaN into the annuity: the reader is mid-edit, and the mortgage
     // row answering «€NaN/мес» while they clear the box to retype it is a
-    // worse answer than the one they are replacing. A rate of zero or less is
-    // refused for the same reason, and `min="0.1"` never refused it — the page
-    // has no form, so the attribute drew the spinner and validated nothing.
+    // worse answer than the one they are replacing.
     const parsed = parsePercent(event.currentTarget.value);
-    if (parsed > 0) this.rate = parsed;
+    if (!rateIsUsable(parsed)) return;
+    this.rate = parsed;
+    this.rateIsOwn = true;
   };
 
   /** Anchor change → keep raise empty (we don't have a nominal default). */

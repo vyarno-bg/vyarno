@@ -104,8 +104,9 @@ anchor, the larger a base mistake reads.
 
 ## 5. Why your number can differ from "official inflation"
 
-The strip at the top shows one number — Eurostat's official
-inflation for the **average** basket, every Bulgarian pooled together. The
+The strip over the calculator, or under its answer on a phone, shows one number:
+Eurostat's official inflation for the **average** basket, every Bulgarian pooled
+together. The
 calculator shows *your* number, using *your* group shares. They differ for one
 honest reason: **your basket is not the average basket.** Spend more than average
 on things rising fast and your inflation is higher; spend more on flat or

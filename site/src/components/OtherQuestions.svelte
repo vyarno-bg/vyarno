@@ -3,9 +3,9 @@
   came for one of them has to see it before they give up on the first. Out of
   `nav.js`, so a new page is here by its entry there.
 
-  Under the answer card beside the basket, and on a phone under both
-  (`card.css`). The build serves it too, below the room it holds for the
-  calculator, for a crawler and for a reader whose scripts never run.
+  The last thing in `main`, under everything the page itself answers: a list of
+  links reads as the end of a page. The build serves it too, for a crawler and
+  for a reader whose scripts never run.
 -->
 <script>
   import { COPY } from "$lib/content.js";

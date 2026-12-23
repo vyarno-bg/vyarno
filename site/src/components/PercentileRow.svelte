@@ -7,7 +7,7 @@
    * lost to a reference, and a distance from an average has no good end: with a
    * few high salaries pulling it up, most people are under it (P6).
    */
-  import { lang, langHref } from "../lib/stores.js";
+  import { lang } from "../lib/stores.js";
   import {
     integer,
     label,
@@ -36,7 +36,9 @@
   // person, so it waits for a pay of theirs (P7) and says the country's middle
   // in the meantime. One position per earner: the rungs are individual
   // earnings, and a household total read off them ranks nobody.
-  const answered = $derived(calc.earnersDirty && calc.ranks.length > 0);
+  // The ladder is of people in work, so a pension has no place on it.
+  const ranked = $derived(calc.earnersDirty && !calc.onPension);
+  const answered = $derived(ranked && calc.ranks.length > 0);
   // A RANGE where there are several incomes, because no single figure is true of
   // all of them. A pay on the lowest rung is a bound, «сред най-ниско платените 10», never a
   // lead over the people paid the same (`view/payroll.js#rankRange`).
@@ -52,7 +54,7 @@
 </script>
 
 {#snippet gaps(list)}
-  {#if calc.earnersDirty}
+  {#if ranked}
     {#each list as gap (gap.index)}
       <span class="l-bg">
         {@html t(GAP[gap.direction], "bg", {
@@ -71,11 +73,15 @@
 {/snippet}
 
 <div class="r-row">
+  <div aria-live="polite">
+    {#if answered}
+      <p class="lead-money">
+        <b class="mono">{cornerText}</b>
+        <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
+      </p>
+    {/if}
+  </div>
   {#if answered}
-    <p class="lead-money">
-      <b class="mono">{cornerText}</b>
-      <span class="l-bg">{COPY.pctK.bg}</span><span class="l-en">{COPY.pctK.en}</span>
-    </p>
     <!-- The rungs are gross figures turned into net ones, so a rank is a
          payroll figure and owes the same line the payslip does. -->
     <PayrollNote note={calc.payrollNote} />
@@ -175,10 +181,12 @@
     <div class="rr-t">
       <span class="l-bg">{@html t(COPY.pctMedian, "bg", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
       <span class="l-en">{@html t(COPY.pctMedian, "en", { m: fmt0(calc.ladder[5] ?? 0) })}</span>
-      <JumpTo to="inSalary">
-        <span class="l-bg">{COPY.pctNoSalary.bg}</span>
-        <span class="l-en">{COPY.pctNoSalary.en}</span>
-      </JumpTo>
+      {#if !calc.onPension}
+        <JumpTo to="inSalary">
+          <span class="l-bg">{COPY.pctNoSalary.bg}</span>
+          <span class="l-en">{COPY.pctNoSalary.en}</span>
+        </JumpTo>
+      {/if}
     </div>
   {/if}
 </div>
@@ -298,14 +306,16 @@
       <span class="l-en">{COPY.disclosePctHow.en}</span>
     </summary>
     <div class="rr-more-body">
-      <p class="rr-note">
-        <span class="l-bg">
-          {t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}
-        </span>
-        <span class="l-en">
-          {t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}
-        </span>
-      </p>
+      {#if calc.ladder.length > 0}
+        <p class="rr-note">
+          <span class="l-bg">
+            {t(COPY.pctMethod, "bg", { shapeYear: period(calc.salaryShapeYear) })}
+          </span>
+          <span class="l-en">
+            {t(COPY.pctMethod, "en", { shapeYear: period(calc.salaryShapeYear) })}
+          </span>
+        </p>
+      {/if}
       <p class="rr-note">
         <span class="l-bg">{COPY.sectorNoRank.bg}</span>
         <span class="l-en">{COPY.sectorNoRank.en}</span>
@@ -316,10 +326,6 @@
       </p>
     </div>
   </details>
-  <p class="on">
-    <a class="l-bg" href={langHref("/salary/", "bg")}>{COPY.salFromCalcK.bg} →</a>
-    <a class="l-en" href={langHref("/salary/", "en")}>{COPY.salFromCalcK.en} →</a>
-  </p>
 </div>
 
 <style>
@@ -378,9 +384,5 @@
   }
   .caveat {
     margin: 10px 0 0;
-  }
-  .on {
-    margin: 12px 0 0;
-    font-size: var(--fs-small);
   }
 </style>

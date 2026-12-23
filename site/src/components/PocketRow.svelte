@@ -77,13 +77,14 @@
 
   // A euro amount here is about the reader's own pay, so it waits for one (P7);
   // the per cent stands on the raise alone.
-  const money = $derived(calc.earnersDirty && calc.pocketEur !== 0);
+  // Under half a euro it would be «≈ 0 €» beside a direction.
+  const money = $derived(calc.earnersDirty && Math.round(calc.pocketEur) !== 0);
 
   // The ask speaks only when all three hold: there is a pay of theirs, they
   // said what they were given, and the shortfall rounds to at least a euro on
   // the contract: «€0 повече» is noise on every pay packet that keeps up.
   const standStillAsk = $derived(
-    calc.earnersDirty && calc.raiseDirty && (calc.standStill?.grossGap ?? 0) >= 1
+    calc.earnersDirty && !calc.onPension && calc.raiseDirty && (calc.standStill?.grossGap ?? 0) >= 1
   );
   const standStillArgs = $derived({
     n: fmt0(calc.standStill?.netGap ?? 0),
@@ -97,65 +98,69 @@
      the reader's own rate, and it is what a raise gets compared with. No label
      and no «—» over it, since there is no figure of theirs yet. -->
 <div class="r-row">
-  {#if !Number.isFinite(calc.raise)}
-    <div class="rr-t">
-      <span class="l-bg">{@html t(COPY.pocketNeed, "bg", { r: fmt(Math.max(0, calc.pi)) })}</span>
-      <span class="l-en">{@html t(COPY.pocketNeed, "en", { r: fmt(Math.max(0, calc.pi)) })}</span>
-      <!-- With several incomes the row says WHOSE raise is still missing: a
+  <div aria-live="polite">
+    {#if !Number.isFinite(calc.raise)}
+      <div class="rr-t">
+        <span class="l-bg">{@html t(COPY.pocketNeed, "bg", { r: fmt(Math.max(0, calc.pi)) })}</span>
+        <span class="l-en">{@html t(COPY.pocketNeed, "en", { r: fmt(Math.max(0, calc.pi)) })}</span>
+        <!-- With several incomes the row says WHOSE raise is still missing: a
            figure over the earners who happen to have answered is about part of
            a household and reads as all of it. -->
-      {#if calc.hasHousehold && calc.missingRaises.length && calc.raiseDirty}
-        <JumpTo to={raiseFieldId(calc.missingRaises[0].index)}>
-          <span class="l-bg">{missingSentence("bg")}</span>
-          <span class="l-en">{missingSentence("en")}</span>
-        </JumpTo>
-      {/if}
-    </div>
-  {:else}
-    <div class="rr-top">
-      <span class="rr-k">
-        <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
-      </span>
-      <span
-        class="rr-v mono"
-        style="color: {calc.pocket >= 1
-          ? 'var(--real-ink)'
-          : calc.pocket <= -1
-            ? 'var(--erode)'
-            : 'var(--ink)'}"
-      >
-        {signedPct(calc.pocket)}
-      </span>
-    </div>
-    <div class="rr-t">
-      <span class="l-bg">
-        {pocketVerdict.bg}{#if money}&nbsp;{@html t(
-            calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
-            "bg",
-            { m: fmt0(Math.abs(calc.pocketEur)) }
-          )}{/if}
-      </span>
-      <span class="l-en">
-        {pocketVerdict.en}{#if money}&nbsp;{@html t(
-            calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
-            "en",
-            { m: fmt0(Math.abs(calc.pocketEur)) }
-          )}{/if}
-      </span>
-    </div>
-    <div class="rr-t">
-      <span class="l-bg">
-        {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
-        <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · {COPY.pocketPrices.bg}:
-        <span class="b">{signedPct(calc.pi)}</span>
-      </span>
-      <span class="l-en">
-        {COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
-        <span class="b">{signedPct(calc.raise)}</span>{contractNote("en")} · {COPY.pocketPrices.en}:
-        <span class="b">{signedPct(calc.pi)}</span>
-      </span>
-    </div>
-  {/if}
+        {#if calc.hasHousehold && calc.missingRaises.length && calc.raiseDirty}
+          <JumpTo to={raiseFieldId(calc.missingRaises[0].index)}>
+            <span class="l-bg">{missingSentence("bg")}</span>
+            <span class="l-en">{missingSentence("en")}</span>
+          </JumpTo>
+        {/if}
+      </div>
+    {:else}
+      <div class="rr-top">
+        <span class="rr-k">
+          <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
+        </span>
+        <span
+          class="rr-v mono"
+          style="color: {calc.pocket >= 1
+            ? 'var(--real-ink)'
+            : calc.pocket <= -1
+              ? 'var(--erode)'
+              : 'var(--ink)'}"
+        >
+          {signedPct(calc.pocket)}
+        </span>
+      </div>
+      <div class="rr-t">
+        <span class="l-bg">
+          {pocketVerdict.bg}{#if money}&nbsp;{@html t(
+              calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
+              "bg",
+              { m: fmt0(Math.abs(calc.pocketEur)) }
+            )}{/if}
+        </span>
+        <span class="l-en">
+          {pocketVerdict.en}{#if money}&nbsp;{@html t(
+              calc.pocketEur > 0 ? COPY.pocketMoneyUp : COPY.pocketMoneyDn,
+              "en",
+              { m: fmt0(Math.abs(calc.pocketEur)) }
+            )}{/if}
+        </span>
+      </div>
+      <div class="rr-t">
+        <span class="l-bg">
+          {COPY.pocketTakeHome.bg}{calc.hasHousehold ? ` (${COPY.pocketCombined.bg})` : ""}:
+          <span class="b">{signedPct(calc.raise)}</span>{contractNote("bg")} · {COPY.pocketPrices
+            .bg}:
+          <span class="b">{signedPct(calc.pi)}</span>
+        </span>
+        <span class="l-en">
+          {COPY.pocketTakeHome.en}{calc.hasHousehold ? ` (${COPY.pocketCombined.en})` : ""}:
+          <span class="b">{signedPct(calc.raise)}</span>{contractNote("en")} · {COPY.pocketPrices
+            .en}:
+          <span class="b">{signedPct(calc.pi)}</span>
+        </span>
+      </div>
+    {/if}
+  </div>
   <!-- The combined figure is weighted by what each earner was paid BEFORE, so
        it is not the average of the boxes. The parts are what make it
        checkable, so they stay where the figure is. -->

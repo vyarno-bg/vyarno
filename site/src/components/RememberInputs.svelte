@@ -16,6 +16,14 @@
    */
   const { ruled = false, onkeep } = $props();
 
+  let box;
+
+  // The button goes with what it deleted, and the focus with it.
+  function forget() {
+    forgetInputs();
+    box.focus();
+  }
+
   function set(on) {
     setRememberInputs(on);
     if (on) onkeep?.();
@@ -26,6 +34,7 @@
   <div class="row">
     <label class="tog">
       <input
+        bind:this={box}
         type="checkbox"
         checked={$rememberInputs}
         onchange={(e) => set(e.currentTarget.checked)}
@@ -34,7 +43,7 @@
       <span class="l-en">{COPY.rememberToggle.en}</span>
     </label>
     {#if $rememberInputs}
-      <button type="button" class="forget" onclick={forgetInputs}>
+      <button type="button" class="forget" onclick={forget}>
         <span class="l-bg">{COPY.rememberForget.bg}</span>
         <span class="l-en">{COPY.rememberForget.en}</span>
       </button>

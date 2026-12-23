@@ -28,7 +28,7 @@
       <span class="rr-v mono" style="color: var(--erode)">{money(-eroded.eaten)}</span>
     </div>
   {/if}
-  <div class="rr-t">
+  <div class="rr-t" aria-live="polite">
     <span class="l-bg">
       {@html t(COPY.cashTxt, "bg", {
         y: yearText(SAVINGS_BASE_YEAR),

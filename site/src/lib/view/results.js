@@ -226,9 +226,9 @@ export function rankedSplit(ranked, limit = RANK_ROWS_SHOWN) {
  * Decided here rather than in `PocketRow`, which has a sentence for each of the
  * seven, so a unit test can reach the thresholds.
  *
- * The ±1 pp dead zone has three insides on purpose. «Точно» is bound to
- * `pocket === 0` and nothing else: printed beside a figure reading «−0,3%» it
- * is a false sentence over correct arithmetic. A pay CUT is its own state
+ * The ±1 pp dead zone has three insides on purpose. «Точно» is bound to a
+ * figure that prints as 0,0%, the tenth the row shows: beside «−0,3%» it is a
+ * false sentence, and «съвсем малко изостава» beside «0,0%» is another. A pay CUT is its own state
  * whatever prices did, because «увеличението е изядено» describes a raise that
  * never happened.
  *
@@ -240,9 +240,9 @@ export function pocketVerdictState(raisePct, pocketPct) {
   if (!Number.isFinite(raisePct) || !Number.isFinite(pocketPct)) return "unsaid";
   if (raisePct === 0) return "none";
   if (raisePct < 0) return "cut";
+  if (Math.round(pocketPct * 10) === 0) return "level";
   if (pocketPct >= 1) return "ahead";
   if (pocketPct <= -1) return "behind";
-  if (pocketPct === 0) return "level";
   return pocketPct > 0 ? "nearUp" : "nearDn";
 }
 

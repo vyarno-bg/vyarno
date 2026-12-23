@@ -621,7 +621,7 @@ therefore searches for `data.<key>` in the SPA _excluding_ `payloads.js` and
 freshness table.
 
 **Three pages carry the freshness verdict and only one of them has a panel.**
-`DataBanner` counts the overdue payloads above the calculator, over a disclosure
+`DataBanner` counts the overdue payloads beside the calculator, over a disclosure
 listing every one of them with its own date, so a reader who wants to know which
 opens it. `/how/` and `/market/` have no panel — and they are the two pages built
 to be quoted and cited, so a payload whose workflow stops firing was showing an
@@ -1122,7 +1122,7 @@ place of an age.
 
 Owns the page's shape and nothing else: the masthead, the one-row data strip,
 the pay card and the basket with the answer beside them, the question cards, the
-method, the share block, the other tools, the national strip, the explainer band
+method, the share block, the national strip, the other tools, the explainer band
 and the footer, plus the two states that replace the calculator entirely. What
 is drawn under the strip is there from the first paint, since anything the mount
 adds below it moves a reader who is already there. It constructs the
@@ -1153,17 +1153,21 @@ passing a method bare hands over a detached function whose `this` is
 in the order a person wants it: over what period, how many euro more a month,
 on whose pay, what rate that is, which groups weigh most. `InputsCard` (with
 `BasketEditor` under it) is where the reader makes it theirs. On a desk the
-answer is sticky beside both, because it is what the reader is changing, and
-under it `OtherQuestions` fills the column with what the rest of the site
-answers. On one column the four read ask, answer, basket, other questions.
+answer is sticky beside both, because it is what the reader is changing;
+on one column the three read ask, answer, basket, with the data strip under the
+answer instead of over the title. `OtherQuestions` is the last thing in `main`:
+a list of links reads as the end of a page, and a card under it is not found.
 Where the answer has left the window, `BasketReadout` follows the basket with
 its figures.
 
 **Every other question is a card of its own**, in `MoreAnswers`: a raise, a
-place on the ladder, savings, deductions, rent, a home. Each holds its own box
+place on the ladder, savings, rent, a home. Each holds its own box
 beside its own answer, and with the box empty it says what is true in general
 rather than asking: what a raise has to beat, what the middle pay is, what a
-thousand euro left aside has lost. A list of rows waiting on inputs elsewhere on
+thousand euro left aside has lost. The menus link to them by the headings' ids
+(`#q-raise-h` and its four siblings), so the build serves the headings over an
+outline, and `main.js` keeps the heading a reader has in front of them where it
+was when the cards mount over it. A list of rows waiting on inputs elsewhere on
 the page is a form, and nobody fills one to see what it does.
 
 Shared anatomy is in `card.css` (the grid, the cards, the field, the `.vlink`
@@ -1177,20 +1181,20 @@ than a second copy of it — every measurement, every defect that became a rule,
 and every rejected alternative is in the file named on the right, next to the
 code it constrains.
 
-| Component             | The constraint that is not obvious from reading it                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed       |
-| `RankedContributions` | Euro a month in the open, and one control for every row's working. The remainder is drawn with the working and never without it, since only there is a sum claimed                   |
-| `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                          |
-| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                              |
-| `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window                 |
-| `OtherQuestions`      | Out of `nav.js`, with no figure in it. Served by the build too, below the room held for the calculator, so a crawler and a reader without JavaScript get the links                   |
-| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match         |
+| Component             | The constraint that is not obvious from reading it                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed |
+| `RankedContributions` | Euro a month, and the column adds up to the amount at the top of the card whatever is folded, the rent and the groups left out included                                         |
+| `PercentileRow`       | Ranks nobody who has not typed a salary, and no pension: the ladder is of people in work. See the rule below                                                                   |
+| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                         |
+| `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window           |
+| `OtherQuestions`      | Out of `nav.js`, with no figure in it, and last in `main`. Served by the build too, so a crawler and a reader without JavaScript get the links                                  |
+| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty` |
 | `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                       |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
-| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                               |
-| `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
+| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
+| `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                                   |
 | `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack    |
 
 Three rules cut across all of them, and only these are stated here because no

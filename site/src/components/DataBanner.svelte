@@ -57,8 +57,10 @@
      * — before `loadAll` resolves every payload reads as absent, which is the
      * alarm condition.
      */
-    notice = { late: [], gone: [], count: 0, show: false },
-    dataOldestAsOf = "",
+    notice = { late: [], lateSince: "", gone: [], count: 0, show: false },
+    /** Drawn as a card in the calculator's column, on a phone, and not as a
+        band across the window under the masthead. */
+    inset = false,
     /** One row per payload, for the panel. See view/freshness.js#dataAge. */
     dataRows = [],
     /** Bound: the panel's open state, persisted by App alongside the drawer's. */
@@ -129,7 +131,7 @@
   <!-- A named region: the strip is drawn between the masthead and `main`, and
        outside every landmark a reader moving by landmark never reaches the
        dates the whole page is measured to. -->
-  <section class="data-strip" aria-label={t(COPY.dataStripLabel, $lang)}>
+  <section class="data-strip" class:inset aria-label={t(COPY.dataStripLabel, $lang)}>
     <!-- **Above the disclosure, because the disclosure is the answer to it.**
          Drawn after the panel, the reader met "7 of the figures are late" with
          the control that says WHICH seven already behind them, and opening it
@@ -162,11 +164,11 @@
           <span class="mark" aria-hidden="true">⚠</span>
           <span class="said">
             <span class="l-bg">
-              {t(staleCopy, "bg", { n: late.length, date: fmtDate(dataOldestAsOf) })}
+              {t(staleCopy, "bg", { n: late.length, date: fmtDate(notice.lateSince) })}
               {t(COPY.dataStaleHint, "bg")}
             </span>
             <span class="l-en">
-              {t(staleCopy, "en", { n: late.length, date: fmtDate(dataOldestAsOf) })}
+              {t(staleCopy, "en", { n: late.length, date: fmtDate(notice.lateSince) })}
               {t(COPY.dataStaleHint, "en")}
             </span>
             <WhenNext />
@@ -208,6 +210,14 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
+  .inset {
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .inset .wrap {
+    padding-inline: 14px;
+  }
   /* `DataPanel`'s summary, restated for the build, which has no panel to draw:
      `verify_render_shell.mjs` holds the two to one height. */
   .served {
@@ -235,11 +245,11 @@
     white-space: nowrap;
   }
   /* The verified official figure carries a single stamp-tick — an
-     "on the record" mark, in the stamp accent. Deliberately the only
-     stamp on the page (no chip-soup). */
+     "on the record" mark, in the hue of what is right: red a screen further
+     down is money lost. */
   .off-fig::before {
     content: "\2713\00a0";
-    color: var(--stamp);
+    color: var(--real);
     font-weight: 700;
   }
   .off-fig::before,

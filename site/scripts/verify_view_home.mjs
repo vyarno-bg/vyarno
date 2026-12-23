@@ -19,7 +19,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  MAX_HOME_M2,
   clampTerm,
+  homeArea,
   homePriceBasis,
   homePriceFor,
   downPaymentAhead,
@@ -30,6 +32,7 @@ import {
   offlineLendingLimits,
   termIsUsable,
 } from "../src/lib/view/home.js";
+import { loanRate } from "../src/lib/view/loan.js";
 import { HOME } from "../src/lib/content.js";
 import { mortgageLendingLimits } from "../src/lib/data.js";
 import { annuityPayment } from "../src/lib/mirror.js";
@@ -194,6 +197,38 @@ test("mortgagePanel amortises the AAR, never the fee-inclusive APRC", () => {
   );
   // Pin the shipped figure so a silent rate swap moves it.
   assert.ok(aar.payment > 655 && aar.payment < 670, aar.payment);
+});
+
+test("a typed rate costs here what the same rate costs on /credit/", () => {
+  // 85% of the price at a contract's rate, a twelfth of it a month
+  // (`docs/math.md`). The same digits taken for a published average pay 3 to 7
+  // euro less, which no band catches.
+  for (const [price, typed, termYears, payment] of [
+    [175350, 3, 25, 706.8],
+    [100000, 3.5, 30, 381.69],
+    [100000, 5, 20, 560.96],
+    [200000, 4, 30, 811.61],
+  ]) {
+    const { pct, basis } = loanRate(typed, 2.43);
+    const p = mortgagePanel({
+      price,
+      ratePct: pct,
+      rateBasis: basis,
+      termYears,
+      netSalary: 2000,
+      eurPerM2: 2000,
+      limits: LIMITS,
+    });
+    assert.ok(near(p.payment, payment, 0.005), `${typed}% over ${termYears}: ${p.payment}`);
+    // …and back: what the 30% line pays for, at the same kind of rate.
+    assert.ok(near(annuityPayment(p.maxLoan, pct, termYears, basis), p.capEur, 1e-6));
+  }
+});
+
+test("a price typed into the size box prices no home", () => {
+  assert.equal(homeArea(70), 70);
+  assert.equal(homeArea(MAX_HOME_M2), MAX_HOME_M2);
+  for (const m2 of [0, -5, null, undefined, NaN, 120000]) assert.equal(homeArea(m2), 0, `${m2}`);
 });
 
 test("mortgagePanel takes the down payment from the published BNB cap, not the caller", () => {

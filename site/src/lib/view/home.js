@@ -20,6 +20,12 @@ import { mortgageLendingLimits } from "../data.js";
 import { annuityPayment, annuityReverse } from "../mirror.js";
 import { lineVerdict } from "./results.js";
 
+/** Past this a size is a price typed into the wrong box, not a home. */
+export const MAX_HOME_M2 = 1000;
+
+/** The size a home is priced at: 0 for an empty box and for one past the limit. */
+export const homeArea = (m2) => (m2 > 0 && m2 <= MAX_HOME_M2 ? m2 : 0);
+
 /**
  * The total asking price the mortgage math runs on.
  *
@@ -245,7 +251,9 @@ export function termIsUsable(termYears) {
  *
  * @param {object} args
  * @param {number} args.price        total asking price
- * @param {number} args.ratePct      the AAR, annual percent
+ * @param {number} args.ratePct      the AAR, annual percent, or the reader's own
+ * @param {"effective"|"nominal"} [args.rateBasis]  which of the two it is, from
+ *   `view/loan.js#loanRate`: a contract's rate is a twelfth of itself a month
  * @param {number} args.termYears
  * @param {number} args.netSalary    monthly NET take-home
  * @param {number} args.eurPerM2     for the "what could I afford" size
@@ -261,7 +269,15 @@ export function termIsUsable(termYears) {
  *            maxM2:number,
  *            capVerdict:{shown:number, side:string, gapDigits:number, onLine:boolean}}}
  */
-export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, limits }) {
+export function mortgagePanel({
+  price,
+  ratePct,
+  rateBasis = "effective",
+  termYears,
+  netSalary,
+  eurPerM2,
+  limits,
+}) {
   const downPaymentPct = limits?.minDownPaymentPct ?? 15;
   const capPct = limits?.prudentDstiPct ?? 30;
   const term = clampTerm(termYears, limits);
@@ -271,11 +287,11 @@ export function mortgagePanel({ price, ratePct, termYears, netSalary, eurPerM2, 
 
   const loanFraction = 1 - downPaymentPct / 100;
   const loan = Math.max(0, price) * loanFraction;
-  const payment = termMissing ? 0 : annuityPayment(loan, ratePct, term);
+  const payment = termMissing ? 0 : annuityPayment(loan, ratePct, term, rateBasis);
   const sharePct = netSalary > 0 ? (100 * payment) / netSalary : 0;
 
   const capEur = Math.max(0, netSalary) * (capPct / 100);
-  const maxLoan = termMissing ? 0 : annuityReverse(capEur, ratePct, term);
+  const maxLoan = termMissing ? 0 : annuityReverse(capEur, ratePct, term, rateBasis);
   const maxPrice = loanFraction > 0 ? maxLoan / loanFraction : 0;
   const capGap = termMissing ? 0 : payment - capEur;
   const verdict = lineVerdict(sharePct, capPct);

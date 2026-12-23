@@ -13,6 +13,7 @@
     unreadable,
   } from "../lib/format.js";
   import { COPY, HOME, t } from "../lib/content.js";
+  import { rateIsUsable } from "../lib/view/loan.js";
   import LimitsNote from "$lib/LimitsNote.svelte";
   import AmountField from "./AmountField.svelte";
   import FieldNote from "./FieldNote.svelte";
@@ -34,9 +35,11 @@
     if (!calc.rateTouched) rateDraft = decimalText(calc.rate, $lang);
   });
 
-  // The rate's parser is `onRateInput`'s own test: a number above zero.
+  // `onRateInput`'s own test, the one `/credit/` puts to a typed rate.
   const rateNote = $derived(
-    unreadable(rateDraft, (text) => (parsePercent(text) > 0 ? 1 : null)) ? COPY.fieldRateKept : null
+    unreadable(rateDraft, (text) => (rateIsUsable(parsePercent(text)) ? 1 : null))
+      ? COPY.fieldRateKept
+      : null
   );
 
   // Which tier of the fallback chain the rate came from, in words.
@@ -63,7 +66,7 @@
 </script>
 
 <div id="homeInputs">
-  <div class="f-row" style="margin-bottom:6px">
+  <div class="modes">
     <!-- Price source radio. Default = "from market" — price
        is imot.bg median × m² (the typical-buyer case).
        Manual = user typed the asking price for a home
@@ -94,6 +97,36 @@
       <span class="l-en">{COPY.priceModeManual.en}</span>
     </label>
   </div>
+  <!-- First, under the choice that brought it: a price typed into the size box
+       is «120000 м²». The price in brackets names the city it is a median OF,
+       and it is drawn only when there is one. -->
+  {#if calc.priceMode === "manual"}
+    <div class="own">
+      <AmountField {calc} field="manualPrice" id="inManualPrice" label={COPY.manualPriceLabel} />
+      {#if calc.manualEurPerM2 > 0}
+        <div class="hint">
+          <span class="l-bg">
+            при {calc.area} м² ≈ <b>{fmt0(calc.manualEurPerM2)} €/м²</b>
+            {calc.cityPriceIsLive
+              ? t(COPY.manualVsMedian, "bg", {
+                  city: calc.cityNameBg,
+                  pm2: fmt0(calc.cityEurPerM2),
+                })
+              : ""}
+          </span>
+          <span class="l-en">
+            at {calc.area} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
+            {calc.cityPriceIsLive
+              ? t(COPY.manualVsMedian, "en", {
+                  city: calc.cityNameEn,
+                  pm2: fmt0(calc.cityEurPerM2),
+                })
+              : ""}
+          </span>
+        </div>
+      {/if}
+    </div>
+  {/if}
   <div class="f-row">
     <AmountField
       {calc}
@@ -179,39 +212,6 @@
     </div>
   </div>
   <div class="f-row">
-    <!-- Manual price input. Shown only when priceMode === "manual".
-       The homePrice derived uses this when set, so the
-       mortgage math immediately reflects the asking price.
-       Hint below shows the implied €/m² next to the median for
-       the reader's own град, and only when there is one. -->
-    {#if calc.priceMode === "manual"}
-      <div class="field wide">
-        <AmountField {calc} field="manualPrice" id="inManualPrice" label={COPY.manualPriceLabel} />
-        <!-- The comparison in brackets names the city it is a median OF,
-             and it is drawn only when there IS one: this is where somebody
-             checks their own asking price against имот.bg's. -->
-        <div class="hint" style="margin-top:4px">
-          <span class="l-bg">
-            при {calc.m2} м² ≈ <b>{fmt0(calc.manualEurPerM2)} €/м²</b>
-            {calc.manualEurPerM2 > 0 && calc.cityPriceIsLive
-              ? t(COPY.manualVsMedian, "bg", {
-                  city: calc.cityNameBg,
-                  pm2: fmt0(calc.cityEurPerM2),
-                })
-              : ""}.
-          </span>
-          <span class="l-en">
-            at {calc.m2} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
-            {calc.manualEurPerM2 > 0 && calc.cityPriceIsLive
-              ? t(COPY.manualVsMedian, "en", {
-                  city: calc.cityNameEn,
-                  pm2: fmt0(calc.cityEurPerM2),
-                })
-              : ""}.
-          </span>
-        </div>
-      </div>
-    {/if}
     <div class="field wide">
       <label for="inTerm">
         <span class="l-bg">{COPY.termLabel.bg}</span>
@@ -259,6 +259,20 @@
   .wide {
     grid-column: 1 / -1;
   }
+  .modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-bottom: 8px;
+  }
+  .own {
+    margin-bottom: 12px;
+  }
+  .own .hint {
+    margin-top: 4px;
+    font-size: var(--fs-small);
+    color: var(--muted);
+  }
   /* Price-source radio, for someone who already found a home. Same flex
      treatment as homeTog above; the two labels sit on one row and whichever
      is checked drives the homePrice derived value. */
@@ -270,10 +284,9 @@
     color: var(--ink-2);
     cursor: pointer;
     user-select: none;
-    margin-right: 14px;
   }
-  /* Two rows on a phone, 35px apart, so a hit area would overlap its
-     neighbour's; the row takes the height instead. */
+  /* The label takes the height: a hit area drawn past it would overlap the
+     other one's where the two wrap. */
   @media (pointer: coarse) {
     .priceModeTog {
       min-height: 44px;

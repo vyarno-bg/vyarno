@@ -231,11 +231,19 @@ export function dataAge(parts, manifest = [], now = Date.now()) {
  * @param {object} args
  * @param {ReturnType<typeof dataAge>|null} args.age
  * @param {boolean} args.ready  whether `loadAll` has resolved
- * @returns {{late: Array<object>, gone: Array<object>, count: number, show: boolean}}
+ * @returns {{late: Array<object>, lateSince: string, gone: Array<object>, count: number,
+ *            show: boolean}} `lateSince` is the oldest fetch among the late ones: a
+ *            yearly payload fetched before them and on time dates none of this
  */
 export function dataNotice({ age, ready }) {
-  if (!ready) return { late: [], gone: [], count: 0, show: false };
+  if (!ready) return { late: [], lateSince: "", gone: [], count: 0, show: false };
   const late = age?.overdue ?? [];
+  const lateSince =
+    late
+      .map((r) => r.asOf)
+      .filter(Boolean)
+      .sort()[0] ?? "";
   const gone = age?.missing ?? [];
-  return { late, gone, count: late.length + gone.length, show: late.length + gone.length > 0 };
+  const count = late.length + gone.length;
+  return { late, lateSince, gone, count, show: count > 0 };
 }

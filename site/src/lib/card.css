@@ -88,12 +88,10 @@
   .m-results {
     order: 2;
   }
-  /* The basket is what makes the figure above it the reader's own, so the way
-     off the page comes after it. */
-  .m-inputs {
+  .m-dated {
     order: 3;
   }
-  .m-others {
+  .m-inputs {
     order: 4;
   }
 }
