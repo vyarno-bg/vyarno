@@ -3505,6 +3505,10 @@ export const COPY = {
   // captions have to differ — a reader who takes our line for the regulator's
   // has been told the law says something it does not.
   crdWhoseBnb: { bg: "БНБ", en: "BNB" },
+  // Beside a sum, a share or a remainder that no publisher printed, worked out
+  // from one publisher's own figures. The sources page says these words mark it.
+  crdOursBnb: { bg: "наша сметка по данни на БНБ", en: "our calculation from BNB's figures" },
+  crdOursEcb: { bg: "наша сметка по данни на ЕЦБ", en: "our calculation from the ECB's figures" },
   // The five products, dearest first. Each names the MOMENT the rate starts
   // applying rather than the product — «кредитна карта» is not what costs 21%,
   // the balance carried past the interest-free period is.
