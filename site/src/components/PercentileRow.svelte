@@ -75,7 +75,7 @@
   <div aria-live="polite">
     {#if answered}
       <p class="lead-money">
-        <b class="mono">{cornerText}</b>
+        <b>{cornerText}</b>
         <span class="l-bg">{t(topOne ? COPY.pctKOne : COPY.pctK, "bg")}</span>
         <span class="l-en">{t(topOne ? COPY.pctKOne : COPY.pctK, "en")}</span>
       </p>

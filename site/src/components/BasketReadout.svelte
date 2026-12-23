@@ -102,14 +102,14 @@
   {#if calc.basketIsOwn}
     <span class="pair">
       {COPY.readoutLineMine[l]}
-      <b class="mono" style="color: {mineInk}">{number(calc.pi, 1, l)}%</b> ·
+      <b style="color: {mineInk}">{number(calc.pi, 1, l)}%</b> ·
     </span>
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.average.pct, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b>{number(calc.average.pct, 1, l)}%</b>
     </span>
   {:else}
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b class="mono">{number(calc.pi, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b>{number(calc.pi, 1, l)}%</b>
     </span>
   {/if}
 {/snippet}
@@ -123,7 +123,7 @@
       </span>
       {#if cost && cost.dir !== "flat"}
         <span class="cell">
-          <span class="fig eur mono">≈ {euro(cost.eur, $lang)}</span>
+          <span class="fig eur">≈ {euro(cost.eur, $lang)}</span>
           <span class="lab">
             <span class="l-bg">{cost.dir === "up" ? COPY.readoutUp.bg : COPY.readoutDown.bg}</span>
             <span class="l-en">{cost.dir === "up" ? COPY.readoutUp.en : COPY.readoutDown.en}</span>
@@ -132,14 +132,14 @@
       {/if}
       {#if calc.basketIsOwn}
         <span class="cell">
-          <span class="fig mine mono" style="color: {mineInk}">{fmt(calc.pi)}%</span>
+          <span class="fig mine" style="color: {mineInk}">{fmt(calc.pi)}%</span>
           <span class="lab">
             <span class="l-bg">{COPY.yourBasket.bg}</span>
             <span class="l-en">{COPY.yourBasket.en}</span>
           </span>
         </span>
         <span class="cell">
-          <span class="fig average mono">{fmt(calc.average.pct)}%</span>
+          <span class="fig average">{fmt(calc.average.pct)}%</span>
           <span class="lab">
             <span class="l-bg">{COPY.readoutLineAverage.bg}</span>
             <span class="l-en">{COPY.readoutLineAverage.en}</span>
@@ -149,7 +149,7 @@
         <!-- Before the first row moves the answer IS the average basket's, so
            one rate, under its name. -->
         <span class="cell">
-          <span class="fig mine mono">{fmt(calc.pi)}%</span>
+          <span class="fig mine">{fmt(calc.pi)}%</span>
           <span class="lab">
             <span class="l-bg">{COPY.readoutAverage.bg}</span>
             <span class="l-en">{COPY.readoutAverage.en}</span>
@@ -233,6 +233,7 @@
   .fig {
     font-size: var(--fs-h3);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     line-height: 1.25;
     color: var(--ink);
   }
@@ -245,6 +246,7 @@
   }
   .line b {
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
   }
   /* A name and its figure wrap as one: «твоята» at a line's end and «5,9%»

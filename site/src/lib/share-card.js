@@ -150,7 +150,6 @@ export function readPalette(el) {
     track: read("--line-2"),
     serif: read("--serif"),
     sans: read("--sans"),
-    mono: read("--mono"),
   };
 }
 
@@ -303,12 +302,9 @@ export function ellipsize(ctx, text, maxWidth) {
  * The headline figure, set the way the results card sets it.
  *
  * Two details are carried over deliberately rather than left to the default.
- * The tightening matches `.r-big`'s `letter-spacing: -0.03em`, and a monospace
- * advance is what it is paying for: every cell is the width of the widest
- * digit, so «6,5» draws with air either side of a comma that needs none, at a
- * size where the gap is a third of a numeral. And the percent sign is set
- * small and raised, because at the same height as a 116px numeral it reads as
- * part of the number rather than as its unit.
+ * The tightening is `.figure strong`'s, and the percent sign is set small and
+ * raised, because at the same height as a 116px numeral it reads as part of the
+ * number rather than as its unit.
  *
  * `ctx.letterSpacing` is a no-op in a browser that does not implement it,
  * which is the right failure: slightly loose, never wrong.
@@ -316,14 +312,14 @@ export function ellipsize(ctx, text, maxWidth) {
 function drawFigure(ctx, palette, { value, unit, size, colour }) {
   ctx.textAlign = "left";
   ctx.fillStyle = colour;
-  ctx.font = `600 ${size}px ${palette.mono}`;
-  ctx.letterSpacing = `${-0.03 * size}px`;
+  ctx.font = `700 ${size}px ${palette.sans}`;
+  ctx.letterSpacing = `${-0.02 * size}px`;
   ctx.fillText(value, PAD, Y.figure);
   const width = ctx.measureText(value).width;
   ctx.letterSpacing = "0px";
 
   ctx.globalAlpha = 0.62;
-  ctx.font = `600 ${Math.round(size * 0.42)}px ${palette.mono}`;
+  ctx.font = `600 ${Math.round(size * 0.42)}px ${palette.sans}`;
   ctx.fillText(unit, PAD + width + size * 0.06, Y.figure - size * 0.4);
   ctx.globalAlpha = 1;
 }
@@ -337,7 +333,7 @@ function drawBar(ctx, palette, { label, value, fraction, labelY, trackY, fill })
 
   ctx.textAlign = "right";
   ctx.fillStyle = fill;
-  ctx.font = `600 28px ${palette.mono}`;
+  ctx.font = `600 28px ${palette.sans}`;
   ctx.letterSpacing = "-0.56px"; // -0.02em, as `.vbars .gm .num`
   ctx.fillText(value, SHARE_CARD.width - PAD, labelY);
   ctx.letterSpacing = "0px";
@@ -378,7 +374,7 @@ export function drawWordmark(ctx, palette, { domain, pad, baseline }) {
 
   ctx.textAlign = "left";
   ctx.fillStyle = palette.ink;
-  ctx.font = `600 30px ${palette.mono}`;
+  ctx.font = `700 30px ${palette.sans}`;
   ctx.fillText(domain, pad + 24 * s, baseline);
 }
 
@@ -474,21 +470,12 @@ export function drawShareCard(canvas, { share, copy, lang = "bg", palette }) {
   }
 
   ctx.fillStyle = palette.muted;
-  ctx.font = `400 22px ${palette.mono}`;
+  ctx.font = `400 22px ${palette.sans}`;
   // The source on the left and the route back on the right share one
-  // baseline and one font. They were drawn from each edge inward and
-  // trusted to stop short of each other; the first time a longer month
-  // name («септември 2026», 14 characters) reached the source line, the
-  // two strings met on a font whose fallback is narrower than the one
-  // the picture was tuned for — Windows headless Chromium lands on
-  // Consolas for `--mono`, not IBM Plex Mono — and the test
-  // (`the card's source line and its way back do not run into each
-  // other`) failed on a payload that passed the day before. **Measure
-  // the CTA first, then ellipsize the source to leave the test's 24 px
-  // gap regardless of which font the runner is on.** A truncated source
-  // is a less informative source, but a source whose last word is the
-  // first half of the route back is a worse one: a reader sees a
-  // fragment and a URL, neither of them whole.
+  // baseline and one font, drawn from each edge inward. **Measure the CTA
+  // first, then ellipsize the source to leave 24px between them**: a longer
+  // month name or a fallback face would run one into the other, and a source
+  // whose last word is the first half of the route back is neither.
   ctx.textAlign = "right";
   const ctaWidth = ctx.measureText(text.cta).width;
   ctx.textAlign = "left";

@@ -12,7 +12,7 @@
   const { calc } = $props();
 </script>
 
-<div class="m-card m-results">
+<div class="m-card m-results answer">
   <ResultsSummary {calc} />
 
   <RankedContributions

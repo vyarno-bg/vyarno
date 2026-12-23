@@ -1,0 +1,136 @@
+/**
+ * What a reader presses inside a page, in three shapes and no fourth.
+ *
+ *   `.seg` of `.segbtn`   two or three answers to one question, joined
+ *   `.chip`               one of several ready values, each a box of its own
+ *   `.btn`                does something: sends, saves, shows the rest
+ *
+ * The chosen one of the first two is pale green: a tint, a heavier word and an
+ * edge of its own at 3:1, so no one of the three carries it alone. Nothing chosen in
+ * a page is filled with ink. Black is where the reader is, in the menu, and on a
+ * switch it was the darkest thing on the screen, over the answer (`docs/design.md`
+ * §"What is chosen is pale green"). The corner is `--radius`: round is the way to
+ * another page.
+ *
+ * Here and not in a component, because Svelte scopes a `<style>` to its own markup:
+ * a second component writing `segbtn` got two outset Arial boxes, alike whichever was
+ * pressed, on the switch that says whether a pay is net or gross. `tokens.css` imports
+ * this, so every page has it.
+ */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+/* 34px where the type and padding come to 24: WCAG 2.5.8 asks 24x24 of a
+   pointer target, and these decide what every number below them means, so
+   they are not held at the minimum. Under a thumb they take the full 44. */
+.segbtn,
+.chip {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-family: var(--sans);
+  font-size: var(--fs-small);
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border: 0;
+  cursor: pointer;
+}
+.chip {
+  color: var(--ink);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+}
+@media (pointer: coarse) {
+  .segbtn,
+  .chip {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.segbtn + .segbtn {
+  border-left: 1px solid var(--control-line);
+}
+.chip:hover {
+  color: var(--real-ink);
+  border-color: var(--real);
+}
+:is(.segbtn, .chip, .seg.side .segbtn)[aria-pressed="true"] {
+  color: var(--real-ink);
+  font-weight: 600;
+  background: var(--real-soft);
+  box-shadow: inset 0 0 0 1px var(--real);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--real);
+}
+/* A card-wide pair whose labels are words: two halves while both fit, one
+   above the other once they do not. Side by side «Продавам» cannot break, so
+   at 320px and 200% text the pair was 2px wider than the page. Each half rings
+   itself, and in the 1px gap the ring is the rule between them in either layout. */
+.seg.side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 1px;
+}
+.seg.side .segbtn {
+  border-left: 0;
+  box-shadow: 0 0 0 1px var(--control-line);
+  text-wrap: balance;
+}
+
+/* An outline, and `.go` filled where one of the row is what the row is for. Filled
+   in green and never in ink, for the reason a chosen half is not. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: var(--fs-meta);
+  line-height: 1.35;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.btn:hover {
+  color: var(--real-ink);
+  border-color: var(--real);
+}
+.btn.go {
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--real-ink);
+  border-color: var(--real-ink);
+}
+.btn.go:hover {
+  background: var(--real);
+  border-color: var(--real);
+}
+/* The rest of a list cut short: the list's own width, where a thumb that scrolled
+   down it arrives, so it reads as the list going on. */
+.btn.wide {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  font-weight: 600;
+  color: var(--real-ink);
+}
+/* Several of them, in a line that wraps. */
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
+  }
+}

@@ -81,7 +81,7 @@ test("a strip card's source caption sits under its own content", { skip }, async
     await page.selectOption("#region-select", "sofiya");
     const gaps = await page.locator(".strip .stat").evaluateAll((els) =>
       els.map((card) => {
-        const ss = card.querySelector(".ss");
+        const ss = card.querySelector(".src");
         const above = ss?.previousElementSibling;
         if (!ss || !above) return null;
         return {
@@ -207,7 +207,7 @@ test(
 );
 
 test("a strip card names its period in the source line and nowhere else", { skip }, async () => {
-  // Each card is a figure, a label, and one `.ss` source line carrying the
+  // Each card is a figure, a label, and one `.src` line carrying the
   // publisher and the period. A period printed a second time somewhere else in
   // the same card is one fact with two homes: the two are rendered from
   // separate expressions and drift the day either payload field moves, and
@@ -232,9 +232,9 @@ test("a strip card names its period in the source line and nowhere else", { skip
     const cards = await page.locator(".strip .stat").evaluateAll((els) =>
       els.map((el) => {
         const withoutSource = el.cloneNode(true);
-        for (const ss of withoutSource.querySelectorAll(".ss")) ss.remove();
+        for (const ss of withoutSource.querySelectorAll(".src")) ss.remove();
         return {
-          source: (el.querySelector(".ss")?.innerText ?? "").replace(/\s+/g, " "),
+          source: (el.querySelector(".src")?.innerText ?? "").replace(/\s+/g, " "),
           rest: withoutSource.innerText.replace(/\s+/g, " "),
         };
       })
@@ -341,7 +341,7 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
     // already showing — the caption's own net slot can carry anything and the
     // match still lands. Every claim below is about what the «НСИ ·» credit
     // spans, so it is read off the line that carries the credit.
-    const caption = await stat.locator(".ss").innerText();
+    const caption = await stat.locator(".src").innerText();
     // Both thousands separators, because `integer()` groups per locale and the
     // BG and EN renderings of 1915 differ by the character between 1 and 915.
     const grouped = (n) => new RegExp(String(n).replace(/^(\d)(\d{3})$/, "$1\\s?$2"));
@@ -419,7 +419,7 @@ test("Eurostat's estimate is marked as one, on both surfaces", { skip }, async (
     const card = await page
       .locator(".strip .stat", { hasText: /инфлация за година|annual inflation/ })
       .first()
-      .locator(".ss")
+      .locator(".src")
       .innerText();
     // The rendered marker, not a literal: the banner is uppercased by CSS, and
     // `innerText` returns what the reader sees, so a hardcoded «експресна»

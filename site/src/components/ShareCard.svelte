@@ -287,14 +287,14 @@
       <div class="sh-say">
         <p class="sh-msg">{message}</p>
 
-        <div class="sh-acts">
+        <div class="sh-acts btns">
           {#if canSendFiles}
-            <button type="button" class="sh-go" onclick={send}>
+            <button type="button" class="btn go" onclick={send}>
               <span class="l-bg">{COPY.shareSend.bg}</span>
               <span class="l-en">{COPY.shareSend.en}</span>
             </button>
           {/if}
-          <button type="button" onclick={copyText}>
+          <button type="button" class="btn" onclick={copyText}>
             {#if copied}
               <span class="l-bg">{COPY.shareCopied.bg}</span>
               <span class="l-en">{COPY.shareCopied.en}</span>
@@ -303,7 +303,7 @@
               <span class="l-en">{COPY.shareCopy.en}</span>
             {/if}
           </button>
-          <button type="button" onclick={download}>
+          <button type="button" class="btn" onclick={download}>
             <span class="l-bg">{COPY.shareDownload.bg}</span>
             <span class="l-en">{COPY.shareDownload.en}</span>
           </button>
@@ -318,14 +318,14 @@
             <span class="l-bg">{COPY.shareChatNote.bg}</span>
             <span class="l-en">{COPY.shareChatNote.en}</span>
           </p>
-          <div class="sh-chat" role="group" aria-labelledby="shareChatNote">
+          <div class="btns" role="group" aria-labelledby="shareChatNote">
             {#each chatLinks as link (link.id)}
               <!-- A new tab, and `noreferrer` on top of `noopener`: following one of
                these in the reader's own tab discards everything they typed,
                which is not persisted unless they turned that on themselves —
                and the Referer header is one more thing a chat service would be
                handed about somebody who has only pressed a button. -->
-              <a class="sh-chat-link" href={link.url} target="_blank" rel="noopener noreferrer">
+              <a class="btn" href={link.url} target="_blank" rel="noopener noreferrer">
                 {@render chatIcon(link.id)}
                 <span class="l-bg">{link.label.bg}</span>
                 <span class="l-en">{link.label.en}</span>
@@ -397,38 +397,7 @@
     color: var(--ink);
   }
   .sh-acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin-top: 10px;
-  }
-  .sh-acts button {
-    font-family: inherit;
-    font-size: var(--fs-small);
-    padding: 7px 13px;
-    color: var(--ink-2);
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .sh-acts button:hover {
-    color: var(--ink);
-    border-color: var(--muted);
-  }
-  /* The one filled control in the block, and only where the share sheet
-     exists — on a phone it is the whole interaction. It stays quieter than the
-     headline figure it sits under, for the same reason the donate line in the
-     footer is one sentence: the number is what the reader came for. */
-  .sh-acts .sh-go {
-    color: var(--surface);
-    background: var(--real-ink);
-    border-color: var(--real-ink);
-  }
-  .sh-acts .sh-go:hover {
-    color: var(--surface);
-    background: var(--real);
-    border-color: var(--real);
   }
   /* Quieter than the buttons above it and set tight against the row it
      introduces, so the pair reads as one thing: these links send the sentence,
@@ -438,39 +407,6 @@
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--muted);
-  }
-  .sh-chat {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  /* Deliberately the same shape as the unfilled buttons above rather than three
-     brand colours: a row of Viber purple, Telegram blue and WhatsApp green is
-     louder than the number the reader came for, and it would be the only
-     third-party livery on the page. */
-  .sh-chat-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: var(--fs-small);
-    padding: 7px 13px;
-    color: var(--ink-2);
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    text-decoration: none;
-  }
-  /* Both rows wrap with 8px between them, less than a hit area needs to stay
-     clear of the next row, so the boxes grow. */
-  @media (pointer: coarse) {
-    .sh-acts button,
-    .sh-chat-link {
-      min-height: 44px;
-    }
-  }
-  .sh-chat-link:hover {
-    color: var(--ink);
-    border-color: var(--muted);
   }
   .sh-note {
     margin: 10px 0 0;

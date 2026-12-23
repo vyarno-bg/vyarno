@@ -130,7 +130,7 @@
         <span class="rr-k">
           <span class="l-bg">{COPY.homeUpTo.bg}</span><span class="l-en">{COPY.homeUpTo.en}</span>
         </span>
-        <span class="rr-v mono">{money(maxAffordPrice)}</span>
+        <span class="rr-v">{money(maxAffordPrice)}</span>
       </div>
     {/if}
     <div class="rr-t">
@@ -201,7 +201,7 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
       </span>
-      <span class="rr-v mono">{fmt(homeYearsVal)} {$lang === "bg" ? "г." : "yrs"}</span>
+      <span class="rr-v">{fmt(homeYearsVal)} {$lang === "bg" ? "г." : "yrs"}</span>
     </div>
     <!-- Through `t()` with the sentence chosen in front of it, because both the
          SENTENCE and the basis word are choices. A reader who typed their own

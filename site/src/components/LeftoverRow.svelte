@@ -42,7 +42,7 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span>
       </span>
-      <span class="rr-v mono">
+      <span class="rr-v">
         {money(calc.budget.leftover)}<small>
           /<span class="l-bg">мес</span><span class="l-en">mo</span>
         </small>
@@ -103,7 +103,7 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.leftK.bg}</span><span class="l-en">{COPY.leftK.en}</span>
       </span>
-      <span class="rr-v mono" style="color: var(--erode)">
+      <span class="rr-v" style="color: var(--erode)">
         +{money(calc.budget.over)}<small>
           /<span class="l-bg">мес</span><span class="l-en">mo</span>
         </small>

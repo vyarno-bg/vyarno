@@ -155,26 +155,23 @@
 </script>
 
 <section class="strip">
-  <div class="shead">
-    <h2>
-      <span class="l-bg">{COPY.stripHead.bg}</span>
-      <span class="l-en">{COPY.stripHead.en}</span>
-    </h2>
-    <span class="rule"></span>
-  </div>
+  <h2>
+    <span class="l-bg">{COPY.stripHead.bg}</span>
+    <span class="l-en">{COPY.stripHead.en}</span>
+  </h2>
   <!-- A flex row and not an auto-fit grid: every item grows, so the last row is
        always full, whether a place is picked or not. The housing card goes last
        and takes a row, because it carries a chart of two decades. -->
   <div class="stats" class:placed={regionChosen}>
     {#if headline > 0}
       <div class="stat">
-        <div class="sv mono">
+        <div class="sv">
           <span>{fmt(headline)}%</span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statInfK.bg}</span><span class="l-en">{COPY.statInfK.en}</span>
         </div>
-        <div class="ss">
+        <div class="src">
           <a href={estatHeadlineUrl} target="_blank" rel="noopener">
             {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
           </a>
@@ -192,14 +189,14 @@
          buildLadder: [5]=P50 (median), [2]=P20, [8]=P80. -->
     {#if ladder.length}
       <div class="stat">
-        <div class="sv mono">
+        <div class="sv">
           <span>{money(ladder[5])}</span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statMedianK.bg}</span>
           <span class="l-en">{COPY.statMedianK.en}</span>
         </div>
-        <div class="ss">
+        <div class="src">
           <!-- «Наша сметка» over both sources: the spread is a survey's, the
                level is НСИ's, and the figure is in neither. -->
           {#if salaryShapeUrl}
@@ -234,7 +231,7 @@
       {@const fastest = fastestRisingDivision(categories)}
       {@const fastK = FAST_K[divisionRateState(fastest.annual_rate_pct)]}
       <div class="stat">
-        <div class="sv mono" style="color: var(--erode)">
+        <div class="sv" style="color: var(--erode)">
           <!-- Signed: `fastestRisingDivision` returns the highest rate
                there is, which in a broad price fall is still a negative
                one. Nothing guarantees the maximum is above zero. -->
@@ -244,7 +241,7 @@
           <span class="l-bg">{t(fastK, "bg", { d: fastest.bg_name })}</span>
           <span class="l-en">{t(fastK, "en", { d: fastest.en_name })}</span>
         </div>
-        <div class="ss">
+        <div class="src">
           <a href={estatCatUrl(fastest)} target="_blank" rel="noopener">
             {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
           </a>
@@ -255,14 +252,14 @@
     <!-- A card names each of its facts once, and its period in the source line. -->
     {#if data.unemployment}
       <div class="stat">
-        <div class="sv mono">
+        <div class="sv">
           <span>{fmt(data.unemployment.value)}%</span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statUnempK.bg}</span>
           <span class="l-en">{COPY.statUnempK.en}</span>
         </div>
-        <div class="ss">
+        <div class="src">
           <a href={estatUnempUrl} target="_blank" rel="noopener">
             {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
           </a>
@@ -278,14 +275,14 @@
          cards about one place stand together at full width. -->
     {#if regionChosen && regionNet > 0}
       <div class="stat">
-        <div class="sv mono">
+        <div class="sv">
           <span>{money(regionNet)}</span>
         </div>
         <div class="sl">
           <span class="l-bg">{t(COPY.statRegionK, "bg", { region: regionName("bg") })}</span>
           <span class="l-en">{t(COPY.statRegionK, "en", { region: regionName("en") })}</span>
         </div>
-        <div class="ss">
+        <div class="src">
           <a href={regionMeanGrossUrl} target="_blank" rel="noopener">
             <span class="l-bg">{t(COPY.statRegionSrc, "bg", regionSrcArgs("bg"))}</span>
             <span class="l-en">{t(COPY.statRegionSrc, "en", regionSrcArgs("en"))}</span>
@@ -324,7 +321,7 @@
       <!-- Nothing: no place, no card. -->
     {:else if cityCoverage === CITY_NO_PAGE}
       <div class="stat">
-        <div class="sv mono none"><span>—</span></div>
+        <div class="sv none"><span>—</span></div>
         <div class="sl">
           <span class="l-bg">{COPY.statHomeNoCity.bg}</span>
           <span class="l-en">{COPY.statHomeNoCity.en}</span>
@@ -338,7 +335,7 @@
            say. The claim that has to be told apart is the one above, in
            имот.bg's name. -->
       <div class="stat">
-        <div class="sv mono none"><span>—</span></div>
+        <div class="sv none"><span>—</span></div>
         <div class="sl">
           <span class="l-bg">{t(COPY.statHomeAwaited, "bg", { city: regionName("bg") })}</span>
           <span class="l-en">{t(COPY.statHomeAwaited, "en", { city: regionName("en") })}</span>
@@ -347,9 +344,9 @@
     {:else if cityPriceIsLive && cityEurPerM2 > 0}
       {@const hP = cityEurPerM2 * HOME.m2Default}
       <div class="stat wide">
-        <div class="sv mono" style="color: var(--erode)">
+        <div class="sv" style="color: var(--erode)">
           <span>{money(hP)}</span>
-          <span class="sd down mono">
+          <span class="sd">
             {$lang === "bg" ? "70 м², по обявите" : "70 m², asking prices"}
           </span>
         </div>
@@ -449,7 +446,7 @@
                  wrong claim rather than a small one. Three of имот.bg's cities
                  reach 2003; a city they began covering last year does not. -->
             {#if cityTrendPublishable}
-              <div class="hist-delta mono">
+              <div class="hist-delta">
                 <span class="l-bg">
                   {@html t(COPY.statHomeDelta, "bg", {
                     pct: percentSigned(citySinceBaselinePct, 0, "bg"),
@@ -466,7 +463,7 @@
             {/if}
           </div>
         {/if}
-        <div class="ss">
+        <div class="src">
           <div title={HOME.eurPerM2_source}>
             <span class="l-bg">
               ≈{fmt0(cityEurPerM2)}&nbsp;€/м² · {t(COPY.statHomeMedianOf, "bg", {
@@ -521,25 +518,11 @@
     border-top: 1px solid var(--line);
     padding: 22px 0 26px;
   }
-  .strip .shead {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
-  }
-  .strip .shead h2 {
-    font-weight: 700;
-    font-size: var(--fs-body);
-    letter-spacing: 0.02em;
-    margin: 0;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .strip .shead .rule {
-    flex: 1;
-    height: 1px;
-    background: var(--line);
+  h2 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: var(--fs-h2);
+    line-height: 1.2;
   }
   /* Four cards are a row of four or two pairs. With a place picked they are
      five: three and two on a desk, and on a phone two pairs and the place's. */
@@ -551,21 +534,13 @@
     gap: 22px;
     /* Cards in the same row stay the same height, so the row reads as a row of
        tiles rather than a ragged edge. Their captions do NOT stretch to meet
-       the bottom — see `.ss`. */
+       the bottom: a caption sits under the thing it captions. */
     align-items: stretch;
   }
-  /* Every stat card has the same internal structure regardless of height:
-     headline, label, source caption, each following the one above it. It is
-     hung from a rule rather than drawn as a box, which `docs/site.md` §"A figure
-     is hung from a rule, not drawn in a box" argues for all three pages that
-     carry these. */
+  /* `tokens.css` draws the figure, its label and its source; this row says how
+     wide each is. */
   .stat {
     flex: 1 1 max(9rem, (100% - 22px) / 2 - 1px);
-    min-width: 0;
-    border-top: 2px solid var(--ink);
-    padding-top: 11px;
-    display: flex;
-    flex-direction: column;
   }
   @media (min-width: 1000px) {
     .stat {
@@ -584,84 +559,36 @@
   .stats .stat.wide {
     flex: 1 1 100%;
   }
-  /* The caption follows its own card's label, and is NOT pushed to the foot of
-     the tallest card in the row.
-
-     `margin-top: auto` bought one thing — the captions' rules lining up across
-     the row — and it charged for it in the only currency a tile has. The
-     median-pay card carries three footer lines to its neighbours' one, which
-     makes it 302px where they need around 130, and stretch hands every one of
-     them the difference as a hole between the label and the caption: measured
-     at 1280px, 175px in the inflation tile, 138px in the fastest-rising one,
-     199px in unemployment. «Страната накратко» read as four mostly-empty
-     boxes, and the caption each one ended with had visibly come loose from the
-     figure it dates.
-
-     The alignment is worth having where the cards are comparable and this row
-     is the case where they are not. What replaces it is the ordinary rule for
-     a caption: it sits under the thing it captions. The slack goes to the
-     bottom of the short cards, where trailing space in a stretched tile reads
-     as room rather than as something missing. */
-  .stat .ss {
-    padding-top: 10px;
-    border-top: 1px solid var(--rule);
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
-  /* Extra footer lines stack inside the ONE footer block. Three sibling `.ss`
-     blocks meant three rules and three paddings, which is what made the
-     median-pay card twice the height of its neighbours. */
-  .stat .ss > div + div {
+  /* The two sources and the spread behind one figure, as one caption. */
+  .src > div + div {
     margin-top: 5px;
   }
-  /* `--fs-figure` and not `--fs-h2`: the figure is the reason the tile exists
-     and has to outrank «СТРАНАТА НАКРАТКО» above it, so the two sizes are
-     separate steps rather than one token doing both jobs. */
-  .stat .sv {
-    font-size: var(--fs-figure);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
+  .sv {
     display: flex;
     align-items: baseline;
     gap: 8px;
     flex-wrap: wrap;
+    /* The dash of a cell without a figure is smaller, and its label stays on the
+       row's line. */
+    min-height: 1.05em;
   }
-  /**
-   * The cell that holds no figure, for a place имот.bg gives no price for. At
-   * `--fs-figure` in `--ink` its dash is the loudest thing in the row with the
-   * least to say. The SPAN shrinks and the box does not: the cards are
-   * top-aligned, and a shorter figure lifts its label off the row's line.
-   */
-  .stat .sv {
-    min-height: 1em;
-  }
-  .stat .sv.none {
+  .sv.none {
     color: var(--muted);
     font-weight: 400;
   }
-  .stat .sv.none span {
+  .sv.none span {
     font-size: var(--fs-h3);
   }
-  .stat .sd {
+  /* `--erode-ink` on the band: the soft fill is translucent, and `--erode` on it
+     is 3.90:1 in the dark theme. */
+  .sd {
     font-size: var(--fs-fine);
-    font-weight: 500;
+    font-weight: 400;
+    letter-spacing: 0;
     padding: 2px 7px;
     border-radius: 2px;
-  }
-  /* `--erode-ink` on the band: the soft fill is
-     translucent, so writing `--erode` on it renders at 3.90:1 in the dark
-     theme even though `--erode` on the bare surface is 4.86:1. */
-  .stat .sd.down {
     color: var(--erode-ink);
     background: var(--erode-soft);
-  }
-  .stat .sl {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    margin: 6px 0 8px;
-    line-height: 1.35;
   }
   /* Price history sparkline: a polyline of the median €/m² from the city's
      own baseline year to the current one, one marker per year and a ringed
@@ -690,21 +617,12 @@
   .hist-lbl {
     font-size: var(--fs-micro);
     fill: var(--ink-2);
-    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
   }
   .hist-delta {
     font-size: var(--fs-fine);
     color: var(--erode);
     margin-top: 4px;
     font-weight: 600;
-  }
-  .stat .ss a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
-  .stat .ss a:hover {
-    color: var(--real-ink);
-    border-bottom-color: var(--real);
   }
 </style>

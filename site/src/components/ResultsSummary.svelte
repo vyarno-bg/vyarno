@@ -29,7 +29,7 @@
   import { barCeiling } from "../lib/view/share.js";
   import { costLine, ratesPrintApart } from "../lib/view/results.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
-  import { jumpTo } from "./JumpTo.svelte";
+  import JumpTo, { jumpTo } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -90,19 +90,35 @@
   }
 </script>
 
+<!-- The word that says it is an example is the one in bold, on every page. -->
+{#snippet whose(l)}
+  {@const said = t(COPY.costEg, l, { s: fmt0(calc.householdNet) })}
+  {@const [first] = said.match(/^(An )?\S+/)}
+  <b>{first}</b>{said.slice(first.length)}.
+{/snippet}
+
 <!-- Whose pay it is, before its figure, as every other calculator says it. -->
 {#if cost && !calc.earnersDirty}
-  <p class="r-eg">
-    <span class="l-bg">{t(COPY.costEg, "bg", { s: fmt0(calc.householdNet) })}</span>
-    <span class="l-en">{t(COPY.costEg, "en", { s: fmt0(calc.householdNet) })}</span>
+  <p class="eg">
+    <span class="l-bg">{@render whose("bg")}</span>
+    <span class="l-en">{@render whose("en")}</span>
+    <JumpTo to="inSalary">
+      <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
+      <span class="l-en">{COPY.startingSalaryCta.en}</span>
+    </JumpTo>
   </p>
 {/if}
-<div class="r-cost" aria-live="polite" aria-atomic="true">
+<div
+  class="r-cost"
+  class:figure={cost && cost.dir !== "flat"}
+  aria-live="polite"
+  aria-atomic="true"
+>
   {#if cost}
     {#if cost.dir !== "flat"}
-      <b class="r-eur">≈ {euro(cost.eur, $lang)}</b>
+      <strong class="r-eur">≈ {euro(cost.eur, $lang)}</strong>
     {/if}
-    <p class="r-said" class:alone={cost.dir === "flat"}>
+    <p class="k r-said" class:alone={cost.dir === "flat"}>
       <span class="l-bg">{COST_WORDS[cost.dir].bg}</span>
       <span class="l-en">{COST_WORDS[cost.dir].en}</span>
     </p>
@@ -113,19 +129,23 @@
     <span class="l-bg">{t(COPY.costOnPay, "bg", { s: fmt0(calc.householdNet) })}</span>
     <span class="l-en">{t(COPY.costOnPay, "en", { s: fmt0(calc.householdNet) })}</span>
   </p>
-{:else}
-  {@const words = cost ? COPY.costExample : COPY.costNoPay}
+{:else if cost}
   {@const args = (l) => ({
     s: fmt0(calc.householdNet),
     p: periodMonths(calc.salaryAnchorPeriod, l),
   })}
-  <p class="r-pay example">
-    <span class="l-bg">{t(words, "bg", args("bg"))}</span>
-    <span class="l-en">{t(words, "en", args("en"))}</span>
-    <button type="button" class="tap" data-jump="inSalary" onclick={() => jumpTo("inSalary")}>
+  <p class="src example">
+    <span class="l-bg">{t(COPY.costExample, "bg", args("bg"))}</span>
+    <span class="l-en">{t(COPY.costExample, "en", args("en"))}</span>
+  </p>
+{:else}
+  <p class="r-pay">
+    <span class="l-bg">{COPY.costNoPay.bg}</span>
+    <span class="l-en">{COPY.costNoPay.en}</span>
+    <JumpTo to="inSalary">
       <span class="l-bg">{COPY.startingSalaryCta.bg}</span>
       <span class="l-en">{COPY.startingSalaryCta.en}</span>
-    </button>
+    </JumpTo>
   </p>
 {/if}
 
@@ -175,7 +195,7 @@
             <span class="l-en">{COPY.yourBasket.en}</span>
           </span>
           <span class="val" class:beside={calc.average.url}>
-            <span class="num r-big mono" style="color: {verdict.ink}">{fmt(calc.pi)}%</span>
+            <span class="num r-big" style="color: {verdict.ink}">{fmt(calc.pi)}%</span>
           </span>
         </div>
         <div class="track">
@@ -193,7 +213,7 @@
           <span class="l-en">{COPY.averageBasket.en}</span>
         </span>
         <span class="val">
-          <span class="num mono" class:r-big={!calc.basketIsOwn}>{fmt(calc.average.pct)}%</span>
+          <span class="num" class:r-big={!calc.basketIsOwn}>{fmt(calc.average.pct)}%</span>
           {#if calc.average.url}
             <a
               class="vlink tap"
@@ -239,7 +259,7 @@
            to the rows it filled in. -->
       <button
         type="button"
-        class="tap"
+        class="act tap"
         data-jump={presetLabel ? "fit" : "basket"}
         onclick={() => jumpTo(presetLabel ? "fit" : "basket", "start")}
       >
@@ -257,7 +277,7 @@
     </p>
   {:else if calc.anchor === "y1" && ratesPrintApart(calc.headline, calc.average.pct)}
     <p class="m-gap-route">
-      <button type="button" class="tap" onclick={openReconciliation}>
+      <button type="button" class="act tap" onclick={openReconciliation}>
         <span class="l-bg">{COPY.explainGapRoute.bg}</span>
         <span class="l-en">{COPY.explainGapRoute.en}</span>
       </button>
@@ -281,32 +301,17 @@
     color: var(--muted);
   }
 
-  /* The loudest thing on the page, at both sizes. */
+  .r-cost > p {
+    margin: 0;
+  }
   .r-eur {
-    display: block;
-    font-size: var(--fs-hero);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-    line-height: 1;
-    color: var(--ink);
     white-space: nowrap;
   }
-  .r-said {
-    margin: 6px 0 0;
-    font-size: var(--fs-h3);
-    line-height: 1.25;
-    color: var(--ink);
-  }
-  .r-said.alone {
+  .alone {
     font-family: var(--serif);
     font-size: var(--fs-h2);
     font-weight: 700;
-  }
-  .r-eg {
-    margin: 0;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
+    line-height: 1.25;
   }
   .r-pay {
     margin: 8px 0 0;
@@ -355,6 +360,7 @@
   }
   .vbars .num {
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
   .vbars .r-big {
@@ -389,26 +395,5 @@
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--ink-2);
-  }
-  /* The routes read as links in the sentence and not as calls to action: a
-     filled button here would out-shout the figure above it. */
-  .m-preset-note button,
-  .m-gap-route button,
-  .r-pay button {
-    display: inline;
-    margin: 0;
-    padding: 0;
-    font: inherit;
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--real);
-    cursor: pointer;
-  }
-  .m-preset-note button:hover,
-  .m-gap-route button:hover,
-  .r-pay button:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
   }
 </style>

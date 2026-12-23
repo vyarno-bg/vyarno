@@ -224,30 +224,24 @@ test(
   }
 );
 
-test(
-  "the calculator keeps its place while the strip's faces arrive one at a time",
-  { skip },
-  async () => {
-    // A mono face still on its way is drawn in the stack's fallback, and a line
-    // holding Plex and the fallback at once is as tall as the taller of the two:
-    // with Courier New's metrics, the regular face landing before the bold moves
-    // the calculator a pixel. The stand-in is a Plex face given Courier New's
-    // ascent and descent, so the widths stay Plex's and every runner draws it.
-    const release = {};
-    const arrived = Object.fromEntries(
-      ["Regular", "Bold"].map((face) => [face, new Promise((done) => (release[face] = done))])
-    );
-    const held = /IBMPlexMono-(Regular|Bold)-/;
+test("the calculator keeps its place as the strip's bold face arrives", { skip }, async () => {
+  // A face still on its way is drawn in the stack's fallback, and a line holding
+  // Plex and the fallback at once is as tall as the taller of the two: with
+  // Courier New's metrics, the strip's rate in bold moves the calculator a pixel
+  // as the file lands. The stand-in is a Plex face given Courier New's ascent and
+  // descent, so the widths stay Plex's and every runner draws it.
+  let release;
+  const arrived = new Promise((done) => (release = done));
     await withApp(
       async (page, errors) => {
         try {
           const standIns = await page.evaluate(async () => {
-            const plex500 = [...document.styleSheets]
+          const semibold = [...document.styleSheets]
               .flatMap((sheet) => [...sheet.cssRules])
               .filter((rule) => rule instanceof CSSFontFaceRule)
-              .filter((rule) => rule.style.fontFamily.includes("IBM Plex Mono"))
-              .filter((rule) => rule.style.fontWeight === "500");
-            for (const rule of plex500) {
+            .filter((rule) => rule.style.fontFamily.includes("IBM Plex Sans"))
+            .filter((rule) => rule.style.fontWeight === "600");
+          for (const rule of semibold) {
               const face = new FontFace("Courier stand-in", rule.style.getPropertyValue("src"), {
                 unicodeRange: rule.style.getPropertyValue("unicode-range"),
                 weight: "100 900",
@@ -258,50 +252,39 @@ test(
               document.fonts.add(await face.load());
             }
             document.documentElement.style.setProperty(
-              "--mono",
-              '"IBM Plex Mono", "Courier stand-in", monospace'
+            "--sans",
+            '"IBM Plex Sans", "Courier stand-in", sans-serif'
             );
-            return plex500.length;
+          return semibold.length;
           });
-          assert.ok(standIns > 0, "no Plex Mono 500 face to build the stand-in from");
-          const early = await page.evaluate(() =>
-            [400, 700].filter((weight) =>
-              document.fonts.check(`${weight} 12px "IBM Plex Mono"`, "1")
-            )
-          );
-          assert.deepEqual(early, [], "a mono face arrived before the test let it");
-          const cardOnceIn = (weight) =>
-            page.evaluate(async (weight) => {
-              if (weight) await document.fonts.load(`${weight} 12px "IBM Plex Mono"`, "Д1 ");
+        assert.ok(standIns > 0, "no Plex Sans 600 face to build the stand-in from");
+        const inBold = () =>
+          page.evaluate(() => document.fonts.check('700 12px "IBM Plex Sans"', "1"));
+        assert.equal(await inBold(), false, "the bold face arrived before the test let it");
+        const card = () =>
+          page.evaluate(async () => {
               await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
               return document.querySelector(".m-pay").getBoundingClientRect().top + scrollY;
-            }, weight);
-          const neither = await cardOnceIn(null);
-          release.Regular();
-          const regular = await cardOnceIn(400);
-          release.Bold();
-          const both = await cardOnceIn(700);
-          assert.deepEqual(
-            { regular, both },
-            { regular: neither, both: neither },
-            "the pay card moves as the strip's mono faces arrive"
-          );
+          });
+        const before = await card();
+        release();
+        await page.evaluate(() => document.fonts.load('700 12px "IBM Plex Sans"', "Д1 "));
+        assert.equal(await inBold(), true, "the bold face never arrived");
+        assert.equal(await card(), before, "the pay card moves as the strip's bold face arrives");
           assert.deepEqual(errors, [], errors.join(" | "));
         } finally {
-          release.Regular();
-          release.Bold();
+        release();
         }
       },
       "/",
       {},
       (page) =>
-        page.route(held, async (route) => {
-          await arrived[route.request().url().match(held)[1]];
+      page.route(/IBMPlexSans-Bold-/, async (route) => {
+        await arrived;
           await route.continue().catch(() => {});
         })
     );
-  }
-);
+});
 
 test("the calculator renders with no console errors", { skip }, async () => {
   await withApp(async (page, errors) => {

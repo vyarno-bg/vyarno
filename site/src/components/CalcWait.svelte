@@ -29,7 +29,7 @@
     </div>
     <div class="field ghost" aria-hidden="true">
       <div class="box"></div>
-      <span class="earner-add add">{@render bars(COPY.earnerAdd)}</span>
+      <span class="earner-add act add">{@render bars(COPY.earnerAdd)}</span>
     </div>
     <PrivacyLine />
     <!-- Without scripts this page is the heading, this card and the country's
@@ -48,7 +48,7 @@
     <span class="shape line short"></span>
   </div>
   {#if waiting}
-    <p class="status mono" role="status">
+    <p class="status" role="status">
       <span class="l-bg">{COPY.loadingK.bg}</span>
       <span class="l-en">{COPY.loadingK.en}</span>
     </p>

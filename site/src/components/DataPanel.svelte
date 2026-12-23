@@ -90,7 +90,7 @@
     </span>
   </summary>
 
-  <h2 class="mono">
+  <h2>
     <span class="l-bg">{COPY.dataPanelTitle.bg}</span>
     <span class="l-en">{COPY.dataPanelTitle.en}</span>
   </h2>
@@ -108,7 +108,7 @@
     tabindex="0"
     aria-label={t(COPY.dataPanelTitle, $lang)}
   >
-    <table class="mono">
+    <table>
       <thead>
         <tr>
           <th scope="col" class="col-name">
@@ -240,11 +240,9 @@
   }
   h2 {
     margin: 16px 0 8px;
-    font-size: var(--fs-fine);
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 400;
+    font-size: var(--fs-lead);
+    font-weight: 600;
+    color: var(--ink);
   }
   .scroll {
     overflow-x: auto;
@@ -252,7 +250,8 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: var(--fs-fine);
+    font-size: var(--fs-small);
+    font-variant-numeric: tabular-nums;
   }
   th,
   td {
@@ -264,8 +263,6 @@
     color: var(--muted);
   }
   thead th {
-    letter-spacing: 0.045em;
-    text-transform: uppercase;
     font-weight: 400;
     border-bottom-color: var(--line);
   }
@@ -281,9 +278,8 @@
     padding-right: 24px;
   }
   .rowname {
+    font-weight: 600;
     color: var(--ink);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
   }
   /* The second line of the name cell: what the payload feeds, plus its
      freshness in words. Deliberately quieter than the row name — it is the
@@ -372,8 +368,6 @@
     }
     td::before {
       content: attr(data-k);
-      letter-spacing: 0.045em;
-      text-transform: uppercase;
     }
     td > * {
       grid-column: 2;

@@ -91,7 +91,7 @@
             </span>
           </button>
           <span class="rk-end">
-            <span class="rv mono">{amount(r.eurPerMonth)}</span>
+            <span class="rv">{amount(r.eurPerMonth)}</span>
             <a
               class="vlink tap"
               href={estatCatUrl(r.division)}
@@ -139,7 +139,7 @@
             <span class="l-bg">{t(COPY.rankRest, "bg", { n: rest.n })}</span>
             <span class="l-en">{t(COPY.rankRest, "en", { n: rest.n })}</span>
           </span>
-          <span class="rv mono">{amount(rest.eurPerMonth)}</span>
+          <span class="rv">{amount(rest.eurPerMonth)}</span>
         </div>
       </div>
     {/if}
@@ -156,7 +156,7 @@
             <span class="l-bg">{COPY.rankRent.bg}</span>
             <span class="l-en">{COPY.rankRent.en}</span>
           </button>
-          <span class="rv mono">{amount(rentExtra)}</span>
+          <span class="rv">{amount(rentExtra)}</span>
         </div>
         <div class="track">
           <div class="fill" style="width:{Math.max(1, (100 * Math.abs(rentExtra)) / span)}%"></div>
@@ -167,7 +167,7 @@
       {#if rest.n > 0 || expanded}
         <button
           type="button"
-          class="rank-more rank-all tap"
+          class="rank-all act tap"
           aria-expanded={expanded}
           onclick={() => (expanded = !expanded)}
         >
@@ -182,7 +182,7 @@
       {/if}
       <button
         type="button"
-        class="rank-more rank-why tap"
+        class="rank-why act tap"
         aria-expanded={whyOpen}
         onclick={() => (whyOpen = !whyOpen)}
       >
@@ -197,7 +197,7 @@
     </div>
     <!-- The row that weighs most, opened item by item on /ceni/. -->
     {#if whyOpen}
-      <p class="toitems">
+      <p class="toitems onward">
         <a class="l-bg" href={langHref(`/ceni/${groupQuery(ranked[0].division.cp_code)}`, "bg")}>
           {t(COPY.prcFromRank, "bg", { c: ranked[0].division.bg_name })} →
         </a>
@@ -296,6 +296,7 @@
   .rankhead .rv {
     color: var(--ink);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .rank .track {
@@ -337,23 +338,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px 18px;
-  }
-  .rank-more {
-    display: inline;
     margin-top: 6px;
-    padding: 0;
-    font-family: var(--sans);
-    font-size: var(--fs-small);
-    line-height: 1.5;
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    border-bottom: 1px solid var(--real);
-    cursor: pointer;
-  }
-  .rank-more:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
   }
   /* No `display` on the links: they are .l-bg/.l-en (`BasketEditor.svelte`). */
   .toitems {

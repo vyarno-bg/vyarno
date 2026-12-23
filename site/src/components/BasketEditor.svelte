@@ -109,7 +109,7 @@
   {#each PRESET_CHIPS as [name, label] (name)}
     {@const chosen = calc.activePreset === name}
     <button
-      class="chip tap"
+      class="chip"
       data-preset={name}
       data-prints={chosen || undefined}
       aria-pressed={chosen}
@@ -252,7 +252,7 @@
             {/if}
             <span class="l-bg">{c.bg_name}</span>
             <span class="l-en">{c.en_name}</span>
-            <span class="yo mono">{signedPct(calc.rateForDivision(i))}</span>
+            <span class="yo">{signedPct(calc.rateForDivision(i))}</span>
             {#if edited}
               <button
                 class="miniundo tap"
@@ -264,7 +264,7 @@
               </button>
             {/if}
           </span>
-          <span class="pc mono">
+          <span class="pc">
             <span>{fmt0(calc.divisionSharePct(i))}%</span>
             <!-- €/mo per group, carved out of (salary − housing). The
                carve-out shrinks this column whenever housing eats
@@ -352,9 +352,9 @@
                   <span class="nm">
                     <span class="l-bg">{g.bg_name}</span>
                     <span class="l-en">{g.en_name}</span>
-                    <span class="yo mono">{signedPct(rateFor(g, calc.anchor))}</span>
+                    <span class="yo">{signedPct(rateFor(g, calc.anchor))}</span>
                   </span>
-                  <span class="pc mono">
+                  <span class="pc">
                     <span>{fmt0(share)}%</span>
                     <small>{eur === null ? "" : `≈ ${money(eur)}`}</small>
                   </span>
@@ -522,13 +522,6 @@
     flex-wrap: wrap;
     margin: 0 0 12px;
   }
-  /* Each chip takes taps over 44px (`.tap`), so two rows of them need that
-     much pitch or the lower chip answers for the upper one's bottom edge. */
-  @media (pointer: coarse) {
-    .presets {
-      row-gap: 15px;
-    }
-  }
   /* On a phone they are the card's whole question, so they take its width: two
      and two, with the published basket on a row of its own. */
   @media (max-width: 820px) {
@@ -552,30 +545,6 @@
     .hint {
       display: none;
     }
-  }
-  .chip {
-    font-family: var(--sans);
-    font-size: var(--fs-meta);
-    border: 1px solid var(--control-line);
-    background: var(--paper-2);
-    color: var(--ink);
-    padding: 7px 12px;
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .chip:hover {
-    border-color: var(--real);
-    color: var(--real-ink);
-  }
-  /* Marked, not crowned. A solid `--ink` fill is the strongest "this is the
-     answer" signal the app has, and on a chip that only seeded the sliders it
-     says the reader has finished — the loaded basket is a starting position,
-     and the thirteen rows above are what settles the number. The accent-soft
-     treatment says which one is loaded without outranking them. */
-  .chip[aria-pressed="true"] {
-    background: var(--real-soft);
-    color: var(--real-ink);
-    border-color: var(--real);
   }
   .leg {
     margin: 0 0 10px;
@@ -699,7 +668,7 @@
   /* "your own split ↺" — appears only once a division has been hand-split,
      and clicking it restores Eurostat's own rate for that division. */
   .miniundo {
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--fs-micro);
     margin-left: 5px;
     padding: 1px 5px;
@@ -726,7 +695,6 @@
     left: 9px;
     top: 50%;
     transform: translateY(-50%);
-    font-family: var(--mono);
     font-size: var(--fs-body);
     color: var(--muted);
     pointer-events: none;
@@ -734,8 +702,9 @@
   .eurin input {
     width: 100%;
     padding: 6px 8px 6px 24px;
-    font-family: var(--mono);
+    font-family: var(--sans);
     font-size: var(--fs-lead);
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
     background: var(--surface);
     border: 1px solid var(--control-line);
@@ -777,7 +746,6 @@
     color: var(--muted);
   }
   .sub .top .pc {
-    font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--ink-2);
     white-space: nowrap;
@@ -786,7 +754,6 @@
     color: var(--muted);
   }
   .sub .top .yo {
-    font-family: var(--mono);
     font-size: var(--fs-micro);
     color: var(--muted);
   }
@@ -883,7 +850,7 @@
      so «22% ≈ €201» over «6% ≈ €53» put the per-cent sign and the euro sign in
      different places on every row — and a reader comparing what two divisions
      cost them is reading a column, which is the whole reason the figures are in
-     the mono with tabular figures. Tracks in `ch` off the row's own face: 4 for
+     tabular figures. Tracks in `ch` off the row's own face: 4 for
      «100%», 7 for «≈ €1234», which `small` draws a size down. Every pixel
      here is one the name loses beside the source-link column. */
   .cat .top .pc {
@@ -893,10 +860,9 @@
     grid-template-columns: 4ch 7ch;
     justify-items: end;
     column-gap: 4px;
-    font-family: var(--mono);
     font-size: var(--fs-meta);
+    font-variant-numeric: tabular-nums;
     color: var(--ink);
-    font-weight: 500;
     white-space: nowrap;
   }
   .cat .top .pc small {
@@ -904,7 +870,7 @@
     font-weight: 400;
   }
   .cat .top .yo {
-    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
     font-size: var(--fs-fine);
     color: var(--muted);
   }
@@ -919,7 +885,7 @@
   @media (min-width: 64em) {
     .cat {
       display: grid;
-      grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) auto auto;
       align-items: center;
       column-gap: 14px;
       padding: 5px 12px 5px 20px;

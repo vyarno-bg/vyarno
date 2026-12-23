@@ -53,7 +53,7 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.rentK.bg}</span><span class="l-en">{COPY.rentK.en}</span>
       </span>
-      <span class="rr-v mono" style="color: {strained ? 'var(--erode)' : 'var(--real-ink)'}">
+      <span class="rr-v" style="color: {strained ? 'var(--erode)' : 'var(--real-ink)'}">
         {fmt(line.shown, 0)}%
       </span>
     </div>

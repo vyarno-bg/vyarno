@@ -83,15 +83,19 @@
   border-bottom: 1px solid var(--line);
 }
 .fig-table tbody th {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--ink);
 }
 .fig-table td {
   color: var(--ink-2);
 }
 /* Right-aligned so the digits line up down the column, and unwrapped so a
-   figure and its unit never break across two lines. */
+   figure and its unit never break across two lines. In the sans face, whose
+   tabular digits line up as well as the mono's and whose space is a space:
+   «175 350 €» in mono reads as two numbers. */
 .fig-table .num {
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
 }
@@ -172,20 +176,7 @@
       display: none;
     }
     .abreast .rest {
-      display: block;
+      display: flex;
     }
   }
-}
-.abreast .rest {
-  width: 100%;
-  min-height: 44px;
-  margin-top: 16px;
-  border: 1px solid var(--control-line);
-  border-radius: 999px;
-  background: none;
-  color: var(--real-ink);
-  font: inherit;
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  cursor: pointer;
 }

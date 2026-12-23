@@ -351,8 +351,8 @@ site/
         ├── AskLinks.svelte    # pages as the questions they answer, a line each
         ├── NextQuestions.svelte # the two an answer leads to, off `nav.js`
         ├── VisitsLine.svelte  # yesterday's visitors, the footer's last line
-        └── tokens.css · print.css · card.css · result-row.css ·
-            disclosure.css · fold.css · fig-table.css · chart.css · desk.css
+        └── tokens.css · disclosure.css · pick.css · print.css · card.css ·
+            result-row.css · fold.css · fig-table.css · chart.css · desk.css
 ```
 
 **The components under `lib/` are the ones more than one entry mounts**, and

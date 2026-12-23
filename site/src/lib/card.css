@@ -105,8 +105,8 @@
 /**
  * A calculator with one question: the box on the left, what it answers on the
  * right, and what fills or refines the box under it. Written in the order a
- * phone reads, `.ask` then `.answer` then `.more`, the first two each an
- * `.m-card`. The same 20rem `desk.css` gives a section's words, so the box and
+ * phone reads, `.ask` then `.answer` then `.more`, each an `.m-card`; an answer
+ * that is a map stands on the paper, as `.show`. The same 20rem `desk.css` gives a section's words, so the box and
  * the sections under it share an edge.
  */
 .ask-grid {
@@ -124,7 +124,7 @@
   .ask-grid > .ask {
     grid-area: 1 / 1;
   }
-  .ask-grid > .answer {
+  .ask-grid > :is(.answer, .show) {
     grid-area: 1 / 2 / span 2;
   }
   .ask-grid > .more {
@@ -149,11 +149,12 @@
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+  color: var(--ink);
 }
 :where(.answer) .figure .k {
-  font-size: var(--fs-meta);
-  line-height: 1.4;
-  color: var(--ink-2);
+  font-size: var(--fs-lead);
+  line-height: 1.35;
+  color: var(--ink);
 }
 /* A card's name, in the voice of the page and not of a form: it is what a reader
    scans the page for. The headings of the parts inside it are a step down and
@@ -237,14 +238,7 @@
   font-size: var(--fs-h3);
 }
 .m-pay .earner-add {
-  display: inline-block;
   margin-top: 10px;
-  padding: 0;
-  font-size: var(--fs-small);
-  line-height: 1.4;
-  text-align: left;
-  border: 0;
-  border-bottom: 1px solid var(--real);
 }
 .m-pay > .keeps {
   margin: 2px 0 0;
@@ -397,81 +391,6 @@
   color: var(--real-ink);
 }
 
-/**
- * The segmented control, and it is here for the reason `.vlink` above is.
- *
- * Two cards draw one: `.m-pay` asks whether the figure you typed is net or
- * gross, `.m-inputs` asks whether the basket is entered in per cent or in euro.
- * The rules lived in `BasketEditor`'s scoped `<style>`, so Svelte gave them to
- * that component's markup and to nothing else — and `PayField` writes the same
- * class names and got the browser default: two 2px-outset Arial boxes,
- * `rgb(239,239,239)` on black, identical whichever was pressed.
- *
- * **What that cost is the selected state on the most consequential control in
- * the calculator.** Net and gross differ by about a third, every figure on the
- * page is derived from that one number, and nothing on screen said which
- * reading was in force. The fill also ignored the theme, so in the dark one it
- * was a bright grey slab with black text.
- *
- * The pressed segment has a tint, a heavier word and an edge of its own at 3:1,
- * so no one of the three carries it alone. Full ink is kept for the switch that
- * says what the page is working out (`.side`, `.cases`): on every pair it was
- * the darkest thing on the screen, over the answer, up to four times a page.
- */
-.seg {
-  display: inline-flex;
-  border: 1px solid var(--control-line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-/* 34px where the type and padding come to 24: WCAG 2.5.8 asks 24x24 of a
-   pointer target, and these two decide what every number below them means, so
-   they are not held at the minimum. Under a thumb they take the full 44. */
-.segbtn {
-  font-family: var(--sans);
-  font-size: var(--fs-small);
-  border: 0;
-  background: var(--paper-2);
-  color: var(--ink-2);
-  padding: 7px 12px;
-  min-height: 34px;
-  cursor: pointer;
-}
-@media (pointer: coarse) {
-  .segbtn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-.segbtn + .segbtn {
-  border-left: 1px solid var(--control-line);
-}
-.segbtn[aria-pressed="true"] {
-  background: var(--real-soft);
-  color: var(--real-ink);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--real);
-}
-:is(.seg.side, .seg.cases) .segbtn[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: none;
-}
-/* A card-wide pair whose labels are words: two halves while both fit, one
-   above the other once they do not. Side by side «Продавам» cannot break, so
-   at 320px and 200% text the pair was 2px wider than the page. The 1px gap
-   over the border's colour is the rule between them in either layout. */
-.seg.side {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
-  gap: 1px;
-  background: var(--control-line);
-}
-.seg.side .segbtn {
-  border-left: 0;
-  text-wrap: balance;
-}
-
 .homeTog {
   display: inline-flex;
   align-items: center;
@@ -487,4 +406,83 @@
   height: 15px;
   margin: 0;
   cursor: pointer;
+}
+
+/**
+ * A sum line by line, what it is on the left and how much on the right, with what
+ * it comes to under a black rule: `/credit/` and `/sdelka/` answer with one, so a
+ * reader who goes from the loan to the deal reads both the same way.
+ *
+ * On screen each row is a line that wraps: at 200% text on a phone a line's longest
+ * word and its amount do not fit side by side, and as two table columns they push
+ * the page sideways. The rules go on the row so a wrapped amount sits inside them.
+ * Paper keeps the table.
+ */
+.tally {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-meta);
+}
+.tally caption {
+  text-align: left;
+  font-size: var(--fs-small);
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+.tally th,
+.tally td {
+  vertical-align: top;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tally thead th {
+  font-size: var(--fs-fine);
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  padding: 0 0 4px;
+}
+.tally tbody th {
+  font-weight: 400;
+  text-align: left;
+  padding-right: 12px;
+}
+.tally .num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.tally .sum :is(th, td) {
+  font-weight: 600;
+}
+@media screen {
+  .tally :is(thead, tbody) {
+    display: block;
+  }
+  .tally tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tally tr :is(th, td) {
+    border: 0;
+  }
+  .tally th:first-child {
+    flex: 1 1 0;
+  }
+  .tally .num {
+    margin-left: auto;
+  }
+  .tally tr.grand {
+    border-top: 2px solid var(--ink);
+    border-bottom: 0;
+  }
+}
+@media print {
+  .tally .grand :is(th, td) {
+    border-top: 2px solid var(--ink);
+    border-bottom: 0;
+  }
 }
