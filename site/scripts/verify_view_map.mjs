@@ -20,6 +20,8 @@ const PAYLOADS = {
   payroll: published("payroll"),
 };
 
+const PRICED = cityTable(PAYLOADS).rows.map((row) => row.code);
+
 const named = (rows) => rows.filter((row) => row.bgName && row.enName).length;
 
 test("the price map paints each town's own price, and links the page that prints it", () => {
@@ -67,7 +69,7 @@ test("Софийска област is left blank, never painted with the capita
 });
 
 test("a dearer town never has the paler shade, and every shade is used", () => {
-  for (const map of [priceMap(PAYLOADS), wageMap(PAYLOADS.regionSalary)]) {
+  for (const map of [priceMap(PAYLOADS), wageMap(PAYLOADS.regionSalary, PRICED)]) {
     const painted = map.rows.filter((r) => r.value !== null).sort((a, b) => a.value - b.value);
     painted.forEach((row, i) => {
       if (i) assert.ok(row.shade >= painted[i - 1].shade, `${row.code} is shaded out of order`);
@@ -82,7 +84,7 @@ test("a dearer town never has the paler shade, and every shade is used", () => {
 });
 
 test("the wage map has all twenty-eight области, each with НСИ's own figure", () => {
-  const map = wageMap(PAYLOADS.regionSalary);
+  const map = wageMap(PAYLOADS.regionSalary, PRICED);
   assert.equal(map.rows.length, 28);
   assert.equal(named(map.rows), 28);
   for (const row of map.rows) {
@@ -93,10 +95,17 @@ test("the wage map has all twenty-eight области, each with НСИ's own f
     // a wage and nowhere to go.
     assert.equal(row.href, row.code === "sofia-oblast" ? "" : `/market/#m2-${row.code}`);
   }
+  // A town with no price has no row there, and keeps its wage.
+  const less = wageMap(
+    PAYLOADS.regionSalary,
+    PRICED.filter((code) => code !== "vidin")
+  ).rows.find((row) => row.code === "vidin");
+  assert.equal(less.href, "");
+  assert.ok(less.value > 0);
 });
 
 test("a payload that never arrived paints a blank country and not a wrong one", () => {
-  for (const map of [priceMap({}), priceMap(null), wageMap(null)]) {
+  for (const map of [priceMap({}), priceMap(null), wageMap(null, PRICED)]) {
     assert.equal(map.rows.length, 28);
     assert.ok(map.rows.every((r) => r.value === null && r.shade === null));
     assert.deepEqual([map.cuts, map.least, map.most], [[], null, null]);

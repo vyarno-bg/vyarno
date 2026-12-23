@@ -13,6 +13,7 @@ import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { priceMap, wageMap } from "../src/lib/view/map.js";
 import { euro, integer } from "../src/lib/format.js";
+import { buildPricedTowns } from "./priced-towns.mjs";
 import { published } from "./published-payload.mjs";
 
 const PAYLOADS = {
@@ -21,7 +22,7 @@ const PAYLOADS = {
   payroll: published("payroll"),
 };
 const PRICES = priceMap(PAYLOADS);
-const WAGES = wageMap(PAYLOADS.regionSalary);
+const WAGES = wageMap(PAYLOADS.regionSalary, await buildPricedTowns());
 
 test.after(shutdown);
 

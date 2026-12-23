@@ -132,6 +132,7 @@ site/
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
+│   ├── priced-towns.mjs       # the towns /salary/'s map links to a row of, at build
 │   ├── copy-per-module.mjs    # each module's own COPY names, at build
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
@@ -534,9 +535,12 @@ compiled, for a page that states a figure from a payload it does not fetch.
 date and a figure from every payload, which would cost a reader about 150 KB
 gzipped for one number each. `virtual:loan-example` is the average home sold
 (`scripts/loan-example.mjs`), one price out of the 23 KB of
-`house_market.json`, for the worked example `/credit/` opens on. Built in, they
-are never older than the deploy, and since the prerender compiles through this
-file too, the served page and the bundle that replaces it carry the same ones.
+`house_market.json`, for the worked example `/credit/` opens on.
+`virtual:priced-towns` is the towns with a row on `/market/`
+(`scripts/priced-towns.mjs`), so `/salary/`'s map links to no row that is not
+there. Built in, they are never older than the deploy, and since the prerender
+compiles through this file too, the served page and the bundle that replaces it
+carry the same ones.
 
 `copyPerModule` (`scripts/copy-per-module.mjs`) gives each module the `COPY`
 names it uses, so a page downloads its own words and not every page's. Write

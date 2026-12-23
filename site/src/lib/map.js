@@ -87,7 +87,7 @@ export const LABEL_AT = Object.freeze({
   silistra: { x: 736, y: 56 },
   sliven: { x: 593, y: 345 },
   smolyan: { x: 362, y: 541 },
-  "sofia-oblast": { x: 252, y: 335 },
+  "sofia-oblast": { x: 252, y: 316 },
   sofiya: { x: 160, y: 330 },
   "stara-zagora": { x: 518, y: 423 },
   targovishte: { x: 650, y: 216 },
