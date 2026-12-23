@@ -12,7 +12,7 @@
  */
 import { BGN_PER_EUR } from "../deal-law.js";
 import { number, periodLong, yearText } from "../format.js";
-import { cashErosion, eurToBgn, metresOfPay, rateFor, worthNow } from "../mirror.js";
+import { cashErosion, metresOfPay, rateFor, worthNow } from "../mirror.js";
 import { COPY, t } from "../content.js";
 import { cityIn } from "./city.js";
 import { nationalQuarter, nationalRow } from "./country.js";
@@ -22,8 +22,8 @@ import { SHARE_ORIGIN } from "./share.js";
 /** The round sum the picture, the example and the share card are worked for. */
 export const ROUND_SUM = 100;
 
-/** The lev was the money through 31 December 2025, so no later year gets one. */
-const LAST_LEVA_YEAR = 2025;
+/** The rate the changeover was made at, for the method's one line on it. */
+export const LEVA_PER_EURO = BGN_PER_EUR.bgn / BGN_PER_EUR.eur;
 
 /** How far back the page opens: a year most readers were paid in or remember. */
 const OPENS_YEARS_BACK = 20;
@@ -62,24 +62,20 @@ export function openingYear(years) {
  * @param {number|null} sum   euro
  * @param {number|null} year  one of `oldMoneyYears`
  * @returns {null | {sum: number, year: number, month: string, pct: number,
- *   now: number, then: number, sumLeva: number|null, thenLeva: number|null}}
+ *   now: number, then: number}}
  *   `now` is what buys today what the sum bought then; `then` is what bought
- *   then what the sum buys today. Leva only for a year that paid in them.
+ *   then what the sum buys today. Both in euro, whatever the year paid in.
  */
 export function oldMoney(headline, sum, year) {
   if (!positive(sum) || !oldMoneyYears(headline).includes(year)) return null;
   const pct = rateFor(headline, year);
-  const then = cashErosion(sum, pct).valueToday;
-  const leva = (eur) => (year <= LAST_LEVA_YEAR ? eurToBgn(eur, BGN_PER_EUR) : null);
   return {
     sum,
     year,
     month: headline.latest_index.time,
     pct,
     now: worthNow(sum, pct),
-    then,
-    sumLeva: leva(sum),
-    thenLeva: leva(then),
+    then: cashErosion(sum, pct).valueToday,
   };
 }
 

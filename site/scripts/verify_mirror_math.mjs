@@ -49,8 +49,6 @@ import {
   homeYears,
   cashErosion,
   worthNow,
-  bgnToEurCents,
-  eurToBgn,
   metresOfPay,
   monthlySavingsErosion,
   payrollParams,
@@ -658,12 +656,6 @@ test("worthNow is cashErosion walked the other way", () => {
   for (const pct of [-3, 0, 5.85, 107.99]) {
     assert.ok(near(cashErosion(worthNow(300, pct), pct).valueToday, 300, 1e-9), String(pct));
   }
-});
-
-test("eurToBgn is the fixed rate, and the inverse of bgnToEurCents", () => {
-  const rate = { bgn: 195583, eur: 100000 };
-  assert.ok(near(eurToBgn(300, rate), 586.749, 1e-9), eurToBgn(300, rate));
-  assert.equal(bgnToEurCents(Math.round(eurToBgn(1000, rate) * 100), rate), 100000);
 });
 
 test("metresOfPay divides the pay by the price of a metre, or says nothing", () => {

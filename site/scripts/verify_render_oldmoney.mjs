@@ -17,7 +17,7 @@ import {
   openingYear,
   rememberedFor,
 } from "../src/lib/view/oldmoney.js";
-import { euro, number } from "../src/lib/format.js";
+import { euro } from "../src/lib/format.js";
 
 const HEADLINE = published("hicp_headline");
 const PAYLOADS = {
@@ -58,30 +58,38 @@ test("the served page answers for the round sum, and offers no box", { skip: noD
   }
 });
 
-test("a sum typed is answered both ways, with its leva", { skip: noData }, async () => {
-  await withApp(async (page, errors) => {
-    const sum = page.locator("#omSum");
-    const aid = page.locator("#omLeva");
-    assert.equal(await sum.inputValue(), "", "the box opened with somebody's sum in it");
-    assert.match(await aid.innerText(), /^Пример със 100/);
+test(
+  "a sum typed is answered both ways, in the money the box names",
+  { skip: noData },
+  async () => {
+    await withApp(async (page, errors) => {
+      const sum = page.getByLabel("Сума в евро");
+      const aid = page.locator(".ask .aid");
+      assert.equal(await sum.inputValue(), "", "the box opened with somebody's sum in it");
+      assert.match(await aid.innerText(), /^Пример със 100/);
+      const stands = () => page.locator(".answer").evaluate((el) => el.offsetTop);
+      const before = await stands();
 
-    await sum.fill("300");
-    const mine = oldMoney(HEADLINE, 300, OPENS);
-    assert.equal(await big(page), euro(mine.now, "bg"));
-    assert.equal(await aid.innerText(), "586,75 лв. тогава");
-    const said = await page.locator(".answer").innerText();
-    assert.ok(said.includes(euro(mine.then, "bg")), said);
-    assert.ok(said.includes(`(${number(mine.thenLeva, 0, "bg")} лв.)`), said);
+      await sum.fill("300");
+      const mine = oldMoney(HEADLINE, 300, OPENS);
+      assert.equal(await big(page), euro(mine.now, "bg"));
+      assert.equal(await aid.innerText(), "");
+      assert.equal(await stands(), before, "the answer moved under the thumb that typed");
+      const said = await page.locator(".answer").innerText();
+      assert.ok(said.includes(euro(mine.then, "bg")), said);
+      // Reminded in leva, a reader wonders which of the two sums to type.
+      assert.doesNotMatch(await page.locator(".tool").innerText(), /лв|лев/i);
 
-    // Not a number: the box says so and the round sum's answer comes back
-    // under its own label, rather than an answer to a sum nobody typed.
-    await sum.fill("сто");
-    assert.equal(await sum.getAttribute("aria-invalid"), "true");
-    assert.match(await aid.innerText(), /^Пример със 100/);
-    assert.equal(await big(page), answer(ROUND_SUM, OPENS));
-    assert.deepEqual(errors, [], errors.join(" | "));
-  }, "/inflacia/");
-});
+      // Not a number: the box says so and the round sum's answer comes back
+      // under its own label, rather than an answer to a sum nobody typed.
+      await sum.fill("сто");
+      assert.equal(await sum.getAttribute("aria-invalid"), "true");
+      assert.match(await aid.innerText(), /^Пример със 100/);
+      assert.equal(await big(page), answer(ROUND_SUM, OPENS));
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/inflacia/");
+  }
+);
 
 test(
   "the list, a tap on a bar and a sideways drag choose the same year",
@@ -152,7 +160,10 @@ test(
         );
       }
       const other = held(YEARS.at(-1)).cities.at(-1).code;
+      const aloud = home.locator('[aria-live="polite"]');
+      const heard = await aloud.innerText();
       await cities.selectOption(other);
+      assert.notEqual(await aloud.innerText(), heard, "a city picked says nothing aloud");
       assert.deepEqual(await figures(), drawn(held(YEARS.at(-1), other).home));
       // The city is this page's question. The calculator's own is an answer the
       // reader gave there, and looking at Varna's prices here does not move it.

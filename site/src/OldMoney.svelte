@@ -11,7 +11,7 @@
    * (P7), and what is sent is always the round sum's and never the reader's (P2).
    */
   import { onMount } from "svelte";
-  import { lang, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
+  import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -24,6 +24,7 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import {
+    LEVA_PER_EURO,
     ROUND_SUM,
     moneyDigits,
     oldMoney,
@@ -93,13 +94,6 @@
   const note = $derived(amountNote(sumText, true));
 
   const money = (x, l) => euro(x, l, moneyDigits(x));
-  /** The other way round, with the leva of a year that paid in them. */
-  const back = (a, l) => {
-    const then = t(COPY.omBack, l, { sum: asTyped(a.sum, l), v: money(a.then, l) });
-    if (!a.thenLeva) return `${then}.`;
-    const v = number(a.thenLeva, moneyDigits(a.thenLeva), l);
-    return `${then} (${t(COPY.omLevaIn, l, { v })}).`;
-  };
   /** The sum as it was typed: «300», «12,50». */
   const asTyped = (x, l) => (Number.isInteger(x) ? integer(x, l) : amountText(x, l));
 
@@ -174,8 +168,8 @@
   const index = (value, l) => number(value, 2, l);
 </script>
 
-{#snippet move(then, now)}
-  <p class="move">
+{#snippet move(then, now, live = false)}
+  <p class="move" aria-live={live ? "polite" : undefined} aria-atomic={live ? "true" : undefined}>
     <span class="was">
       <span class="when">{t(COPY.omThenK, $lang)}</span>
       <b>{then}</b>
@@ -192,12 +186,18 @@
 
 <main id="main" class="old wrap">
   <h1>
-    <span class="l-bg">Калкулатор за инфлация: колко струват днес старите пари</span>
-    <span class="l-en">Inflation calculator: what that money is worth today</span>
+    <span class="l-bg">
+      Калкулатор за инфлация: <span class="whole">колко струват днес парите отпреди години</span>
+    </span>
+    <span class="l-en">
+      Inflation calculator: <span class="whole">what money from years ago is worth today</span>
+    </span>
   </h1>
   <p class="lede">
     <span class="l-bg">Напиши сума и година и виж колко струва същото днес.</span>
     <span class="l-en">Type a sum and a year and see what the same costs today.</span>
+    <!-- The other question the menu's word may have meant. -->
+    <a class="tap" href={langHref("/", $lang)}>{t(COPY.omMine, $lang)}</a>
   </p>
 
   <DataLate {notice} inset />
@@ -230,7 +230,7 @@
                 autocomplete="off"
                 bind:value={sumText}
                 aria-invalid={note ? "true" : undefined}
-                aria-describedby={note ? "omSum-note" : mine ? "omLeva" : undefined}
+                aria-describedby={note ? "omSum-note" : undefined}
               />
             </span>
             <FieldNote id="omSum-note" copy={note} />
@@ -250,13 +250,11 @@
             </span>
           </div>
         {/if}
-        <!-- One line, and always there: the leva come and go with the sum. -->
-        <p class="aid" id="omLeva">
+        <!-- Always one line, so that the answer stands still while a sum is typed. -->
+        <p class="aid">
           {#if !mine}
             <b>{t(COPY.omEg, $lang, { sum: ROUND_SUM })}</b>
             {#if !prerender}<JumpTo to="omSum">{t(COPY.omEgYours, $lang)}</JumpTo>{/if}
-          {:else if mine.sumLeva}
-            {t(COPY.omLeva, $lang, { v: number(mine.sumLeva, 2, $lang) })}
           {/if}
         </p>
       </div>
@@ -268,7 +266,10 @@
           </p>
           <p class="big">{money(shown.now, $lang)}</p>
           <p>
-            {back(shown, $lang)}
+            {t(COPY.omBack, $lang, {
+              sum: asTyped(shown.sum, $lang),
+              v: money(shown.then, $lang),
+            })}
           </p>
           <p>
             {t(shown.pct < 0 ? COPY.omDown : COPY.omUp, $lang, {
@@ -278,7 +279,7 @@
         </div>
         <p class="src-line">
           {t(COPY.omWhen, $lang, { y: yearText(shown.year), m: periodLong(shown.month, $lang) })}
-          <a href={httpUrl(headline.source_url)} target="_blank" rel="noopener">
+          <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">
             <span class="l-bg">Евростат</span><span class="l-en">Eurostat</span>
           </a>
         </p>
@@ -350,8 +351,6 @@
       </figure>
     </section>
 
-    <NextQuestions from="oldmoney" />
-
     <section id="beside">
       <h2>{t(COPY.omBesideK, $lang, { y: yearText(year) })}</h2>
       <div class="things">
@@ -403,7 +402,7 @@
                 <span class="sub">{t(COPY.omHomeSub, $lang)}</span>
               </div>
             </div>
-            {@render move(euro(home.then, $lang), euro(home.now, $lang))}
+            {@render move(euro(home.then, $lang), euro(home.now, $lang), true)}
             <p class="src-line">
               <a href={httpUrl(home.sourceUrl)} target="_blank" rel="noopener">
                 <span class="l-bg">имот.bg</span><span class="l-en">imot.bg</span>
@@ -507,6 +506,22 @@
           </li>
           <li>
             <span class="l-bg">
+              <b>Всичко е в евро,</b> и за годините, когато плащахме в левове: 1&nbsp;€ е {number(
+                LEVA_PER_EURO,
+                5,
+                "bg"
+              )} лева.
+            </span>
+            <span class="l-en">
+              <b>Everything is in euros,</b> the years when Bulgaria paid in leva too: €1 is {number(
+                LEVA_PER_EURO,
+                5,
+                "en"
+              )} leva.
+            </span>
+          </li>
+          <li>
+            <span class="l-bg">
               <b>Заплатата.</b> До 2007 г. е средната на Евростат за пълен работен ден, от 2008 до 2019
               г. е тази, с която Евростат сравнява заплатите в ЕС, а от 2020 г. е на НСИ. Мерят почти
               едно и също, затова малка разлика около 2008 и 2020 г. не е непременно истинска.
@@ -524,7 +539,7 @@
             </span>
             <span class="l-en">
               <b>The home.</b> Asking prices from the listings on imot.bg, not what homes sold for. We
-              take the middle one of the neighbourhoods' averages.
+              take the middle one of the districts' averages.
             </span>
           </li>
           <li>
@@ -541,6 +556,8 @@
       </details>
     </section>
   {/if}
+
+  <NextQuestions from="oldmoney" />
 </main>
 
 <SiteFooter page="oldmoney" />
@@ -562,6 +579,17 @@
   #how {
     margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  }
+
+  /* The question keeps to its own line rather than break after its first word. */
+  .whole {
+    display: inline-block;
+  }
+  .lede {
+    max-width: 46rem;
+  }
+  .lede a {
+    white-space: nowrap;
   }
 
   /* ---- the tool ---------------------------------------------------------- */
