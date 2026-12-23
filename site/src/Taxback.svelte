@@ -222,6 +222,9 @@
       {:else}
         <fieldset>
           <legend>{says(COPY.tbkKidsK)}</legend>
+          {#if shown}
+            <p class="hint">{says(COPY.tbkKidsHint, { year: yearText(shown.year.income_year) })}</p>
+          {/if}
           <div class="kids">
             {#each KIDS as k (k.n)}
               <button
@@ -591,6 +594,11 @@
     font-size: var(--fs-lead);
     font-weight: 600;
     line-height: 1.35;
+  }
+  .hint {
+    margin: -4px 0 8px;
+    font-size: var(--fs-small);
+    color: var(--muted);
   }
   .kids {
     display: grid;

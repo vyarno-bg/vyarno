@@ -69,6 +69,7 @@
     creditSavings,
   } from "./lib/view/credit.js";
   import {
+    bgWith,
     dateLong,
     dateShort,
     decimalText,
@@ -264,6 +265,12 @@
   const savings = $derived(creditSavings(data.credit ?? null));
   const arrears = $derived(creditArrears(data.credit ?? null));
   const spread = $derived(creditBusinessSpread(data.credit ?? null, mortgage));
+  /** One rate over the other, as the euro it comes to on 100 € in a year. */
+  const dearer = (gap, l) => {
+    const sum = euro(Math.abs(gap), l, 2);
+    if (l === "en") return `${sum} ${gap < 0 ? "less" : "more"}`;
+    return `${bgWith(sum)} ${sum} ${gap < 0 ? "по-малко" : "повече"}`;
+  };
   const termDeposit = $derived(products.find((p) => p.key === "deposit_term") ?? null);
   const overnight = $derived(products.find((p) => p.key === "deposit_overnight")?.rate ?? null);
 
@@ -2066,10 +2073,13 @@
               <div class="read-body">
                 <p>
                   <span class="l-bg">
-                    Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при
-                    БНБ, защото ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите. И
-                    двете суми тук са от ЕЦБ, за да са сметнати по един и същи начин. За България ги
-                    има от {periodLong(savings.startsAt, "bg")}
+                    Дългът тук е {bgWith(number(savings.crossCheckPct, 1, "bg"))}
+                    {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при БНБ, защото
+                    ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите. И двете суми
+                    тук са от ЕЦБ, за да са сметнати по един и същи начин. За България ги има от {periodLong(
+                      savings.startsAt,
+                      "bg"
+                    )}
                   </span>
                   <span class="l-en">
                     The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
@@ -2239,28 +2249,29 @@
                    The deposit claim is `#savings`'s own. -->
                 <p>
                   <span class="l-bg">
-                    Разликата е {number(Math.abs(spread.gap.latest.value), 2, "bg")} пункта (наша сметка:
-                    лихвата за фирма минус лихвата за жилище, за {periodLong(
-                      spread.gap.latest.period,
+                    На всеки 100&nbsp;€ кредит фирмите плащат {dearer(
+                      spread.gap.latest.value,
                       "bg"
-                    )}). Най-малка е била {signed(spread.gap.narrowest.value, 2, "bg")} през {periodLong(
-                      spread.gap.narrowest.period,
+                    )} лихва на година, отколкото хората, които купуват жилище (наша сметка: едната лихва
+                    минус другата, за {periodLong(spread.gap.latest.period, "bg")}). Най-голяма беше
+                    разликата през {periodLong(spread.gap.widest.period, "bg")}: {dearer(
+                      spread.gap.widest.value,
                       "bg"
-                    )}, най-голяма {signed(spread.gap.widest.value, 2, "bg")} през {periodLong(
-                      spread.gap.widest.period,
+                    )}. През {periodLong(spread.gap.narrowest.period, "bg")} фирмите плащаха {dearer(
+                      spread.gap.narrowest.value,
                       "bg"
-                    )}
+                    )}.
                   </span>
                   <span class="l-en">
-                    They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (our arithmetic:
-                    the company rate minus the home loan rate, for {periodLong(
+                    On every €100 borrowed a firm pays {dearer(spread.gap.latest.value, "en")} interest
+                    a year than a home buyer (our arithmetic: one rate minus the other, for {periodLong(
                       spread.gap.latest.period,
                       "en"
-                    )}). The gap was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
-                      spread.gap.narrowest.period,
+                    )}). The gap was widest in {periodLong(spread.gap.widest.period, "en")}: {dearer(
+                      spread.gap.widest.value,
                       "en"
-                    )} and widest at {signed(spread.gap.widest.value, 2, "en")} in {periodLong(
-                      spread.gap.widest.period,
+                    )}. In {periodLong(spread.gap.narrowest.period, "en")} a firm paid {dearer(
+                      spread.gap.narrowest.value,
                       "en"
                     )}.
                   </span>
@@ -2268,8 +2279,8 @@
                 <p>
                   <span class="l-bg">
                     Двете лихви невинаги се движат заедно. Тази за фирмите следва по-бързо лихвата
-                    на ЕЦБ. Жилищните кредити банките дават от парите, които хората държат при тях,
-                    а по парите в разплащателна сметка им плащат {overnight
+                    на ЕЦБ. Парите за жилищни кредити банките взимат от това, което хората държат
+                    при тях, а по разплащателните сметки плащат само {overnight
                       ? number(overnight.value, 2, "bg")
                       : "—"}%.
                   </span>

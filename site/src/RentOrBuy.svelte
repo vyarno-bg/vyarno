@@ -206,7 +206,7 @@
   const pct = (x, l) => number(x, 2, l);
   /** «с 3%», «със 7%», in the word the figure is read with. */
   const by = (x, digits, l) =>
-    `${l === "bg" ? bgWith(Number(x.toFixed(digits))) : "by"} ${number(x, digits, l)}%`;
+    `${l === "bg" ? bgWith(number(x, digits, l)) : "by"} ${number(x, digits, l)}%`;
   const digitsOf = (x) => (Number.isInteger(x) ? 0 : 1);
   /** An assumption as a clause: «растат с 3%», or that nothing moves. */
   const moves = (x, l, still = COPY.rbStaying) =>
@@ -1009,7 +1009,7 @@
                   </td>
                 </tr>
                 <tr>
-                  <th scope="row">{t(COPY.rbUpkeepK, $lang)}, {t(COPY.rbAYear, $lang)}</th>
+                  <th scope="row">{t(COPY.rbUpkeepK, $lang)}</th>
                   <td class="num">
                     {shown.hasUpkeep ? euro(asked.upkeep, $lang) : t(COPY.rbNotCounted, $lang)}
                   </td>
@@ -1248,7 +1248,7 @@
           <p>
             <span class="l-bg">
               <b>С покупка имаш</b> толкова, колкото струва жилището тогава, минус това, което още дължиш.
-              Към тях се добавя разликата от всеки месец, в който наемът е по-голям от вноската и разходите
+              Към това се добавя разликата от всеки месец, в който наемът е по-голям от вноската и разходите
               на собственика, взети заедно.
             </span>
             <span class="l-en">

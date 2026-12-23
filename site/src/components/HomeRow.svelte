@@ -10,7 +10,16 @@
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { bgIn, dateLong, euro, number, integer, safeText, periodMonths } from "$lib/format.js";
+  import {
+    bgWith,
+    bgIn,
+    dateLong,
+    euro,
+    number,
+    integer,
+    safeText,
+    periodMonths,
+  } from "$lib/format.js";
   import { downPaymentAhead } from "$lib/view/home.js";
   import JumpTo from "./JumpTo.svelte";
 
@@ -356,15 +365,14 @@
         <span class="l-bg">
           Границата от {prudentDstiPct}% е <b>{fmt0(mortCapEur)} € на месец</b>.
           {#if capVerdict.side === "over"}
-            Вноската е с <b style="color:var(--erode)">{gapText} € над</b> нея.
+            Вноската е {bgWith(gapText)} <b style="color:var(--erode)">{gapText} € над</b> нея.
           {:else if capVerdict.side === "under"}
-            Вноската е с <b style="color:var(--real)">{gapText} € под</b> нея.
+            Вноската е {bgWith(gapText)} <b style="color:var(--real)">{gapText} € под</b> нея.
           {:else if capVerdict.onLine}
             Вноската е <b style="color:var(--erode)">точно на нея</b>.
           {:else}
-            Вноската е <b style="color:var(--erode)">почти на нея</b>, с {gapText} € {mortCapGap > 0
-              ? "отгоре"
-              : "по-малко"}.
+            Вноската е <b style="color:var(--erode)">почти на нея</b>, {bgWith(gapText)}
+            {gapText} € {mortCapGap > 0 ? "отгоре" : "по-малко"}.
           {/if}
         </span>
         <span class="l-en">

@@ -69,6 +69,7 @@
   import { groupQuery } from "./lib/view/prices.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
+    bgWith,
     euro,
     number,
     integer,
@@ -644,9 +645,10 @@
     {@const prices = way(first.inflation.value)}
     <p class="lead">
       <span class="l-bg">
-        За една година цените {#if prices === "up"}се вдигнаха с <b>
+        За една година цените {#if prices === "up"}се вдигнаха {bgWith(abs1(first.inflation.value))}
+          <b>
             {abs1(first.inflation.value)}%
-          </b>{:else if prices === "down"}паднаха с
+          </b>{:else if prices === "down"}паднаха {bgWith(abs1(first.inflation.value))}
           <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
         {#if ten}Средната заплата на ръка е <b>{euro(ten.average.net, "bg")}</b> на месец.{/if}
         {#if first.unemployment}Безработицата е <b>{fmt(first.unemployment.value)}%</b>.{/if}
@@ -711,10 +713,14 @@
         <!-- A time and never a cause, and the sentence says so itself. -->
         <p>
           <span class="l-bg">
-            Откакто плащаме в евро, цените {#if euros === "up"}се вдигнаха с {abs1(
-                first.sinceEuro.value
-              )}%{:else if euros === "down"}паднаха с {abs1(first.sinceEuro.value)}%{:else}останаха
-              на нивото си{/if}. Тези данни не показват каква част е заради самото евро.
+            Откакто плащаме в евро, цените {#if euros === "up"}се вдигнаха {bgWith(
+                abs1(first.sinceEuro.value)
+              )}
+              {abs1(first.sinceEuro.value)}%{:else if euros === "down"}паднаха {bgWith(
+                abs1(first.sinceEuro.value)
+              )}
+              {abs1(first.sinceEuro.value)}%{:else}останаха на нивото си{/if}. Тези данни не
+            показват каква част е заради самото евро.
           </span>
           <span class="l-en">
             Since we began paying in euros, prices have {#if euros === "up"}risen {abs1(
@@ -737,9 +743,10 @@
       {#if years && years.peak.value >= 0.05}
         <p>
           <span class="l-bg">
-            От {years.from} г. насам цените скочиха най-много през {years.peak.period} г.: с {abs1(
-              years.peak.value
-            )}%.
+            От {years.from} г. насам цените скочиха най-много през {years.peak.period} г.: {bgWith(
+              abs1(years.peak.value)
+            )}
+            {abs1(years.peak.value)}%.
           </span>
           <span class="l-en">
             The biggest jump in prices since {years.from} was in {years.peak.period}: {abs1(
@@ -962,7 +969,9 @@
       {#if fastest && divisionRateState(fastest.annual_rate_pct) === "up"}
         <p class="answer">
           <span class="l-bg">
-            Най-много се вдигнаха цените в „{fastest.bg_name}“: с
+            Най-много се вдигнаха цените в „{fastest.bg_name}“: {bgWith(
+              fmt(fastest.annual_rate_pct)
+            )}
             <b>{fmt(fastest.annual_rate_pct)}%</b> за 12 месеца.
           </span>
           <span class="l-en">
@@ -976,11 +985,13 @@
           <span class="l-bg">
             Домакинствата харчат най-много за „{heaviest.bg_name}“: около {money(
               heaviest.weight_pct
-            )} от всеки 100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха с {abs1(
-                heaviest.annual_rate_pct
-              )}%{:else if moved === "down"}, а цените там паднаха с {abs1(
-                heaviest.annual_rate_pct
-              )}%{/if}.
+            )} от всеки 100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха {bgWith(
+                abs1(heaviest.annual_rate_pct)
+              )}
+              {abs1(heaviest.annual_rate_pct)}%{:else if moved === "down"}, а цените там паднаха {bgWith(
+                abs1(heaviest.annual_rate_pct)
+              )}
+              {abs1(heaviest.annual_rate_pct)}%{/if}.
           </span>
           <span class="l-en">
             Households spend most on “{heaviest.en_name}”: about {money(heaviest.weight_pct)} of every
@@ -1667,7 +1678,7 @@
                   {fmt(calc.systemLabourCost.employerRatePct, 2)}% за същите осигуровки и между
                   {fmt(calc.systemLabourCost.workAccidentMinPct, 1)}% и
                   {fmt(calc.systemLabourCost.workAccidentMaxPct, 1)}% за трудова злополука, според
-                  дейността на фирмата. И тези осигуровки се плащат само до {euro(
+                  дейността на фирмата. И тези осигуровки се плащат само върху първите {euro(
                     calc.systemLabourCost.capGross,
                     "bg"
                   )} на месец. При заплати до тази граница

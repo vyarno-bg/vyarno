@@ -635,15 +635,23 @@ export function bgIn(word) {
  * «със 106 400 €», «с 35 840 €». Only седем, its teens and tens, and сто begin
  * with the letter that asks for the long form, and the first group decides.
  *
- * @param {number} amount
+ * @param {string|number} shown  the amount as the screen prints it, never the
+ *                               reading behind it: 6,99 is printed as 7
  * @returns {"с"|"със"}
  */
-export function bgWith(amount) {
-  let n = Math.trunc(Math.abs(amount));
+export function bgWith(shown) {
+  let n = Number(/\d[\d\s]*/.exec(String(shown))?.[0].replace(/\s/g, "") ?? 0);
   while (n >= 1000) n = Math.trunc(n / 1000);
   const long = n === 7 || n === 17 || (n >= 70 && n < 80);
   return long || (n >= 100 && n < 200) || (n >= 700 && n < 800) ? "със" : "с";
 }
+
+/** A finished Bulgarian sentence with every «с» before a figure in its form. */
+export const agreeWith = (text) =>
+  text.replace(
+    /(?<![\p{L}\d])([сС])(\s+(?:<b>)?)(?=(\d[\d\s]*))/gu,
+    (_, letter, gap, shown) => `${letter}${bgWith(shown).slice(1)}${gap}`
+  );
 
 /**
  * A calendar year as plain digits — never grouped.
