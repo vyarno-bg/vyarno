@@ -644,15 +644,16 @@
     {@const prices = way(first.inflation.value)}
     <p class="lead">
       <span class="l-bg">
-        За една година, до {periodLong(first.inflation.refPeriod, "bg")}, цените {#if prices === "up"}се
-          вдигнаха с <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}паднаха с
+        За една година цените {#if prices === "up"}се вдигнаха с <b>
+            {abs1(first.inflation.value)}%
+          </b>{:else if prices === "down"}паднаха с
           <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
         {#if ten}Средната заплата на ръка е <b>{euro(ten.average.net, "bg")}</b> на месец.{/if}
         {#if first.unemployment}Безработицата е <b>{fmt(first.unemployment.value)}%</b>.{/if}
       </span>
       <span class="l-en">
-        In the year to {periodLong(first.inflation.refPeriod, "en")}, prices {#if prices === "up"}rose
-          <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell
+        In a year prices {#if prices === "up"}rose by
+          <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell by
           <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
         {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{/if}
         {#if first.unemployment}Unemployment is <b>{fmt(first.unemployment.value)}%</b>.{/if}
@@ -700,7 +701,6 @@
               ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
               : when(first.inflation.refPeriod)
           )}
-          <WhenNext lang={$lang} />
         </p>
         <!-- Whoever kept cash or lent money years ago comes to this page first,
              and one year's rate is no answer to them. -->
@@ -731,6 +731,7 @@
               (l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`
             )
           )}
+          <WhenNext lang={$lang} />
         </p>
       {/if}
       {#if years && years.peak.value >= 0.05}

@@ -1026,7 +1026,7 @@ test("the labour-cost chart draws a partition rather than three washes", { skip 
     // chart is a share of the labour cost, and the other chart on this page is
     // the same euros over the gross — a figure ten points lower and as true.
     const denom = await page.locator(".lc-denom").first().innerText();
-    assert.match(denom, /разход за труд|cost of employment/);
+    assert.match(denom, /всичко, което фирмата плаща|everything the (firm|company) pays/);
 
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
   }, "/how/");

@@ -576,7 +576,7 @@ export const PAYLOADS = Object.freeze(
       refPeriodsBeside: (p) =>
         blocksBeside(p, [
           [p?.price_level, { bg: "ценово равнище", en: "price level" }],
-          [p?.net_earnings, { bg: "нетна заплата", en: "net earnings" }],
+          [p?.net_earnings, { bg: "заплата на ръка", en: "take-home pay" }],
           [p?.minimum_wage, { bg: "минимална заплата", en: "minimum wage" }],
           [p?.unemployment, { bg: "безработица", en: "unemployment" }],
           [p?.gdp_per_head, { bg: "БВП на човек", en: "GDP per person" }],
