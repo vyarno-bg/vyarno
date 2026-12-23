@@ -1359,8 +1359,8 @@ async function entryRoots() {
     const boot = readFileSync(html, "utf-8").match(/<script[^>]*\bsrc="\/src\/([\w.-]+\.js)"/);
     assert.ok(boot, `the ${entry} entry names no /src/ bootstrap, so nothing can follow it`);
     const src = read("src", boot[1]);
-    const mounted = src.match(/\bswapIn\(\s*(\w+)\s*[,)]/);
-    assert.ok(mounted, `src/${boot[1]} calls no swapIn(), so the ${entry} entry renders nothing`);
+    const mounted = src.match(/\b(?:swapIn\(|showPage\("\w+",)\s*(\w+)\s*[,)]/);
+    assert.ok(mounted, `src/${boot[1]} draws no component, so the ${entry} entry renders nothing`);
     const from = src.match(
       new RegExp(`import\\s+${mounted[1]}\\s+from\\s+"\\./([\\w./-]+\\.svelte)"`)
     );

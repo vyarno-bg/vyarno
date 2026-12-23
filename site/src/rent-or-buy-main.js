@@ -11,11 +11,10 @@ import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import RentOrBuy from "./RentOrBuy.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
 // `"rentbuy"` is the route `RentOrBuy.svelte` dates its payloads against.
-loadAll("rentbuy").then((payloads) => swapIn(RentOrBuy, { payloads }));
+showPage("rentbuy", RentOrBuy);

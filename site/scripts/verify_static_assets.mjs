@@ -903,7 +903,17 @@ test("every prerendered page has a mount point, and one place that empties it", 
   }
   for (const bootstrap of [...Object.values(MAINS), "city-main.js"]) {
     const src = code(read("src", bootstrap));
-    assert.match(src, /\bswapIn\(\w+/, `${bootstrap} never draws its page over the served one`);
+    assert.match(
+      src,
+      /\b(?:swapIn\(|showPage\("\w+", )\w+/,
+      `${bootstrap} never draws its page over the served one`
+    );
+    assert.doesNotMatch(
+      src,
+      /\bloadAll\b/,
+      `${bootstrap} loads its files by itself, so it draws the page whichever of them came. ` +
+        "`showPage` keeps the served one where that would leave holes."
+    );
     assert.doesNotMatch(
       src,
       /\bmount\b/,
@@ -953,12 +963,12 @@ test("injecting the shell refuses a page it cannot place it in", () => {
 });
 
 test("a page preloads the payloads its bootstrap loads, and no others", () => {
-  // The page a bootstrap hands `loadAll`, read off its code. `fetchPayloads`
+  // The page a bootstrap hands `showPage`, read off its code. `fetchPayloads`
   // is the calculator's own call, and its page is a constant beside it.
   const calculator = code(read("src", "lib", "calculator.svelte.js"));
   const loadsOf = (bootstrap) => {
     const src = code(read("src", bootstrap));
-    const direct = /\bloadAll\("(\w+)"\)/.exec(src);
+    const direct = /\bshowPage\("(\w+)"/.exec(src);
     if (direct) return direct[1];
     if (!/\bfetchPayloads\(\)/.test(src)) return null;
     assert.match(calculator, /fetchPayloads = \(\) => loadAll\(PAGE\)/);

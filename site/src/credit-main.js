@@ -16,12 +16,10 @@ import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Credit from "./Credit.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-// The prerendered page stays until the payloads are in hand: `main.js` says why.
 // `"credit"` is the route `Credit.svelte` dates its payloads against.
-loadAll("credit").then((payloads) => swapIn(Credit, { payloads }));
+showPage("credit", Credit);

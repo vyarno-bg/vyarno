@@ -24,6 +24,8 @@ import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
 import { COPY } from "../src/lib/content.js";
 import { amountText } from "../src/lib/format.js";
+import { PAYLOADS } from "../src/lib/payloads.js";
+import { PRERENDERED } from "./prerender.mjs";
 
 test("the built page mounts over the shell rather than beside it", { skip }, async () => {
   await withApp(async (page, errors) => {
@@ -2726,25 +2728,51 @@ test("a page whose files are not there yet asks for itself again, once", { skip 
   }, "/legal/");
 });
 
-test("a page without its one file keeps the served one", { skip }, async () => {
-  // Drawn without the file a city's page said there is no such city and the
-  // price list counted nought goods, each over a page that had the figures and
-  // the day they are from.
-  for (const [path, file, h1, figure] of [
-    ["/market/varna/", "city_price", /Варна/, /€/],
-    ["/ceni/", "hicp_items", /поскъпна/, /Хляб/],
-  ]) {
-    await withApp(async (page) => {
+test("a page without a file it is about keeps the served one", { skip }, async () => {
+  // Drawn without the file, a city's page said there is no such city, the price
+  // list counted nought goods and `/market/` «средното за null г.», each over a
+  // page that had the figures and the day they are from.
+  const home = { home: "/how/", city: "/market/varna/" };
+  const pathOf = (route) =>
+    home[route] ?? `/${PRERENDERED.find(({ loads }) => loads === route).pages[0][0]}/`;
+  const pairs = PAYLOADS.flatMap(({ file, essential }) =>
+    (essential ?? []).map((route) => [pathOf(route), file])
+  );
+  assert.ok(pairs.length > 0, "no page is about any file");
+  // What the page says, and whether the notes it holds for this case are shown.
+  const read = (app) => {
+    const notes = [...app.querySelectorAll("[data-unloaded]")];
+    const shown = notes.map((note) => !note.hidden);
+    notes.forEach((note) => (note.hidden = true));
+    const text = app.innerText;
+    notes.forEach((note, i) => (note.hidden = !shown[i]));
+    return { text, shown };
+  };
+  await withApp(async (page) => {
+    for (const [path, file] of pairs) {
+      await page.route(`**${path}`, async (route) => {
+        const response = await route.fetch();
+        const note = '<div id="app"><p data-unloaded hidden>The controls did not load.</p>';
+        const body = (await response.text()).replace('<div id="app">', note);
+        await route.fulfill({ response, body });
+      });
       await page.route(`**/${file}.json*`, (route) => route.abort());
-      const lost = page.waitForEvent("console", (m) => m.text().includes(file));
+      const lost = page.waitForEvent("console", (m) => m.text().includes(`[vyarno] ${file}`));
       await page.goto(new URL(path, page.url()).href, { waitUntil: "domcontentloaded" });
+      const served = await page.locator("#app").evaluate(read);
       await lost;
       await page.waitForLoadState("networkidle");
-      assert.match(await page.locator("h1").innerText(), h1);
-      assert.match(await page.locator("#app").innerText(), figure);
-      assert.equal(await page.locator("#app[data-live]").count(), 0, `${path} was drawn over`);
-    }, "/legal/");
-  }
+      assert.equal(await page.locator("#app[data-live]").count(), 0, `${path} drawn over`);
+      const kept = await page.locator("#app").evaluate(read);
+      assert.equal(kept.text, served.text, `${path} without ${file}`);
+      assert.ok(kept.shown.length && kept.shown.every(Boolean), `${path} says nothing of it`);
+
+      // The tool on it is dead until then, so it is not left at that.
+      await page.unrouteAll();
+      await page.evaluate(() => dispatchEvent(new Event("online")));
+      await page.waitForSelector("#app[data-live]", { state: "attached" });
+    }
+  }, "/legal/");
 });
 
 test("a control reached backwards is not left under the masthead", { skip }, async () => {

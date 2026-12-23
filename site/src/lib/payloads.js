@@ -104,6 +104,11 @@ function newestSetYear(p) {
  *                 `/vsichko/`, and `menu` is the masthead's panels,
  *                 which fetch theirs on the first open: each carries a
  *                 tool's figure (`view/nav.js`).
+ * - `essential`   optional: those of `pages` that are about this file, and keep
+ *                 their served copy rather than be drawn without it
+ *                 (`swap.js#showPage`). Not one it only fills a box or a side
+ *                 table on, as `mortgage` does on `/sdelka/`. `home` is `/how/`
+ *                 here: the calculator says by itself that no prices came.
  * - `cadenceDays` how long after a refresh a newer upstream figure is expected.
  *                 Past it the row is "due"; past 1.5× it is "overdue" and the
  *                 page raises the banner. See `view/freshness.js#payloadStatus`.
@@ -143,6 +148,7 @@ export const PAYLOADS = Object.freeze(
       // than fetch that page's payload for one row (`view/nav.js#pricesFigure`).
       // `/market/` sets its index since the euro beside what homes did.
       pages: ["home", "market", "directory", "menu", "oldmoney"],
+      essential: ["home", "oldmoney"],
       // Eurostat's HICP release is monthly, mid-month, not pinned to a date.
       cadenceDays: 31,
       name: { bg: "Официална инфлация", en: "Official inflation" },
@@ -163,6 +169,7 @@ export const PAYLOADS = Object.freeze(
       // and it cannot disagree with the calculator about what rent did.
       // `/naem-ili-pokupka/` reads the same cell's years for what rents did.
       pages: ["home", "market", "rentbuy"],
+      essential: ["home"],
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
@@ -177,6 +184,7 @@ export const PAYLOADS = Object.freeze(
       key: "hicpItems",
       file: "hicp_items",
       pages: ["prices"],
+      essential: ["prices"],
       // The same Eurostat release as the two files above, off the same fetch.
       cadenceDays: 31,
       name: { bg: "Цените на стоките и услугите", en: "Prices of goods and services" },
@@ -206,6 +214,7 @@ export const PAYLOADS = Object.freeze(
         "taxback",
         "contracts",
       ],
+      essential: ["salary", "contracts"],
       // Legislative, not statistical: the table changes on 1 January and when
       // parliament amends it. A year plus a day, so a January refresh landing
       // late is not reported as a skipped one.
@@ -229,6 +238,7 @@ export const PAYLOADS = Object.freeze(
       key: "benefits",
       file: "payroll_benefits",
       pages: ["benefits", "directory", "menu"],
+      essential: ["benefits"],
       // Written by the payroll refresh and lapsing with the same act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
@@ -243,6 +253,7 @@ export const PAYLOADS = Object.freeze(
       key: "taxRules",
       file: "payroll_tax_rules",
       pages: ["salary", "taxback", "contracts", "directory", "menu"],
+      essential: ["taxback", "contracts"],
       // Written by the payroll refresh and lapsing with the same budget act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
@@ -351,6 +362,7 @@ export const PAYLOADS = Object.freeze(
       // one median per year per city, which is the price half of the cross-city
       // years-of-pay table.
       pages: ["home", "market", "city", "directory", "menu", "oldmoney", "squares"],
+      essential: ["city", "directory", "squares"],
       // imot.bg publishes no release calendar, so this is our own refresh
       // expectation rather than a schedule anyone promised us. A quarter,
       // because a €/m² average moves slowly enough that a month's lag is not a
@@ -386,6 +398,7 @@ export const PAYLOADS = Object.freeze(
       file: "house_market",
       // `/naem-ili-pokupka/` reads the price index and the average deal.
       pages: ["market", "rentbuy"],
+      essential: ["market"],
       // Eurostat publish the quarter about three months after it closes, and
       // the value cube lands about a week behind the count cube. A quarter plus
       // a week, so a refresh that waits for the slower of the two is not
@@ -472,6 +485,7 @@ export const PAYLOADS = Object.freeze(
       // `/sdelka/` prices a buyer's loan off the same rate and limits.
       // `/naem-ili-pokupka/` prices the buyer's loan off them too.
       pages: ["home", "credit", "market", "city", "deal", "directory", "menu", "rentbuy"],
+      essential: ["credit"],
       // ECB MIR and БНБ both publish monthly.
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },
@@ -564,6 +578,7 @@ export const PAYLOADS = Object.freeze(
       // `/vsichko/`'s row and the masthead's «Цени» quote its price level
       // (`view/nav.js`).
       pages: ["europe", "directory", "menu", "oldmoney"],
+      essential: ["europe"],
       // Six cubes on four clocks, and the inflation rate is monthly: a month
       // without a new figure in any of them is a refresh that did not run.
       cadenceDays: 31,

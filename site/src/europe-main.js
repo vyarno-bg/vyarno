@@ -9,11 +9,9 @@ import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Europe from "./Europe.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-// The prerendered page stays until the payloads are in hand: `main.js` says why.
-loadAll("europe").then((payloads) => swapIn(Europe, { payloads }));
+showPage("europe", Europe);
