@@ -289,6 +289,8 @@ export function rentBuyExample(houseMarket, basis, asked, askedTerm) {
  * the reading `hicp_categories.json` keeps. Each stretch carries both its
  * ends, and one the series does not reach is dropped rather than shortened.
  * Ours, worked out from two published index levels, and the page says so.
+ * Each link is the query that holds those levels: the dataset's own page opens
+ * on other goods and later quarters.
  *
  * @param {object|null} houseMarket
  * @param {object|null} hicpCategories
@@ -311,8 +313,8 @@ export function rentBuyPast(houseMarket, hicpCategories) {
     prices: pace(quarters, quarter, (n) => `${Number(quarter.slice(0, 4)) - n}${quarter.slice(4)}`),
     fall: fallOf(Object.entries(quarters).sort(([a], [b]) => (a < b ? -1 : 1))),
     rents: pace(decembers, december, (n) => String(Number(december) - n)),
-    pricesUrl: index.sourceUrl,
-    rentsUrl: hicpCategories?.source_url ?? null,
+    pricesUrl: index.apiUrl,
+    rentsUrl: rents?.api_url_index ?? null,
   };
 }
 

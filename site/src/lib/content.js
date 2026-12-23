@@ -4502,7 +4502,7 @@ export const COPY = {
   rbEurostat: { bg: "Евростат", en: "Eurostat" },
   rbSame: { bg: "същите", en: "the same" },
   rbPastHead: {
-    bg: "Как се движеха цените и наемите досега",
+    bg: "Как се променяха цените и наемите досега",
     en: "What prices and rents have done so far",
   },
 

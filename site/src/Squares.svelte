@@ -218,12 +218,14 @@
         short={(row) => figure(row.value)}
         none={(row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang)}
       />
-      <p class="src">
-        <a href={httpUrl(data.cityPrice?.source_url)} target="_blank" rel="noopener">
-          {t(COPY.howSrcImot, $lang)} · {dateShort(page.asOf, $lang)}
-        </a>
-        · {t(COPY.mktOurs, $lang)}
-      </p>
+      {#if page.asOf}
+        <p class="src">
+          <a href={httpUrl(data.cityPrice.source_url)} target="_blank" rel="noopener">
+            {t(COPY.howSrcImot, $lang)} · {dateShort(page.asOf, $lang)}
+          </a>
+          · {t(COPY.mktOurs, $lang)}
+        </p>
+      {/if}
     </div>
 
     <div class="m-card more">

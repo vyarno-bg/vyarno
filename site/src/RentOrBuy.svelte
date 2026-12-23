@@ -458,8 +458,8 @@
         <noscript>
           <p class="nojs">
             <span class="l-bg">
-              Сметката се прави в браузъра ти и без JavaScript не работи. Как са се движили цените и
-              наемите досега, е по-долу.
+              Сметката се прави в браузъра ти и без JavaScript не работи. Как са се променяли цените
+              и наемите досега, е по-долу.
             </span>
             <span class="l-en">
               The sums are done in your browser and cannot start without JavaScript. What prices and
@@ -1095,10 +1095,12 @@
                   <span class="l-bg">Жилища</span>
                   <span class="l-en">Homes</span>
                 </th>
-                <th scope="col" class="num">
-                  <span class="l-bg">Наеми</span>
-                  <span class="l-en">Rents</span>
-                </th>
+                {#if past.rents.length}
+                  <th scope="col" class="num">
+                    <span class="l-bg">Наеми</span>
+                    <span class="l-en">Rents</span>
+                  </th>
+                {/if}
               </tr>
             </thead>
             <tbody>
@@ -1113,14 +1115,16 @@
                     <b>{percentSigned(row.pct, 0, $lang)}</b>
                     <small>{span(row)}</small>
                   </td>
-                  <td class="num">
-                    {#if rents}
-                      <b>{percentSigned(rents.pct, 0, $lang)}</b>
-                      <small>{span(rents)}</small>
-                    {:else}
-                      –
-                    {/if}
-                  </td>
+                  {#if past.rents.length}
+                    <td class="num">
+                      {#if rents}
+                        <b>{percentSigned(rents.pct, 0, $lang)}</b>
+                        <small>{span(rents)}</small>
+                      {:else}
+                        –
+                      {/if}
+                    </td>
+                  {/if}
                 </tr>
               {/each}
             </tbody>
@@ -1153,17 +1157,17 @@
             Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
               цените на жилищата
             </a>
-            сравняваме за едно и също тримесечие на двете години, а
-            <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
-            са тези, които хората плащат, а не тези в обявите.
+            сравняваме за едно и също тримесечие на двете години{#if past.rents.length}, а
+              <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
+              са тези, които хората плащат, а не тези в обявите{/if}.
           </span>
           <span class="l-en">
             Our calculation from Eurostat data: <a href={httpUrl(past.pricesUrl)} rel="noopener">
               home prices
             </a>
-            are compared for the same quarter of the two years,
-            <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The rents
-            are the ones people pay, not the ones in adverts.
+            are compared for the same quarter of the two years{#if past.rents.length}, and
+              <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The
+              rents are the ones people pay, not the ones in adverts{/if}.
           </span>
         </p>
       </div>
