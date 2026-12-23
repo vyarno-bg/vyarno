@@ -31,6 +31,7 @@ import {
 import { COPY } from "../src/lib/content.js";
 import { forPeriod, releaseIsLate } from "../src/lib/view/calendar.js";
 import { atomFeed } from "../src/lib/view/feed.js";
+import { marketHeadlinePrice } from "../src/lib/view/market.js";
 import { toolFigures } from "../src/lib/view/nav.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { TOOLS, toolAt } from "../src/lib/nav.js";
@@ -304,6 +305,27 @@ test("a row waits for the window that carries its next period", () => {
     { from: "2026-12-30", to: "2027-01-02" },
     { from: "2027-01-15", to: "2027-01-16" },
   ]);
+});
+
+test("the housing quarter is marked as /market/ marks it, in the feed as well", () => {
+  // НСИ's file says nothing of its own newest quarter, and Eurostat's letter on
+  // the same one does, once they have it.
+  const period = SHIPPED.nsiHousing.national_price_index_yoy.ref_period;
+  for (const [index, words] of [
+    [{ rate_ref_period: "2000-Q1" }, COPY.srcPrelim],
+    [{ rate_ref_period: period, status_by_period: { [period]: { total: "p" } } }, COPY.srcPrelim],
+    [{ rate_ref_period: period, status_by_period: {} }, null],
+  ]) {
+    const price_index = { ...SHIPPED.houseMarket.price_index, ...index };
+    const payloads = { ...SHIPPED, houseMarket: { ...SHIPPED.houseMarket, price_index } };
+    const found = releaseRows(payloads, WINDOWS).find((r) => r.key === "nsiHousing");
+    assert.equal(
+      marketHeadlinePrice(payloads.nsiHousing, payloads.houseMarket).preliminary,
+      !!words
+    );
+    assert.equal(found.mark, words);
+    assert.equal(atomFeed([found], "bg").includes(COPY.srcPrelim.bg), Boolean(words));
+  }
 });
 
 test("a figure still to be revised says so, on the page and in the feed", () => {
