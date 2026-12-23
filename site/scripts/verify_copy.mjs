@@ -735,7 +735,7 @@ test("«с» before a figure takes the form the figure is read with", () => {
   const bare = /(?<!\p{L})[сС]\s+(?:<b[^>]*>\s*)?\{(?![#@:/])/gu;
   const offenders = [];
   for (const [path, src] of svelteFiles())
-    for (const m of src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, "").matchAll(bare)) {
+    for (const m of src.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, " ").matchAll(bare)) {
       // A sentence handed to `t()` is agreed there.
       if (!/bg:[^\n]*$/.test(src.slice(0, src.indexOf(m[0])))) offenders.push(`${path}: ${m[0]}`);
     }
