@@ -62,7 +62,7 @@ const SETUP_HINT = isWindows
     "  python -m venv .venv\n" +
     "  .\\.venv\\Scripts\\Activate.ps1\n" +
     "  pip install -r requirements-dev.txt\n" +
-    "  pip install -e . --no-deps\n" +
+    "  pip install -e . --no-deps --no-build-isolation\n" +
     "  cd ..\\site && npm ci"
   : "  make setup";
 

@@ -1,5 +1,9 @@
+# Pinned with a hash in both locks by `make lock`, and every install passes
+# `--no-build-isolation`: without it pip fetches the newest one, unhashed, and
+# runs it in the job that can push (refresh.yml). 77 is the first release that
+# reads the `license` expression below, and it needs no `wheel` beside it.
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -14,8 +18,11 @@ requires-python = ">=3.11"
 # are not ours to license. This licence covers the pipeline's own code —
 # the connectors, transforms and gates — not the numbers they fetch.
 # ../NOTICE states the boundary; docs/legal.md quotes each publisher.
+#
+# No `license-files`: both are a level up, and setuptools stops building a
+# project whose list reaches outside it (its own notice says 2027-02-18). This
+# package is installed from the checkout and never uploaded, so they are there.
 license = "Apache-2.0"
-license-files = ["../LICENSE", "../NOTICE"]
 # No "License :: OSI Approved :: ..." trove classifier: PEP 639 superseded
 # those with the SPDX `license` expression above, and setuptools now refuses
 # to build when both are present. The expression is the licence declaration.

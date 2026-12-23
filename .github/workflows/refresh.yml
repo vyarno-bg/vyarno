@@ -92,7 +92,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv/bin/pip install -q -r requirements.txt
-          .venv/bin/pip install -q -e . --no-deps
+          .venv/bin/pip install -q -e . --no-deps --no-build-isolation
 
       - name: Trust the БНБ intermediate
         if: inputs.source == 'mortgage' || inputs.source == 'credit'
