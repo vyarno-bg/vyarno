@@ -335,6 +335,7 @@ gazette text and no feed.
 | Deviation allowance | **≤ 5%** | **≤ 5%** |
 
 **Adopted 2024-09-11** ([press release](https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN),
+[in Bulgarian](https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_BG),
 re-read 2026-08-23): "the ratio between the loan amount and the value of the
 immovable property at origination (LTV-O) shall not exceed 85%"; "the ratio
 between the current debt service amount and the **monthly disposable income**
@@ -358,6 +359,10 @@ page, so the two editions were read through a fetching service rather than as
 saved bytes; they agree with each other on every figure and date. Anyone
 adding the next entry from an ordinary connection should re-read this one
 while they are there.
+
+`source_url` names the Bulgarian edition, the one most readers can read. The
+English one is the same address ending in `_EN`, which is the link the site
+gives an English reader (`format.js#bnbRelease`).
 
 Four caps and the payload carries four, though only three have a surface: the
 allowance is `deviation_allowance_pct_of_prior_quarter` and nothing on the site

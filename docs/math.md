@@ -1426,12 +1426,14 @@ Three seams, each of them a wrong number rather than a wrong picture:
 - **Units.** `prc_hpi_hsvq` is whole euro and both lenders publish millions of
   them. Divided across that seam the share is 0.0%, which reads as a payload
   that failed to fetch rather than as arithmetic.
-- **Currency.** ЕЦБ publish the lending before the euro changeover in leva.
-  Unconverted, every year before it comes out 1.95583× too large and the newest
-  lands at 153% of what was paid for the homes. `mortgage.json` converts those
-  months (`mortgage.py#in_euro`) and says so in `currency`, `bgn_per_eur` and
-  `converted_before`; `view/market.js` reads the series only when `currency` is
-  `EUR`, so a payload that does not say it is euro throughout draws no line.
+- **Currency.** Before the changeover ЕЦБ publish the lending twice, the loans
+  in lev under one key and the loans in euro under another. The lev ones alone
+  are 78% of what was paid for homes in 2025 and both together 84%; unconverted
+  lev is past 150%. `mortgage.json` converts the first and adds the second
+  (`mortgage.py#all_loans_in_euro`) and says so in `currency`, `bgn_per_eur`
+  and `converted_before`; `view/market.js` reads the series only when
+  `currency` is `EUR`, so a payload that does not say it is euro throughout
+  draws no line.
 - **Part years.** Eurostat publish a quarter at a time and ЕЦБ a month at a
   time, so the newest year is short in one of them almost always.
   `completeYearTotals` refuses a year that is not whole: three quarters of

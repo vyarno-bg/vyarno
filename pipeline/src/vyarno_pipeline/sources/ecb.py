@@ -48,8 +48,8 @@ volume for house purchase shows the size of that difference:
 So "the rate a Bulgarian was quoted" is the BGN series through 2025-12 and the
 EUR series from 2026-01, the currency of the day. Reading the EUR series alone
 before 2026 would report the euro-denominated slice as the national mortgage
-market; the cost is that the months through 2025-12 leave that slice out, and it
-grew to €119.64 m in 2025-12, ahead of the changeover.
+market. An amount needs both: `mortgage.all_loans_in_euro` adds the slice back,
+which had grown to €119.64 m in 2025-12, ahead of the changeover.
 
 A join is no evidence that the splice is right, and it is not always small: on
 the recorded months the mortgage APRC steps 0.16 pp across it, the largest of
@@ -118,7 +118,7 @@ SERIES_KEYS: dict[str, str] = {
     # Same loans, all-in cost including fees (ГПР in Bulgarian).
     "new_business_aprc_bgn":   "M.BG.B.A2C.A.C.A.2250.BGN.N",
     "new_business_aprc_eur":   "M.BG.B.A2C.A.C.A.2250.EUR.N",
-    # Monthly lending volume — provenance for the currency splice.
+    # Monthly lending volume: both legs through 2025-12, the euro one after.
     "new_business_volume_bgn": "M.BG.B.A2C.A.B.A.2250.BGN.N",
     "new_business_volume_eur": "M.BG.B.A2C.A.B.A.2250.EUR.N",
     # Outstanding stock — cross-check only; BNB is the published source.

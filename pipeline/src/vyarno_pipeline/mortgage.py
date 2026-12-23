@@ -8,7 +8,7 @@ Two tiers, two plainly different questions. Never blur them:
                        APRC = the same loan's all-in cost, fees included.
 
     outstanding_stock  "what everyone already paying off a home loan averages"
-                       BNB housing-loan book (~€18 bn), all vintages.
+                       BNB housing-loan book, all vintages.
 
 There is deliberately **no third "best offer" tier.** The predecessor scraped
 a comparison site for a "well-shopped offers from ~X%" teaser. Those are
@@ -89,7 +89,7 @@ BNB_LENDING_LIMITS = [
         "dsti_income_basis": "monthly disposable (net) income of the borrower",
         "source": "bnb",
         "source_url": (
-            "https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN"
+            "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_BG"
         ),
         # What BG borrowers actually average, from the BNB's own monitoring —
         # so the SPA can say where its guidance line sits versus reality. The
@@ -115,7 +115,7 @@ BNB_LENDING_LIMITS = [
         "dsti_income_basis": "monthly disposable (net) income of the borrower",
         "source": "bnb",
         "source_url": (
-            "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_EN"
+            "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20261207_BG"
         ),
         # The same observation as the entry above, under its own period: the
         # decision changes what a bank may sign, not what borrowers carried.
@@ -456,30 +456,34 @@ def cross_check_fixation_rates(
             )
 
 
-def in_euro(series: dict[str, float], euro_from: str, bgn_per_eur: float) -> dict[str, float]:
-    """A series spliced at the changeover, every month in euro.
+def all_loans_in_euro(
+    lev: dict[str, float], euro: dict[str, float], euro_from: str, bgn_per_eur: float
+) -> dict[str, float]:
+    """Every loan of the month, in millions of euro, whichever currency it was signed in.
 
-    MIR's lev leg is in millions of lev, so before `euro_from` each reading is
-    divided by the fixed rate and rounded to the euro leg's 0.01 m. Left in the
-    currency of the period, one market reads 1 389 in December and 447 in
-    January, and any sum across the changeover adds leva to euro.
+    Before `euro_from` MIR count the loans made in lev and those made in euro
+    apart. The euro ones grew to 119.64 m of 829.82 m in 2025-12, and 2025 read
+    from the lev series alone is 372 m of new lending short.
     """
-    return {p: round(v / bgn_per_eur, 2) if p < euro_from else v for p, v in series.items()}
+    missing = sorted(p for p in lev if p < euro_from and p not in euro)
+    if missing:
+        raise MortgageValidationError(
+            f"New-business volume: MIR's euro leg carries no {missing[0]}, so that month "
+            f"would be the loans made in lev alone."
+        )
+    before = {p: round(v / bgn_per_eur + euro[p], 2) for p, v in lev.items() if p < euro_from}
+    return dict(sorted({**before, **{p: v for p, v in euro.items() if p >= euro_from}}.items()))
 
 
 def cross_check_new_business_volume(
     ecb_volume_eur: dict[str, float],
-    ecb_euro_denominated: dict[str, float],
     bnb_totals: dict[str, float],
-    euro_from: str,
 ) -> dict[str, Any]:
     """ЕЦБ MIR and the БНБ workbook on how much was lent, every month both carry.
 
-    `ecb_volume_eur` is the series as published, lev months already converted.
-    Before `euro_from` it is lev-denominated lending only, while БНБ's total
-    counts every loan, so the euro-denominated ones (MIR's EUR leg in those
-    months) are added back for the comparison. That makes this the gate on the
-    conversion as well: lev left unconverted, or the niche missing, fails here.
+    БНБ's total counts every loan in euro, so this is the gate on the conversion
+    and on the addition too: lev left unconverted, or the loans made in euro
+    missing from a month before the changeover, fails here.
 
     Raises when a month is over tolerance, and returns what it compared so the
     run's log can say how far apart the two publishers actually were rather
@@ -495,15 +499,7 @@ def cross_check_new_business_volume(
         )
     worst_period, worst_pct = "", 0.0
     for period in months:
-        niche = 0.0
-        if period < euro_from:
-            niche = rate_at(
-                ecb_euro_denominated,
-                period,
-                "ЕЦБ MIR's euro-denominated leg",
-                "New-business volume cross-check",
-            )
-        ecb, bnb = ecb_volume_eur[period] + niche, bnb_totals[period]
+        ecb, bnb = ecb_volume_eur[period], bnb_totals[period]
         if not ecb:
             continue
         deviation = abs(bnb - ecb) / ecb * 100
@@ -515,8 +511,8 @@ def cross_check_new_business_volume(
                 f"{ecb:.2f} m in euro vs the БНБ workbook {bnb} m, {deviation:.3f}% "
                 f"apart (tolerance {NEW_BUSINESS_VOLUME_TOLERANCE_PCT}%). Measured, "
                 f"these two sit within 0.56% every month from 2020-01; a gap this "
-                f"size is lev left unconverted, a month read out of step or a "
-                f"different column."
+                f"size is lev left unconverted, the loans made in euro left out, a "
+                f"month read out of step or a different column."
             )
     return {
         "months": len(months),

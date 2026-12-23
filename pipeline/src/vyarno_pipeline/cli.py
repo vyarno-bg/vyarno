@@ -76,10 +76,10 @@ from vyarno_pipeline.hicp_items import (
 )
 from vyarno_pipeline.mortgage import (
     MortgageValidationError,
+    all_loans_in_euro,
     cross_check_fixation_rates,
     cross_check_new_business_volume,
     cross_check_outstanding,
-    in_euro,
     latest_period,
     lending_limits_at,
     newest_shared_period,
@@ -1658,7 +1658,8 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     a correct number or an error, never a plausible-looking guess.
 
       new_business      ECB MIR, households, house purchase (A2C):
-                        AAR + APRC + volume, BGN spliced to EUR at 2026-01.
+                        AAR + APRC, BGN spliced to EUR at 2026-01, and the volume
+                        with both currencies added up before it.
       outstanding_stock BNB housing-loan book (s_ir_loan_oa_hh_bg.xlsx).
 
     Then the gates in `mortgage.py`: plausibility bounds, APRC ≥ AAR,
@@ -1678,8 +1679,8 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         click.echo("→ fetching ECB MIR outstanding stock (for the cross-check gate)...")
         ecb_out = fetch_mir_series(SERIES_KEYS["outstanding_aar_eur"])
         click.echo("→ fetching ECB MIR new business split (pure new loans vs renegotiation)...")
-        split = {
-            leg: splice_at_euro_changeover(
+        split_legs = {
+            leg: (
                 fetch_mir_series(SERIES_KEYS[f"new_business_{leg}_bgn"]),
                 fetch_mir_series(SERIES_KEYS[f"new_business_{leg}_eur"]),
             )
@@ -1706,10 +1707,16 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     # rate in the currency of the day" rather than a pre-2026 EUR niche.
     aar = splice_at_euro_changeover(aar_bgn, aar_eur)
     aprc = splice_at_euro_changeover(aprc_bgn, aprc_eur)
-    volume = splice_at_euro_changeover(vol_bgn, vol_eur)
-    # Published in one currency. The splice stays in the currency of the period
-    # for the split gate and the renegotiated share, which divide within a month.
-    volume_eur = in_euro(volume, EURO_SWITCH_PERIOD, BGN_PER_EUR)
+    # A rate is read in the currency of the day; an amount is both currencies
+    # added up, or the loans signed in euro are missing from every month before.
+    try:
+        volume, vol_pure, vol_reneg = (
+            all_loans_in_euro(lev, euro, EURO_SWITCH_PERIOD, BGN_PER_EUR)
+            for lev, euro in ((vol_bgn, vol_eur), split_legs["vol_pure"], split_legs["vol_reneg"])
+        )
+    except MortgageValidationError as e:
+        click.echo(f"GATE FAILED: {e}", err=True)
+        sys.exit(3)
     click.echo(
         f"  AAR {len(aar)} months (BGN→EUR spliced at {EURO_SWITCH_PERIOD}), "
         f"APRC {len(aprc)}, volume {len(volume)}"
@@ -1780,14 +1787,12 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             fix_period,
         )
         click.echo("→ gate: pure new lending + renegotiation = new business...")
-        validate_new_business_split(volume, split["vol_pure"], split["vol_reneg"])
+        validate_new_business_split(volume, vol_pure, vol_reneg)
 
         click.echo("→ gate: БНБ vs ЕЦБ MIR agree on how much was lent...")
         vol_cross = cross_check_new_business_volume(
-            volume_eur,
-            vol_eur,
+            volume,
             {r["period"]: r["total_eur_m"] for r in fixation_rows},
-            EURO_SWITCH_PERIOD,
         )
         click.echo(
             f"  {vol_cross['months']} month(s) from {vol_cross['since']}, "
@@ -1809,9 +1814,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     # ---- 4. Publish ------------------------------------------------------
     aprc_ref = latest_period(aprc)
     lev_through = _month_before(EURO_SWITCH_PERIOD)
-    euro_slice_pct = round(
-        100.0 * vol_eur[lev_through] / (vol_eur[lev_through] + volume_eur[lev_through]), 1
-    )
+    euro_slice_pct = round(100.0 * vol_eur[lev_through] / volume[lev_through], 1)
     new_business = {
         # «Нов бизнес» is wider than «нов кредит», and the gap is the reason
         # this string names it. БНБ's own methodological notes for лихвена
@@ -1894,9 +1897,10 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         "monthly_volume": {
             "_role": "how much was lent in the reference month, in millions of euro",
             "dataset": (
-                f"MIR {SERIES_KEYS['new_business_volume_bgn']} (to "
-                f"{_month_before(EURO_SWITCH_PERIOD)}, converted to euro) spliced with "
-                f"{SERIES_KEYS['new_business_volume_eur']} (from {EURO_SWITCH_PERIOD})"
+                f"MIR {SERIES_KEYS['new_business_volume_bgn']} in euro plus "
+                f"{SERIES_KEYS['new_business_volume_eur']} (to {lev_through}) spliced "
+                f"with {SERIES_KEYS['new_business_volume_eur']} alone "
+                f"(from {EURO_SWITCH_PERIOD})"
             ),
             "source_url": spliced_url(SERIES_KEYS["new_business_volume_eur"]),
             "unit": "millions of euro",
@@ -1904,16 +1908,17 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "bgn_per_eur": BGN_PER_EUR,
             "converted_before": EURO_SWITCH_PERIOD,
             "conversion": (
-                f"through {_month_before(EURO_SWITCH_PERIOD)} the ЕЦБ publish this "
-                f"series in whole millions of lev; each of those months is divided "
-                f"by the fixed conversion rate of {BGN_PER_EUR} lev per euro and "
-                f"rounded to 0.01 m. From {EURO_SWITCH_PERIOD} the figures are the "
-                f"ЕЦБ's euro ones as published"
+                f"through {lev_through} the ЕЦБ count the "
+                f"loans made in lev, in whole millions of lev, apart from the ones "
+                f"made in euro; each of those months is the lev amount divided by the "
+                f"fixed conversion rate of {BGN_PER_EUR} lev per euro plus the euro "
+                f"amount, rounded to 0.01 m. From {EURO_SWITCH_PERIOD} the figures are "
+                f"the ЕЦБ's euro ones as published"
             ),
-            "ref_period": latest_period(volume_eur),
-            "value": volume_eur[latest_period(volume_eur)],
-            "series_by_period": volume_eur,
-            "splice": splice_join(volume_eur),
+            "ref_period": latest_period(volume),
+            "value": volume[latest_period(volume)],
+            "series_by_period": volume,
+            "splice": splice_join(volume),
         },
         "currency": "EUR",
         "currency_history": (
@@ -1924,10 +1929,11 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             f"Bulgaria adopted the euro on 2026-01-01. Before then "
             f"CURRENCY_TRANS=EUR counted only the home loans DENOMINATED in "
             f"euro, {euro_slice_pct}% of new lending in {lev_through}, and BGN "
-            f"counted the rest. The rate, the APRC and the volume here are each "
+            f"counted the rest. The rate and the APRC here are each "
             f"the BGN key through {lev_through} spliced with the EUR key from "
             f"{EURO_SWITCH_PERIOD}, the currency of the day, so their months "
-            f"through {lev_through} describe the lev loans alone. Reading the "
+            f"through {lev_through} describe the lev loans alone; the volume adds "
+            f"the two keys up and describes every loan. Reading the "
             f"EUR key alone across the changeover would report that euro slice "
             f"as the national mortgage market. How far each series steps at "
             f"the join, against the median of its own month-to-month moves, is "
@@ -1947,7 +1953,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         # not an average over every household still repaying something.
         "_role": (
             "what a housing loan already on the books averages, across every "
-            "vintage in the ~€18 bn book — NOT what a new borrower is quoted "
+            "vintage in the book — NOT what a new borrower is quoted "
             "today. БНБ's housing purpose covers building and improving a home "
             "as well as buying one, and leaves out loans that are "
             "non-performing or restructured below market rates"
@@ -2023,7 +2029,10 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     # The newest month all three legs carry. They are three requests to one API
     # and the ЕЦБ publish them together, but a share is a ratio and a ratio
     # taken across a month only its numerator has is a division by nothing.
-    split_ref = max(set(split["vol_reneg"]) & set(split["vol_pure"]) & set(volume))
+    split_ref = max(set(vol_reneg) & set(vol_pure) & set(volume))
+    pure_rates, reneg_rates = (
+        splice_at_euro_changeover(*split_legs[leg]) for leg in ("aar_pure", "aar_reneg")
+    )
     new_business_split = {
         # «Нов бизнес» counts a household repricing the loan it already has, so
         # a record month of «new lending» is not necessarily a record month of
@@ -2036,21 +2045,20 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         "source": "ecb",
         "dataset": (
             f"MIR {SERIES_KEYS['new_business_vol_pure_eur']} and "
-            f"{SERIES_KEYS['new_business_vol_reneg_eur']}, spliced from their BGN legs"
+            f"{SERIES_KEYS['new_business_vol_reneg_eur']}, their BGN legs added through "
+            f"{lev_through}"
         ),
         # The renegotiated amount and the whole it is a share of, side by side.
         "source_url": spliced_url(f"{SERIES_KEYS['new_business_volume_eur']}+R"),
         "ref_period": split_ref,
-        "pure_new_eur_m": split["vol_pure"][split_ref],
-        "renegotiated_eur_m": split["vol_reneg"][split_ref],
-        "renegotiated_share_pct": round(
-            100.0 * split["vol_reneg"][split_ref] / volume[split_ref], 2
-        ),
-        "pure_new_rate_pct": split["aar_pure"].get(split_ref),
-        "renegotiated_rate_pct": split["aar_reneg"].get(split_ref),
+        "pure_new_eur_m": vol_pure[split_ref],
+        "renegotiated_eur_m": vol_reneg[split_ref],
+        "renegotiated_share_pct": round(100.0 * vol_reneg[split_ref] / volume[split_ref], 2),
+        "pure_new_rate_pct": pure_rates.get(split_ref),
+        "renegotiated_rate_pct": reneg_rates.get(split_ref),
         "renegotiated_share_by_period": {
-            period: round(100.0 * split["vol_reneg"][period] / volume[period], 2)
-            for period in sorted(set(split["vol_reneg"]) & set(volume))
+            period: round(100.0 * vol_reneg[period] / volume[period], 2)
+            for period in sorted(set(vol_reneg) & set(volume))
             if volume[period]
         },
         "basis": (

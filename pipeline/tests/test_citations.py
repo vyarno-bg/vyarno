@@ -316,8 +316,8 @@ def test_a_link_to_both_currencies_answers_for_every_month_it_prints():
     respx.get(url.format("B")).mock(return_value=httpx.Response(200, json=amounts))
     with httpx.Client() as client:
         assert check_ecb(url.format("R"), want, client) == (OK, "", 3)
-        # Published in euro, so the lev months are divided by the fixed rate.
-        euro = {"2025-11": 464.25, "2025-12": 710.18, "2026-01": 600.0}
+        # An amount is every loan: the lev ones at the fixed rate plus the euro ones.
+        euro = {"2025-11": 479.05, "2025-12": 829.78, "2026-01": 600.0}
         assert check_ecb(url.format("B"), euro, client) == (OK, "", 3)
         verdict, detail, _ = check_ecb(url.format("R"), {**want, "2025-12": 4.53}, client)
     assert verdict == REVISED and "upstream 9.43" in detail
