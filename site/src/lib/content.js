@@ -2471,8 +2471,8 @@ export const COPY = {
   },
   // While the newest month belongs to a year with no December yet.
   howYearOpen: {
-    bg: "{y} г. я няма, защото данните за декември още не са излезли.",
-    en: "{y} is missing until its December figure is out.",
+    bg: "{y} г. я няма, защото пълните данни за декември още не са излезли.",
+    en: "{y} is missing until the full December figures are out.",
   },
   howAxisTen: {
     bg: "Десет души, наредени от най-ниската до най-високата заплата. Под всеки пише колко взима на ръка на месец.",

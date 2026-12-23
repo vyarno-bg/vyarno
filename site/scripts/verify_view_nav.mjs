@@ -251,10 +251,9 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
   assert.equal(f.benefits.source.bg, "КСО, чл. 40 и 41");
   assert.equal(f.taxback.source.bg, "ДВ бр. 110 от 8.12.2026 г.");
-  assert.equal(
-    toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).inflation.source.bg,
-    "Евростат, ноември 2026\u00a0г. (първа оценка)"
-  );
+  const flash = toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY);
+  for (const tile of ["inflation", "prices"])
+    assert.equal(flash[tile].source.bg, "Евростат, ноември 2026\u00a0г. (първа оценка)", tile);
 });
 
 test("the market tile is the figure /market/ opens on, not Eurostat's copy of it", () => {

@@ -98,6 +98,9 @@ export function loanPanel(a) {
   const loan = a.ask === "borrow" ? roundToCent(annuityReverse(typed, pct, term, basis)) : typed;
   const payment = a.ask === "borrow" ? typed : roundToCent(annuityPayment(loan, pct, term, basis));
   const months = term * 12;
+  // At 0% the payment rounds down to the cent, and nobody gives back less than
+  // they took: the last payment makes up the difference.
+  const totalPaid = Math.max(payment * months, loan);
   const years = amortisationByYear(loan, pct, term, basis);
   return {
     missing: null,
@@ -109,8 +112,8 @@ export function loanPanel(a) {
     term,
     termCut: Number.isFinite(a.termYears) && a.termYears > clamped,
     months,
-    totalPaid: payment * months,
-    interest: payment * months - loan,
+    totalPaid,
+    interest: totalPaid - loan,
     years,
     // What a year of payments comes to, before the cent: a loan of a euro has
     // a year of it to draw and a monthly payment of 0,00 €.

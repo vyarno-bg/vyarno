@@ -531,7 +531,8 @@ export class Calculator {
     homeOn: this.homeOn,
     m2: this.m2,
     rate: this.rate,
-    rateTouched: this.rateTouched,
+    // A box emptied and left is a rate nobody typed, so it is not kept as one.
+    rateTouched: this.rateIsOwn,
     term: this.term,
     priceMode: this.priceMode,
     manualPrice: this.manualPrice,

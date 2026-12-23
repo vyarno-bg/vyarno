@@ -193,7 +193,7 @@
             <JumpTo to="ctrCost">{says(COPY.ctrEgYours)}</JumpTo>
           {/if}
         </p>
-        <PayrollNote note={{ ahead: law.ahead }} />
+        <PayrollNote note={law.notice} />
       </div>
       <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}

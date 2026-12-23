@@ -3,6 +3,7 @@
   rate and the term. Everything it moves is in `HomeRow.svelte` under it.
 -->
 <script>
+  import { untrack } from "svelte";
   import { lang } from "../lib/stores.js";
   import {
     number,
@@ -27,10 +28,16 @@
   /**
    * What the rate box SHOWS, which is not always what the model holds.
    * Re-deriving it from the parsed number rewrites it under the caret, so «2,»
-   * would normalise to «2» before «2,75» is finished. The draft is assigned
-   * only from the published figure, and stops once `rateTouched` flips.
+   * would normalise to «2» before «2,75» is finished. It opens on the model's
+   * own rate, because these fields come back with the reader's in it: after the
+   * home is ticked off and on, after a restore, in the other language.
    */
-  let rateDraft = $state(decimalText(HOME.rateDefaultPct, $lang));
+  let rateDraft = $state(
+    decimalText(
+      untrack(() => calc.rate),
+      $lang
+    )
+  );
   $effect(() => {
     if (!calc.rateTouched) rateDraft = decimalText(calc.rate, $lang);
   });
