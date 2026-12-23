@@ -46,7 +46,8 @@ on:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Past the arm's own limit below, which is the one meant to end a slow run.
+    timeout-minutes: 20
     outputs:
       real_change: ${{ steps.meta.outputs.real_change }}
       pushed: ${{ steps.push.outputs.sha }}
@@ -75,7 +76,7 @@ jobs:
           # checkout writes into `.git/config`, and nothing else here carries a
           # token. Stated rather than left to the action's default, because a
           # default that flips turns the push into an auth failure at the end
-          # of a fifteen-minute job.
+          # of the job.
           persist-credentials: true
 
       - name: Set up Python
@@ -137,6 +138,9 @@ jobs:
 
       - name: Run pipeline
         id: run
+        # A step out of time fails the run. A job out of time is `cancelled`,
+        # which `watch.py` takes for a run that never read and raises nothing on.
+        timeout-minutes: 14
         working-directory: pipeline
         # `--retry-network`: nobody is watching this run, so an upstream that
         # does not answer is asked twice more, minutes apart, before the arm
