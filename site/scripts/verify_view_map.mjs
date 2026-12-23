@@ -91,15 +91,14 @@ test("the wage map has all twenty-eight области, each with НСИ's own f
     const quarter = regionQuarter(PAYLOADS.regionSalary, row.code);
     assert.equal(row.value, quarter.value, row.code);
     assert.equal(map.refPeriod, quarter.refPeriod);
-    // One link per town, onto its row; the област with no town of its own has
-    // a wage and nowhere to go.
-    assert.equal(row.href, row.code === "sofia-oblast" ? "" : `/market/#m2-${row.code}`);
+    // One link per priced town, onto its row; an област with no town of its own
+    // has a wage and nowhere to go.
+    assert.equal(row.href, PRICED.includes(row.code) ? `/market/#m2-${row.code}` : "");
   }
   // A town with no price has no row there, and keeps its wage.
-  const less = wageMap(
-    PAYLOADS.regionSalary,
-    PRICED.filter((code) => code !== "vidin")
-  ).rows.find((row) => row.code === "vidin");
+  const less = wageMap(PAYLOADS.regionSalary, PRICED.slice(1)).rows.find(
+    (row) => row.code === PRICED[0]
+  );
   assert.equal(less.href, "");
   assert.ok(less.value > 0);
 });

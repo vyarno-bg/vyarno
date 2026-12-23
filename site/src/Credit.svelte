@@ -2082,22 +2082,20 @@
               <div class="read-body">
                 <p>
                   <span class="l-bg">
-                    Дългът тук е {bgWith(number(savings.crossCheckPct, 1, "bg"))}
-                    {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при БНБ, защото
-                    ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите. И двете суми
-                    тук са от ЕЦБ, за да са сметнати по един и същи начин. За България ги има от {periodLong(
-                      savings.startsAt,
-                      "bg"
-                    )}
+                    {#if savings.crossCheckPct !== null}
+                      Дългът тук е {bgWith(number(savings.crossCheckPct, 1, "bg"))}
+                      {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при БНБ, защото
+                      ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите.
+                    {/if} И двете суми тук са от ЕЦБ, за да са сметнати по един и същи начин. За България
+                    ги има от {periodLong(savings.startsAt, "bg")}
                   </span>
                   <span class="l-en">
-                    The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
-                    counts it, because the ECB puts community centres, churches and trade unions in
-                    with households. Both amounts here are the ECB's, so they are counted in the
-                    same way. The figures for Bulgaria start in {periodLong(
-                      savings.startsAt,
-                      "en"
-                    )}.
+                    {#if savings.crossCheckPct !== null}
+                      The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
+                      counts it, because the ECB puts community centres, churches and trade unions
+                      in with households.
+                    {/if} Both amounts here are the ECB's, so they are counted in the same way. The figures
+                    for Bulgaria start in {periodLong(savings.startsAt, "en")}.
                   </span>
                 </p>
               </div>

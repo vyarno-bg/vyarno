@@ -19,6 +19,7 @@
  * `scripts/verify_view_credit.mjs`.
  */
 
+import { direction } from "../words.js";
 import { lendingLimitsAhead, lendingLimitsOn } from "./home.js";
 
 /**
@@ -411,12 +412,11 @@ export function creditSavings(credit) {
     ratioBasis: block.ratio_basis ?? null,
     series: { deposits, loans },
     scaleMax: Math.max(deposits.max, loans.max),
-    // How far this loan level sits above БНБ's total in the table above. The
-    // page has to account for the two figures differing, and a percentage typed
-    // into the sentence would be a number nothing recomputes.
-    crossCheckPct: Number.isFinite(block.cross_check?.delta_pct)
-      ? block.cross_check.delta_pct
-      : null,
+    // How far this loan level sits ABOVE БНБ's total in the table above. The
+    // page explains it by who else the ЕЦБ count, which is a reason for more and
+    // for nothing else, so under it or level with it there is nothing to say.
+    crossCheckPct:
+      direction(block.cross_check?.delta_pct) === "up" ? block.cross_check.delta_pct : null,
     ratioFirst: ratioAt(deposits.first, loans.first),
     ratioLatest: ratioAt(deposits.latest, loans.latest),
     from: deposits.from,

@@ -15,6 +15,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { payloadsFor } from "../src/lib/payloads.js";
+import { cityRoster } from "../src/lib/view/city.js";
 import { NO_ROWS, PAGES, cityHeadText, feedText, figuresText, pageText } from "./page-text.mjs";
 import { readPayloads } from "./prerender.mjs";
 import { SENTENCES, typedFigures } from "./typed-figures.mjs";
@@ -25,8 +26,9 @@ const TODAY = published.cityPrice.as_of;
 /** Pages that read no payload, so no release can turn a word on them. */
 const COLD = new Set(["legal", "visits", "support", "notfound"]);
 const LANGS = ["bg", "en"];
-/** A city with every figure there is, and one НСИ publish nothing for. */
-const CITIES = ["sofiya", "vidin"];
+/** The dearest city and the cheapest: one with every figure, one with the fewest. */
+const PRICED = cityRoster(published.cityPrice).rows;
+const CITIES = [PRICED[0].code, PRICED.at(-1).code];
 
 /**
  * What a reader who takes `pay` home has typed, as each page hands it on. The
