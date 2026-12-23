@@ -472,8 +472,8 @@ export const COPY = {
     en: "less tax for one child, on {year} income",
   },
   navFigMarket: {
-    bg: "поскъпване на жилищата в страната за една година",
-    en: "rise in home prices across the country over a year",
+    bg: "промяна в цените на жилищата в страната за една година",
+    en: "change in home prices across the country over a year",
   },
   navFigCities: {
     bg: "за квадратен метър в {city}, по обявите",
@@ -548,10 +548,9 @@ export const COPY = {
   calAnd: { bg: "и", en: "and" },
   // After the period of a release that comes in two parts.
   calTwice: {
-    bg: "първо приблизителни данни, после точните",
+    bg: "първа оценка, после точните данни",
     en: "a first estimate, then the full figure",
   },
-  calFlash: { bg: "първи данни, ще се уточняват", en: "first figures, to be revised" },
   calNote: {
     bg: "Обикновено данните излизат в тези дни. Точния ден обявяват самите институции:",
     en: "These are the days the figures usually come out. The exact day is set by the institutions:",
@@ -715,7 +714,7 @@ export const COPY = {
   },
   visitsHowH: { bg: "Защо няма число за месеца", en: "Why there is no number for the month" },
   visitsHow: {
-    bg: "След полунощ изтриваме всичко освен сборовете, затова човек, който дойде пак на другия ден, се брои за нов. Ако съберем дните, човек, който влиза всеки ден, ще бъде преброен трийсет пъти.",
+    bg: "След полунощ изтриваме всичко освен сборовете, затова човек, който дойде пак на другия ден, се брои за нов. Ако съберем дните, ще преброим трийсет пъти човека, който влиза всеки ден.",
     en: "After midnight we delete everything but the totals, so the counter does not recognise someone from yesterday when they come back. If we added the days up, somebody who comes every day would be counted thirty times.",
   },
   visitsRough: {
@@ -5087,7 +5086,7 @@ export const COPY = {
   // The reason given is arithmetic: a share under a tenth of a percent moves
   // the all-items index by under a thousandth of its own change, whatever it is.
   prcPartSmall: {
-    bg: "За тях отиват под {w} от всеки 100 €. Почти не променят общото поскъпване, затова са отделно.",
+    bg: "За тях отиват под {w} от всеки 100 €. Почти не влияят на общата промяна, затова са отделно.",
     en: "Under {w} of every €100 goes on these. They barely move the overall change, so they stand apart.",
   },
   prcPartGroups: {
@@ -5125,10 +5124,10 @@ export const COPY = {
   },
   // Parts and never halves: «половина» reads as 50%, and what goes on each is
   // printed under its name.
-  prcSplitHead: { bg: "Кое поскъпна повече", en: "Which rose more" },
+  prcSplitHead: { bg: "Кои цени се промениха повече", en: "Which prices changed more" },
   prcSplitLede: {
-    bg: "Делим всичко, за което хората харчат, на две части и гледаме коя поскъпна повече. Правим го по три начина.",
-    en: "We split everything people spend on into two parts and see which rose more. We do it three ways.",
+    bg: "Делим всичко, за което хората харчат, на две части и сравняваме как са се променили цените им. Правим го по три начина.",
+    en: "We split everything people spend on into two parts and compare how their prices have changed. We do it three ways.",
   },
   prcSplitCaption: {
     bg: "Промяна на цените до {to} (Евростат)",
@@ -5208,7 +5207,7 @@ export const COPY = {
   prcCsvIndex: { bg: "Индекс, {m}", en: "Index, {m}" },
   prcCsvChange: { bg: "Промяна, {w}, %", en: "Change, {w}, %" },
   prcCsvOurs: {
-    bg: "Тези колони сме ги сметнали ние от индекса на Евростат: {cols}. Всяка показва промяната между две от колоните с индекса на същия ред, закръглена като на страницата. Останалите числа са на Евростат, непроменени.",
+    bg: "Ние сме сметнали от индекса на Евростат: {cols}. Всяка такава колона показва промяната между две от колоните с индекса на същия ред, закръглена като на страницата. Останалите числа са на Евростат, непроменени.",
     en: "Our arithmetic on Eurostat's index, by column: {cols}. Each is the change between two of the same row's index columns, rounded as the page prints it. Every other figure is Eurostat's, unaltered.",
   },
   // The same terms on a translation (`prcOurs`), in the file by code.
@@ -5225,8 +5224,8 @@ export const COPY = {
   euFigNetEarnings: { bg: "Заплата на ръка за година", en: "Take-home pay for a year" },
   euFigMinimumWage: { bg: "Минимална заплата на месец", en: "Monthly minimum wage" },
   euFigInflation: {
-    bg: "Поскъпване за година (инфлация)",
-    en: "Price rises in a year (inflation)",
+    bg: "Промяна на цените за година (инфлация)",
+    en: "Price change over a year (inflation)",
   },
   euFigUnemployment: {
     bg: "Хора без работа (безработица)",
@@ -5239,14 +5238,14 @@ export const COPY = {
     en: "prices against the EU average, which is 100%",
   },
   euAxisNetEarnings: { bg: "евро на ръка за година", en: "euros a year, take-home" },
-  euAxisMinimumWage: { bg: "евро на месец, преди данъка", en: "euros a month, before tax" },
+  euAxisMinimumWage: { bg: "евро на месец, бруто", en: "euros a month, gross" },
   euAxisMinimumPps: {
     bg: "на месец, преизчислено по цените във всяка държава",
     en: "a month, adjusted for prices in each country",
   },
   euAxisInflation: {
-    bg: "с колко поскъпна животът за 12 месеца",
-    en: "how much prices rose in 12 months",
+    bg: "с колко са се променили цените за 12 месеца",
+    en: "how much prices changed in 12 months",
   },
   euAxisUnemployment: {
     bg: "без работа, от всички, които работят или търсят работа",
@@ -5338,6 +5337,10 @@ export const COPY = {
   omDown: {
     bg: "Оттогава цените са паднали с общо {p}%.",
     en: "Prices have fallen by {p}% in all since then.",
+  },
+  omFlat: {
+    bg: "Оттогава цените почти не са се променили.",
+    en: "Prices have hardly changed since then.",
   },
   omWhen: {
     bg: "Сравняваме цените от декември {y} г. с тези от {m}, последния месец с данни.",

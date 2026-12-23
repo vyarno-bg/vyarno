@@ -99,19 +99,35 @@ test("since the euro is the calculator's window, read at the same two months", (
   if (!ITEMS) return;
   const cats = published("hicp_categories")?.categories;
   const windows = priceWindows(ITEMS);
-  assert.deepEqual(windows.euro, { from: `${EURO_BASE_YEAR}-12`, to: ITEMS.ref_period });
-  if (cats) assert.deepEqual(windows.euro, euroWindow(cats));
+  const euro = { from: `${EURO_BASE_YEAR}-12`, to: ITEMS.ref_period };
+  if (windows.y1.from === euro.from) assert.equal(windows.euro, null);
+  else assert.deepEqual(windows.euro, euro);
+  if (cats) assert.deepEqual(euroWindow(cats), euro);
   assert.ok(windows.long.year < EURO_BASE_YEAR, `long window starts at ${windows.long.year}`);
+});
+
+test("a year to the day after the euro came, two windows are one and it is listed once", () => {
+  const at = (ref_period) => {
+    const [first, ...rest] = [ITEMS.total, ...ITEMS.items].map((row) => ({
+      ...row,
+      latest_index: { ...row.latest_index, time: ref_period },
+    }));
+    return priceWindows({ ...ITEMS, ref_period, total: first, items: rest, aggregates: [] });
+  };
+  if (!ITEMS) return;
+  assert.deepEqual([at("2026-12").euro, at("2026-12").y1.from], [null, "2025-12"]);
+  assert.deepEqual(at("2026-11").euro, { from: "2025-12", to: "2026-11" });
+  assert.deepEqual(at("2027-01").euro, { from: "2025-12", to: "2027-01" });
 });
 
 test("each change is the row's own index, or Eurostat's own rate, and nothing else", () => {
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
-  const { long } = priceWindows(ITEMS);
+  const { euro, long } = priceWindows(ITEMS);
   const byCode = new Map(ITEMS.items.map((it) => [it.cp_code, it]));
   for (const row of rows) {
     const it = byCode.get(row.code);
-    assert.ok(near(row.change.euro, rateFor(it, EURO_BASE_YEAR)), `${row.code} since the euro`);
+    if (euro) assert.ok(near(row.change.euro, rateFor(it, EURO_BASE_YEAR)), `${row.code} euro`);
     assert.equal(row.change.y1, it.annual_rate_pct ?? null, `${row.code} twelve months`);
     if (it.index_by_year[String(long.year)]) {
       assert.ok(near(row.change.long, rateFor(it, long.year)), `${row.code} since ${long.year}`);
@@ -291,10 +307,10 @@ test("a ranking keeps the three parts apart and puts a missing figure last", () 
 test("the headline names the biggest rise and fall among the movers, or nothing", () => {
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
-  const movers = rows.filter((r) => r.section === "movers");
-  const { riser, faller } = headlineMovers(rows, "euro");
-  assert.equal(riser.change.euro, Math.max(...movers.map((r) => r.change.euro)));
-  assert.equal(faller.change.euro, Math.min(...movers.map((r) => r.change.euro)));
+  const movers = rows.filter((r) => r.section === "movers" && Number.isFinite(r.change.y1));
+  const { riser, faller } = headlineMovers(rows, "y1");
+  assert.equal(riser.change.y1, Math.max(...movers.map((r) => r.change.y1)));
+  assert.equal(faller.change.y1, Math.min(...movers.map((r) => r.change.y1)));
   assert.equal(riser.section, "movers");
 
   const allUp = payload([["CP01", "CP00"]]);
@@ -324,8 +340,8 @@ test("a ranking prints one part per section, and Eurostat's order prints one", (
 
 test("one per cent is one length, either side of the line where nothing changed", () => {
   if (!ITEMS) return;
-  const rows = priceRows(ITEMS);
-  for (const kind of WINDOWS) {
+  const { rows, windows } = priceList({ hicpItems: ITEMS });
+  for (const kind of WINDOWS.filter((w) => windows[w])) {
     const scale = barScale(rows, kind);
     const { riser, faller } = headlineMovers(rows, kind);
     // The two rows the page names are the two ends of the track.
@@ -781,6 +797,23 @@ test("each split is two halves of the basket, at Eurostat's weights", () => {
   for (const { left, right } of pairs) {
     assert.ok(Math.abs(left.weight + right.weight - 100) < 0.01, `${left.code}+${right.code}`);
   }
+});
+
+test("of two halves the one that changed more is marked, up or down, and neither at one size", () => {
+  if (!ITEMS) return;
+  const at = (goods, services) => {
+    const rate = { GD: goods, SERV: services };
+    const aggregates = ITEMS.aggregates.map((a) => ({
+      ...a,
+      annual_rate_pct: rate[a.cp_code] ?? a.annual_rate_pct,
+    }));
+    return basketSplits({ ...ITEMS, aggregates }).pairs[0].most.y1;
+  };
+  assert.equal(at(6, 3), "GD");
+  assert.equal(at(-5, 3), "GD", "a fall of 5 is a bigger change than a rise of 3");
+  assert.equal(at(-1, -2), "SERV");
+  assert.equal(at(-3, 3), null);
+  assert.equal(at(3.04, 2.96), null, "both print 3,0%");
 });
 
 // ---------------------------------------------------------------------------

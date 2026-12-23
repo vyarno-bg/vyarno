@@ -15,6 +15,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
+import { COPY } from "../src/lib/content.js";
 import { atomFeed, feedUrl } from "../src/lib/view/feed.js";
 import { SHARE_ORIGIN } from "../src/lib/view/share.js";
 import { buildReleaseRows } from "./release-rows.mjs";
@@ -79,7 +80,7 @@ test("one entry per dated payload, each under an id that only a new period chang
   const id = (r) => all(entries(atomFeed([r], "bg"))[0], "id")[0];
   const first = id(row());
   assert.equal(
-    id(row({ asOf: "2026-12-28", figure: null, flash: true })),
+    id(row({ asOf: "2026-12-28", figure: null, mark: COPY.srcFlash })),
     first,
     "refetching the same month changed its id, so a feed client shows it as a second release"
   );

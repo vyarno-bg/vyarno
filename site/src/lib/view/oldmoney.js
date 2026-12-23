@@ -14,6 +14,7 @@ import { BGN_PER_EUR } from "../deal-law.js";
 import { number, periodLong, yearText } from "../format.js";
 import { cashErosion, metresOfPay, rateFor, worthNow } from "../mirror.js";
 import { COPY, t } from "../content.js";
+import { isoDay } from "../payloads.js";
 import { cityIn } from "./city.js";
 import { nationalQuarter, nationalRow } from "./country.js";
 import { SOFIA_CITY_CODE } from "./region.js";
@@ -29,6 +30,13 @@ export const LEVA_PER_EURO = BGN_PER_EUR.bgn / BGN_PER_EUR.eur;
 const OPENS_YEARS_BACK = 20;
 
 const positive = (x) => Number.isFinite(x) && x > 0;
+
+/**
+ * Whether `period`, an ISO day or "YYYY-Qn", is after `year`. The index enters
+ * a new year in February and НСИ's quarters in May, and until then their
+ * newest figure is the year's own: beside itself it says nothing moved.
+ */
+const isAfter = (period, year) => Number(String(period ?? "").slice(0, 4)) > year;
 
 /**
  * The years a sum can be from, oldest first: every December the index holds
@@ -93,7 +101,8 @@ export function oldMoneyPath(headline) {
  * Now, and from 2020 on, it is НСИ's own quarterly cell, a year read at the
  * quarter the newest one is for: pay has a season, and the same quarter leaves
  * it out. НСИ's file starts in 2020, so an earlier year is Eurostat's annual
- * figure over twelve, and `period` says which of the two it is.
+ * figure over twelve, and `period` says which of the two it is. Null for a year
+ * the newest quarter is still in (`isAfter`).
  *
  * @param {object|null} euCompare     data.euCompare
  * @param {object|null} sectorSalary  data.sectorSalary
@@ -101,7 +110,7 @@ export function oldMoneyPath(headline) {
  */
 export function payThenAndNow(euCompare, sectorSalary, year) {
   const latest = nationalQuarter(sectorSalary);
-  if (!positive(latest.value)) return null;
+  if (!positive(latest.value) || !isAfter(latest.refPeriod, year)) return null;
   const now = {
     eur: latest.value,
     period: latest.refPeriod,
@@ -120,17 +129,38 @@ export function payThenAndNow(euCompare, sectorSalary, year) {
     eur: span.by_year[year] / 12,
     period: String(year),
     preliminary: false,
-    sourceUrl: span.source_url ?? null,
+    eurostat: true,
+    // The extract: the table itself opens on another kind of pay.
+    sourceUrl: span.api_url ?? span.source_url ?? null,
     sourceUrlBg: null,
-    apiUrl: span.api_url ?? null,
   };
   return { then, now };
 }
 
 /**
+ * The years each of the three pay series answers for, for the method's line on
+ * them: Eurostat's first to `full`, their second `from`..`to`, НСИ's from `nsi`.
+ */
+export function payYears(euCompare, sectorSalary) {
+  const [first, second] = (euCompare?.pay_history?.spans ?? []).map(({ by_year }) =>
+    Object.keys(by_year ?? {}).sort()
+  );
+  const nsi = Object.keys(nationalRow(sectorSalary)?.series_by_period ?? {}).sort()[0];
+  if (!first?.length || !second?.length || !nsi) return null;
+  const starts = Number(nsi.slice(0, 4));
+  return {
+    full: Number(first.at(-1)),
+    from: Number(second[0]),
+    to: Math.min(Number(second.at(-1)), starts - 1),
+    nsi: starts,
+  };
+}
+
+/**
  * The cities имот.bg have a price for in that year, by name in the reader's
  * alphabet, София first: it is where the archive goes back to 2000. A city with
- * too few years for the payload to call a trend is not one to compare across.
+ * too few years for the payload to call a trend is not one to compare across,
+ * nor is one whose page was last read in that same year (`isAfter`).
  *
  * @param {object|null} cityPrice  data.cityPrice
  * @param {number} year
@@ -140,6 +170,7 @@ export function oldMoneyCities(cityPrice, year, lang) {
   const name = (c) => (lang === "bg" ? c.bgName : c.enName);
   return (Array.isArray(cityPrice?.cities) ? cityPrice.cities : [])
     .filter((c) => c?.trend_publishable === true && positive(c.eur_per_m2_median))
+    .filter((c) => isAfter(isoDay(c.snapshot_date) ?? cityPrice.as_of, year))
     .flatMap((c) => {
       const then = (c.historical ?? []).find((h) => h?.year === year)?.eur_per_m2_median;
       if (!positive(then)) return [];

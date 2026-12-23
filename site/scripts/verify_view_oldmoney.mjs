@@ -25,6 +25,7 @@ import {
   oldMoneyYears,
   openingYear,
   payThenAndNow,
+  payYears,
   rememberedFor,
   yearLink,
   yearOf,
@@ -173,9 +174,94 @@ test("pay is one publisher's cell a year, at the newest quarter where НСИ hav
 
   const old = payThenAndNow(COMPARE, SECTORS, 2005);
   assert.deepEqual([old.then.eur, old.then.period], [200, "2005"], "an annual figure over twelve");
-  assert.equal(old.then.sourceUrl, "https://ec.europa.eu/a");
+  assert.equal(old.then.sourceUrl, "https://ec.europa.eu/a?", "the table, not the cells read");
   assert.equal(payThenAndNow(COMPARE, SECTORS, 2004), null, "a year nobody published");
   assert.equal(payThenAndNow(COMPARE, null, 2005), null, "no pay now, nothing to stand beside");
+});
+
+test("no year is set beside a figure of its own, whichever publisher is behind", () => {
+  // The index enters a year in February, имот.bg when its pages are next read
+  // and НСИ in May. Every month for two years, over every quarter and every
+  // page day each of the other two could then be at.
+  const months = Array.from({ length: 25 }, (_, i) => [
+    2026 + Math.floor((11 + i) / 12),
+    (11 + i) % 12,
+  ]);
+  const day = ([y, m]) => `15.${m + 1}.${y}`;
+  const quarters = (y, q) =>
+    Object.fromEntries(
+      Array.from({ length: 4 * (y - 2020) + q + 1 }, (_, i) => [
+        `${2020 + Math.floor(i / 4)}-Q${(i % 4) + 1}`,
+        1000 + i,
+      ])
+    );
+  const upTo = (y) => Array.from({ length: y - 1999 }, (_, i) => 2000 + i);
+  const beside = { pay: 0, home: 0 };
+  for (const at of months) {
+    const time = `${at[0]}-${String(at[1] + 1).padStart(2, "0")}`;
+    const index = {
+      index_by_year: Object.fromEntries(upTo(at[0]).map((y) => [y, y - 1900])),
+      latest_index: { time, value: 200 },
+    };
+    const headline = { ...index, everyday: [{ cp_code: "CP0111", ...index }] };
+    for (const other of months.filter(([y, m]) => 12 * y + m <= 12 * at[0] + at[1])) {
+      const quarter = quarters(other[0], Math.floor(other[1] / 3));
+      const [newest] = Object.keys(quarter).slice(-1);
+      const total = { en_name: "Total", value_eur: quarter[newest], series_by_period: quarter };
+      const payloads = {
+        hicpHeadline: headline,
+        euCompare: COMPARE,
+        sectorSalary: { ref_period: newest, sectors: [total] },
+        cityPrice: {
+          cities: [
+            city(
+              "sofiya",
+              "София",
+              "Sofia",
+              upTo(other[0]).map((year) => ({ year, eur_per_m2_median: 2500 })),
+              { snapshot_date: day(other) }
+            ),
+          ],
+        },
+      };
+      for (const year of oldMoneyYears(headline)) {
+        const said = `${year}, prices to ${time}, pay to ${newest}, homes on ${day(other)}`;
+        const { pay, home, everyday } = rememberedFor(payloads, year, "");
+        assert.ok(!pay || pay.then.period.slice(0, 4) < pay.now.period.slice(0, 4), said);
+        assert.ok(!home || year < other[0], said);
+        for (const { month } of everyday) assert.ok(month > `${year}-12`, said);
+        beside.pay += Boolean(pay);
+        beside.home += Boolean(home);
+      }
+    }
+  }
+  assert.ok(beside.pay && beside.home, "nothing was compared, so nothing was checked");
+
+  // February 2027: the year just closed joins the list, and only prices know it.
+  const index_by_year = { ...HEADLINE.index_by_year, 2026: 101 };
+  const latest_index = { time: "2027-01", value: 102 };
+  const rows = [{ cp_code: "CP0111", index_by_year: { 2026: 99 }, latest_index }];
+  const february = { ...HEADLINE, index_by_year, latest_index, everyday: rows };
+  const sofia = city("sofiya", "София", "Sofia", [{ year: 2026, eur_per_m2_median: 2500 }]);
+  const payloads = { ...PAYLOADS, hicpHeadline: february, cityPrice: { cities: [sofia] } };
+  const { pay, home, metres, everyday } = rememberedFor(payloads, 2026, "");
+  assert.deepEqual([pay, home, metres, everyday.length], [null, null, null, 1]);
+});
+
+test("the method names the years each pay series answers for", () => {
+  // The sentence says who published which years, and the row cites its own.
+  const compare = published("eu_compare");
+  const sectors = published("sector_salary");
+  if (!compare || !sectors) return;
+  const said = payYears(compare, sectors);
+  const [first, second] = compare.pay_history.spans;
+  for (const year of oldMoneyYears(published("hicp_headline"))) {
+    const cited = payThenAndNow(compare, sectors, year)?.then.sourceUrl;
+    const span = year <= said.full ? first : year >= said.from && year <= said.to ? second : null;
+    if (cited)
+      assert.equal(cited, year >= said.nsi ? sectors.source_url : span?.api_url, `${year}`);
+  }
+  assert.equal(payYears(null, sectors), null);
 });
 
 test("the pay series does not jump where its publisher changes", () => {

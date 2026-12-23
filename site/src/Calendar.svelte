@@ -65,7 +65,7 @@
       {#each LANGS as l (l)}
         <span class="l-{l}">
           {t(COPY.calLede, l, {
-            when: daysWords(first.days, l),
+            when: daysWords(first.days.slice(0, 1), l),
             names: quoted(first.names, l),
           })}
         </span>
@@ -143,7 +143,7 @@
                   {#if row.figure}<span class="v">{row.figure.value[l]}</span>{/if}
                   <span class="sub">
                     {#if row.figure}{row.figure.what[l]},{/if}
-                    {figurePeriod(row, l, today)}{#if row.flash}, {t(COPY.calFlash, l)}{/if}
+                    {figurePeriod(row, l, today)}{row.mark?.[l]}
                   </span>
                 </a>
               {/each}

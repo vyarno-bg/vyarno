@@ -34,9 +34,6 @@ export const MOVER_MIN_WEIGHT_PCT = 0.1;
  */
 export const WINDOWS = Object.freeze(["y1", "euro", "long"]);
 
-/** The orders the list can be read in. `tree` is Eurostat's own order. */
-export const SORTS = Object.freeze(["rise", "fall", "weight", "tree"]);
-
 /** The ranked sorts read the list in these three parts, in this order. */
 export const SECTIONS = Object.freeze(["movers", "small", "groups"]);
 
@@ -167,6 +164,10 @@ function lawUrl(eli) {
  * and the calculator name the same two months; `long` is the earliest December
  * the all-items row carries, because that is how far the payload reaches.
  *
+ * In the release that is itself a year past that December, twelve months and
+ * since the euro are the same two months, and one figure listed twice reads as
+ * two: the twelve months stay, being Eurostat's own.
+ *
  * @param {object|null} payload  `hicp_items.json`
  * @returns {{euro:{from:string,to:string}|null, y1:{from:string,to:string}|null, long:{year:number,from:string,to:string}|null}}
  */
@@ -178,9 +179,11 @@ export function priceWindows(payload) {
     .map(Number)
     .sort((a, b) => a - b);
   const first = years[0];
+  const y1 = { from: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`, to };
+  const euro = euroWindow(rows);
   return {
-    euro: euroWindow(rows),
-    y1: { from: `${Number(to.slice(0, 4)) - 1}${to.slice(4)}`, to },
+    euro: euro?.from === y1.from && euro.to === y1.to ? null : euro,
+    y1,
     long: first < EURO_BASE_YEAR ? { year: first, from: `${first}-12`, to } : null,
   };
 }
@@ -362,7 +365,7 @@ export function rowUrl(row, kind) {
  * window goes last in its section, and ties keep Eurostat's order.
  *
  * @param {Array<object>} rows  from `priceRows`
- * @param {string} sort  one of `SORTS`
+ * @param {"rise"|"fall"|"weight"|"tree"} sort  `tree` is Eurostat's own order
  * @param {string} kind  one of `WINDOWS`
  */
 export function sortedRows(rows, sort, kind) {
@@ -476,7 +479,8 @@ export function startSort(rows, fragment, group = null) {
  * The all-items row and Eurostat's three pairs of special aggregates, each
  * pair two halves of the same basket: goods and services, energy and the
  * rest, prices the state sets or steers and all others. The weights are
- * Eurostat's, so each pair closes to 100 by construction.
+ * Eurostat's, so each pair closes to 100 by construction. `most` is the half
+ * whose prices changed more in each window, whichever way they went.
  *
  * @param {object|null} payload
  * @param {Record<string, {bg: string, en: string}>} [names]  see `priceList`
@@ -490,12 +494,21 @@ export function basketSplits(payload, names = {}) {
   for (const left of payload?.aggregates ?? []) {
     const right = byCode.get(left.pair);
     if (!right || pairs.some((p) => p.right.code === left.cp_code)) continue;
-    pairs.push({
-      left: figure(left, windows, base, names),
-      right: figure(right, windows, base, names),
-    });
+    const halves = [left, right].map((row) => figure(row, windows, base, names));
+    pairs.push({ left: halves[0], right: halves[1], most: movedMore(...halves) });
   }
   return { total, pairs };
+}
+
+/** The code of the half that moved further, or null where both print one size. */
+function movedMore(left, right) {
+  const size = (row, w) => Number(Math.abs(row.change[w] ?? NaN).toFixed(1));
+  return Object.fromEntries(
+    WINDOWS.map((w) => {
+      const by = size(left, w) - size(right, w);
+      return [w, by > 0 ? left.code : by < 0 ? right.code : null];
+    })
+  );
 }
 
 function figure(row, windows, base, names) {

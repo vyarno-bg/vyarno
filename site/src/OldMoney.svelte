@@ -22,6 +22,7 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import { divisionRateState } from "./lib/view/basket.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import {
     LEVA_PER_EURO,
@@ -32,6 +33,7 @@
     oldMoneyShare,
     oldMoneyYears,
     openingYear,
+    payYears,
     priceDigits,
     rememberedFor,
     yearOf,
@@ -92,6 +94,8 @@
   const mine = $derived(oldMoney(headline, typed, year));
   const shown = $derived(mine ?? oldMoney(headline, ROUND_SUM, year));
   const note = $derived(amountNote(sumText, true));
+  // A month into a year the two readings can print one index.
+  const MOVED = { up: COPY.omUp, down: COPY.omDown, flat: COPY.omFlat };
 
   const money = (x, l) => euro(x, l, moneyDigits(x));
   /** The sum as it was typed: «300», «12,50». */
@@ -163,6 +167,7 @@
   const EVERYDAY = { bread: COPY.omBreadK, fuel: COPY.omFuelK };
   const cityName = (c, l) => (l === "bg" ? c.bgName : c.enName);
   const payUrl = (p, l) => httpUrl((l === "bg" && p.sourceUrlBg) || p.sourceUrl);
+  const spans = $derived(payYears(data.euCompare, data.sectorSalary));
   const share = $derived(oldMoneyShare(headline, year));
 
   const index = (value, l) => number(value, 2, l);
@@ -280,7 +285,7 @@
             })}
           </p>
           <p>
-            {t(shown.pct < 0 ? COPY.omDown : COPY.omUp, $lang, {
+            {t(MOVED[divisionRateState(shown.pct)], $lang, {
               p: number(Math.abs(shown.pct), priceDigits(shown.pct), $lang),
             })}
           </p>
@@ -372,12 +377,12 @@
             {@render move(euro(then.eur, $lang), euro(now.eur, $lang))}
             <p class="src">
               <a href={payUrl(then, $lang)} target="_blank" rel="noopener">
-                {#if then.apiUrl}
+                {#if then.eurostat}
                   <span class="l-bg">Евростат</span><span class="l-en">Eurostat</span>
                 {:else}
                   <span class="l-bg">НСИ</span><span class="l-en">NSI</span>
                 {/if}
-              </a>, {then.apiUrl
+              </a>, {then.eurostat
                 ? t(COPY.omYearAverage, $lang, { y: then.period })
                 : periodMonths(then.period, $lang)};
               <a href={payUrl(now, $lang)} target="_blank" rel="noopener">
@@ -490,15 +495,11 @@
             </span>
             <span class="l-en">
               <b>Prices.</b> Every month Eurostat tracks the cost of what households in Bulgaria buy
-              and records it as a single number, called an index. For December {yearText(year)} is {index(
-                headline.index_by_year[year],
-                "en"
-              )}, and for {periodLong(shown.month, "en")} it is {index(
-                headline.latest_index.value,
-                "en"
-              )}. We divide the second by the first and multiply by the sum. It is the average for
-              everyone, and what you buy is different. The arithmetic is ours and Eurostat bears no
-              responsibility for it.
+              and records it as a single number, called an index. For December {yearText(year)} it is
+              {index(headline.index_by_year[year], "en")}, and for {periodLong(shown.month, "en")} it
+              is {index(headline.latest_index.value, "en")}. We divide the second by the first and
+              multiply by the sum. It is the average for everyone, and what you buy is different.
+              The arithmetic is ours and Eurostat bears no responsibility for it.
               <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">check it</a>
             </span>
           </li>
@@ -530,19 +531,24 @@
               )} leva.
             </span>
           </li>
-          <li>
-            <span class="l-bg">
-              <b>Заплатата.</b> До 2007 г. е средната на Евростат за пълен работен ден, от 2008 до 2019
-              г. е тази, с която Евростат сравнява заплатите в ЕС, а от 2020 г. е на НСИ. Трите се смятат
-              малко различно, затова малка промяна около 2008 и 2020 г. може да идва само от това.
-            </span>
-            <span class="l-en">
-              <b>Pay.</b> Up to 2007 it is Eurostat's average for full-time work. From 2008 to 2019 it
-              is the average Eurostat uses to compare pay across the EU, and from 2020 it is the one from
-              the National Statistical Institute (NSI). The three are worked out slightly differently,
-              so a small change around 2008 or 2020 may come from that alone.
-            </span>
-          </li>
+          {#if spans}
+            <li>
+              <span class="l-bg">
+                <b>Заплатата.</b> До {yearText(spans.full)} г. е средната на Евростат за пълен работен
+                ден, от {yearText(spans.from)} до {yearText(spans.to)} г. е тази, с която Евростат сравнява
+                заплатите в ЕС, а от {yearText(spans.nsi)} г. е на НСИ. Трите се смятат малко различно,
+                затова малка промяна около {yearText(spans.from)} и {yearText(spans.nsi)} г. може да идва
+                само от това.
+              </span>
+              <span class="l-en">
+                <b>Pay.</b> Up to {yearText(spans.full)} it is Eurostat's average for full-time work.
+                From {yearText(spans.from)} to {yearText(spans.to)} it is the average Eurostat uses to
+                compare pay across the EU, and from {yearText(spans.nsi)} it is the one from the National
+                Statistical Institute (NSI). The three are worked out slightly differently, so a small
+                change around {yearText(spans.from)} or {yearText(spans.nsi)} may come from that alone.
+              </span>
+            </li>
+          {/if}
           <li>
             <span class="l-bg">
               <b>Жилището.</b> Цените са от обявите в имот.bg, а не от сделките. Подреждаме кварталите
@@ -556,11 +562,11 @@
           <li>
             <span class="l-bg">
               <b>Хлябът и горивото.</b> Нямаме официална цена на един хляб за {yearText(year)} г. Знаем
-              само с колко е поскъпнал, затова тръгваме от 1&nbsp;€.
+              само с колко се е променила цената му, затова тръгваме от 1&nbsp;€.
             </span>
             <span class="l-en">
               <b>Bread and fuel.</b> We have no official price of a loaf for {yearText(year)}. We
-              know how much more it costs now, so we start from €1.
+              know only how much its price has changed, so we start from €1.
             </span>
           </li>
         </ul>

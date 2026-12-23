@@ -854,8 +854,7 @@
                   {#each windows as w (w)}
                     <td
                       class="num {tone(half.change[w])}"
-                      class:most={half.change[w] >
-                        Math.min(pair.left.change[w], pair.right.change[w])}
+                      class:most={pair.most[w] === half.code}
                       data-w={w}
                     >
                       {cell(half, w)}
@@ -894,11 +893,15 @@
       {#if list.windows.euro}
         <li>{t(COPY.prcHowEuro, $lang, span("euro"))}</li>
       {/if}
-      <li>{t(COPY.prcHowY1, $lang, span("y1"))}</li>
+      {#if list.windows.y1}
+        <li>{t(COPY.prcHowY1, $lang, span("y1"))}</li>
+      {/if}
       {#if list.windows.long}
         <li>{t(COPY.prcHowLong, $lang, { ...span("long"), y: list.windows.long.year })}</li>
       {/if}
-      <li>{t(COPY.prcHowWeight, $lang, { wy: weightYear })}</li>
+      {#if weightYear}
+        <li>{t(COPY.prcHowWeight, $lang, { wy: weightYear })}</li>
+      {/if}
       <li>{t(COPY.prcHowAverage, $lang)}</li>
       <li>{t(COPY.prcHowOne, $lang)}</li>
       <li>{t(COPY.prcHowAp, $lang)}</li>

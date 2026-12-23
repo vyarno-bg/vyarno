@@ -30,6 +30,7 @@ import {
   decimalText,
   euro,
   number,
+  percentShare,
   percentSigned,
   periodLong,
   periodMonths,
@@ -103,7 +104,7 @@ function inflationFigure(headline) {
   const rate = headline?.headline_rate_pct;
   if (!Number.isFinite(rate) || !headline?.ref_period) return null;
   return {
-    value: both((lang) => `${number(rate, 1, lang)}%`),
+    value: both((lang) => percentShare(rate, 1, lang)),
     what: COPY.navFigInflation,
     source: source(COPY.navWhoEurostat, (lang) => headlineMonth(headline, lang)),
   };
@@ -255,7 +256,7 @@ function creditFigure(mortgage) {
   const { value, refPeriod } = creditRates(mortgage).aar;
   if (value === null || !refPeriod) return null;
   return {
-    value: both((lang) => `${number(value, 2, lang)}%`),
+    value: both((lang) => percentShare(value, 2, lang)),
     what: COPY.navFigCredit,
     source: source(COPY.navWhoEcb, (lang) => periodLong(refPeriod, lang)),
   };

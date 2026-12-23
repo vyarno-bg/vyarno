@@ -37,7 +37,7 @@
  * @param {string | undefined | null} value
  * @returns {string | null}
  */
-function isoDay(value) {
+export function isoDay(value) {
   const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(value ?? "").trim());
   if (!m) return null;
   const [, d, mo, y] = m;
@@ -166,8 +166,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
-        bg: "13-те групи: колко харчат хората за всяка и с колко е поскъпнала",
-        en: "the 13 groups: how much people spend on each and how much it has risen",
+        bg: "13-те групи: колко харчат хората за всяка и с колко се е променила цената ѝ",
+        en: "the 13 groups: how much people spend on each and how much its price has changed",
       },
       // The envelope states the rate month; each category repeats it, so the
       // fallback holds for a payload published before the envelope carried it.
@@ -181,8 +181,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Цените на стоките и услугите", en: "Prices of goods and services" },
       feeds: {
-        bg: "с колко е поскъпнала всяка стока и услуга и каква част от разходите е",
-        en: "how much every good and service has gone up and its share of the spending",
+        bg: "с колко се е променила цената на всяка стока и услуга и каква част от разходите е",
+        en: "how much the price of every good and service has changed and its share of the spending",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },
@@ -569,8 +569,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "България в ЕС", en: "Bulgaria in the EU" },
       feeds: {
-        bg: "мястото на България сред 27-те държави по цени, заплати, безработица и БВП на човек",
-        en: "where Bulgaria stands among the 27 members on prices, pay, unemployment and GDP per person",
+        bg: "мястото на България в ЕС по цени, заплати, безработица и БВП на човек",
+        en: "where Bulgaria stands in the EU on prices, pay, unemployment and GDP per person",
       },
       refPeriod: (p) => p?.ref_period ?? null,
       refPeriodsBeside: (p) =>

@@ -28,6 +28,10 @@ import {
   releaseOf,
   releaseRows,
 } from "../src/lib/view/releases.js";
+import { COPY } from "../src/lib/content.js";
+import { forPeriod, releaseIsLate } from "../src/lib/view/calendar.js";
+import { atomFeed } from "../src/lib/view/feed.js";
+import { toolFigures } from "../src/lib/view/nav.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { TOOLS, toolAt } from "../src/lib/nav.js";
 import { PUBLISHED_DIR, published } from "./published-payload.mjs";
@@ -198,6 +202,32 @@ test("inflation's next days hold the day Eurostat names, on the windows watched"
   }
 });
 
+test("after a first count the row waits for the full figure for the same month", () => {
+  // The day Eurostat name for it, off the same calendar as above. The three
+  // files that come with it are due then too, so the page prints one entry.
+  for (const { before, month, asOf, full } of [
+    { before: "2026-11", month: "2026-12", asOf: "2027-01-07", full: "2027-01-19" },
+    { before: "2026-12", month: "2027-01", asOf: "2027-02-02", full: "2027-02-24" },
+  ]) {
+    const rows = releaseRows(
+      {
+        ...SHIPPED,
+        hicpHeadline: { ...SHIPPED.hicpHeadline, ref_period: month, as_of: asOf, is_flash: true },
+        hicpCategories: { ...SHIPPED.hicpCategories, ref_period: before },
+      },
+      WINDOWS
+    );
+    const [headline, groups] = ["hicpHeadline", "hicpCategories"].map((key) =>
+      rows.find((r) => r.key === key)
+    );
+    assert.equal(headline.next.period, month);
+    assert.equal(headline.next.days.length, 1, month);
+    const [{ from, to }] = headline.next.days;
+    assert.ok(from <= full && full <= to, `${month}: ${from}..${to}, not ${full}`);
+    assert.deepEqual(headline.next.days, groups.next.days, month);
+  }
+});
+
 /** One payload of each kind a window can apply to, and the table that watches them. */
 const FIXTURE_WINDOWS = {
   watched: [
@@ -244,12 +274,24 @@ const FIXTURE = {
 const row = (key, payloads = FIXTURE) =>
   releaseRows(payloads, FIXTURE_WINDOWS).find((r) => r.key === key);
 
-test("a row is late a week past its cadence, the line the weekly alert uses", () => {
+test("a row is late a week past the last day printed on it, and never before", () => {
   const hicp = row("hicpHeadline");
-  // 20 December, 31 days, 7 more: on time through 27 January.
+  // Printed to 16 January, 7 more: on time through the 23rd.
   assert.equal(hicp.due, "2027-01-20");
-  assert.equal(hicp.lateAfter, "2027-01-27");
+  assert.equal(hicp.lateAfter, "2027-01-23");
   assert.equal(hicp.next.period, "2026-12");
+
+  const DAY = 86400000;
+  const onward = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString().slice(0, 10);
+  const lapses = Object.fromEntries(PAYLOADS.map((e) => [e.key, e.lapsesAfter?.(SHIPPED[e.key])]));
+  for (const row of ROWS) {
+    const last = row.next.days.at(-1)?.to;
+    // A law is out of force the day it is; a survey years apart prints no day.
+    const from = lapses[row.key] ?? (last ? onward(last, 7) : row.lateAfter);
+    assert.ok(from, `${row.key} can never be late`);
+    assert.equal(releaseIsLate(row, from), false, `${row.key}: late on ${from}`);
+    assert.equal(releaseIsLate(row, onward(from, 1)), true, `${row.key}: not late after ${from}`);
+  }
 });
 
 test("a row waits for the window that carries its next period", () => {
@@ -262,6 +304,44 @@ test("a row waits for the window that carries its next period", () => {
     { from: "2026-12-30", to: "2027-01-02" },
     { from: "2027-01-15", to: "2027-01-16" },
   ]);
+});
+
+test("a figure still to be revised says so, on the page and in the feed", () => {
+  // The two the committed payloads can carry, set and unset by hand: which of
+  // them is up today is the publishers' doing.
+  for (const [flag, words] of [
+    ["is_flash", COPY.srcFlash],
+    ["is_preliminary", COPY.srcPrelim],
+  ]) {
+    for (const key of PAYLOADS.map((entry) => entry.key).filter((k) => flag in SHIPPED[k])) {
+      const at = (up) =>
+        releaseRows({ ...SHIPPED, [key]: { ...SHIPPED[key], [flag]: up } }, WINDOWS).find(
+          (r) => r.key === key
+        );
+      assert.equal(at(false).mark, null, key);
+      assert.equal(at(true).mark, words, key);
+      for (const lang of ["bg", "en"]) {
+        const said = `, ${forPeriod(at(true).period, lang)}${words[lang]}`;
+        assert.ok(atomFeed([at(true)], lang).includes(said), `${key} ${lang}: «${said}»`);
+        assert.ok(!atomFeed([at(false)], lang).includes(words[lang]), `${key} ${lang}`);
+      }
+    }
+  }
+});
+
+test("a figure below zero is written with a minus, on a tile and in a row", () => {
+  // Every number of every payload turned over: what cannot be negative gives
+  // no figure, and what can must not reach a reader behind a hyphen.
+  const turned = JSON.parse(JSON.stringify(SHIPPED), (_, x) => (typeof x === "number" ? -x : x));
+  const figures = [
+    ...Object.entries(toolFigures(turned)),
+    ...releaseRows(turned, WINDOWS).map(({ key, figure }) => [key, figure]),
+  ].filter(([, figure]) => figure);
+  const below = figures.filter(([, { value }]) => value.bg.includes("−"));
+  assert.ok(below.length > 3, "nothing came out below zero, so nothing was checked");
+  for (const [key, { value }] of figures) {
+    for (const lang of ["bg", "en"]) assert.doesNotMatch(value[lang], /-/, `${key} ${lang}`);
+  }
 });
 
 test("a row is dated once: by its figure's own day where it has one, or by its period", () => {

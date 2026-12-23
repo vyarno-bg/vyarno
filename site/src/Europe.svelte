@@ -23,6 +23,7 @@
   import { readout } from "./lib/readout.js";
   import { eurostatFile } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { divisionRateState } from "./lib/view/basket.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/market.js";
   import {
@@ -38,7 +39,7 @@
     euStandingText,
     europeView,
   } from "./lib/view/europe.js";
-  import { bgWith, dateLong, euro, httpUrl, integer, number } from "./lib/format.js";
+  import { bgIn, bgWith, dateLong, euro, httpUrl, integer, number } from "./lib/format.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -296,12 +297,23 @@
   {@const since = r.key === "minimum_wage" && r.unit === "eur" ? view.minimumWage : null}
   {@const newer = (l) => euro(since.wage, l, Number.isInteger(since.wage) ? 0 : 2)}
   {@const one = (codes) => codes.length === 1}
-  {@const top = r.rows[0]}
+  <!-- Every country level at the top, and none when Bulgaria is one of them:
+       set beside itself it compares nothing. -->
+  {@const dearest = r.bg.rank > 1 ? r.rows.filter((row) => row.rank === 1) : []}
+  {@const there = (l) =>
+    names(
+      dearest.map((row) => row.geo),
+      l
+    )}
+  {@const moved = divisionRateState(r.bg.value)}
   <p class="reading">
     <span class="l-bg">
       {#if r.key === "price_level"}
-        {geo(top.geo).bg} е най-скъпа: каквото там струва {euro(top.value, "bg")}, в България струва
-        около <b>{euro(r.bg.value, "bg")}</b>.
+        {#if dearest.length}
+          Най-високи са цените {bgIn(there("bg"))}
+          {there("bg")}: каквото там струва {euro(dearest[0].value, "bg")}, в България струва около
+          <b>{euro(r.bg.value, "bg")}</b>.
+        {/if}
       {:else if r.key === "net_earnings"}
         В България човек със средна заплата и без деца взима <b>{v("bg")}</b> на ръка за цяла
         година. Средно в ЕС са {eu("bg")}. Държавната администрация, училищата и болниците не са
@@ -316,10 +328,13 @@
         <b>{v("bg")}</b> на месец преди данъка и осигуровките, към {when(r, "bg")}
         {since ? `От ${dateLong(since.from, "bg")} е ${newer("bg")}.` : ""}
       {:else if r.key === "inflation"}
-        За 12 месеца, до {when(r, "bg")}, цените в България {r.bg.value < 0
-          ? "паднаха"
-          : "се вдигнаха"}
-        {bgWith(fig(r, Math.abs(r.bg.value), "bg"))} <b>{fig(r, Math.abs(r.bg.value), "bg")}</b>.
+        За 12 месеца, до {when(r, "bg")}, цените в България {#if moved === "flat"}
+          останаха същите.
+        {:else}
+          {moved === "down" ? "паднаха" : "се вдигнаха"}
+          {bgWith(fig(r, Math.abs(r.bg.value), "bg"))}
+          <b>{fig(r, Math.abs(r.bg.value), "bg")}</b>.
+        {/if}
         Средно в ЕС: {eu("bg")}.
       {:else if r.key === "unemployment"}
         През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората, които работят или търсят
@@ -338,8 +353,10 @@
     </span>
     <span class="l-en">
       {#if r.key === "price_level"}
-        {geo(top.geo).en} is the most expensive: what costs {euro(top.value, "en")} there costs about
-        <b>{euro(r.bg.value, "en")}</b> in Bulgaria.
+        {#if dearest.length}
+          Prices are highest in {there("en")}: what costs {euro(dearest[0].value, "en")} there costs about
+          <b>{euro(r.bg.value, "en")}</b> in Bulgaria.
+        {/if}
       {:else if r.key === "net_earnings"}
         In Bulgaria, a person without children on the average wage takes home <b>{v("en")}</b> for a
         whole year. The EU average is {eu("en")}. Public administration, schools and hospitals are
@@ -351,8 +368,13 @@
         <b>{v("en")}</b> a month before tax and contributions, as of {when(r, "en")}.
         {since ? `From ${dateLong(since.from, "en")} it is ${newer("en")}.` : ""}
       {:else if r.key === "inflation"}
-        In the 12 months to {when(r, "en")} prices in Bulgaria {r.bg.value < 0 ? "fell" : "rose"} by
-        <b>{fig(r, Math.abs(r.bg.value), "en")}</b>. The EU average: {eu("en")}.
+        In the 12 months to {when(r, "en")} prices in Bulgaria {#if moved === "flat"}
+          stayed the same.
+        {:else}
+          {moved === "down" ? "fell" : "rose"} by
+          <b>{fig(r, Math.abs(r.bg.value), "en")}</b>.
+        {/if}
+        The EU average: {eu("en")}.
       {:else if r.key === "unemployment"}
         In {when(r, "en")}, <b>{v("en")}</b> of the people working or looking for work were out of
         work. The EU average: {eu("en")}.
@@ -471,8 +493,8 @@
         <p class="lead">
           <span class="l-bg">
             За каквото в ЕС плащат средно 100&nbsp;€, в България плащаме около
-            <b>{euro(first.prices.value, "bg")}</b>. А на всеки 100&nbsp;€ заплата, които в ЕС
-            взимат средно на ръка, в България взимаме около <b>{euro(first.pay.value, "bg")}</b>.
+            <b>{euro(first.prices.value, "bg")}</b>. А на всеки 100&nbsp;€ от средната заплата на
+            ръка в ЕС в България се падат около <b>{euro(first.pay.value, "bg")}</b>.
           </span>
           <span class="l-en">
             What costs €100 on average in the EU costs about
@@ -696,7 +718,7 @@
                     administration, education, healthcare and farming. The tax and contributions of
                     a person without children are then taken off. The average from Bulgaria's
                     National Statistical Institute (NSI) in
-                    <a href="{langHref('/how/', $lang)}#ladder">“Inflation, pay and tax”</a> is a different
+                    <a href="{langHref('/how/', $lang)}#ladder">“Inflation, wages and tax”</a> is a different
                     one: it covers every employee.
                   </span>
                 </p>
@@ -730,14 +752,14 @@
                       href="{langHref('/how/', $lang)}#inflation"
                     >
                       „Инфлация, заплати и данъци“
-                    </a>. Там понякога има и по-ново, приблизително число, за месец, за който още
-                    няма данни за целия ЕС.
+                    </a>. Там понякога има и първа оценка за по-нов месец, за който още няма данни
+                    за целия ЕС.
                   </span>
                   <span class="l-en">
                     Prices against the same month a year earlier, measured by the same rules across
                     the EU. It is the figure the calculator uses and
-                    <a href="{langHref('/how/', $lang)}#inflation">“Inflation, pay and tax”</a> shows;
-                    that page sometimes has a quick estimate for a newer month the EU has no figure for
+                    <a href="{langHref('/how/', $lang)}#inflation">“Inflation, wages and tax”</a> shows;
+                    that page sometimes has a first estimate for a newer month the EU has no figure for
                     yet.
                   </span>
                 </p>
@@ -755,8 +777,8 @@
                   <span class="l-en">
                     People aged 15 to 74 who are looking for work, as a share of everyone working or
                     looking. The seasonal swings are taken out.
-                    <a href="{langHref('/how/', $lang)}#work">“Inflation, pay and tax”</a> may have a
-                    newer month: this is the latest with an EU figure too.
+                    <a href="{langHref('/how/', $lang)}#work">“Inflation, wages and tax”</a> may have
+                    a newer month: this is the latest with an EU figure too.
                   </span>
                 </p>
               {:else}
