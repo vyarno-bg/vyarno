@@ -103,7 +103,7 @@ test("no two options in the picker read the same", () => {
   //      an НСИ split the table does not cover — a «Пловдив(град)» row beside
   //      «Пловдив» — fails here instead of shipping.
   //
-  // The pair the table wrote is exempt from (3) and has to be: «Sofia oblast»
+  // The pair the table wrote is exempt from (3) and has to be: «Sofia region»
   // begins with «Sofia», deliberately, and there is no English name for
   // Софийска област that does not.
   const regions = read("region_salary");
@@ -147,7 +147,7 @@ test("no two options in the picker read the same", () => {
   assert.equal(regionDisplayName("София(столица)", "bg"), "София");
   assert.equal(regionDisplayName("София", "bg"), "Софийска област");
   assert.equal(regionDisplayName("Sofia cap.", "en"), "Sofia");
-  assert.equal(regionDisplayName("Sofia", "en"), "Sofia oblast");
+  assert.equal(regionDisplayName("Sofia", "en"), "Sofia region");
   // Everything else is НСИ's own label, with the bracket spaced the way
   // Bulgarian spaces it — which is also what lets part (3) above see a split.
   assert.equal(regionDisplayName("Русе", "bg"), "Русе");

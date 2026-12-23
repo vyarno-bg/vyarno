@@ -1984,7 +1984,7 @@ test("the two Софии are named as the picker names them, and not at all with
   const p = marketRegionPopulation(population(), POPULATION_NAMES);
   const by = Object.fromEntries(p.rows.map((r) => [r.code, [r.bgName, r.enName]]));
   assert.deepEqual(by.sofiya, ["София", "Sofia"]);
-  assert.deepEqual(by["sofia-oblast"], ["Софийска област", "Sofia oblast"]);
+  assert.deepEqual(by["sofia-oblast"], ["Софийска област", "Sofia region"]);
   assert.deepEqual(
     marketRegionPopulation(population()).rows.map((r) => [r.bgName, r.enName]),
     [

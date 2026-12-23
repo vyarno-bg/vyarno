@@ -99,7 +99,7 @@ function coversCities(cityPrice) {
  */
 export const REGION_RENAMES = Object.freeze({
   bg: Object.freeze({ "София(столица)": "София", София: "Софийска област" }),
-  en: Object.freeze({ "Sofia cap.": "Sofia", Sofia: "Sofia oblast" }),
+  en: Object.freeze({ "Sofia cap.": "Sofia", Sofia: "Sofia region" }),
 });
 
 /**
