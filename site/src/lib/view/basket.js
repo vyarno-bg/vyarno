@@ -33,6 +33,33 @@ export function officialBasketWeights(categories) {
 }
 
 /**
+ * A sum divided in given shares, as whole numbers that still add up to it.
+ *
+ * Thirteen shares rounded one by one can come to a euro or two more than the
+ * money they divide, and the page then tells a reader who only pressed a preset
+ * that they spend more than they have. So all are rounded down and the euros
+ * short go one each to the parts that lost the most. The shares are weighed
+ * against their own sum: Eurostat's thirteen print to 99,999 some years, and a
+ * hundredth of that is a euro nobody left out.
+ *
+ * @param {number} total
+ * @param {number[]} shares
+ * @returns {number[]}
+ */
+export function wholeShares(total, shares) {
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const real = shares.map((share) => (share > 0 ? share : 0));
+  const all = sum(real);
+  const parts = real.map((share) => (all > 0 && total > 0 ? (total * share) / all : 0));
+  const whole = parts.map(Math.floor);
+  // The hair over: 0.1 + 0.2 is a sum of parts too.
+  const short = Math.floor(sum(parts) + 1e-6) - sum(whole);
+  const byLoss = parts.map((_, i) => i).sort((a, b) => parts[b] - whole[b] - (parts[a] - whole[a]));
+  for (const i of byLoss.slice(0, short)) whole[i] += 1;
+  return whole;
+}
+
+/**
  * The basket a remembered snapshot comes back as.
  *
  * "Official" names the published basket, not thirteen numbers on a device:
@@ -54,8 +81,7 @@ export function restoredBasket(saved, categories) {
   const splits = official.map(() => null);
   if (saved.spendMode !== "eur") return { weights: official, splits };
   const total = saved.weights.reduce((s, w) => s + Math.max(0, w), 0);
-  const sum = official.reduce((s, w) => s + w, 0);
-  return { weights: official.map((w) => (sum > 0 ? Math.round((total * w) / sum) : 0)), splits };
+  return { weights: wholeShares(total, official), splits };
 }
 
 const ESTAT_DATASET_FALLBACK =

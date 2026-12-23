@@ -21,19 +21,12 @@ import { agreeWith, euroOrder } from "./format.js";
  *   CP11 eating out & hotels · CP12 insurance & banking · CP13 personal care
  *   & other services
  *
- * `official` is Eurostat's actual BG basket (prc_hicp_iw, 2026). It is
- * replaced at runtime by the live weights from `hicp_categories.json`; the
- * copy here is only what first paint shows before the fetch resolves, and
- * the parity check in `verify_data_contracts.mjs` keeps it honest.
- *
- * The other four are HAND-MADE illustrative starting points, not survey
- * data — a nudge in a direction, meant to be dragged from. They are labelled
- * as "a starting point" in the UI for exactly that reason. Each sums to 100.
+ * These four are HAND-MADE illustrative starting points, not survey data — a
+ * nudge in a direction, meant to be dragged from, and labelled as examples of
+ * ours. Each sums to 100. The fifth chip, the average for Bulgaria, has no row
+ * here: its weights are Eurostat's and are read from `hicp_categories.json`.
  */
 export const PRESETS = {
-  official: [
-    22.323, 5.919, 4.128, 9.936, 6.543, 7.483, 14.277, 6.332, 7.274, 1.484, 8.462, 1.415, 4.423,
-  ],
   driver: [20, 4, 3, 10, 4, 5, 26, 5, 6, 1, 8, 3, 5],
   family: [30, 2, 6, 14, 5, 7, 11, 5, 5, 5, 4, 2, 4],
   // The brief's own example: someone with no car who eats a lot. Transport
@@ -44,88 +37,10 @@ export const PRESETS = {
   pensioner: [34, 4, 3, 20, 5, 16, 6, 5, 3, 0, 2, 1, 1],
 };
 
+// No published figure is typed here: a copy of one is wrong from the next
+// release on, and a page whose file did not load says so instead.
 export const HOME = {
-  // Offline sentinel for the home block when city_price.json hasn't
-  // loaded yet (first paint, offline build). The live value comes from
-  // data.cityPrice?.eur_per_m2_median at runtime (the imot.bg scrape).
-  eurPerM2_offlineFallback: 2500,
-  // Country-average €/m²: no official BG €/m² level series exists
-  // (Eurostat hpi_ndh_q is a rate-of-change index only), so this is
-  // reserved null. The "country average" line in the national strip
-  // reads HPI cumulative instead.
-  eurPerM2_country: null,
-  eurPerM2_source:
-    "Per-city median across imot.bg/sredni-ceni district averages (data/published/city_price.json)",
   m2Default: 70,
-  // Offline sentinel for the wage comparator, in the shape `region_salary.json`
-  // publishes and read through the same `view/region.js#regionQuarter` the live payload
-  // is — one implementation, so the offline figure cannot drift from the online
-  // one.
-  //
-  // **It is НСИ's own published quarter**, because a sentinel is a shipped
-  // figure like any other and the rule holds for it too: every НСИ figure this
-  // project ships is one НСИ published (docs/legal.md §НСИ).
-  //
-  // **It carries Sofia-city alone, and that is not an oversight.** A sentinel is
-  // what renders before a fetch lands; twenty-eight области of frozen wages
-  // would be twenty-eight numbers going quietly stale in a source file, each
-  // looking exactly like the live one. One is enough to keep the card from
-  // reflowing, and any other област falls back to the empty state rather than
-  // to a figure nobody refreshed.
-  //
-  // Refresh via `vyarno-pipeline refresh --source region-salary`, then copy
-  // `value_eur` and `ref_period` across from the payload.
-  regionSalaryFallback: {
-    ref_period: "2026-Q1",
-    // НСИ star the year until they finalise it, and the quarter this sentinel
-    // mirrors is starred. A sentinel that dropped the marker would show the
-    // pre-load card as settled and the loaded one as provisional, on the same
-    // figure — so it carries whatever `region_salary.json` carries.
-    is_preliminary: true,
-    regions: [
-      {
-        code: "sofiya",
-        en_name: "Sofia cap.",
-        bg_name: "София(столица)",
-        value_eur: 1915,
-        series_by_period: { "2026-Q1": 1915 },
-      },
-    ],
-  },
-  regionMeanGrossSource:
-    'NSI quarterly labour survey - by oblast, average monthly gross wage, latest published quarter (Labour_1.1.2.2_EUR_EN.xlsx + Labour_1.1.2.2_EUR.xlsx, "{year}trimes" sheets, district rows)',
-  regionMeanGrossSourceUrl: "https://www.nsi.bg/en/statistical-data/179/569",
-  // Offline sentinel for the LEVEL the percentile ladder is re-levelled onto —
-  // НСИ's all-activities «Общо» row, in the shape `sector_salary.json`
-  // publishes and read through the same `view/country.js#nationalQuarter` the live
-  // payload is. One implementation, so the pre-load rungs cannot be composed
-  // differently from the loaded ones.
-  //
-  // A DIFFERENT figure from `regionSalaryFallback` above, and the difference is
-  // the point: that one is one област's mean and this one is the country's, and
-  // the ladder may only ever take the second (view/country.js#payLadder).
-  //
-  // Refresh via `vyarno-pipeline refresh --source sector-salary`, then copy
-  // `value_eur` and `ref_period` across from the payload's «Total» row.
-  nationalWageFallback: {
-    ref_period: "2026-Q1",
-    // НСИ star the year until they finalise it, and the quarter this mirrors is
-    // starred — same reasoning as the region sentinel above.
-    is_preliminary: true,
-    sectors: [
-      {
-        en_name: "Total",
-        bg_name: "Общо",
-        value_eur: 1407,
-        series_by_period: { "2026-Q1": 1407 },
-      },
-    ],
-  },
-  // Offline sentinel for the mortgage rate, used only before mortgage.json
-  // loads. Mirrors the published ECB MIR new-business AAR (2.43% at 2026-05)
-  // — the average interest rate on BG home loans signed that month.
-  rateDefaultPct: 2.43,
-  rateDefaultSource: "ECB MIR · new BG home loans",
   termDefaultYears: 25,
   // The БНБ limits by the day each set starts, for a page whose mortgage.json
   // never arrived: the down payment is 100 minus the LTV-O cap, and the term
@@ -758,7 +673,7 @@ export const COPY = {
     en: "A number goes here. Type the square metres in digits alone, for example 65 or 65.5.",
   },
   fieldAreaTooBig: {
-    bg: "Това са над {n} м². Провери числото: тук е площта, а не цената.",
+    bg: "Това са над {n} кв.\u00a0м. Провери числото: тук е площта, а не цената.",
     en: "That is over {n} m². Check the number: this is the size, not the price.",
   },
   fieldZero: {
@@ -837,10 +752,10 @@ export const COPY = {
   // Whose pay the figure stands on (P7): theirs once they type it, and until
   // then the published average, named as the example it is.
   costOnPay: { bg: "при {s} € на ръка на месец", en: "on €{s} take-home a month" },
-  costEg: { bg: "Пример при {s} € на ръка", en: "An example, on €{s} take-home" },
+  costEg: { bg: "Пример при заплата {s} € на ръка", en: "An example, on €{s} take-home" },
   costExample: {
-    bg: "{s} € на ръка е средната заплата в България (НСИ, {p}).",
-    en: "€{s} take-home is the average wage in Bulgaria (NSI, the national statistics office, {p}).",
+    bg: "Средната заплата в България по НСИ за {p} е {s} € на ръка.",
+    en: "The average wage in Bulgaria, from NSI, the national statistics office, for {p}, is €{s} take-home.",
   },
 
   // NET OR GROSS
@@ -863,6 +778,12 @@ export const COPY = {
   payBothHousehold: {
     bg: "общо {n} € на ръка · {g} € бруто",
     en: "€{n} take-home · €{g} gross in all",
+  },
+  // Where the answer would be, with no `payroll.json` and a gross in the box:
+  // the one pay that says nothing without the law.
+  payNoLaw: {
+    bg: "Ставките за данъка и осигуровките не се заредиха, затова не можем да сметнем колко остава на ръка.",
+    en: "The tax and contribution rates did not load, so we cannot work out the take-home pay.",
   },
   // The fund's own name, spelled the way the statute that names it spells it:
   // КСО чл. 18 sets out фонд „Пенсии“, and a payslip row is where a reader is
@@ -996,8 +917,8 @@ export const COPY = {
     en: "30% of €{s} take-home is <b>€{c}</b> a month. That pays for a home of up to <b>€{p}</b>.",
   },
   homeReachTerms: {
-    bg: "Сметнато е при лихва {r}%, срок {t} години и {d}% свои пари ({own} €).",
-    en: "At {r}% interest over {t} years, with {d}% of the price paid from your own money (€{own}).",
+    bg: "Сметнато е при лихва {r}%, срок {t}\u00a0г. и {d}% свои пари ({own} €).",
+    en: "At {r}% interest over {t}\u00a0yrs, with {d}% of the price paid from your own money (€{own}).",
   },
   homeUpTo: { bg: "жилище до", en: "a home up to" },
   // Under whichever of the two sentences states the share, until its day.
@@ -1026,15 +947,6 @@ export const COPY = {
   rateDefaultLive: {
     bg: "източник: <b>{src}</b> · {pct}% · {p}",
     en: "source: <b>{src}</b> · {pct}% · {p}",
-  },
-  // The fallback rate, shown only when mortgage.json did not load. The old
-  // wording was "офлайн сенза" / "offline sentinel" — internal vocabulary
-  // ("sentinel" is what the code calls the constant) rendered straight at a
-  // user, and "сенза" is not a Bulgarian word at all. What a reader needs to
-  // know is that this number is a stand-in and why, so the copy says that.
-  rateDefaultOffline: {
-    bg: "резервна стойност · данните не се заредиха · източник: <b>{src}</b> · {pct}%",
-    en: "fallback value · live data didn't load · source: <b>{src}</b> · {pct}%",
   },
 
   // Sliders / basket
@@ -1088,8 +1000,8 @@ export const COPY = {
   // the interface's job, not a sentence's - two sentences already tried and
   // lost to a chip row that looked like the answer.
   presetsHint: {
-    bg: "Първите четири са примери, които сме измислили ние. Последното е средното за България по данни на Евростат.",
-    en: "The first four are examples we made up. The last is the average for Bulgaria, from Eurostat.",
+    bg: "Последното е средното за България по данни на Евростат. Другите са примери, които сме измислили ние.",
+    en: "The last is the average for Bulgaria, from Eurostat. The others are examples we made up.",
   },
   // Shown in the RESULTS card while a hand-made preset is active. The hint
   // above sits by the chips, but the number it produces ends up 400 px away in
@@ -1210,7 +1122,12 @@ export const COPY = {
     bg: "разпределени са <b>€{a}</b> от <b>€{s}</b> на месец",
     en: "you've placed <b>€{a}</b> of <b>€{s}</b> a month",
   },
-  modeEurLeft: { bg: "<b>€{r}</b> не са разпределени", en: "<b>€{r}</b> not placed yet" },
+  // The tally in one line where nothing is left and nothing is over.
+  modeEurAll: {
+    bg: "разпределени са всичките <b>{s} €</b> на месец",
+    en: "you've placed all of <b>€{s}</b> a month",
+  },
+  modeEurLeft: { bg: "<b>{r} €</b> още без група", en: "<b>€{r}</b> not placed yet" },
   modeEurOver: {
     bg: "с <b>{r} €</b> повече, отколкото взимаш",
     en: "<b>€{r}</b> more than you take home",
@@ -1261,7 +1178,7 @@ export const COPY = {
     en: "Kept as cash while prices barely move, this money will buy as much at the end of the year as it does today.",
   },
   leftAssume: {
-    bg: "Смятаме, че цените ще се движат както през последната година и че отделяш парите в края на всеки месец. Това е сметка, а не прогноза.",
+    bg: "Смятаме, че цените ще се променят както през последната година и че отделяш парите в края на всеки месец. Това е сметка, а не прогноза.",
     en: "We assume that prices move as they did over the last year and that you put the money aside at the end of each month. This is a sum, not a forecast.",
   },
   // Same two-variant pattern as `leftLead*`: the over-budget branch fires
@@ -1386,6 +1303,11 @@ export const COPY = {
   pocketNeed: {
     bg: "За да купуваш колкото преди, увеличението трябва да е поне <b>{r}%</b>.",
     en: "To buy as much as before, your pay has to go up by at least <b>{r}%</b>.",
+  },
+  // Their own prices stood still or fell, where the need above is a raise of 0.
+  pocketNoNeed: {
+    bg: "Цените при теб не са се вдигнали, затова и без увеличение купуваш колкото преди.",
+    en: "Your prices have not risen, so even without a raise you can buy as much as before.",
   },
   pocketPrices: { bg: "цените при теб", en: "your prices" },
   // The verdict, one line per state the row can actually be in. The old set
@@ -1696,8 +1618,8 @@ export const COPY = {
   // people. Naming the reason — you can work a figure out yourself — invites
   // the one reader in a hundred without conscripting the other ninety-nine.
   explainMath: {
-    bg: "формулите, ако искаш да пресметнеш някое число на ръка",
-    en: "the formulas, if you want to work a figure out by hand",
+    bg: "формулите, ако искаш да провериш сметката",
+    en: "the formulas, if you want to check the sums yourself",
   },
 
   // Drawer. Prose and worked examples in round numbers — no algebra. This is
@@ -1929,8 +1851,8 @@ export const COPY = {
     en: "over a year for “{d}”, the smallest fall of the 13 groups",
   },
   statFastKFlat: {
-    bg: "за година при „{d}“, най-голямата промяна от 13-те групи",
-    en: "over a year for “{d}”, the biggest change of the 13 groups",
+    bg: "за година при „{d}“: нито една от 13-те групи не е поскъпнала",
+    en: "over a year for “{d}”: none of the 13 groups rose",
   },
   // The housing card's label, and it needs one: every card in the strip has
   // the same anatomy — value, label, chart, source. Folding the place name
@@ -1966,7 +1888,7 @@ export const COPY = {
   // picked, and a city written into the string puts a real имот.bg figure under
   // a place the reader may not live in.
   manualVsMedian: {
-    bg: "(за {city} по обявите: {pm2} €/м²)",
+    bg: "(за {city} по обявите: {pm2} € на кв.\u00a0м)",
     en: "({city} asking prices: €{pm2}/m²)",
   },
   // Where the square metres a reader could afford would be. The €/m² behind
@@ -2028,11 +1950,6 @@ export const COPY = {
   // uses, and no sign at all where the figure rounds to zero.
   // Which statistic it is lives in the caption under it, «по обявите».
   statHomeDelta: { bg: "{pct} от {y} г. насам", en: "{pct} since {y}" },
-  // «15–74 г.» alone reads as a span of years the rate covers.
-  statUnempK: {
-    bg: "безработица сред хората от 15 до 74 г.",
-    en: "unemployment among people aged 15–74",
-  },
 
   // As-of banner. The period it names is the REFERENCE PERIOD of the headline
   // inflation figure — the month the prices are from, not the day we downloaded
@@ -2163,22 +2080,21 @@ export const COPY = {
   //   {m}     apartment size (m²)
   //   {p}     total asking price
   //   {pm2}   per-m² asking price (that city's median from city_price.json)
-  //   {basis} what the €/m² beside it IS — a median, the reader's own, or a
-  //           placeholder
+  //   {basis} what the €/m² beside it IS — a median, or the reader's own
   //   {y}     years of monthly net pay
   //   {src}   short source caption: имот.bg, that city's district count, the
   //           date
   homeYears: {
-    bg: "{m} м² {v} <b>{city}</b> струва ≈ {p} € ({pm2} €/м², {basis}). Толкова изкарваш за <b>{y} години</b>.",
+    bg: "{m} кв.\u00a0м {v} <b>{city}</b> струва ≈ {p} € ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y} години</b>.",
     en: "{m} m² in <b>{city}</b> costs ≈ €{p} ({pm2} €/m², {basis}). That is <b>{y} years</b> of your entire pay.",
   },
   // The same sentence with no place in it. A reader who typed their own price
   // without choosing an област has told the page what a home costs and not
-  // where it is, and the version above renders «70 м² в  ≈ €200 000» — a
+  // where it is, and the version above renders «70 кв. м в  ≈ €200 000», a
   // dangling preposition round an empty <b>. There is nothing to put in the
   // slot and nothing that needs to go there: the price is theirs.
   homeYearsNoCity: {
-    bg: "{m} м² струва ≈ {p} € ({pm2} €/м², {basis}). Толкова изкарваш за <b>{y} години</b>.",
+    bg: "{m} кв.\u00a0м струва ≈ {p} € ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y} години</b>.",
     en: "{m} m² costs ≈ €{p} ({pm2} €/m², {basis}). That is <b>{y} years</b> of your entire pay.",
   },
   // A price the reader typed with no size beside it: nothing to divide by.
@@ -2186,29 +2102,18 @@ export const COPY = {
     bg: "Жилището струва {p} €. Толкова изкарваш за <b>{y} години</b>.",
     en: "The home costs €{p}. That is <b>{y} years</b> of your entire pay.",
   },
-  // What the €/m² in that sentence actually IS. When city_price.json is on
-  // the page it is имот.bg's measured median; when the payload did not load it
-  // is HOME.eurPerM2_offlineFallback, a round constant with no measurement
-  // behind it. Calling the second one «по обявите» is the exact failure this
-  // project exists to avoid — a plausible number wearing someone else's
-  // provenance. The word is a slot so the sentence cannot claim the wrong one.
+  // Whose the €/m² in that sentence is: имот.bg's median, or the reader's own
+  // price over their own square metres. A slot, so the sentence cannot say
+  // that a price they typed came off имот.bg's districts.
   homeBasisMedian: { bg: "по обявите", en: "asking prices" },
-  // The third basis: the reader typed the price, so the €/m² beside it is
-  // theirs divided by their own square metres, and neither figure is имот.bg's
-  // to caption. «по обявите» there would say that a price the reader invented
-  // came off имот.bg's districts.
   homeBasisOwn: { bg: "твоята цена", en: "your price" },
-  homeBasisPlaceholder: {
-    bg: "примерна цена, данните липсват",
-    en: "an example price, the data is missing",
-  },
   homeYearsSrc: {
     bg: "Цената е от <b>{src}</b>",
     en: "The price is from <b>{src}</b>",
   },
   homeMort: {
-    bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка. Срок {t} години, лихва {r}%, {d}% свои пари ({own} €).",
-    en: "The payment is <b>€{pm}</b> a month, or <b>{s}%</b> of take-home pay. Over {t} years at {r}%, with {d}% of the price paid from your own money (€{own}).",
+    bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка. Срок {t}\u00a0г., лихва {r}%, {d}% свои пари ({own} €).",
+    en: "The payment is <b>€{pm}</b> a month, or <b>{s}%</b> of take-home pay. Over {t}\u00a0yrs at {r}%, with {d}% of the price paid from your own money (€{own}).",
   },
   // **What that share is a share OF, said where the share is.** The figure
   // above is the annuity, principal and interest, because that is what an
@@ -2392,7 +2297,7 @@ export const COPY = {
   // Both say where the rate applies, because a reader adds 13.78% and 10% to
   // 23.78% and quotes that, when the tax is 10% of what the contributions leave.
   howKTax: {
-    bg: "данък общ доход, върху остатъка след осигуровките",
+    bg: "данък върху дохода, смята се върху остатъка след осигуровките",
     en: "income tax, on what is left after contributions",
   },
   howKCeiling: {
@@ -3334,15 +3239,15 @@ export const COPY = {
   // is in the question and never beside a figure, so a basket whose groups are
   // FALLING does not print «поскъпна с −1,2%».
   shareLineMine: {
-    bg: "С колко поскъпна животът {w}? При мен {p}%, средно за България {o}%.",
-    en: "How much did the cost of living go up {w}? For me {p}%, on average in Bulgaria {o}%.",
+    bg: "С колко поскъпна животът {w}? При мен {p}, средно за България {o}.",
+    en: "How much did the cost of living go up {w}? For me {p}, on average in Bulgaria {o}.",
   },
   // ONE rate, because before a basket is described the two are the same number
   // and the sentence above would print it twice. The four chips still say «при
   // мен»: clicking one is a claim somebody makes, arriving is not.
   shareLineNoBasket: {
-    bg: "С колко поскъпна животът {w}? Средно за България: {o}%.",
-    en: "How much did the cost of living go up {w}? On average in Bulgaria: {o}%.",
+    bg: "С колко поскъпна животът {w}? Средно за България: {o}.",
+    en: "How much did the cost of living go up {w}? On average in Bulgaria: {o}.",
   },
   // The full address, not the bare domain: this is the one surface that CAN
   // carry a link, and P9 asks a format to scale verifiability down only where
@@ -3468,12 +3373,12 @@ export const COPY = {
   // the picture does. A screen-reader user is the one reader who gets this
   // sentence INSTEAD of the bars, not alongside them.
   shareCardAlt: {
-    bg: "Картинка за споделяне: при мен {p}%, средно за България {o}%.",
-    en: "Share image: for me {p}%, average for Bulgaria {o}%.",
+    bg: "Картинка за споделяне: при мен {p}, средно за България {o}.",
+    en: "Share image: for me {p}, average for Bulgaria {o}.",
   },
   shareCardAltNoBasket: {
-    bg: "Картинка за споделяне: средно за България {o}%.",
-    en: "Share image: average for Bulgaria {o}%.",
+    bg: "Картинка за споделяне: средно за България {o}.",
+    en: "Share image: average for Bulgaria {o}.",
   },
 
   // ---- /credit/ -----------------------------------------------------------
@@ -4097,9 +4002,10 @@ export const COPY = {
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   // One line at 360px, so it stays over the tab bar where the title takes two.
+  // {y} is the year `/inflacia/` opens on, `view/oldmoney.js#openingYear`.
   howToOldMoney: {
-    bg: "Колко са днес 100 € от 2005 г.?",
-    en: "What is €100 from 2005 worth today?",
+    bg: "Колко са днес 100 € от {y} г.?",
+    en: "What is €100 from {y} worth today?",
   },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
   // own ranking.

@@ -17,7 +17,7 @@
  *   2. The SHIPPED JSON, read through the SPA's own functions. The pipeline
  *      validates what it publishes; this validates what the browser will
  *      actually compute from the files in the repo — reconciliation, the
- *      index base, the payroll sentinel parity, the salary ladder.
+ *      index base, the salary ladder.
  *
  * If a published file is missing (a fresh clone before the first refresh),
  * the JSON-backed tests skip rather than fail — but the file list itself
@@ -38,8 +38,7 @@ import {
   FETCH_TIMEOUT_MS,
 } from "../src/lib/data.js";
 import { PAYLOAD_KEYS, PAYLOAD_PAGES, PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
-import { cityRow, regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
-import { HOME, PRESETS } from "../src/lib/content.js";
+import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import {
   officialInflation,
   officialCumulativeSince2020,
@@ -48,7 +47,6 @@ import {
   percentile,
   payrollParams,
   bgNetSalary,
-  BG_PAYROLL_DEFAULT,
 } from "../src/lib/mirror.js";
 import { published, PUBLISHED_DIR as PUBLISHED } from "./published-payload.mjs";
 
@@ -97,14 +95,11 @@ test("mortgageDefaultRate skips a tier present but empty (value_pct null)", () =
   assert.equal(r.label, "outstanding_stock");
 });
 
-test("mortgageDefaultRate ends at the offline sentinel when nothing loaded", () => {
+test("mortgageDefaultRate ends at no rate when nothing loaded", () => {
+  // Every page that starts from it asks the reader for theirs. A stand-in here
+  // is a payment worked at a rate no publisher printed, with no date on it.
   for (const payload of [null, undefined, {}, { new_business: {}, outstanding_stock: {} }]) {
-    const r = mortgageDefaultRate(payload);
-    assert.equal(r.pct, HOME.rateDefaultPct);
-    assert.equal(r.label, "offline_sentinel");
-    // No publisher date, because nothing was fetched — so the hint cannot
-    // pretend to a reference month it never had.
-    assert.equal(r.refPeriod, null);
+    assert.deepEqual(mortgageDefaultRate(payload), { pct: null, label: null, refPeriod: null });
   }
 });
 
@@ -326,36 +321,6 @@ test("published categories are on ONE base, and it is the base the verify link r
   assert.ok(cum > 10 && cum < 120, `cumulative since 2020 = ${cum.toFixed(2)}% is implausible`);
 });
 
-test("PRESETS.official (first-paint sentinel) tracks the published weights", () => {
-  const cats = read("hicp_categories")?.categories;
-  if (!cats) return;
-  assert.equal(PRESETS.official.length, cats.length);
-  const drift = PRESETS.official
-    .map((w, i) => [i, w, cats[i].weight_pct])
-    .filter(([, w, q]) => Math.abs(w - q) > 3);
-  assert.deepEqual(drift, [], "PRESETS.official has drifted >3 pp from the published basket");
-});
-
-test("payroll.json and the mirror.js offline sentinel agree", () => {
-  // mirror.js's BG_PAYROLL_DEFAULT is what the SPA computes with before
-  // payroll.json resolves. If the two disagree, the numbers change under the
-  // user mid-paint. The set to agree with is the newest the payload carries,
-  // which the pages are on from two weeks before its day, so the refresh that
-  // promotes it on 1 January leaves this green. The pipeline asserts the same.
-  const payroll = read("payroll");
-  if (!payroll) return;
-  const live = payrollParams(payroll.next ?? payroll);
-  // 1e-9, not exact equality: payroll.json rounds the contribution total to
-  // 6 dp while mirror.js sums the five float line items. Same number, and a
-  // real drift (a rate change) is orders of magnitude larger than this.
-  const same = (a, b, what) =>
-    assert.ok(Math.abs(a - b) < 1e-9, `${what}: payroll.json ${a} vs mirror.js ${b}`);
-  same(live.totalEmployeeRate, BG_PAYROLL_DEFAULT.totalEmployeeRate, "employee rate");
-  same(live.incomeTaxRate, BG_PAYROLL_DEFAULT.incomeTaxRate, "income tax");
-  same(live.maxInsurable, BG_PAYROLL_DEFAULT.maxInsurable, "max insurable");
-  same(live.minWageGross, BG_PAYROLL_DEFAULT.minWageGross, "min wage");
-});
-
 test("the published salary ladder ranks the Sofia average earner mid-upper, not top 1%", () => {
   // Regression guard for the unit mismatch (annual household income compared
   // against a monthly net salary) that put almost every Sofia salary at the
@@ -503,57 +468,6 @@ test("sector_salary.json carries no rank, because nobody publishes one", () => {
   }
 });
 
-test("the offline sentinels in content.js still match what the pipeline publishes", () => {
-  // These are the numbers the user sees before the JSON resolves. They drift
-  // silently, so they are checked against the live payloads with a band wide
-  // enough to survive a routine refresh but tight enough to catch neglect.
-  const mortgage = read("mortgage");
-  const regions = read("region_salary");
-  const price = cityRow(read("city_price"), SOFIA_CITY_CODE);
-  if (mortgage) {
-    const live = mortgageDefaultRate(mortgage).pct;
-    assert.ok(
-      Math.abs(HOME.rateDefaultPct - live) <= 0.75,
-      `HOME.rateDefaultPct ${HOME.rateDefaultPct}% vs published ${live}% — bump the sentinel`
-    );
-  }
-  if (regions) {
-    // Compare like with like: both sides go through the same function, and
-    // neither side is a hardcoded constant. A sentinel holding a quarterly
-    // MEAN checked against a headline that is НСИ's verbatim latest MONTH is
-    // comparing two different quantities, and it does it quietly — 1915
-    // against 2061 is 7.1% off, inside a 10% band, so the guard passes while
-    // the thing it guards has moved. **A guard that survives the change it
-    // exists to catch is worse than no guard.**
-    const live = regionQuarter(regions, SOFIA_CITY_CODE).value;
-    const offline = regionQuarter(HOME.regionSalaryFallback, SOFIA_CITY_CODE).value;
-    assert.ok(offline > 0, "the offline sentinel no longer yields a complete quarter");
-    assert.ok(
-      Math.abs(offline - live) / live <= 0.1,
-      `the offline sentinel averages ${offline} but the published series averages ` +
-        `${live} — copy the newest complete quarter into HOME.regionSalaryFallback`
-    );
-    // The marker travels with the quarter, not only the figure. Both go through
-    // `regionQuarter` for the same reason the values do — the sentinel is what
-    // the card renders for the first few hundred milliseconds, and a marker that
-    // appears once the JSON lands shows the same wage as settled and then as
-    // provisional, which reads as the number having changed.
-    assert.equal(
-      regionQuarter(HOME.regionSalaryFallback, SOFIA_CITY_CODE).isPreliminary,
-      regionQuarter(regions, SOFIA_CITY_CODE).isPreliminary,
-      "HOME.regionSalaryFallback disagrees with region_salary.json about whether " +
-        "НСИ will still revise the quarter it mirrors"
-    );
-  }
-  if (price) {
-    assert.ok(
-      Math.abs(HOME.eurPerM2_offlineFallback - price.eur_per_m2_median) / price.eur_per_m2_median <=
-        0.2,
-      `HOME.eurPerM2_offlineFallback ${HOME.eurPerM2_offlineFallback} is >20% off the published ${price.eur_per_m2_median}`
-    );
-  }
-});
-
 test("loadAll fetches exactly the route's manifest rows, under the manifest's keys", async () => {
   // `loadAll` must derive its fetch list from the manifest rather than holding a
   // copy of it. A second list is how the repo ends up with two answers to "which
@@ -669,7 +583,7 @@ test("a file that failed once is asked for again, and the browser's copy is the 
 test("a route no payload names is an error, not an empty fetch list", () => {
   // The failure this catches is silent in the worst way. `payloadsFor` returning
   // [] for a misspelled route would have `loadAll` resolve to `{}`, every
-  // `data.<key>` read as undefined, and the page render its offline sentinels —
+  // `data.<key>` read as undefined, and the page render with no figure on it —
   // a page that looks like an upstream outage and has no upstream involved.
   assert.throws(
     () => payloadsFor("markt"),

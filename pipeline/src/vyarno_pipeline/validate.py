@@ -1862,8 +1862,8 @@ def _validate_payroll_block(payload: dict, where: str) -> None:
     if stated is None:
         raise ValidationError(
             f"{where}: `employer_contrib_rates` states no total. The site prints "
-            "it as the employer's whole capped share, and an absent one falls "
-            "back to the SPA's frozen sentinel without saying so."
+            "it as the employer's whole capped share, and takes a set short of "
+            "any part as no law at all."
         )
     lines = set(employer) - {"total"}
     if lines != set(EMPLOYER_RATE_DERIVATION):

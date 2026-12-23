@@ -93,8 +93,9 @@ test("a remembered official basket comes back as today's published one", () => {
   const euros = live.map(() => 100);
   const back = restoredBasket({ ...saved, weights: euros, spendMode: "eur" }, cats).weights;
   const total = euros.length * 100;
-  live.forEach((w, i) => assert.ok(Math.abs(back[i] - (total * w) / 100) <= 0.51, `${i}: ${back}`));
-  assert.ok(Math.abs(back.reduce((s, x) => s + x, 0) - total) <= live.length / 2);
+  live.forEach((w, i) => assert.ok(Math.abs(back[i] - (total * w) / 100) <= 1, `${i}: ${back}`));
+  const placed = back.reduce((s, x) => s + x, 0);
+  assert.equal(placed, total, "a returning reader is told they left money out, or overspend");
 
   const split = cats[0].groups?.map(() => 1) ?? null;
   const own = { ...saved, activePreset: null, splits: [split, ...nulls.slice(1)] };

@@ -16,13 +16,15 @@
   // «над» or «под» (`view/results.js#lineVerdict`). `at` reads as not within.
   const line = $derived(calc.rentLine);
   const strained = $derived(line.side !== "under");
+  /** A pay of the reader's that came to a figure: «0» and «abc» did not. */
+  const paid = $derived(calc.earnersDirty && calc.householdNet > 0);
 </script>
 
 <!-- A share of pay needs a pay: against the example wage it would be a verdict
      about somebody else's rent (P7). With no rent yet the card says the line the
      answer will be measured against, in money. -->
 <div class="r-row" aria-live="polite">
-  {#if calc.rent > 0 && !calc.earnersDirty}
+  {#if calc.rent > 0 && !paid}
     <div class="rr-t">
       <JumpTo to="inSalary">
         <span class="l-bg">{COPY.rentNoSalary.bg}</span>

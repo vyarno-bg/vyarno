@@ -134,8 +134,8 @@ test("the payslip is the set shown on the reader's day, and at build on the payl
 });
 
 test("with no payload there is no figure of ours, and НСИ's stay", () => {
-  // `payrollParams(null)` answers with the offline sentinel, so each of these
-  // would print a sum under a banner that says none was put in its place.
+  // The page says beside these that nothing was put in place of what is
+  // missing.
   if (!REGIONS || !SECTORS) return;
   const none = { payroll: null, today: "2040-12-01" };
   assert.equal(salaryRates(none), null);
@@ -411,7 +411,7 @@ test("each preset is a published figure: the law's on the reader's day, НСИ's
     assert.equal(after.minWage.net, bgPayrollBreakdown(row.value_eur, law).net);
   }
 
-  // A figure the payload lacks is no button, never the offline fallback.
+  // A figure the payload lacks is no button.
   const bare = { ...PAYROLL, min_wage_gross_eur: undefined, scheduled_changes: [] };
   assert.equal(at(bare, "").minWage, undefined, "a minimum wage no payload carried was offered");
   assert.equal(at(PAYROLL, "", null).average, undefined);

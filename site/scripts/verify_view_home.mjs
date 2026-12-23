@@ -66,7 +66,7 @@ const LIMITS = {
 // ---------------------------------------------------------------------------
 
 test("homePriceFor uses the typed price only in manual mode", () => {
-  const real = { eurPerM2: 2500, m2: 70, eurPerM2IsReal: true };
+  const real = { eurPerM2: 2500, m2: 70 };
   assert.equal(homePriceFor({ priceMode: "auto", manualPrice: 99999, ...real }), 175000);
   assert.equal(homePriceFor({ priceMode: "manual", manualPrice: 150000, ...real }), 150000);
   // Manual mode with nothing typed yet falls back to the market price rather
@@ -74,32 +74,23 @@ test("homePriceFor uses the typed price only in manual mode", () => {
   assert.equal(homePriceFor({ priceMode: "manual", manualPrice: 0, ...real }), 175000);
 });
 
-test("homePriceFor prices nothing off a €/m² nobody published", () => {
-  // **The €/m² handed to this function is not always a measurement.**
-  // `cityEurPerM2` falls back to `HOME.eurPerM2_offlineFallback`, a round
-  // constant, whenever the chosen град has no published median — which is an
-  // ordinary state now rather than a first-paint flicker: a reader who has
-  // picked no област, and one whose област имот.bg publish no city for.
-  //
-  // Multiplied by 70 m² that constant is a €175,000 home, and the row built a
-  // €661/month payment and a "44% of net income" verdict on it. It reached
-  // further than the row, too: `monthlyMort` is carved out of the money the
-  // basket's € column is computed from.
-  const fake = { eurPerM2: 2500, m2: 70, eurPerM2IsReal: false };
-  assert.equal(homePriceFor({ priceMode: "auto", manualPrice: 0, ...fake }), 0);
-  assert.equal(
-    homePriceFor({ priceMode: "auto", manualPrice: 99999, ...fake }),
-    0,
-    "auto mode reached for a price the reader typed for a different question"
-  );
-  assert.equal(
-    homePriceFor({ priceMode: "manual", manualPrice: 0, ...fake }),
-    0,
-    "manual mode with nothing typed fell back to the constant"
-  );
-  // A price the reader typed is sourced whatever имот.bg publish — it is the
-  // one they are asking about.
-  assert.equal(homePriceFor({ priceMode: "manual", manualPrice: 150000, ...fake }), 150000);
+test("homePriceFor prices nothing where the city has no €/m²", () => {
+  // An ordinary state: a reader who has picked no област, and one whose област
+  // имот.bg publish no city for. Null and undefined are what a payload without
+  // the row hands over, and either would print as NaN euro.
+  for (const eurPerM2 of [0, null, undefined]) {
+    const none = { eurPerM2, m2: 70 };
+    assert.equal(homePriceFor({ priceMode: "auto", manualPrice: 0, ...none }), 0);
+    assert.equal(
+      homePriceFor({ priceMode: "auto", manualPrice: 99999, ...none }),
+      0,
+      "auto mode reached for a price the reader typed for a different question"
+    );
+    assert.equal(homePriceFor({ priceMode: "manual", manualPrice: 0, ...none }), 0);
+    // A price the reader typed stands whatever имот.bg publish — it is the one
+    // they are asking about.
+    assert.equal(homePriceFor({ priceMode: "manual", manualPrice: 150000, ...none }), 150000);
+  }
 });
 
 test("the €/m² in the bracket is the one the total beside it was built from", () => {
@@ -109,7 +100,7 @@ test("the €/m² in the bracket is the one the total beside it was built from",
   // 2857. Both figures were real, and the bracket explained the other one —
   // имот.bg's median, captioned as the basis of a price имот.bg had nothing to
   // do with.
-  const real = { eurPerM2: 2500, m2: 70, eurPerM2IsReal: true };
+  const real = { eurPerM2: 2500, m2: 70 };
   const auto = homePriceBasis({ priceMode: "auto", manualPrice: 0, ...real });
   assert.deepEqual(auto, { eurPerM2: 2500, isOwn: false });
 
@@ -128,10 +119,10 @@ test("the €/m² in the bracket is the one the total beside it was built from",
       `the bracket describes a different price from the total: ${JSON.stringify(args)}`
     );
   }
-  // And with no published median the auto reading is nothing rather than the
-  // offline constant, matching the zero `homePriceFor` returns there.
-  const fake = { eurPerM2: 2500, m2: 70, eurPerM2IsReal: false };
-  assert.deepEqual(homePriceBasis({ priceMode: "auto", manualPrice: 0, ...fake }), {
+  // And with no published median the auto reading is nothing, matching the
+  // zero `homePriceFor` returns there.
+  const none = { eurPerM2: null, m2: 70 };
+  assert.deepEqual(homePriceBasis({ priceMode: "auto", manualPrice: 0, ...none }), {
     eurPerM2: 0,
     isOwn: false,
   });
@@ -172,6 +163,24 @@ test("mortgagePanel quotes nothing over a term it cannot price", () => {
   const priced = mortgagePanel({ ...args, termYears: 25 });
   assert.equal(priced.termMissing, false);
   assert.ok(priced.payment > 0 && Number.isFinite(priced.payment));
+});
+
+test("mortgagePanel quotes nothing without a rate", () => {
+  // `Math.pow(1 + null / 100, …)` is 1, so a rate that never loaded prices the
+  // loan at 0%: the smallest payment there is, under the line for everybody.
+  const args = { price: 150000, termYears: 25, netSalary: 2500, eurPerM2: 2000, limits: LIMITS };
+  for (const ratePct of [null, undefined, NaN]) {
+    const p = mortgagePanel({ ...args, ratePct });
+    assert.equal(p.rateMissing, true, `a rate of ${ratePct} was priced`);
+    for (const key of ["payment", "sharePct", "capGap", "maxLoan", "maxPrice", "maxM2"]) {
+      assert.equal(p[key], 0, `${key} is ${p[key]} at a rate of ${ratePct}`);
+    }
+    assert.equal(p.overCap, false);
+  }
+  // A real 0% is a rate, and somebody can be offered one.
+  const free = mortgagePanel({ ...args, ratePct: 0 });
+  assert.equal(free.rateMissing, false);
+  assert.ok(near(free.payment, 127500 / 300, 1e-9));
 });
 
 test("mortgagePanel amortises the AAR, never the fee-inclusive APRC", () => {

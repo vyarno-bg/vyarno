@@ -28,10 +28,12 @@ import { bgGrossFromNet, bgLabourCost, bgLabourWedge, payrollParams } from "../m
  *
  * @param {object|null} payroll  data.payroll (payroll.json), unmodified
  * @param {string} sectorKey  НСИ's English section name, or "" for none
- * @returns {{min:number, max:number, known:boolean}} fractions, not percent
+ * @returns {{min:number, max:number, known:boolean}|null} fractions, not
+ *   percent; null with no payroll set to read the span from
  */
 export function sectorWorkAccident(payroll, sectorKey) {
-  const span = payrollParams(payroll).workAccident;
+  const span = payrollParams(payroll)?.workAccident;
+  if (!span) return null;
   const row = payroll?.work_accident?.by_nsi_section?.[sectorKey];
   const lo = row?.min;
   const hi = row?.max;
@@ -66,11 +68,13 @@ export function sectorWorkAccident(payroll, sectorKey) {
  * @returns {{workAccident:{min:number, max:number, known:boolean},
  *            ambiguous:boolean, capGross:number, employerRatePct:number,
  *            earners:Array<object>, householdLabourCost:number,
- *            householdNet:number, householdWedgePct:number}}
+ *            householdNet:number, householdWedgePct:number}|null} null with no
+ *            payroll set
  */
 export function employerCostPanel({ payroll, pay, sectorKey = "" }) {
   const params = payrollParams(payroll);
   const band = sectorWorkAccident(payroll, sectorKey);
+  if (!params || !band) return null;
 
   const earners = [];
   (pay?.amounts ?? []).forEach((n, index) => {
@@ -149,10 +153,11 @@ export function employerCostPanel({ payroll, pay, sectorKey = "" }) {
  * @returns {ReturnType<typeof bgLabourWedge> & {employerRatePct:number,
  *            employeeRatePct:number, incomeTaxRatePct:number,
  *            appendix:string, sourceUrl:string, gazetteIssue:number|null,
- *            gazetteDate:string}}
+ *            gazetteDate:string}|null}  null with no payroll set
  */
 export function systemLabourWedge({ payroll }) {
   const params = payrollParams(payroll);
+  if (!params) return null;
   const wa = payroll?.work_accident || {};
   return {
     ...bgLabourWedge({ params, workAccident: params.workAccident }),

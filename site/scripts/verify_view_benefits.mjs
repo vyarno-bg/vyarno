@@ -44,6 +44,15 @@ const PAYROLL = {
     health: 0.032,
     total: 0.1378,
   },
+  employer_contrib_rates: {
+    pension: 0.0822,
+    pension2: 0.028,
+    sickness_maternity: 0.021,
+    unemployment: 0.006,
+    health: 0.048,
+    total: 0.1852,
+  },
+  work_accident: { min: 0.004, max: 0.011 },
   scheduled_changes: [{ field: "min_wage_gross", value_eur: 660, effective_from: "2027-01-01" }],
 };
 const step = (from, max) => ({

@@ -32,29 +32,14 @@ export const homeArea = (m2) => (m2 > 0 && m2 <= MAX_HOME_M2 ? m2 : 0);
  * "auto" → имот.bg's median for the reader's own град × the size they picked.
  * "manual" → the price they typed for a home they already found.
  *
- * **`eurPerM2Isreal` is the third argument and it is not optional.** The €/m²
- * this receives falls back to `HOME.eurPerM2_offlineFallback`, a round constant
- * with no measurement behind it, whenever the chosen град has no published
- * median — which is now an ordinary state rather than a first-paint flicker: a
- * reader who has picked no област at all, and one whose област имот.bg publish
- * no city for. Multiplied by 70 m² that constant produced a €175,000 home, a
- * €661/month payment and a "44% of your pay" verdict, and it did not stop at
- * the home row: `monthlyMort` is carved out of the money the BASKET's € column
- * is computed from, so an invented mortgage quietly moved thirteen category
- * figures the reader never connected to it.
+ * With no €/m² behind the reader's city there is no price: zero, which every
+ * consumer already gates on, and the row says what it is waiting for.
  *
- * Zero rather than a placeholder, because every consumer already gates on the
- * figure being positive and none of them can gate on a provenance they were
- * not handed. The row that would have printed it says what it is waiting for
- * instead.
- *
- * @param {{priceMode:string, manualPrice:number, eurPerM2:number, m2:number,
- *          eurPerM2IsReal:boolean}} args
+ * @param {{priceMode:string, manualPrice:number, eurPerM2:number, m2:number}} args
  * @returns {number}
  */
-export function homePriceFor({ priceMode, manualPrice, eurPerM2, m2, eurPerM2IsReal }) {
+export function homePriceFor({ priceMode, manualPrice, eurPerM2, m2 }) {
   if (priceMode === "manual" && manualPrice > 0) return manualPrice;
-  if (!eurPerM2IsReal) return 0;
   return (eurPerM2 || 0) * (m2 || 0);
 }
 
@@ -72,15 +57,14 @@ export function homePriceFor({ priceMode, manualPrice, eurPerM2, m2, eurPerM2IsR
  * cannot answer about different prices. `isOwn` is a fact rather than a word;
  * the component picks the words.
  *
- * @param {{priceMode:string, manualPrice:number, eurPerM2:number, m2:number,
- *          eurPerM2IsReal:boolean}} args
+ * @param {{priceMode:string, manualPrice:number, eurPerM2:number, m2:number}} args
  * @returns {{eurPerM2:number, isOwn:boolean}}
  */
-export function homePriceBasis({ priceMode, manualPrice, eurPerM2, m2, eurPerM2IsReal }) {
+export function homePriceBasis({ priceMode, manualPrice, eurPerM2, m2 }) {
   if (priceMode === "manual" && manualPrice > 0) {
     return { eurPerM2: m2 > 0 ? manualPrice / m2 : 0, isOwn: true };
   }
-  return { eurPerM2: eurPerM2IsReal ? eurPerM2 || 0 : 0, isOwn: false };
+  return { eurPerM2: eurPerM2 || 0, isOwn: false };
 }
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -251,7 +235,8 @@ export function termIsUsable(termYears) {
  *
  * @param {object} args
  * @param {number} args.price        total asking price
- * @param {number} args.ratePct      the AAR, annual percent, or the reader's own
+ * @param {number|null} args.ratePct  the AAR, annual percent, or the reader's own;
+ *   null where no rate was published or typed
  * @param {"effective"|"nominal"} [args.rateBasis]  which of the two it is, from
  *   `view/loan.js#loanRate`: a contract's rate is a twelfth of itself a month
  * @param {number} args.termYears
@@ -263,10 +248,10 @@ export function termIsUsable(termYears) {
  * whole euros unless that prints a €0 beside "over" or "under". `onLine` is a
  * share printed as the line with a gap printed as €0, which needs no direction.
  *
- * @returns {{termMissing:boolean, downPaymentPct:number, downPayment:number, loan:number,
- *            payment:number, sharePct:number, capPct:number, capEur:number,
- *            capGap:number, overCap:boolean, maxLoan:number, maxPrice:number,
- *            maxM2:number,
+ * @returns {{rateMissing:boolean, termMissing:boolean, downPaymentPct:number,
+ *            downPayment:number, loan:number, payment:number, sharePct:number,
+ *            capPct:number, capEur:number, capGap:number, overCap:boolean,
+ *            maxLoan:number, maxPrice:number, maxM2:number,
  *            capVerdict:{shown:number, side:string, gapDigits:number, onLine:boolean}}}
  */
 export function mortgagePanel({
@@ -282,22 +267,26 @@ export function mortgagePanel({
   const capPct = limits?.prudentDstiPct ?? 30;
   const term = clampTerm(termYears, limits);
   // Zeros rather than a verdict: every figure below the loan is a function of
-  // the term, and the row says it is waiting for one (`termIsUsable`).
+  // both, and the row says which one it is waiting for. A missing rate handed
+  // to the annuity is a loan at 0%.
+  const rateMissing = !Number.isFinite(ratePct);
   const termMissing = !termIsUsable(term);
+  const unpriced = rateMissing || termMissing;
 
   const loanFraction = 1 - downPaymentPct / 100;
   const loan = Math.max(0, price) * loanFraction;
-  const payment = termMissing ? 0 : annuityPayment(loan, ratePct, term, rateBasis);
+  const payment = unpriced ? 0 : annuityPayment(loan, ratePct, term, rateBasis);
   const sharePct = netSalary > 0 ? (100 * payment) / netSalary : 0;
 
   const capEur = Math.max(0, netSalary) * (capPct / 100);
-  const maxLoan = termMissing ? 0 : annuityReverse(capEur, ratePct, term, rateBasis);
+  const maxLoan = unpriced ? 0 : annuityReverse(capEur, ratePct, term, rateBasis);
   const maxPrice = loanFraction > 0 ? maxLoan / loanFraction : 0;
-  const capGap = termMissing ? 0 : payment - capEur;
+  const capGap = unpriced ? 0 : payment - capEur;
   const verdict = lineVerdict(sharePct, capPct);
   const gapIsZero = Math.round(Math.abs(capGap)) === 0;
 
   return {
+    rateMissing,
     termMissing,
     downPaymentPct,
     downPayment: Math.max(0, price) - loan,
@@ -307,7 +296,7 @@ export function mortgagePanel({
     capPct,
     capEur,
     capGap,
-    overCap: !termMissing && payment > capEur,
+    overCap: !unpriced && payment > capEur,
     maxLoan,
     maxPrice,
     maxM2: eurPerM2 > 0 ? maxPrice / eurPerM2 : 0,

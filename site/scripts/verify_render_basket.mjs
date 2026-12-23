@@ -626,6 +626,11 @@ test("the euro mode's measured remainder is the only one on screen there", { ski
       "the stated share is still on screen in euro mode, beside the measured one"
     );
     assert.ok(await page.locator(".budgetbar").count(), "the euro tally is not drawn");
+    // Nothing was typed, so the thirteen are the whole of the pay.
+    assert.match(
+      (await page.locator(".tally").innerText()).replace(/\s+/g, " "),
+      /^разпределени са всичките [\d ]+ € на месец$/
+    );
 
     await pct.click();
     await page.waitForTimeout(300);

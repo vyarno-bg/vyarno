@@ -32,9 +32,9 @@
  * first, which is where P2 is argued.
  */
 
-import { number, periodLong } from "./format.js";
+import { percentShare, periodLong } from "./format.js";
 import { t } from "./content.js";
-import { barCeiling, shareWindowLabel } from "./view/share.js";
+import { barCeiling, barShare, shareWindowLabel } from "./view/share.js";
 
 /**
  * The export size, and why it is this one.
@@ -168,7 +168,7 @@ export function readPalette(el) {
  */
 export function shareCardText({ share, copy, lang = "bg" }) {
   const windowLabel = shareWindowLabel({ share, copy, lang, short: true });
-  const piText = number(share.piPct, 1, lang);
+  const mine = percentShare(share.piPct, 1, lang);
 
   return {
     tagline: t(copy[CARD_COPY.tagline], lang),
@@ -180,15 +180,15 @@ export function shareCardText({ share, copy, lang = "bg" }) {
     // in the results card draws the percent sign at 0.42em and raised, and a
     // full-height "%" beside a 116px numeral out-weighs the number it belongs
     // to.
-    figure: piText,
+    figure: mine.slice(0, -1),
     figureUnit: "%",
     // Dropped rather than drawn, on the rule `detail` below already follows:
     // without a described basket this row is the average row again, at the same
     // rate, under a label calling it the sender's.
     mineLabel: share.ownBasket ? t(copy[CARD_COPY.mine], lang) : "",
-    mineValue: share.ownBasket ? `${piText}%` : "",
+    mineValue: share.ownBasket ? mine : "",
     averageLabel: t(copy[CARD_COPY.average], lang),
-    averageValue: `${number(share.officialPct, 1, lang)}%`,
+    averageValue: percentShare(share.officialPct, 1, lang),
     verdict: t(
       copy[share.ownBasket ? CARD_VERDICT_KEY[share.verdict] : CARD_VERDICT_NO_BASKET],
       lang
@@ -224,7 +224,7 @@ export function shareCardBars(share) {
     officialPct: share.officialPct,
     anchor: share.anchor,
   });
-  const fraction = (value) => Math.min(1, Math.max(0.02, value / ceiling));
+  const fraction = (value) => Math.max(0.02, barShare(value, ceiling));
   return { mine: fraction(share.piPct), average: fraction(share.officialPct) };
 }
 

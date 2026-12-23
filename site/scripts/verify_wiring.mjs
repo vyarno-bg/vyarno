@@ -235,6 +235,14 @@ test("every preset covers every published division, and sums to 100", () => {
   if (!payload) return; // no refresh in this checkout; the pytest side gates the file's presence
   const n = payload.categories.length;
 
+  // Eurostat's own basket is read off the payload. A copy of it here is last
+  // year's shares under today's label from the next reweighting on.
+  assert.equal(PRESETS.official, undefined, "the published basket is typed into content.js");
+  assert.match(
+    LIVE,
+    /name === "official" \? officialBasketWeights\(categories\) : PRESETS\[name\]/
+  );
+
   for (const [name, vector] of Object.entries(PRESETS)) {
     assert.equal(
       vector.length,
@@ -339,7 +347,7 @@ test("the mode toggle converts against the base the € column is drawn from", (
   assert.ok(setMode, "the mode toggle's handler is gone");
   const body = setMode[1].replace(/\s+/g, " ");
   assert.ok(
-    body.includes("budget.spendBase * Math.max(0, w)"),
+    body.includes('wholeShares(mode === "eur" ? budget.spendBase : 100, weights)'),
     "%→€ converts against the whole spendable amount again"
   );
   assert.ok(
@@ -607,13 +615,17 @@ test("the basket's pinned strip states the headline's two rates and computes not
   // this holds WHICH values are printed, for every state.
   const strip = live(read("components", "BasketReadout.svelte"));
   const markup = strip.slice(strip.indexOf("</script>"), strip.indexOf("<style>"));
-  assert.match(strip, /const fmt = \(x\) => number\(x, 1, \$lang\);/, "not the headline's format");
+  assert.match(
+    strip,
+    /const rate = \(x\) => percentShare\(x, 1, \$lang\);/,
+    "not the headline's format"
+  );
   assert.deepEqual(
-    [...markup.matchAll(/\{fmt\(([^)]*)\)\}%/g)].map((m) => m[1].trim()).sort(),
+    [...markup.matchAll(/\{rate\(([^)]*)\)\}/g)].map((m) => m[1].trim()).sort(),
     ["average.pct", "pi", "pi"],
     "the strip prints a figure other than the headline's π and the average bar's rate"
   );
-  assert.match(markup, /class="fig average">\{fmt\(average\.pct\)\}%/);
+  assert.match(markup, /class="fig average">\{rate\(average\.pct\)\}/);
   for (const [, expression] of markup.matchAll(/\{([^{}]+)\}/g)) {
     const code = expression.replace(/(["'])(?:(?!\1).)*\1/g, "");
     assert.doesNotMatch(
@@ -1033,12 +1045,11 @@ test("the country page cites every Eurostat dataset it renders, and no others", 
   // omission: `earn_ses_monthly` is the entire shape of the pay ladder, and a
   // ladder rendered without it reads as ours rather than as a survey's.
   assert.match(HOW, /cited\(COPY\.howShares, basketSharesQuery\(/, "the shares lost their link");
-  const cited = new Set(
-    // The shares' link is built off the payload, so its cube is not in the source.
-    [...(HOW + basketSharesQuery(published("hicp_categories"))).matchAll(ID_IN_URL)].map(
-      (m) => m[1]
-    )
-  );
+  assert.match(HOW, /COPY\.srcEurostat,\s*payLadderRows\.shapeUrl/, "the survey lost its link");
+  // Both links are built off a payload, so their cubes are not in the source.
+  const built =
+    basketSharesQuery(published("hicp_categories")) + published("salary_dist").shape.api_url;
+  const cited = new Set([...(HOW + built).matchAll(ID_IN_URL)].map((m) => m[1]));
   assert.ok(cited.size, "the country page links no Eurostat dataset at all");
 
   // `/how/` fetches the calculator's payloads (`how-main.js`).

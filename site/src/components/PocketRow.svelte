@@ -7,6 +7,7 @@
   import { lang } from "../lib/stores.js";
   import { integer, number, percentSigned } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import { divisionRateState } from "../lib/view/basket.js";
   import { pocketVerdictState } from "../lib/view/results.js";
   import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
 
@@ -101,8 +102,13 @@
   <div aria-live="polite">
     {#if !Number.isFinite(calc.raise)}
       <div class="rr-t">
-        <span class="l-bg">{@html t(COPY.pocketNeed, "bg", { r: fmt(Math.max(0, calc.pi)) })}</span>
-        <span class="l-en">{@html t(COPY.pocketNeed, "en", { r: fmt(Math.max(0, calc.pi)) })}</span>
+        {#if divisionRateState(calc.pi) === "up"}
+          <span class="l-bg">{@html t(COPY.pocketNeed, "bg", { r: fmt(calc.pi) })}</span>
+          <span class="l-en">{@html t(COPY.pocketNeed, "en", { r: fmt(calc.pi) })}</span>
+        {:else}
+          <span class="l-bg">{COPY.pocketNoNeed.bg}</span>
+          <span class="l-en">{COPY.pocketNoNeed.en}</span>
+        {/if}
         <!-- With several incomes the row says WHOSE raise is still missing: a
            figure over the earners who happen to have answered is about part of
            a household and reads as all of it. -->

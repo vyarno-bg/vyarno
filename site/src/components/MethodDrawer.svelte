@@ -11,7 +11,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { scrollCue } from "$lib/scrollCue.js";
-  import { bnbRelease, httpUrl, integer, percentSigned } from "$lib/format.js";
+  import { bnbRelease, httpUrl, integer, percentShare, percentSigned } from "$lib/format.js";
   import { rateFor } from "$lib/mirror.js";
   import { anchorKind } from "$lib/view/basket.js";
 
@@ -71,28 +71,22 @@
       </span>
     </li>
     <li>
-      <!-- WHY IT IS NOT A SUBTRACTION, told as money rather than as
-           a rule. The old sentence stated the rule («не се вадят
-           едно от друго») and left the reader to work out where the
-           missing 0,4 пункта went — so the honest reaction to it was
-           "then why is it 7,1 and not 7,5?". The trolley does the
-           explaining now: the raise itself is also spent at the new
-           prices, so it shrinks with everything else. The arithmetic
-           is `pocketReal` (mirror.js) — division, never subtraction —
-           and the numbers below are that function's own example. -->
+      <!-- Why it is not a subtraction, told as money rather than as a rule: a
+           rule leaves the reader asking why it is 7,1 and not 7,5. The
+           arithmetic is `mirror.js#pocketReal`, a division. -->
       <span class="l-bg">
-        <b>Заплатата спрямо цените.</b> Заплатата ти расте, но заедно с нея растат и цените, а
-        увеличението го харчиш по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само
-        че същата количка с покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават
-        75 €, но и тях ги харчиш по новите, по-високи цени, затова с тях купуваш толкова, колкото
-        преди със 71 €. Така че всъщност купуваш със <b>7,1%</b> повече отпреди, а не със 7,5%.
+        <b>Заплатата спрямо цените.</b> Когато растат и заплатата, и цените, увеличението го харчиш
+        по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само че същата количка с
+        покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават 75 €, но и тях ги
+        харчиш по новите, по-високи цени, затова с тях купуваш толкова, колкото преди със 71 €. Така
+        че всъщност купуваш със <b>7,1%</b> повече отпреди, а не със 7,5%.
       </span>
       <span class="l-en">
-        <b>Pay against prices.</b> Your pay goes up, but prices go up along with it, and you spend
-        the extra money at the new prices. <i>Example:</i> instead of €1,000 you take home €1,127.
-        But the same trolley of shopping that used to cost €1,000 now costs €1,052. That leaves €75
-        over, but you spend that at the new, higher prices too, so it buys what €71 used to buy. So
-        you can really buy <b>7.1%</b> more than before, not 7.5%.
+        <b>Pay against prices.</b> When pay and prices both go up, you spend the extra money at the
+        new prices. <i>Example:</i> instead of €1,000 you take home €1,127. But the same trolley of
+        shopping that used to cost €1,000 now costs €1,052. That leaves €75 over, but you spend that
+        at the new, higher prices too, so it buys what €71 used to buy. So you can really buy
+        <b>7.1%</b> more than before, not 7.5%.
       </span>
     </li>
     <li>
@@ -219,7 +213,7 @@
               <span class="l-bg">{c.bg_name}</span><span class="l-en">{c.en_name}</span>
             </td>
             <td>{fmt0(divisionSharePct(i))}%</td>
-            <td>{c.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
+            <td>{percentShare(c.weight_pct, 3, $lang)}</td>
             <td>{signedPct(rateForDivision(i))}</td>
             <td class="lnk">
               <a
@@ -248,7 +242,7 @@
                 <td>
                   {fmt0(spTotal > 0 ? (divisionSharePct(i) * Math.max(0, sp[gi])) / spTotal : 0)}%
                 </td>
-                <td>{g.weight_pct.toFixed(3).replace(".", $lang === "bg" ? "," : ".")}%</td>
+                <td>{percentShare(g.weight_pct, 3, $lang)}</td>
                 <td>{signedPct(rateFor(g, anchor))}</td>
                 <td class="lnk">
                   <a

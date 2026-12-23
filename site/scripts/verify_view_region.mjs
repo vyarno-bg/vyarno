@@ -30,7 +30,6 @@ import {
   CITY_UNKNOWN,
   SOFIA_CITY_CODE,
 } from "../src/lib/view/region.js";
-import { HOME } from "../src/lib/content.js";
 import { published } from "./published-payload.mjs";
 
 const read = published;
@@ -292,10 +291,8 @@ test("regionQuarter answers for the област asked for, and for no other", (
 });
 
 test("regionQuarter prefers the payload headline, and falls back to the newest key", () => {
-  // Two shapes reach this function: the live payload, which carries `value_eur`
-  // and `ref_period`, and the offline sentinel in content.js. Both must land on
-  // the same quarter, because the sentinel is what a reader sees for the first
-  // few hundred milliseconds and a mismatch would flash a different number.
+  // The envelope names its headline in `value_eur` and `ref_period`, and a
+  // payload without the two still has the series. Both land on one quarter.
   const series = { [Q_PREV]: 1859, [Q_NOW]: 1915 };
   assert.deepEqual(
     regionQuarter(oneRegion(series, { headline: 1915, isPreliminary: true }), SOFIA_CITY_CODE),
@@ -315,17 +312,6 @@ test("regionQuarter prefers the payload headline, and falls back to the newest k
     bgName: "София(столица)",
     enName: "Sofia cap.",
   });
-});
-
-test("the offline sentinel goes through the same selection as the live payload", () => {
-  // It is the same shape on purpose, so one implementation serves both and the
-  // pre-load figure cannot drift from the loaded one.
-  const q = regionQuarter(HOME.regionSalaryFallback, SOFIA_CITY_CODE);
-  assert.ok(q.value > 0);
-  assert.match(q.refPeriod, /^\d{4}-Q[1-4]$/);
-  // And it carries Sofia-city alone — any other област falls back to the empty
-  // state rather than to a frozen number nobody refreshes.
-  assert.equal(regionQuarter(HOME.regionSalaryFallback, "varna").value, 0);
 });
 
 test("regionQuarter carries НСИ's preliminary marker down both paths", () => {

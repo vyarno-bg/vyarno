@@ -195,24 +195,29 @@
       ></div>
     </div>
     <p class="leg tally">
-      <span class="l-bg">
-        {@html t(COPY.modeEurTally, "bg", {
-          a: fmt0(calc.budget.entered),
-          s: fmt0(calc.spendable),
-        })}
-        · {@html calc.budget.over > 0
-          ? t(COPY.modeEurOver, "bg", { r: fmt0(calc.budget.over) })
-          : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}
-      </span>
-      <span class="l-en">
-        {@html t(COPY.modeEurTally, "en", {
-          a: fmt0(calc.budget.entered),
-          s: fmt0(calc.spendable),
-        })}
-        · {@html calc.budget.over > 0
-          ? t(COPY.modeEurOver, "en", { r: fmt0(calc.budget.over) })
-          : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}
-      </span>
+      {#if calc.budget.hasLeftover || calc.budget.over > 0}
+        <span class="l-bg">
+          {@html t(COPY.modeEurTally, "bg", {
+            a: fmt0(calc.budget.entered),
+            s: fmt0(calc.spendable),
+          })}
+          · {@html calc.budget.over > 0
+            ? t(COPY.modeEurOver, "bg", { r: fmt0(calc.budget.over) })
+            : t(COPY.modeEurLeft, "bg", { r: fmt0(calc.budget.leftover) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.modeEurTally, "en", {
+            a: fmt0(calc.budget.entered),
+            s: fmt0(calc.spendable),
+          })}
+          · {@html calc.budget.over > 0
+            ? t(COPY.modeEurOver, "en", { r: fmt0(calc.budget.over) })
+            : t(COPY.modeEurLeft, "en", { r: fmt0(calc.budget.leftover) })}
+        </span>
+      {:else}
+        <span class="l-bg">{@html t(COPY.modeEurAll, "bg", { s: fmt0(calc.spendable) })}</span>
+        <span class="l-en">{@html t(COPY.modeEurAll, "en", { s: fmt0(calc.spendable) })}</span>
+      {/if}
     </p>
   {/if}
 

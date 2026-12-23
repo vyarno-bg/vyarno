@@ -252,9 +252,9 @@ def test_the_headline_cites_the_all_items_queries_its_figures_come_from(tmp_path
 def test_write_payroll_payload_round_trips_the_law_table(tmp_path: Path):
     """payroll.json is the SPA's source of truth for gross→net.
 
-    The writer must land every field the SPA reads (`payrollParams` in
-    mirror.js maps exactly these four), or the app silently falls back to
-    its frozen sentinel and keeps computing the old law after a change.
+    The writer must land every field the SPA reads: `payrollParams` in
+    mirror.js answers a set short of any part with nothing, and every net pay
+    on the site goes with it.
     """
     payload = build_payroll_payload(date(2026, 7, 24))
     out = write_payload(payload, target_dir=tmp_path, filename=PAYROLL_FILE)

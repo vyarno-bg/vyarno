@@ -41,7 +41,6 @@ import {
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { sectorOptions, SECTOR_TOTAL_KEY } from "../src/lib/view/payroll.js";
 import { regionQuarter, regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
-import { HOME } from "../src/lib/content.js";
 import { bgNetSalary, flooredCuts, payrollParams, rateFor } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -333,7 +332,9 @@ test("payLadder takes each provenance from the publisher that owns it", () => {
   assert.equal(ladder.anchorUrl, wage.source_url);
   assert.equal(ladder.anchorPeriod, wage.ref_period);
   assert.equal(ladder.anchorGross, nationalQuarter(wage).value);
-  assert.equal(ladder.shapeUrl, dist.shape.source_url);
+  // The query that returns the figures: the table's own page opens on others.
+  assert.equal(ladder.shapeUrl, dist.shape.api_url);
+  assert.equal(ladder.anchorIsPreliminary, wage.is_preliminary);
   assert.equal(ladder.shapeYear, String(dist.shape.ref_year));
 
   // Nothing at all rather than a ladder standing on a zero anchor: without the
@@ -491,22 +492,6 @@ test("nationalRow hands /how/'s wage grid the country's row and no sector's", ()
     null
   );
   for (const junk of [null, undefined, {}, { sectors: [] }]) assert.equal(nationalRow(junk), null);
-});
-
-test("the offline ladder sentinel selects the same way the live payload does", () => {
-  // `HOME.nationalWageFallback` is what composes the rungs for the few hundred
-  // milliseconds before `sector_salary.json` lands. It goes through the same
-  // selector, so the pre-load ladder cannot be built differently from the
-  // loaded one — and it carries НСИ's own quarter, because a sentinel is a
-  // shipped figure like any other (docs/legal.md §НСИ).
-  const sentinel = nationalQuarter(HOME.nationalWageFallback);
-  assert.match(sentinel.refPeriod, /^\d{4}-Q[1-4]$/);
-  assert.ok(sentinel.value > 0);
-  assert.equal(
-    sentinel.value,
-    HOME.nationalWageFallback.sectors[0].series_by_period[sentinel.refPeriod],
-    "the sentinel headline is not one of its own published cells"
-  );
 });
 
 test("the trend on a card is the card's own city's, at both ends", () => {
@@ -1113,4 +1098,19 @@ test("100 € of pay are split into cents that add up to 100 €", () => {
   assert.ok(split.employerAbout >= Math.floor(split.employer.min));
   assert.ok(split.employerAbout <= Math.ceil(split.employer.max));
   assert.equal(hundredOfPay(null), null);
+});
+
+test("with no payroll.json the page keeps НСИ's gross and says nothing after tax", () => {
+  // «Минималната заплата е 660 €», with its day, off a table typed here, under
+  // a band that says the figures are missing and none was put in their place.
+  const payroll = null;
+  assert.equal(systemWedgeLadder({ payroll }), null);
+  assert.equal(wedgeCurve({ payroll }), null);
+  const sectorSalary = read("sector_salary");
+  const salaryDist = read("salary_dist");
+  if (!sectorSalary || !salaryDist) return;
+  const ladder = payLadder({ salaryDist, sectorSalary, payroll });
+  assert.equal(ladder.anchorGross, nationalQuarter(sectorSalary).value);
+  assert.ok(ladder.rungs.every((r) => r.net === 0 && r.gross === 0));
+  assert.equal(tenPeople({ ladder, payroll }), null);
 });

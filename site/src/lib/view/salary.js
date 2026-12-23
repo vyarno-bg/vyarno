@@ -8,10 +8,8 @@
  * (`payrollShown`). A figure computed from the payload as published is off by a
  * rate from 1 January and looks right.
  *
- * **No payload, no figure.** `payrollParams` answers a missing one with the
- * offline sentinel, which is right for the calculator's plumbing and wrong
- * here: this page prints the rates themselves, under a banner that says nothing
- * on it was replaced with an estimate.
+ * **No payload, no figure.** This page prints the rates themselves, under a
+ * banner that says nothing on it was replaced with an estimate.
  *
  * Paired with `scripts/verify_view_salary.mjs`; `docs/site.md` §"`src/lib/view/`
  * — one module per subject" says which module a new derived value goes in.
@@ -74,8 +72,9 @@ const CONTRIB_ACTS = Object.freeze([
 
 /** The acts above that still set the rates in force, under what they are of. */
 function contributionActs(payroll) {
-  if (!payroll) return { social: [], health: [] };
-  const { rates, employerRates } = payrollParams(payroll);
+  const law = payrollParams(payroll);
+  if (!law) return { social: [], health: [] };
+  const { rates, employerRates } = law;
   const same = (a, b) => Math.abs((a ?? NaN) - b) < 1e-9;
   const year = payroll.effective_year;
   const holds = ({ urls, rates: read }) =>
@@ -307,8 +306,7 @@ export function salaryFlip({ payroll, today = "", pay }) {
  * until the reader taps one. The insurance ceiling is not a third: it is
  * nobody's pay, and the payslip's own sentence says what it does.
  *
- * Each is read off the payload's own field, so a payload missing one drops that
- * button rather than offering `payrollParams`' offline fallback as the law.
+ * Each is read off the payload's own field, and with no law there is neither:
  * `net` is what the gross pays on the same day.
  *
  * @param {object} args
@@ -330,7 +328,7 @@ export function salaryPresets({ payroll, sectorSalary, today = "" }) {
       refPeriod: String(sectorSalary?.ref_period ?? ""),
     },
   ]
-    .filter((p) => now && Number.isFinite(p.gross) && p.gross > 0)
+    .filter((p) => payrollParams(now) && Number.isFinite(p.gross) && p.gross > 0)
     .map((p) => ({ ...p, net: slipOf(now, { basis: "gross", amounts: [p.gross] }).net }));
 }
 

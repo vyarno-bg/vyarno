@@ -103,6 +103,7 @@
     householdNet={calc.householdNet}
     rate={calc.homeRate.pct}
     term={calc.term}
+    rateMissing={calc.homeRateMissing}
     termMissing={calc.homeTermMissing}
     downPayPct={calc.downPayPct}
     m2={calc.area}
@@ -120,7 +121,6 @@
     limits={calc.limits}
     limitsAhead={calc.limitsAhead}
     cityNDistricts={calc.cityNDistricts}
-    cityPriceIsLive={calc.cityPriceIsLive}
     priceIsSourced={calc.homePriceIsSourced}
     basisEurPerM2={calc.homeBasis.eurPerM2}
     basisIsOwn={calc.homeBasis.isOwn}

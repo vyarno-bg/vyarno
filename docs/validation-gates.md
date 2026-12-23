@@ -493,10 +493,10 @@ which `_require_labels` would normally have refused first.
 ## Payroll gates (`--source payroll`)
 
 `validate.py#validate_payroll`. The employee half of `payroll.json` has never
-needed a gate — five constants, parity-tested against `mirror.js` by
-`test_payroll.py`. The employer half does, because it is the first payroll
-figure assembled from a **fetch**, and every way that fetch goes quietly wrong
-ends as a labour cost that looks finished.
+needed a gate — five constants out of the table, which `test_payroll.py`
+rebuilds the shipped file from. The employer half does, because it is the first
+payroll figure assembled from a **fetch**, and every way that fetch goes quietly
+wrong ends as a labour cost that looks finished.
 
 Six properties, each of them a wrong number on screen rather than an exception.
 The first four hold for the set in force and again, under the name

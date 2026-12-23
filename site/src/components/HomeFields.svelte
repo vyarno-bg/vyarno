@@ -13,7 +13,7 @@
     parsePercent,
     unreadable,
   } from "../lib/format.js";
-  import { COPY, HOME, t } from "../lib/content.js";
+  import { COPY, t } from "../lib/content.js";
   import { rateIsUsable } from "../lib/view/loan.js";
   import LimitsNote from "$lib/LimitsNote.svelte";
   import AmountField from "./AmountField.svelte";
@@ -32,44 +32,42 @@
    * own rate, because these fields come back with the reader's in it: after the
    * home is ticked off and on, after a restore, in the other language.
    */
+  const rateText = (rate, l) => (rate === null ? "" : decimalText(rate, l));
   let rateDraft = $state(
-    decimalText(
+    rateText(
       untrack(() => calc.rate),
       $lang
     )
   );
   $effect(() => {
-    if (!calc.rateTouched) rateDraft = decimalText(calc.rate, $lang);
+    if (!calc.rateTouched) rateDraft = rateText(calc.rate, $lang);
   });
 
-  // `onRateInput`'s own test, the one `/credit/` puts to a typed rate.
+  // `onRateInput`'s own test, the one `/credit/` puts to a typed rate. With no
+  // rate behind the box there is none the page went on using.
   const rateNote = $derived(
     unreadable(rateDraft, (text) => (rateIsUsable(parsePercent(text)) ? 1 : null))
-      ? COPY.fieldRateKept
+      ? calc.rate === null
+        ? COPY.crdRateUnread
+        : COPY.fieldRateKept
       : null
   );
 
-  // Which tier of the fallback chain the rate came from, in words.
-  function rateSourceLabel(l) {
-    const labels = {
-      new_business: { bg: "ЕЦБ · нови жилищни кредити", en: "ECB · new home loans" },
-      // Only reached if the new-business tier is missing. It answers a
-      // different question, so it says so rather than passing for "the rate".
-      outstanding_stock: {
-        bg: "БНБ · средно по изплащаните кредити",
-        en: "BNB · loans already being repaid",
-      },
-      // A reader-facing label, so it says what the number is rather than what
-      // the code calls the constant: «сенза» is not a Bulgarian word, and
-      // "sentinel" is internal vocabulary either way. Same wording as
-      // COPY.rateDefaultOffline, which describes the same fallback.
-      offline_sentinel: { bg: "резервна стойност", en: "fallback value" },
-    };
-    return (
-      (labels[calc.mortgageRateData.label] ?? labels.offline_sentinel)[l] ??
-      labels.offline_sentinel.en
-    );
-  }
+  // Which published rate the box opened on, in words.
+  const RATE_SOURCE = {
+    new_business: { bg: "ЕЦБ · нови жилищни кредити", en: "ECB · new home loans" },
+    // Only reached if the new-business tier is missing. It answers a
+    // different question, so it says so rather than passing for "the rate".
+    outstanding_stock: {
+      bg: "БНБ · средно по изплащаните кредити",
+      en: "BNB · loans already being repaid",
+    },
+  };
+  const rateArgs = (l) => ({
+    src: RATE_SOURCE[calc.mortgageRateData.label][l],
+    pct: number(calc.mortgageRateData.pct, 2, l),
+    p: periodLong(calc.mortgageRateData.refPeriod, l),
+  });
 </script>
 
 <div id="homeInputs">
@@ -105,7 +103,7 @@
     </label>
   </div>
   <!-- First, under the choice that brought it: a price typed into the size box
-       is «120000 м²». The price in brackets names the city it is a median OF,
+       is «120000 кв. м». The price in brackets names the city it is a median OF,
        and it is drawn only when there is one. -->
   {#if calc.priceMode === "manual"}
     <div class="own">
@@ -113,8 +111,9 @@
       {#if calc.manualEurPerM2 > 0}
         <div class="hint">
           <span class="l-bg">
-            при {calc.area} м² ≈ <b>{fmt0(calc.manualEurPerM2)} €/м²</b>
-            {calc.cityPriceIsLive
+            при {decimalText(calc.area, "bg")} кв.&nbsp;м ≈
+            <b>{fmt0(calc.manualEurPerM2)} € на кв.&nbsp;м</b>
+            {calc.cityEurPerM2 > 0
               ? t(COPY.manualVsMedian, "bg", {
                   city: calc.cityNameBg,
                   pm2: fmt0(calc.cityEurPerM2),
@@ -122,8 +121,8 @@
               : ""}
           </span>
           <span class="l-en">
-            at {calc.area} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
-            {calc.cityPriceIsLive
+            at {decimalText(calc.area, "en")} m² ≈ <b>€{fmt0(calc.manualEurPerM2)}/m²</b>
+            {calc.cityEurPerM2 > 0
               ? t(COPY.manualVsMedian, "en", {
                   city: calc.cityNameEn,
                   pm2: fmt0(calc.cityEurPerM2),
@@ -140,7 +139,7 @@
       field="m2"
       id="inM2"
       label={COPY.m2Label}
-      unit={$lang === "bg" ? "м²" : "m²"}
+      unit={$lang === "bg" ? "кв. м" : "m²"}
     />
     <div class="field">
       <label for="inRate">
@@ -162,34 +161,12 @@
       </span>
       <FieldNote id="inRate-note" copy={rateNote} args={{ rate: fmt(calc.rate, 2) }} />
       <div class="hint" style="margin-top:4px">
-        {#if calc.dataReady && calc.data.mortgage && calc.mortgageRateData.label !== "offline_sentinel"}
-          <span class="l-bg">
-            {@html t(COPY.rateDefaultLive, $lang, {
-              src: rateSourceLabel($lang),
-              pct: fmt(calc.mortgageRateData.pct, 2),
-              p: periodLong(calc.mortgageRateData.refPeriod, $lang),
-            })}
-          </span>
-          <span class="l-en">
-            {@html t(COPY.rateDefaultLive, $lang, {
-              src: rateSourceLabel($lang),
-              pct: fmt(calc.mortgageRateData.pct, 2),
-              p: periodLong(calc.mortgageRateData.refPeriod, $lang),
-            })}
-          </span>
+        {#if calc.mortgageRateData.pct !== null}
+          <span class="l-bg">{@html t(COPY.rateDefaultLive, "bg", rateArgs("bg"))}</span>
+          <span class="l-en">{@html t(COPY.rateDefaultLive, "en", rateArgs("en"))}</span>
         {:else}
-          <span class="l-bg">
-            {@html t(COPY.rateDefaultOffline, $lang, {
-              src: HOME.rateDefaultSource,
-              pct: fmt(HOME.rateDefaultPct, 2),
-            })}
-          </span>
-          <span class="l-en">
-            {@html t(COPY.rateDefaultOffline, $lang, {
-              src: HOME.rateDefaultSource,
-              pct: fmt(HOME.rateDefaultPct, 2),
-            })}
-          </span>
+          <span class="l-bg">{COPY.crdRateNone.bg}</span>
+          <span class="l-en">{COPY.crdRateNone.en}</span>
         {/if}
       </div>
       <!-- The total cost of the same credit: APRC (ГПР), the

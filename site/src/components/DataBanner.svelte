@@ -15,7 +15,7 @@
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { number, dateShort, periodLong } from "$lib/format.js";
+  import { dateShort, percentShare, periodLong } from "$lib/format.js";
   import WhenNext from "$lib/WhenNext.svelte";
   import DataPanel from "./DataPanel.svelte";
 
@@ -81,19 +81,21 @@
      build writes them into `dist/index.html`, and a crawler reads both. The
      flash marker is the payload's, and it moves with the period it qualifies. -->
 {#snippet dated()}
-  {#if headline}
+  {#if headline !== null}
     <span class="off-fig" class:off-late={headlineOverdue}>
       <span class="l-bg">
         {t(COPY.headlineRateLead, "bg")}
-        <b>{number(headline, 1, "bg")}%</b>, {periodLong(headlineRefPeriod, "bg")}{headlineIsFlash
-          ? t(COPY.srcFlash, "bg")
-          : ""}
+        <b>{percentShare(headline, 1, "bg")}</b>, {periodLong(
+          headlineRefPeriod,
+          "bg"
+        )}{headlineIsFlash ? t(COPY.srcFlash, "bg") : ""}
       </span>
       <span class="l-en">
         {t(COPY.headlineRateLead, "en")}
-        <b>{number(headline, 1, "en")}%</b>, {periodLong(headlineRefPeriod, "en")}{headlineIsFlash
-          ? t(COPY.srcFlash, "en")
-          : ""}
+        <b>{percentShare(headline, 1, "en")}</b>, {periodLong(
+          headlineRefPeriod,
+          "en"
+        )}{headlineIsFlash ? t(COPY.srcFlash, "en") : ""}
       </span>
     </span>
   {:else if asOfDisplay}

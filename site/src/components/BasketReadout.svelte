@@ -8,7 +8,7 @@
 -->
 <script>
   import { lang } from "$lib/stores.js";
-  import { euro, number, yearText } from "$lib/format.js";
+  import { euro, percentShare, yearText } from "$lib/format.js";
   import { COPY, t } from "$lib/content.js";
   import { costLine } from "$lib/view/results.js";
 
@@ -20,7 +20,8 @@
    */
   const { calc, children } = $props();
 
-  const fmt = (x) => number(x, 1, $lang);
+  const rate = (x) => percentShare(x, 1, $lang);
+
   // The window's name, by `view/basket.js#anchorKind`: a phrase over the strip
   // in full, the select's own words on its one line.
   const when = $derived(
@@ -102,14 +103,14 @@
   {#if calc.basketIsOwn}
     <span class="pair">
       {COPY.readoutLineMine[l]}
-      <b style="color: {mineInk}">{number(calc.pi, 1, l)}%</b> ·
+      <b style="color: {mineInk}">{percentShare(calc.pi, 1, l)}</b> ·
     </span>
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b>{number(calc.average.pct, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b>{percentShare(calc.average.pct, 1, l)}</b>
     </span>
   {:else}
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b>{number(calc.pi, 1, l)}%</b>
+      {COPY.readoutLineAverage[l]} <b>{percentShare(calc.pi, 1, l)}</b>
     </span>
   {/if}
 {/snippet}
@@ -132,14 +133,14 @@
       {/if}
       {#if calc.basketIsOwn}
         <span class="cell">
-          <span class="fig mine" style="color: {mineInk}">{fmt(calc.pi)}%</span>
+          <span class="fig mine" style="color: {mineInk}">{rate(calc.pi)}</span>
           <span class="lab">
             <span class="l-bg">{COPY.yourBasket.bg}</span>
             <span class="l-en">{COPY.yourBasket.en}</span>
           </span>
         </span>
         <span class="cell">
-          <span class="fig average">{fmt(calc.average.pct)}%</span>
+          <span class="fig average">{rate(calc.average.pct)}</span>
           <span class="lab">
             <span class="l-bg">{COPY.readoutLineAverage.bg}</span>
             <span class="l-en">{COPY.readoutLineAverage.en}</span>
@@ -149,7 +150,7 @@
         <!-- Before the first row moves the answer IS the average basket's, so
            one rate, under its name. -->
         <span class="cell">
-          <span class="fig mine">{fmt(calc.pi)}%</span>
+          <span class="fig mine">{rate(calc.pi)}</span>
           <span class="lab">
             <span class="l-bg">{COPY.readoutAverage.bg}</span>
             <span class="l-en">{COPY.readoutAverage.en}</span>

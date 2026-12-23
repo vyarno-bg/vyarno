@@ -19,14 +19,14 @@
   import {
     euro,
     httpUrl,
-    number,
     integer,
+    percentShare,
     periodLong,
     periodMonths,
     yearText,
   } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
-  import { barCeiling } from "../lib/view/share.js";
+  import { barCeiling, barShare } from "../lib/view/share.js";
   import { costLine, ratesPrintApart } from "../lib/view/results.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
   import JumpTo, { jumpTo } from "./JumpTo.svelte";
@@ -41,7 +41,7 @@
     barCeiling({ piPct: calc.pi, officialPct: calc.average.pct, anchor: calc.anchor })
   );
 
-  const fmt = (x, d = 1) => number(x, d, $lang);
+  const rate = (x) => percentShare(x, 1, $lang);
   const fmt0 = (x) => integer(x, $lang);
 
   const cost = $derived(
@@ -132,11 +132,18 @@
 {:else if cost}
   {@const args = (l) => ({
     s: fmt0(calc.householdNet),
-    p: periodMonths(calc.salaryAnchorPeriod, l),
+    p:
+      periodMonths(calc.salaryAnchorPeriod, l) +
+      (calc.salaryAnchorIsPreliminary ? t(COPY.srcPrelim, l) : ""),
   })}
   <p class="src example">
     <span class="l-bg">{t(COPY.costExample, "bg", args("bg"))}</span>
     <span class="l-en">{t(COPY.costExample, "en", args("en"))}</span>
+  </p>
+{:else if calc.earnersDirty && calc.payBasis === "gross" && !calc.payroll}
+  <p class="r-pay">
+    <span class="l-bg">{COPY.payNoLaw.bg}</span>
+    <span class="l-en">{COPY.payNoLaw.en}</span>
   </p>
 {:else}
   <p class="r-pay">
@@ -195,13 +202,15 @@
             <span class="l-en">{COPY.yourBasket.en}</span>
           </span>
           <span class="val" class:beside={calc.average.url}>
-            <span class="num r-big" style="color: {verdict.ink}">{fmt(calc.pi)}%</span>
+            <span class="num r-big" style="color: {verdict.ink}">{rate(calc.pi)}</span>
           </span>
         </div>
         <div class="track">
           <div
             class="fill"
-            style="width:{Math.max(2, (100 * calc.pi) / ceiling)}%;background: {verdict.fill}"
+            style="width:{calc.pi > 0
+              ? Math.max(2, 100 * barShare(calc.pi, ceiling))
+              : 0}%;background: {verdict.fill}"
           ></div>
         </div>
       </div>
@@ -213,7 +222,7 @@
           <span class="l-en">{COPY.averageBasket.en}</span>
         </span>
         <span class="val">
-          <span class="num" class:r-big={!calc.basketIsOwn}>{fmt(calc.average.pct)}%</span>
+          <span class="num" class:r-big={!calc.basketIsOwn}>{rate(calc.average.pct)}</span>
           {#if calc.average.url}
             <a
               class="vlink tap"
@@ -232,7 +241,7 @@
         <div class="track">
           <div
             class="fill"
-            style="width:{(100 * calc.average.pct) / ceiling}%;background: var(--muted)"
+            style="width:{100 * barShare(calc.average.pct, ceiling)}%;background: var(--muted)"
           ></div>
         </div>
       {/if}

@@ -325,13 +325,13 @@ test("the curve names the appendix its ТЗПБ figures come from, or names neit
   }
 });
 
-test("a payload with no work_accident block still draws, on the act's span", () => {
-  // The offline sentinel's job. A first paint before the fetch resolves must
-  // not render a labour cost missing its accident line, which would be low by
-  // up to 1.1% of gross and look complete.
-  const stripped = PAYROLL ? { ...PAYROLL, work_accident: undefined } : null;
-  const curve = systemLabourWedge({ payroll: stripped });
-  assert.equal(curve.appendix, "");
-  assert.ok(curve.points.every((p) => p.employerSharePct > 0));
-  assert.ok(curve.workAccident.max > curve.workAccident.min, "the fallback is a span");
+test("with no law, or one short of its accident table, no labour cost is said", () => {
+  // A cost missing its accident line is low by up to 1.1% of gross and looks
+  // complete.
+  const pay = { basis: "gross", amounts: [1000] };
+  for (const payroll of [null, PAYROLL && { ...PAYROLL, work_accident: undefined }]) {
+    assert.equal(systemLabourWedge({ payroll }), null);
+    assert.equal(employerCostPanel({ payroll, pay }), null);
+    assert.equal(sectorWorkAccident(payroll, "Construction"), null);
+  }
 });

@@ -12,9 +12,8 @@ The percentile ladder, the област comparator and the salary verdict all co
 gross↔net using Bulgarian payroll rules, which are legislative constants with no
 machine-readable feed. One dated table is the source of truth; the SPA reads it
 via `mirror.js#payrollParams(data.payroll)` and threads the result through
-`bgNetSalary` / `bgGrossFromNet` / `buildLadder`. The `mirror.js`
-`BG_PAYROLL_DEFAULT` is an **offline sentinel only**, parity-tested by
-`test_payroll.py`.
+`bgNetSalary` / `bgGrossFromNet` / `buildLadder`. The site has no rates of its
+own: with no payload `payrollParams` answers null and no sum after tax is drawn.
 
 An entry carries the five contribution lines **on both sides** — pension,
 pension2, sickness-maternity, unemployment, health, once for the осигурено лице
@@ -177,8 +176,7 @@ of the published payload, or that refresh is red on the day it is due.
 4. **If a rate or its split moved**, `EMPLOYER_RATE_DERIVATION` is one working
    for the whole table and has to become the entry's own before the sums check
    passes, and the figures restated outside the table move in the same commit:
-   the sentinel's rates in `mirror.js`, the rate prose in `content.js` and
-   `How.svelte`, `docs/math.md`, and the payload's `notes`. The year's ЗБНЗОК goes into
+   `docs/math.md` and the payload's `notes`. The year's ЗБНЗОК goes into
    `view/salary.js#CONTRIB_ACTS` every January, whether its rate moved or not.
 5. **Add the same year to `BG_BENEFITS_TABLE`** from the same act, as
    [`benefits.md`](./benefits.md) §"The year turns" lists it.

@@ -347,12 +347,12 @@
         salaryShapeUrl={calc.salaryShapeUrl}
         salaryShapeYear={calc.salaryShapeYear}
         salaryAnchorPeriod={calc.salaryAnchorPeriod}
+        salaryAnchorIsPreliminary={calc.salaryAnchorIsPreliminary}
         cityEurPerM2={calc.cityEurPerM2}
         regionMeanGrossUrl={calc.regionMeanGrossUrl}
         regionWagePeriod={calc.regionWagePeriod}
         regionWageIsPreliminary={calc.regionWageIsPreliminary}
         cityNDistricts={calc.cityNDistricts}
-        cityPriceIsLive={calc.cityPriceIsLive}
         {cityPriceDated}
         cityHistorical={calc.cityHistorical}
         citySinceBaselinePct={calc.citySinceBaselinePct}

@@ -20,7 +20,7 @@
  * module per subject" says which one a new derived value goes in.
  */
 
-import { number, monthShort, periodLong } from "../format.js";
+import { monthShort, percentShare, periodLong } from "../format.js";
 import { t } from "../content.js";
 import { anchorKind } from "./basket.js";
 
@@ -226,12 +226,12 @@ export function shareSentence({ share, copy, lang = "bg" }) {
   // beside each other the two figures say which is larger.
   const body = share.ownBasket
     ? t(copy.shareLineMine, lang, {
-        p: number(share.piPct, 1, lang),
-        o: number(share.officialPct, 1, lang),
+        p: percentShare(share.piPct, 1, lang),
+        o: percentShare(share.officialPct, 1, lang),
         w: windowLabel,
       })
     : t(copy.shareLineNoBasket, lang, {
-        o: number(share.officialPct, 1, lang),
+        o: percentShare(share.officialPct, 1, lang),
         w: windowLabel,
       });
   return `${body} ${t(copy.shareCta, lang, { u: share.url })}`;
@@ -262,3 +262,11 @@ export function barCeiling({ piPct, officialPct, anchor }) {
   const official = Number.isFinite(officialPct) ? officialPct : 0;
   return Math.max(pi, official, anchor === "y1" ? 8 : official * 1.35, 1);
 }
+
+/**
+ * How much of its track a rate fills, 0 to 1.
+ *
+ * A bar is the length of a rise. A fall has none, and drawn from its size it
+ * would stand as the rise nobody had; the figure over the bar says which it is.
+ */
+export const barShare = (pct, ceiling) => Math.min(1, Math.max(0, pct / ceiling) || 0);

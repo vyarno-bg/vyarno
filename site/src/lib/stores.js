@@ -522,11 +522,13 @@ export function keepPay({ basis, amount }, convert) {
   if (!get(rememberInputs)) return;
   const saved = readInputs() ?? { only: PAY_ONLY, earners: [], payBasis: basis };
   const [first = { raiseText: "" }, ...rest] = saved.earners;
-  const others = rest.map((e) => e.amount);
-  const amounts = [
-    Number.isFinite(amount) ? amount : null,
-    ...(saved.payBasis === basis ? others : convert({ basis: saved.payBasis, amounts: others })),
-  ];
+  const typed = rest.map((e) => e.amount);
+  const others =
+    saved.payBasis === basis ? typed : convert({ basis: saved.payBasis, amounts: typed });
+  // With no law on the page there is nothing to convert by, and writing the
+  // others back empty would delete them.
+  if (typed.some((n, i) => n !== null && others[i] === null)) return;
+  const amounts = [Number.isFinite(amount) ? amount : null, ...others];
   writeInputs({
     ...saved,
     earners: [first, ...rest].map((e, i) => ({ ...e, amount: amounts[i] })),

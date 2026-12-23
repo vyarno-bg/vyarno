@@ -34,10 +34,12 @@
      * the loan, and the 30% line is drawn against the money that arrives. */
     householdNet = 0,
     /** Annual interest rate (%) and term in years, as entered. */
-    rate = 0,
+    rate = null,
     term = 0,
-    /** True while the term is empty or under a year: nothing that depends on
-        it is quoted (`view/home.js#termIsUsable`). */
+    /** True where no rate was published or typed, and while the term is empty
+        or under a year: nothing that depends on either is quoted
+        (`view/home.js#mortgagePanel`). */
+    rateMissing = false,
     termMissing = false,
     /** Deposit share (%), so the loan is (100 − downPayPct)% of the price. */
     downPayPct = 0,
@@ -65,8 +67,6 @@
     /** The chosen city's €/m² provenance, quoted where the default price
         comes from. */
     cityNDistricts = 0,
-    /** True when the €/m² came from city_price.json, not the offline constant. */
-    cityPriceIsLive = false,
     cityPriceDated = "",
     cityNameBg = "",
     cityNameEn = "",
@@ -121,7 +121,7 @@
 <!-- One live row whatever it says, since a region that arrives with its text is
      not read out; the 30% bar and its working are for the eye. -->
 <div class="r-row" aria-live="polite">
-  {#if !homeOn && householdNet > 0 && !termMissing && maxAffordPrice > 0}
+  {#if !homeOn && householdNet > 0 && maxAffordPrice > 0}
     <!-- What a pay reaches, before a home is named: the payment on our 30% line
        run back to a price, at the rate, term and deposit the fields open on.
        On the example wage the sentence says whose pay it is (P7). -->
@@ -178,11 +178,9 @@
       </JumpTo>
     </div>
   {:else if homeOn && householdNet > 0 && !priceIsSourced}
-    <!-- **Nothing is priced until a €/m² comes from somewhere.** The offline
-       constant is a round number имот.bg never published, and `monthlyMort` is
-       carved out of the basket's € column, so an invented home would move
-       thirteen figures too. One sentence for every way to get here: which one
-       it is belongs to the housing card in the strip. -->
+    <!-- Nothing is priced until a €/m² comes from somewhere. One sentence for
+       every way to get here: which one it is belongs to the housing card in
+       the strip. -->
     <div class="rr-t">
       <JumpTo to="region-select">
         <span class="l-bg">{COPY.homeNoPrice.bg}</span>
@@ -206,7 +204,7 @@
     <!-- Through `t()` with the sentence chosen in front of it, because both the
          SENTENCE and the basis word are choices. A reader who typed their own
          price without picking an област told the page what a home costs and not
-         where it is, and the with-a-city form renders «70 м² в  ≈ €200 000» —
+         where it is, and the with-a-city form renders «70 кв. м в  ≈ €200 000»,
          a dangling preposition round an empty <b>.
 
          The €/m² in the bracket is the one the total beside it is built from,
@@ -220,28 +218,20 @@
           {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "bg", {
             v: bgIn(cityNameBg),
             city: safeText(cityNameBg),
-            m: fmt0(m2),
+            m: fmt(m2, m2 % 1 ? 1 : 0),
             p: fmt0(homePrice),
             pm2: fmt0(basisEurPerM2),
-            basis: basisIsOwn
-              ? COPY.homeBasisOwn.bg
-              : cityPriceIsLive
-                ? COPY.homeBasisMedian.bg
-                : COPY.homeBasisPlaceholder.bg,
+            basis: basisIsOwn ? COPY.homeBasisOwn.bg : COPY.homeBasisMedian.bg,
             y: fmt(homeYearsVal),
           })}
         </span>
         <span class="l-en">
           {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
             city: safeText(cityNameEn),
-            m: fmt0(m2),
+            m: fmt(m2, m2 % 1 ? 1 : 0),
             p: fmt0(homePrice),
             pm2: fmt0(basisEurPerM2),
-            basis: basisIsOwn
-              ? COPY.homeBasisOwn.en
-              : cityPriceIsLive
-                ? COPY.homeBasisMedian.en
-                : COPY.homeBasisPlaceholder.en,
+            basis: basisIsOwn ? COPY.homeBasisOwn.en : COPY.homeBasisMedian.en,
             y: fmt(homeYearsVal),
           })}
         </span>
@@ -284,7 +274,14 @@
         </span>
       </div>
     {/if}
-    {#if termMissing}
+    {#if rateMissing}
+      <div class="rr-note">
+        <JumpTo to="inRate">
+          <span class="l-bg">{COPY.crdRateNone.bg}</span>
+          <span class="l-en">{COPY.crdRateNone.en}</span>
+        </JumpTo>
+      </div>
+    {:else if termMissing}
       <div class="rr-note">
         <JumpTo to="inTerm">
           <span class="l-bg">{COPY.homeNoTerm.bg}</span>
@@ -401,7 +398,7 @@
               Вноска от {prudentDstiPct}% от заплатата, при тази лихва и този срок, стига за жилище
               от
               <b>{fmt0(maxAffordPrice)} €</b>{#if maxAffordM2 > 0}&nbsp;или
-                <b>{fmt0(maxAffordM2)} м²</b>&nbsp;{t(COPY.affordWhere, "bg", {
+                <b>{fmt0(maxAffordM2)} кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
                   v: bgIn(cityNameBg),
                   city: cityNameBg,
                 })}{:else}.{/if}

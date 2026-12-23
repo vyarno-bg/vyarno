@@ -993,13 +993,13 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     )
   );
   const shared = [...wageYears].filter((year) => priceYears.has(year) && year <= refYear).sort();
-  if (shared.length < 2) return empty;
+  const params = payrollParams(payroll);
+  if (shared.length < 2 || !params) return empty;
   const baseYear = shared[0];
   const latestYear = shared[shared.length - 1];
 
   const years = [];
   for (let year = baseYear; year <= latestYear; year += 1) years.push(year);
-  const params = payrollParams(payroll);
   const priceBy = new Map(cities.map((city) => [city?.code, city]));
   const m2 = HOME.m2Default;
 

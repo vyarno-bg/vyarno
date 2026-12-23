@@ -360,6 +360,10 @@
   padding-right: calc(12px + 1.625rem);
   text-align: right;
 }
+/* A unit of several letters: the digits stop before it. */
+.field .unit.long input {
+  padding-right: calc(12px + 2.75rem);
+}
 /* No arrows: the browser keeps their room whether it draws them or not, and
    «25» stood that much further from its «г.» than any other figure from its
    unit. The arrow keys still step it. */

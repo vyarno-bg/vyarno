@@ -368,7 +368,7 @@ const DIRECTION_ALLOWED = {
   gapBelow: "state: the below branch of the same",
   salGapAbove: "state: the same, as a cell of /salary/'s tables",
   // structural — a question, and the signed figure after it is its answer
-  shareLineMine: "structural: «с колко поскъпна» is asked, and {p}% answers it with its own sign",
+  shareLineMine: "structural: «с колко поскъпна» is asked, and {p} answers it with its own sign",
   shareLineNoBasket: "structural: the same question, answered for the country alone",
   shareCardKicker: "structural: the same question, as the heading over the signed figure",
   shareCardKickerOfficial: "structural: the same heading over the country's figure",
@@ -380,6 +380,7 @@ const DIRECTION_ALLOWED = {
   // state — the two /kalendar/ rows that quote a rise, each only where it is one
   statFastK: "state: picked only where the fastest group's rate is above zero",
   statFastKDown: "state: the branch where every group fell",
+  statFastKFlat: "state: picked only where the highest rate rounds to zero",
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
   prcExtremesLong: "state: the same riser, and no sentence without one",
@@ -628,12 +629,6 @@ test("neither language quotes with guillemets, nor with a straight quote in pros
   for (const [name, module] of COPY_MODULES) {
     for (const [path, value] of reachableStrings(module, name)) {
       if (/[«»]/.test(value)) offenders.push(`${path}: ${value}`);
-      // `HOME` is the module's CONFIG export — offline sentinels, defaults, and
-      // notes on where a fallback figure was copied from — and no sentence in
-      // it reaches a reader. Its one quoted run names an НСИ spreadsheet sheet
-      // («"{year}trimes" sheets»), which is a token somebody types to find the
-      // file rather than a phrase, and curling it would break the search.
-      if (path.startsWith("content.js.HOME.")) continue;
       // Tags first: `href="…"` is markup, and the rule is about sentences.
       if (withoutTags(value).includes('"')) offenders.push(`${path}: ${value}`);
     }

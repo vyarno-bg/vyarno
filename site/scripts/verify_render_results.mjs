@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
-import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { READY, openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { furthestRow, payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
@@ -25,6 +25,7 @@ import {
   pocketReal,
   rentBurden,
 } from "../src/lib/mirror.js";
+import { payloadsFor } from "../src/lib/payloads.js";
 import { EURO_BASE_YEAR, anchorYears, euroWindow } from "../src/lib/view/basket.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
@@ -440,7 +441,7 @@ test("the answer is worked out before anybody types, and says on whose pay", { s
     const gross = published("sector_salary").sectors.find((s) => s.en_name === "Total").value_eur;
     const example = page.locator(".src.example");
     const before = await said(example);
-    assert.match(before, /средната заплата в България/, `whose pay is it? ${before}`);
+    assert.match(before, /средната заплата в България/i, `whose pay is it? ${before}`);
     assert.match(before, /НСИ/, `the example names no publisher: ${before}`);
     const net = bgNetSalary(gross, payrollParams(payrollToday())).net;
     assert.ok(before.includes(`${integer(net, "bg")} €`), `the example hides its pay: ${before}`);
@@ -606,6 +607,35 @@ test("a pension is given no gross pay and no place among the paid", { skip }, as
     assert.equal(await page.locator(".m-pay .pair").count(), 0, "a pension is given a gross");
     const place = card(page, "place");
     assert.equal(await place.locator(".rr-v, .pctbar").count(), 0, `ranked: ${await said(place)}`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("«моя цена» is empty until the reader types one", { skip }, async () => {
+  // A box filled in from the city's price is a price of theirs they never gave:
+  // it stood through a change of city and of size under «твоята цена», and the
+  // home in Видин was sold at София's €/m².
+  const { cities } = published("city_price");
+  const pm2 = (code) => cities.find((c) => c.code === code).eur_per_m2_median;
+  await withApp(async (page, errors) => {
+    await page.locator("#inSalary").fill("1850");
+    await page.selectOption("#region-select", "sofiya");
+    await page.locator(".homeTog input").check();
+    await page.locator('input[name="priceMode"][value="manual"]').check();
+    await page.locator("#inM2").fill("100");
+    for (const code of ["sofiya", "vidin"]) {
+      await page.selectOption("#region-select", code);
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator("#inManualPrice").inputValue(), "", code);
+      const home = await said(card(page, "home").locator(".r-row").first());
+      const price = integer(pm2(code) * 100, "bg").replace(/\s/g, " ");
+      assert.ok(home.includes(`≈ ${price} €`), `${code} is not priced at ${price}: ${home}`);
+      assert.match(home, /по обявите/, `${code}: ${home}`);
+      assert.doesNotMatch(home, /твоята цена/, `${code}: ${home}`);
+    }
+    await page.locator("#inManualPrice").fill("90000");
+    await page.waitForTimeout(300);
+    assert.match(await said(card(page, "home")), /90 000 € \(900 € на кв\. м, твоята цена\)/);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -815,6 +845,102 @@ test("the ladder with no ladder says so, and asks for nothing", { skip }, async 
         r.fulfill({ status: 404, body: "not found" })
       )
   );
+});
+
+test("a file that did not load leaves no figure worked without it", { skip }, async () => {
+  // Every file in turn, on a card with every box answered. What stands in for
+  // a missing figure is a sentence saying so: never a payment at 0%, a rank on
+  // nobody's average, or a source line with a dash where its period goes. And
+  // never another figure: a sum here that the whole page does not show was
+  // worked out from a copy that no refresh ever reaches.
+  const amounts = (text) => text.match(/\d[\d ]*(?:,\d+)? €/g) ?? [];
+  let whole = null;
+  const without = (file, fn) =>
+    withApp(
+      async (page, errors) => {
+        await page.locator("#inSalary").fill("1850");
+        await page
+          .selectOption("#region-select", { value: "sofiya" }, { timeout: 500 })
+          .catch(() => {
+            // No list of области without either of the files it is built from.
+          });
+        await page.locator(".homeTog input[type=checkbox]").check();
+        await page.waitForTimeout(400);
+        const main = await said(page.locator("body"));
+        assert.doesNotMatch(main, /NaN|undefined|null|Infinity|∞|\{\w+\}/, `no ${file}.json`);
+        const hole = /.{0,60}(?:\s—[,.;)]|(?:за|от|към|НСИ,) —).{0,40}/.exec(main);
+        assert.equal(hole, null, `no ${file}.json: «${hole?.[0]}»`);
+        whole ??= new Set(amounts(main));
+        // The headline rate is rebuilt from the divisions and says that it is.
+        if (file !== "hicp_headline") {
+          const made = amounts(main).filter((sum) => !whole.has(sum));
+          assert.deepEqual(made, [], `no ${file}.json`);
+        }
+        await fn?.(page, main);
+        const unexpected = errors.filter((e) => !/\.json|404/.test(e));
+        assert.deepEqual(unexpected, [], unexpected.join(" | "));
+      },
+      "/",
+      {},
+      (page) =>
+        page.route(`**/data/published/${file}.json`, (r) =>
+          r.fulfill({ status: 404, body: "not found" })
+        )
+    );
+  const ranksNobody = async (page) => {
+    const place = await said(card(page, "place").locator(".r-row").first());
+    assert.match(place, /не се зареди/i);
+    assert.doesNotMatch(place, /\d/, `a rank with half of what it is worked from: ${place}`);
+  };
+  const say = {
+    payroll: async (page) => {
+      assert.equal(
+        await page.locator(".m-pay .segbtn").count(),
+        0,
+        "a gross with no law to read it"
+      );
+      // A gross kept from a visit that had the law: the card says what is
+      // missing, and a rent is no share of a pay that came to nothing.
+      await page.locator("#inRent").fill("500");
+      await page.locator(".remember input").check();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => {
+        const kept = JSON.parse(localStorage.getItem("vyarno_inputs"));
+        localStorage.setItem("vyarno_inputs", JSON.stringify({ ...kept, payBasis: "gross" }));
+      });
+      await page.reload();
+      await page.waitForFunction(READY["/"]);
+      assert.match(await said(page.locator(".m-results")), /осигуровките не се заредиха/);
+      assert.doesNotMatch(await said(card(page, "rent")), /%/);
+    },
+    // That is a fact about this visit, not about twenty-eight области.
+    city_price: async (page) => {
+      const options = await page.locator("#region-select option").allInnerTexts();
+      assert.deepEqual(
+        options.filter((option) => /без цени/.test(option)),
+        []
+      );
+    },
+    salary_dist: ranksNobody,
+    sector_salary: ranksNobody,
+    mortgage: async (page) => {
+      assert.equal(await page.locator("#inRate").inputValue(), "", "a rate nobody published");
+      const home = await said(card(page, "home").locator(".r-row").first());
+      assert.match(home, /лихвата, която ти предлагат/);
+      assert.doesNotMatch(home, /вноската е|граница/i, `a payment at no rate: ${home}`);
+      // The reader's own rate is all the sum was waiting for.
+      await page.locator("#inRate").fill("3,1");
+      await page.waitForTimeout(300);
+      assert.match(await said(card(page, "home")), /Вноската е .+ при лихва 3,10%|лихва 3,10%/);
+    },
+  };
+  await without("nothing");
+  assert.ok(whole.size > 10, `the whole page shows ${whole.size} sums`);
+  for (const { file } of payloadsFor("home")) {
+    // Without the divisions there is no calculator at all: the page's failure
+    // state, which `verify_render_shell.mjs` holds.
+    if (file !== "hicp_categories") await without(file, say[file]);
+  }
 });
 
 test(
