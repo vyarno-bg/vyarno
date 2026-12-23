@@ -4,21 +4,17 @@
   year's law, or on a printed one whose first day has not come. The build has no
   reader's date and can only be ahead, by the payload's own.
 
-  In `lib/` because `/`, `/how/` and `/salary/` all print payroll figures and
-  owe the same sentence under them.
+  The day a law starts is one sentence a page, beside its answer. The lag goes
+  under every payroll figure, so a row hands over `{ lag }` alone.
 -->
 <script>
   import { COPY, t } from "$lib/content.js";
   import { dateLong, yearText } from "$lib/format.js";
 
   const {
-    /** The whole verdict from `view/payroll.js#payrollNotice`. */
+    /** From `view/payroll.js#payrollNotice`, whole or the half a row owes. */
     note = { lag: null, ahead: null },
-    /**
-     * The page's one full statement, or the short line under a result row.
-     * The lag belongs under every payroll figure, because each one is wrong in
-     * the same way; what follows from it is said once per page.
-     */
+    /** The page's one full statement of a lag, or the short line under a row. */
     announce = false,
   } = $props();
 </script>
@@ -33,16 +29,10 @@
   {/if}
 {/snippet}
 
-{#snippet from(lang)}
-  {t(announce ? COPY.payrollAhead : COPY.payrollAheadShort, lang, {
-    from: dateLong(note.ahead.from, lang),
-  })}
-{/snippet}
-
 {#if note?.ahead}
   <p class="payroll-note ahead" class:full={announce}>
-    <span class="l-bg">{@render from("bg")}</span>
-    <span class="l-en">{@render from("en")}</span>
+    <span class="l-bg">{t(COPY.lawFrom, "bg", { from: dateLong(note.ahead.from, "bg") })}</span>
+    <span class="l-en">{t(COPY.lawFrom, "en", { from: dateLong(note.ahead.from, "en") })}</span>
   </p>
 {/if}
 {#if note?.lag}

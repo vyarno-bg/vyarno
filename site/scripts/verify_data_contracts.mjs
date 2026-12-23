@@ -339,10 +339,12 @@ test("PRESETS.official (first-paint sentinel) tracks the published weights", () 
 test("payroll.json and the mirror.js offline sentinel agree", () => {
   // mirror.js's BG_PAYROLL_DEFAULT is what the SPA computes with before
   // payroll.json resolves. If the two disagree, the numbers change under the
-  // user mid-paint. The pipeline asserts the same parity from its side.
+  // user mid-paint. The set to agree with is the newest the payload carries,
+  // which the pages are on from two weeks before its day, so the refresh that
+  // promotes it on 1 January leaves this green. The pipeline asserts the same.
   const payroll = read("payroll");
   if (!payroll) return;
-  const live = payrollParams(payroll);
+  const live = payrollParams(payroll.next ?? payroll);
   // 1e-9, not exact equality: payroll.json rounds the contribution total to
   // 6 dp while mirror.js sums the five float line items. Same number, and a
   // real drift (a rate change) is orders of magnitude larger than this.

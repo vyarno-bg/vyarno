@@ -1150,16 +1150,17 @@ export function sellerKeeps({ priceCents, taxCents, commissionBp }) {
 }
 
 // ---------------------------------------------------------------------------
-// BG PAYROLL (gross <-> net) — 2026 formula
+// BG PAYROLL (gross <-> net)
 // ---------------------------------------------------------------------------
 
 /**
- * Bulgarian employee social-contribution + income-tax rates for 2026.
+ * Bulgarian employee social-contribution + income-tax rates, the offline
+ * sentinel's (`BG_PAYROLL_DEFAULT`).
  * Category 01 (III категория труд, born after 1959) — the default for
  * a typical Sofia office worker. Rates are decimal fractions; the five
  * employee lines sum to 13.78%.
  */
-export const BG_2026_RATES = Object.freeze({
+export const BG_RATES = Object.freeze({
   /** ДОО Пенсии, фонд Пенсии (1st pillar), born after 1959, III категория */
   pension: 0.0658,
   /** ДЗПО, Универсален пенсионен фонд (2nd pillar, supplementary), born after 1959 */
@@ -1174,7 +1175,7 @@ export const BG_2026_RATES = Object.freeze({
 
 /**
  * The five employee contribution lines in payslip order, keyed as
- * `BG_2026_RATES` keys. This array is what makes the itemised breakdown
+ * `BG_RATES` keys. This array is what makes the itemised breakdown
  * enumerable: the renderer walks it, so a line can never be silently
  * dropped from the display while still being deducted from the pay.
  */
@@ -1213,7 +1214,7 @@ const CONTRIB_KEY_BY_PUBLISHED = Object.freeze({
  * ал. 3. `pipeline/.../payroll.py#EMPLOYER_RATE_DERIVATION` is where that
  * reasoning lives, and it is named here rather than restated.
  */
-export const BG_2026_EMPLOYER_RATES = Object.freeze({
+export const BG_EMPLOYER_RATES = Object.freeze({
   pension: 0.0822,
   pension2: 0.028,
   sicknessMaternity: 0.021,
@@ -1227,12 +1228,12 @@ export const BG_2026_EMPLOYER_RATES = Object.freeze({
  * one number to add; it arrives separately and is a range until a sector says
  * otherwise.
  */
-export const BG_2026_TOTAL_EMPLOYER_RATE = Object.freeze(
-  BG_2026_EMPLOYER_RATES.pension +
-    BG_2026_EMPLOYER_RATES.pension2 +
-    BG_2026_EMPLOYER_RATES.sicknessMaternity +
-    BG_2026_EMPLOYER_RATES.unemployment +
-    BG_2026_EMPLOYER_RATES.health
+export const BG_TOTAL_EMPLOYER_RATE = Object.freeze(
+  BG_EMPLOYER_RATES.pension +
+    BG_EMPLOYER_RATES.pension2 +
+    BG_EMPLOYER_RATES.sicknessMaternity +
+    BG_EMPLOYER_RATES.unemployment +
+    BG_EMPLOYER_RATES.health
 );
 
 /**
@@ -1240,55 +1241,46 @@ export const BG_2026_TOTAL_EMPLOYER_RATE = Object.freeze(
  * for a reader whose sector is unknown. Both ends, never a midpoint — a single
  * figure here would be a rate no statute names.
  */
-export const BG_2026_WORK_ACCIDENT = Object.freeze({ min: 0.004, max: 0.011 });
+export const BG_WORK_ACCIDENT = Object.freeze({ min: 0.004, max: 0.011 });
 
 /** Sum of all employee contributions — should equal 13.78%. */
-export const BG_2026_TOTAL_EMPLOYEE_RATE = Object.freeze(
-  BG_2026_RATES.pension +
-    BG_2026_RATES.pension2 +
-    BG_2026_RATES.sicknessMaternity +
-    BG_2026_RATES.unemployment +
-    BG_2026_RATES.health
+export const BG_TOTAL_EMPLOYEE_RATE = Object.freeze(
+  BG_RATES.pension +
+    BG_RATES.pension2 +
+    BG_RATES.sicknessMaternity +
+    BG_RATES.unemployment +
+    BG_RATES.health
 );
 
-/** Bulgaria 2026 flat personal income tax rate (no tax-free allowance). */
-export const BG_2026_INCOME_TAX_RATE = 0.1;
+/** Flat personal income tax rate (no tax-free allowance), ЗДДФЛ чл. 48. */
+export const BG_INCOME_TAX_RATE = 0.1;
 
 /**
- * Maximum monthly insurable income, ЗБДОО 2026 as in force from
- * 2026-08-01. Insurance contributions are capped at this level: if gross
- * exceeds €2300, we apply the employee rates to €2300 only. The excess
- * above the cap is NOT exempt from income tax — only the
- * social-contribution base is capped.
- *
- * The statute sets this side in euro, so €2300 is exact and the BGN side
- * (4498.41) is the conversion. Deriving it the other way from the round
- * 4500 BGN the press quotes would publish €2300.81, a figure in no
- * statute — `payroll.py#_pair` is where that direction is fixed.
+ * Maximum monthly insurable income, ЗБДОО 2027 чл. 9, т. 3, ДВ бр. 115 от
+ * 22.12.2026. Contributions are charged up to here and no further; the income
+ * tax is charged on the whole salary.
  */
-export const BG_2026_MAX_INSURABLE = 2300.0;
+export const BG_MAX_INSURABLE = 2400.0;
 
-/** Bulgaria 2026 statutory minimum GROSS monthly wage, EUR (1213 BGN). */
-export const BG_2026_MIN_WAGE_GROSS = 620.2;
+/** Statutory minimum GROSS monthly wage, EUR, ПМС № 235, ДВ бр. 100 от 3.11.2026. */
+export const BG_MIN_WAGE_GROSS = 660.0;
 
 /**
- * OFFLINE SENTINEL — the frozen 2026 payroll parameters, used only when
- * `payroll.json` hasn't loaded (offline build, first paint before fetch
- * resolves). The LIVE source of truth is the pipeline-published
- * `payroll.json`; map it into this shape with `payrollParams(data.payroll)`
- * and pass the result to `bgNetSalary` / `bgGrossFromNet` / `buildLadder`.
- * Keep these numbers in parity with pipeline/src/vyarno_pipeline/payroll.py
- * (a pipeline test asserts it).
+ * OFFLINE SENTINEL — frozen payroll parameters, for the moment before
+ * `payroll.json` has loaded. The live source is that payload: map it with
+ * `payrollParams(data.payroll)` and pass the result to `bgNetSalary` /
+ * `bgGrossFromNet` / `buildLadder`. The numbers are the newest set in
+ * pipeline/src/vyarno_pipeline/payroll.py, and a test on each side holds them.
  */
 export const BG_PAYROLL_DEFAULT = Object.freeze({
-  rates: BG_2026_RATES,
-  totalEmployeeRate: BG_2026_TOTAL_EMPLOYEE_RATE,
-  employerRates: BG_2026_EMPLOYER_RATES,
-  totalEmployerRate: BG_2026_TOTAL_EMPLOYER_RATE,
-  workAccident: BG_2026_WORK_ACCIDENT,
-  incomeTaxRate: BG_2026_INCOME_TAX_RATE,
-  maxInsurable: BG_2026_MAX_INSURABLE,
-  minWageGross: BG_2026_MIN_WAGE_GROSS,
+  rates: BG_RATES,
+  totalEmployeeRate: BG_TOTAL_EMPLOYEE_RATE,
+  employerRates: BG_EMPLOYER_RATES,
+  totalEmployerRate: BG_TOTAL_EMPLOYER_RATE,
+  workAccident: BG_WORK_ACCIDENT,
+  incomeTaxRate: BG_INCOME_TAX_RATE,
+  maxInsurable: BG_MAX_INSURABLE,
+  minWageGross: BG_MIN_WAGE_GROSS,
 });
 
 /**
@@ -1375,7 +1367,7 @@ export function payrollParams(payload) {
  *
  * Where:
  *   gross            input salary, unchanged
- *   insurableBase    min(gross, BG_2026_MAX_INSURABLE) — cap for
+ *   insurableBase    min(gross, BG_MAX_INSURABLE) — cap for
  *                     social-contribution purposes only
  *   insurance        insurableBase × 13.78%
  *   taxable          gross − insurance (income tax base; NOT capped)
@@ -1393,13 +1385,13 @@ export function payrollParams(payload) {
  *   net       = 1000 − 137.80 − 86.22 = 775.98
  *   effective = 22.40%
  *
- * Worked example (gross = 3000 EUR, cap kicks in at the 2026-08-01 ceiling):
- *   insurableBase = 2300 (capped)
- *   insurance     = 2300 × 0.1378 = 316.94
- *   taxable       = 3000 − 316.94 = 2683.06
- *   tax           = 2683.06 × 0.10  = 268.31
- *   net           = 3000 − 316.94 − 268.31 = 2414.75
- *   effective     = 19.51%
+ * Worked example (gross = 3000 EUR, over a ceiling of 2400):
+ *   insurableBase = 2400 (capped)
+ *   insurance     = 2400 × 0.1378 = 330.72
+ *   taxable       = 3000 − 330.72 = 2669.28
+ *   tax           = 2669.28 × 0.10  = 266.93
+ *   net           = 3000 − 330.72 − 266.93 = 2402.35
+ *   effective     = 19.92%
  */
 export function bgNetSalary(gross, params = BG_PAYROLL_DEFAULT) {
   const g = Number(gross);
@@ -1492,9 +1484,13 @@ export function bgGrossFromNet(net, params = BG_PAYROLL_DEFAULT) {
 // THE ITEMISED PAYSLIP — the same number, shown line by line
 // ---------------------------------------------------------------------------
 
-/** Round to the cent. The unit every figure in the breakdown is displayed in. */
+/**
+ * Round to the cent, the unit of every figure in the breakdown. The millionth
+ * of a cent on top is for a half that floating point stores just under itself:
+ * a tenth of 129.05 is 12.905 and is held as 12.90499….
+ */
 function round2(x) {
-  return Math.round(x * 100) / 100;
+  return Math.round(x * 100 + 1e-6) / 100;
 }
 
 /**

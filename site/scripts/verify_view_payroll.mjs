@@ -992,6 +992,12 @@ test("the reader is told the sums are a year behind, and the note clears itself"
     next: { ...NEXT, effective_year: year + 1, effective_from: `${year + 1}-01-01` },
   };
   assert.equal(payrollNotice(staged, `${year + 1}-01-01`).lag, null);
+
+  // A year later still, on the same file: that wage is the lagging set's own,
+  // and calling it the new year's would be a figure no decree has set.
+  const row = { field: "min_wage_gross", value_eur: 900, effective_from: `${year + 1}-01-01` };
+  const later = payrollNotice({ ...staged, scheduled_changes: [row] }, `${year + 2}-01-02`).lag;
+  assert.deepEqual(later, { year: year + 1, currentYear: year + 2, minWageCurrent: false });
 });
 
 test("the kept pays come to one income on hand, under the rules of the reader's day", () => {

@@ -800,14 +800,10 @@ export const COPY = {
     bg: "Минималната заплата вече е тази за {now} г.",
     en: "The minimum wage is already the {now} one.",
   },
-  // The sums are under rules that are printed and have not started. After the
-  // day it is a true sentence still, so the served page may carry it.
-  payrollAhead: {
-    bg: "По правилата от {from} Дотогава фишът ти е по старите.",
-    en: "Under the rules from {from}. Your payslip follows the old ones until then.",
-  },
-  // Under a row, and no full stop: the Bulgarian date ends in one.
-  payrollAheadShort: { bg: "По правилата от {from}", en: "Under the rules from {from}" },
+  // Once a page, beside its answer, while the day of a printed law has not
+  // come. No full stop: the Bulgarian date ends in one. True after the day as
+  // well, so the served page may carry it.
+  lawFrom: { bg: "Сумите важат от {from}", en: "These sums apply from {from}" },
   // After the name of a figure that starts on that day (`labelFrom`).
   payrollFrom: { bg: "от {from}", en: "from {from}" },
   raiseLabel: {

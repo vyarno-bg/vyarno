@@ -647,15 +647,18 @@ export function payrollNotice(payload, today) {
   const ahead = isDay(day) && isDay(from) && from > day ? { from } : null;
   if (!payload || !isDay(today)) return { lag: null, ahead };
   const currentYear = Number(today.slice(0, 4));
+  // The one figure that can already be this year's while the set is not.
+  const minWageCurrent = (payload.scheduled_changes ?? []).some(
+    (row) =>
+      row?.field === "min_wage_gross" &&
+      isDay(row.effective_from) &&
+      row.effective_from.slice(0, 4) === today.slice(0, 4) &&
+      row.effective_from <= today
+  );
 
   const lag =
     Number.isInteger(now.effective_year) && now.effective_year < currentYear
-      ? {
-          year: now.effective_year,
-          currentYear,
-          // The one figure that can already be this year's while the set is not.
-          minWageCurrent: now.min_wage_gross_eur !== payload.min_wage_gross_eur,
-        }
+      ? { year: now.effective_year, currentYear, minWageCurrent }
       : null;
   return { lag, ahead };
 }

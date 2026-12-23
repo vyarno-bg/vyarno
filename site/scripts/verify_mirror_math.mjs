@@ -367,7 +367,7 @@ test("buildLadder converts every published GROSS rung to NET", () => {
   // The salary input is take-home; comparing it against gross rungs is the
   // unit mismatch that once pushed every Sofia salary into the top 1%.
   const dist = distOf({
-    P1: 620.2,
+    P1: 680,
     P10: 816.5,
     P20: 1000,
     P30: 1150,
@@ -381,7 +381,7 @@ test("buildLadder converts every published GROSS rung to NET", () => {
   });
   const ladder = buildLadder(dist, 1000);
   assert.equal(ladder.length, 11);
-  assert.ok(near(ladder[0], bgNetSalary(620.2).net, 1e-9));
+  assert.ok(near(ladder[0], bgNetSalary(680).net, 1e-9));
   assert.ok(ladder[10] < 6000, "top rung must be net, i.e. below its gross");
   assert.ok(
     ladder.every((v, i, a) => i === 0 || v > a[i - 1]),
@@ -392,7 +392,7 @@ test("buildLadder converts every published GROSS rung to NET", () => {
 test("no composed rung is below the statutory minimum wage", () => {
   // **A scalar re-level cannot follow a minimum wage that outran the mean.**
   // SES's 2022 vintage sits against a €363 minimum; the anchor is НСИ's newest
-  // quarter and the minimum is €620 today — +71% against the mean's +48% — so
+  // quarter and the minimum is €660 — +82% against the mean's +48% — so
   // the bottom of the scaled shape lands under a wage it is not lawful to pay
   // a full-time employee. A rung there is an artefact of the model, and it is
   // the one part of the ladder a reader on the minimum wage would check first.
@@ -414,7 +414,7 @@ test("no composed rung is below the statutory minimum wage", () => {
   };
   const dist = distOf({ ...under, ...over });
   // An anchor equal to `ses_mean` reproduces the rungs unscaled, so the three
-  // in `under` sit below the €620.20 floor and the eight in `over` clear it.
+  // in `under` sit below the €660 floor and the eight in `over` clear it.
   const gross = composeLadder(dist, 1000);
   for (const p of Object.keys(under)) {
     assert.equal(gross[p], BG_PAYROLL_DEFAULT.minWageGross, `${p} was published below it`);
@@ -456,12 +456,14 @@ test("the floored rung is a bound, and a cent never moves the rank by more than 
   // net, a cent apart. The honest answer at the rung is "in the bottom 10%".
   const dist = distOf({ P1: 300, P10: 500, P20: 700, P30: 800, P40: 900, P50: 1000 });
   Object.assign(dist.shape.ladder_ses, { P60: 1150, P70: 1300, P80: 1500, P90: 1900, P99: 3500 });
-  const ladder = buildLadder(dist, 1000);
-  const floor = bgNetSalary(BG_PAYROLL_DEFAULT.minWageGross).net;
+  // €620.20 because its payslip rounds up, to a cent above the exact rung.
+  const law = { ...BG_PAYROLL_DEFAULT, minWageGross: 620.2 };
+  const ladder = buildLadder(dist, 1000, law);
+  const floor = bgNetSalary(law.minWageGross).net;
   assert.equal(ladder[1], floor, "the fixture no longer floors P10");
   assert.deepEqual(ladderPosition(floor, ladder), { rank: 10, bottom: true });
   assert.deepEqual(ladderPosition(floor - 150, ladder), { rank: 10, bottom: true });
-  const slip = bgPayrollBreakdown(BG_PAYROLL_DEFAULT.minWageGross).net;
+  const slip = bgPayrollBreakdown(law.minWageGross).net;
   assert.ok(slip > floor, "the payslip no longer rounds above the rung; pick a wage that does");
   assert.deepEqual(ladderPosition(slip, ladder), { rank: 10, bottom: true });
   assert.deepEqual(ladderPosition(slip + 0.01, ladder), { rank: 10, bottom: false });
@@ -484,10 +486,9 @@ test("buildLadder uses the payroll params it is given, not a frozen copy", () =>
   assert.ok(buildLadder(dist, 1000, doubledTax)[0] < buildLadder(dist, 1000)[0]);
   // The tax rate reaches the ladder through `bgNetSalary` alone. The minimum
   // wage reaches it through `composeLadder`, which is a second hand-off and the
-  // one that can be dropped on its own — and the published
-  // `min_wage_gross_eur` is €620.20 today, the same figure as the offline
-  // sentinel, so a ladder built off the sentinel is indistinguishable from a
-  // correct one until the ЗБДОО moves it.
+  // one that can be dropped on its own — and the sentinel's is the published
+  // one, so a ladder built off the sentinel is indistinguishable from a correct
+  // one until an act moves it.
   const raisedFloor = { ...BG_PAYROLL_DEFAULT, minWageGross: 1500 };
   assert.equal(buildLadder(dist, 1000, raisedFloor)[0], bgNetSalary(1500, raisedFloor).net);
   assert.equal(buildLadder(dist, 1000)[0], bgNetSalary(1000).net);

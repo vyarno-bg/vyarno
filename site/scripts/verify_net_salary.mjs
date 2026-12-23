@@ -53,10 +53,10 @@ import {
   bgPayslipFromNet,
   payrollParams,
   BG_PAYROLL_DEFAULT,
-  BG_2026_RATES,
-  BG_2026_INCOME_TAX_RATE,
-  BG_2026_MAX_INSURABLE,
-  BG_2026_TOTAL_EMPLOYEE_RATE,
+  BG_RATES,
+  BG_INCOME_TAX_RATE,
+  BG_MAX_INSURABLE,
+  BG_TOTAL_EMPLOYEE_RATE,
   BG_CONTRIB_LINES,
 } from "../src/lib/mirror.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
@@ -67,7 +67,7 @@ import { published } from "./published-payload.mjs";
 // Constants
 // ---------------------------------------------------------------------------
 
-test("BG_2026_TOTAL_EMPLOYEE_RATE = 13.78% (sum of pension + 2nd pillar + sickness + unemployment + health)", () => {
+test("BG_TOTAL_EMPLOYEE_RATE = 13.78% (sum of pension + 2nd pillar + sickness + unemployment + health)", () => {
   // Sum the five lines manually and assert the constant equals 13.78%.
   // ЗБДОО sets the five employee lines; the total is what the SPA actually
   // applies, so the total must be right and the split is what the payslip
@@ -75,41 +75,36 @@ test("BG_2026_TOTAL_EMPLOYEE_RATE = 13.78% (sum of pension + 2nd pillar + sickne
   // reader a breakdown that does not add up to their own deduction.
   const expected = 0.1378;
   assert.ok(
-    Math.abs(BG_2026_TOTAL_EMPLOYEE_RATE - expected) < 1e-9,
-    `got ${BG_2026_TOTAL_EMPLOYEE_RATE}, expected ${expected}`
+    Math.abs(BG_TOTAL_EMPLOYEE_RATE - expected) < 1e-9,
+    `got ${BG_TOTAL_EMPLOYEE_RATE}, expected ${expected}`
   );
 });
 
-test("BG_2026_INCOME_TAX_RATE = 10% (BG flat personal income tax)", () => {
-  assert.equal(BG_2026_INCOME_TAX_RATE, 0.1);
+test("BG_INCOME_TAX_RATE = 10% (BG flat personal income tax)", () => {
+  assert.equal(BG_INCOME_TAX_RATE, 0.1);
 });
 
-test("BG_2026_MAX_INSURABLE = €2300 (ЗБДОО 2026, in force 2026-08-01)", () => {
-  // "Максимален осигурителен доход", set in euro by the State Social
-  // Insurance Budget Act 2026 (adopted 2026-07-22, in force 2026-08-01).
-  //
-  // The sentinel has to equal whatever `data/published/payroll.json` ships,
-  // or first paint computes one net pay and the fetch corrects it a moment
-  // later; `test_the_spa_sentinel_matches_the_payroll_json_actually_shipped`
-  // is the assertion that holds the pair together across a refresh. This one
-  // pins the value itself, so a sentinel edited to match a payload that was
-  // itself wrong still has to face the statute.
-  assert.equal(BG_2026_MAX_INSURABLE, 2300.0);
+test("BG_MAX_INSURABLE = €2400 (ЗБДОО 2027, in force 2027-01-01)", () => {
+  // «Максимален месечен размер на осигурителния доход», чл. 9, т. 3, ДВ бр. 115
+  // от 22.12.2026. The parity tests hold the sentinel to the payload; this one
+  // pins the value, so a sentinel edited to match a payload that was itself
+  // wrong still has to face the statute.
+  assert.equal(BG_MAX_INSURABLE, 2400.0);
 });
 
-test("BG_2026_RATES are non-zero + sum to the total", () => {
+test("BG_RATES are non-zero + sum to the total", () => {
   const lines = [
-    BG_2026_RATES.pension,
-    BG_2026_RATES.pension2,
-    BG_2026_RATES.sicknessMaternity,
-    BG_2026_RATES.unemployment,
-    BG_2026_RATES.health,
+    BG_RATES.pension,
+    BG_RATES.pension2,
+    BG_RATES.sicknessMaternity,
+    BG_RATES.unemployment,
+    BG_RATES.health,
   ];
   for (const r of lines) {
     assert.ok(r > 0 && r < 0.1, `rate out of band: ${r}`);
   }
   const sum = lines.reduce((a, b) => a + b, 0);
-  assert.ok(Math.abs(sum - BG_2026_TOTAL_EMPLOYEE_RATE) < 1e-12);
+  assert.ok(Math.abs(sum - BG_TOTAL_EMPLOYEE_RATE) < 1e-12);
 });
 
 // ---------------------------------------------------------------------------
@@ -173,34 +168,34 @@ test("bgNetSalary(1077) — near the minimum wage, no cap", () => {
   assert.ok(Math.abs(r.insurance - 148.41) < 0.01, `insurance=${r.insurance}, expected 148.41`);
 });
 
-test("bgNetSalary(3000) — cap kicks in (gross > 2300)", () => {
-  // insurance base = 2300 (capped)
-  // insurance     = 2300 × 0.1378 = 316.94
-  // taxable       = 3000 - 316.94 = 2683.06
-  // tax           = 2683.06 × 0.10  = 268.31
-  // net           = 3000 - 316.94 - 268.31 = 2414.75
+test("bgNetSalary(3000) — cap kicks in (gross > 2400)", () => {
+  // insurance base = 2400 (capped)
+  // insurance     = 2400 × 0.1378 = 330.72
+  // taxable       = 3000 - 330.72 = 2669.28
+  // tax           = 2669.28 × 0.10  = 266.93
+  // net           = 3000 - 330.72 - 266.93 = 2402.35
   const r = bgNetSalary(3000);
   assert.equal(r.gross, 3000);
-  assert.equal(r.insurableBase, 2300);
+  assert.equal(r.insurableBase, 2400);
   assert.equal(r.insuranceCapped, true);
-  assert.ok(Math.abs(r.insurance - 316.94) < 0.01, `insurance=${r.insurance}`);
-  assert.ok(Math.abs(r.taxable - 2683.06) < 0.01, `taxable=${r.taxable}`);
-  assert.ok(Math.abs(r.tax - 268.31) < 0.01, `tax=${r.tax}`);
-  assert.ok(Math.abs(r.net - 2414.75) < 0.01, `net=${r.net}`);
+  assert.ok(Math.abs(r.insurance - 330.72) < 0.01, `insurance=${r.insurance}`);
+  assert.ok(Math.abs(r.taxable - 2669.28) < 0.01, `taxable=${r.taxable}`);
+  assert.ok(Math.abs(r.tax - 266.93) < 0.01, `tax=${r.tax}`);
+  assert.ok(Math.abs(r.net - 2402.35) < 0.01, `net=${r.net}`);
 });
 
-test("bgNetSalary at the cap (2300) — boundary, no cap flag", () => {
+test("bgNetSalary at the cap — boundary, no cap flag", () => {
   // gross == cap should not trip the cap flag (we cap at min(g, cap),
   // and min(cap, cap) = cap exactly, so no clamping happens).
-  const r = bgNetSalary(BG_2026_MAX_INSURABLE);
+  const r = bgNetSalary(BG_MAX_INSURABLE);
   assert.equal(r.insuranceCapped, false);
-  assert.equal(r.insurableBase, BG_2026_MAX_INSURABLE);
+  assert.equal(r.insurableBase, BG_MAX_INSURABLE);
 });
 
 test("bgNetSalary just over the cap — flag is true", () => {
-  const r = bgNetSalary(BG_2026_MAX_INSURABLE + 0.36);
+  const r = bgNetSalary(BG_MAX_INSURABLE + 0.36);
   assert.equal(r.insuranceCapped, true);
-  assert.equal(r.insurableBase, BG_2026_MAX_INSURABLE);
+  assert.equal(r.insurableBase, BG_MAX_INSURABLE);
 });
 
 test("bgNetSalary(10000) — high earner, insurance capped at cap × rate", () => {
@@ -208,7 +203,7 @@ test("bgNetSalary(10000) — high earner, insurance capped at cap × rate", () =
   // Written off the constant rather than the figure, because the point is
   // the capping, not the ceiling of any particular year.
   const r = bgNetSalary(10000);
-  const expectedInsurance = BG_2026_MAX_INSURABLE * BG_2026_TOTAL_EMPLOYEE_RATE;
+  const expectedInsurance = BG_MAX_INSURABLE * BG_TOTAL_EMPLOYEE_RATE;
   assert.ok(
     Math.abs(r.insurance - expectedInsurance) < 0.01,
     `insurance=${r.insurance}, expected ${expectedInsurance.toFixed(2)}`
@@ -252,9 +247,9 @@ test("bgGrossFromNet -> bgNetSalary round-trip for 1000 EUR net (no cap)", () =>
 test("bgGrossFromNet -> bgNetSalary round-trip above the cap", () => {
   // Test the cap branch by picking nets that imply gross > cap.
   // Branch 2 (cap) is selected when the branch-1 candidate gross
-  // exceeds the cap. At the 2026-08-01 ceiling of 2300 the no-cap formula
-  // gives gross = net / 0.77598, so net / 0.77598 > 2300 means
-  // net > 1784.75 triggers branch 2. The crossover net ≈ 1785.
+  // exceeds the cap. At a ceiling of 2400 the no-cap formula gives
+  // gross = net / 0.77598, so net / 0.77598 > 2400 means net > 1862.35
+  // triggers branch 2.
   for (const targetNet of [2000, 2500, 3000, 4000, 5000]) {
     const gross = bgGrossFromNet(targetNet);
     const reDerived = bgNetSalary(gross);
@@ -269,8 +264,8 @@ test("bgGrossFromNet -> bgNetSalary round-trip above the cap", () => {
 
 test("bgGrossFromNet(1000) back-computes ~1288.69 EUR", () => {
   // Branch 1: gross = 1000 / 0.77598 = 1288.69
-  // Branch 2: gross = (1000 + 2300 × 0.1378 × 0.9) / 0.9
-  //        = 1111.11 + 316.94 = 1428.05
+  // Branch 2: gross = (1000 + 2400 × 0.1378 × 0.9) / 0.9
+  //        = 1111.11 + 330.72 = 1441.83
   // Branch 1 should be picked (closer round-trip).
   const g = bgGrossFromNet(1000);
   assert.ok(Math.abs(g - 1288.69) < 0.5, `expected ~1288.69, got ${g}`);
@@ -278,24 +273,23 @@ test("bgGrossFromNet(1000) back-computes ~1288.69 EUR", () => {
 
 /** The net a gross exactly at the ceiling pays, to the cent: where the branches meet. */
 const LAST_INSURABLE_NET =
-  Math.floor(
-    BG_2026_MAX_INSURABLE * (1 - BG_2026_TOTAL_EMPLOYEE_RATE) * (1 - BG_2026_INCOME_TAX_RATE) * 100
-  ) / 100;
+  Math.floor(BG_MAX_INSURABLE * (1 - BG_TOTAL_EMPLOYEE_RATE) * (1 - BG_INCOME_TAX_RATE) * 100) /
+  100;
 
 test("bgGrossFromNet takes the no-cap inverse to the ceiling and the capped one past it", () => {
   // Each side is held to ITS OWN formula. Asserting only that the gross clears
   // the ceiling cannot go red: the wrong inverse clears it too, by more. The
   // crossover is read off the constants, so it follows the ceiling the statute
   // sets rather than naming an old one.
-  const R = BG_2026_TOTAL_EMPLOYEE_RATE;
-  const T = BG_2026_INCOME_TAX_RATE;
+  const R = BG_TOTAL_EMPLOYEE_RATE;
+  const T = BG_INCOME_TAX_RATE;
   for (const net of [1000, LAST_INSURABLE_NET]) {
     const g = bgGrossFromNet(net);
     assert.ok(Math.abs(g - net / ((1 - R) * (1 - T))) < 1e-9, `${net} net → ${g}, not no-cap`);
   }
   for (const net of [LAST_INSURABLE_NET + 0.01, 4000]) {
     const g = bgGrossFromNet(net);
-    const capped = net / (1 - T) + BG_2026_MAX_INSURABLE * R;
+    const capped = net / (1 - T) + BG_MAX_INSURABLE * R;
     assert.ok(Math.abs(g - capped) < 1e-9, `${net} net → ${g}, not the capped inverse`);
   }
 });
@@ -309,7 +303,7 @@ test("Sofia net for the live anchor (€1914.7 gross, 2026-Q1) is ~€1486", () 
   // GROSS wage — 2026-Q1 = mean(Jan 1865, Feb 1818, Mar 2061) = 1914.7 EUR
   // (deseasonalized off the March bonus spike; the single-month March 2061
   // is retained only as `latest_month`). Apply bgNetSalary(1914.7):
-  //   insurance 1914.7 × 0.1378 = 263.85 (below the 2300 cap)
+  //   insurance 1914.7 × 0.1378 = 263.85 (below the cap)
   //   taxable   1914.7 - 263.85 = 1650.85
   //   tax       1650.85 × 0.10  = 165.09
   //   net       1914.7 - 263.85 - 165.09 = 1485.76
@@ -332,8 +326,8 @@ test("Sofia net for the live anchor (€1914.7 gross, 2026-Q1) is ~€1486", () 
 // is correct — right up to the ceiling. Past it the insurance stops growing
 // while the formula keeps assuming it does, so the answer comes out high.
 // Taking it unconditionally is a real, shipped defect in this class of
-// calculator rather than a hypothetical one: for €2100 net it returns
-// €2706.26, and the deduction column printed underneath that gross pays a
+// calculator rather than a hypothetical one: for €2200 net it returns
+// €2835.12, and the deduction column printed underneath that gross pays a
 // visibly different net. The error is one-directional, grows with salary, and
 // only appears once the gross clears the ceiling — which is exactly the band
 // where nobody re-checks, because the figure still looks like a salary.
@@ -446,21 +440,21 @@ test("the salary page's gross pays back the net it was asked for, both ways roun
   }
 });
 
-test("bgGrossFromNet(2100) takes the at-ceiling branch, not net / 0.77598", () => {
-  const g = bgGrossFromNet(2100);
-  assert.ok(Math.abs(g - 2650.27) < 0.01, `expected 2650.27, got ${g}`);
+test("bgGrossFromNet(2200) takes the at-ceiling branch, not net / 0.77598", () => {
+  const g = bgGrossFromNet(2200);
+  assert.ok(Math.abs(g - 2775.16) < 0.01, `expected 2775.16, got ${g}`);
 
-  // The rejected candidate: €2706.26 IS the below-ceiling inverse, and it is
+  // The rejected candidate: €2835.12 IS the below-ceiling inverse, and it is
   // wrong precisely because the gross it produces is over the ceiling. If this
   // assertion fails, the arithmetic has moved and the branch-selection test
   // above has stopped testing the branch it names.
-  const belowCeilingInverse = 2100 / (1 - 0.1378 - 0.1 * (1 - 0.1378));
+  const belowCeilingInverse = 2200 / (1 - 0.1378 - 0.1 * (1 - 0.1378));
   assert.ok(
-    Math.abs(belowCeilingInverse - 2706.26) < 0.01,
-    `the wrong answer is no longer 2706.26 but ${belowCeilingInverse.toFixed(2)}`
+    Math.abs(belowCeilingInverse - 2835.12) < 0.01,
+    `the wrong answer is no longer 2835.12 but ${belowCeilingInverse.toFixed(2)}`
   );
   assert.ok(
-    belowCeilingInverse > BG_2026_MAX_INSURABLE,
+    belowCeilingInverse > BG_MAX_INSURABLE,
     "premise: the below-ceiling inverse lands over the ceiling, so it cannot be used"
   );
 
@@ -469,19 +463,19 @@ test("bgGrossFromNet(2100) takes the at-ceiling branch, not net / 0.77598", () =
   // not the one asked for. The gap is what a reader would silently lose.
   const rejected = bgNetSalary(belowCeilingInverse);
   assert.ok(
-    Math.abs(rejected.net - 2150.38) < 0.01,
-    `the rejected candidate pays ${rejected.net.toFixed(2)}, expected 2150.38`
+    Math.abs(rejected.net - 2253.96) < 0.01,
+    `the rejected candidate pays ${rejected.net.toFixed(2)}, expected 2253.96`
   );
   assert.ok(
-    rejected.net - 2100 > 40,
-    `the two branches now differ by ${(rejected.net - 2100).toFixed(2)}, so this ` +
+    rejected.net - 2200 > 40,
+    `the two branches now differ by ${(rejected.net - 2200).toFixed(2)}, so this ` +
       "case no longer exercises the ceiling and needs a higher net"
   );
   // Both candidates are charged the SAME insurance — it is capped either way —
   // so the disagreement is the inverse and never the parameters. This is the
   // assertion that goes red if it ever turns out to be a rate after all.
   assert.ok(
-    Math.abs(rejected.insurance - BG_2026_MAX_INSURABLE * BG_2026_TOTAL_EMPLOYEE_RATE) < 0.01,
+    Math.abs(rejected.insurance - BG_MAX_INSURABLE * BG_TOTAL_EMPLOYEE_RATE) < 0.01,
     rejected.insurance
   );
 });
@@ -513,7 +507,7 @@ test("the five fund lines sum EXACTLY to the contributions total", () => {
     1000,
     1077,
     1500,
-    BG_2026_MAX_INSURABLE,
+    BG_MAX_INSURABLE,
     2624.31,
     3000,
     10000,
@@ -538,7 +532,7 @@ test("the five fund lines sum EXACTLY to the contributions total", () => {
 });
 
 test("the payslip column balances: gross − deductions = net, in cents", () => {
-  for (const gross of [620.2, 1000, BG_2026_MAX_INSURABLE, 2624.31, 3000, 10000]) {
+  for (const gross of [620.2, 1000, BG_MAX_INSURABLE, 2624.31, 3000, 10000]) {
     const b = bgPayrollBreakdown(gross);
     assert.ok(
       Math.abs(b.insurance + b.tax - b.totalDeductions) < 1e-9,
@@ -555,12 +549,25 @@ test("the payslip column balances: gross − deductions = net, in cents", () => 
   }
 });
 
+test("half a cent goes up, on every gross and not where the float allows", () => {
+  // Checked in whole cents. In floating point a tenth of 731.15 is 73.11499…,
+  // and a plain Math.round prints that payslip, €848 gross, a cent low.
+  const params = payrollParams(null);
+  for (let cents = 60000; cents <= 260000; cents += 1) {
+    const base = Math.min(cents, 100 * params.maxInsurable);
+    const insurance = Math.floor((base * 1378 + 5000) / 10000);
+    const tax = Math.floor((cents - insurance + 5) / 10);
+    const { net } = bgPayrollBreakdown(cents / 100, params);
+    assert.equal(Math.round(100 * net), cents - insurance - tax, `${cents / 100} gross`);
+  }
+});
+
 test("the breakdown itemises the same money bgNetSalary withholds", () => {
   // The itemised view is a display layer over the same arithmetic — not a
   // second implementation that could drift. Every downstream comparison still
   // runs on bgNetSalary, so a breakdown that disagreed with it by more than
   // display rounding would put two different numbers for one salary on screen.
-  for (const gross of [800, 1500, BG_2026_MAX_INSURABLE, 2624.31, 5000]) {
+  for (const gross of [800, 1500, BG_MAX_INSURABLE, 2624.31, 5000]) {
     const exact = bgNetSalary(gross);
     const b = bgPayrollBreakdown(gross);
     assert.ok(Math.abs(b.insurance - exact.insurance) < 0.01, `insurance @${gross}`);
@@ -581,14 +588,14 @@ test("bgPayslipFromNet lands on the typed net exactly, not a cent away", () => {
   // both are tried and the closer one kept.
   //
   // **Cent by cent, because a list of round salaries cannot see this.** Trying
-  // only the nearest cent leaves 6425 of the 60003 nets swept below a cent out
-  // — 10.7% — and yet €500, €1000, €2100 and €5000 are all among the ones it
+  // only the nearest cent leaves 7716 of the 60003 nets swept below a cent out
+  // — 12.9% — and yet €500, €1000, €2100 and €5000 are all among the ones it
   // gets right. The offenders are scattered through the range at that density,
   // so which nets a fixture happens to name decides whether it catches anything
   // at all.
   //
   // Three bands, because the inverse is piecewise at the insurance ceiling.
-  // €1784.75 is the last net whose gross is fully insurable, so the middle band
+  // €1862.35 is the last net whose gross is fully insurable, so the middle band
   // crosses that boundary and the third sits wholly above it.
   for (const [fromCents, toCents] of [
     [50000, 80000],
@@ -618,6 +625,9 @@ test("a tax relief lowers the base and never the tax past nought, both ways", ()
   // 431,10 taxable is less than the relief, so there is no tax to pay.
   assert.deepEqual(slip(500), { relief: 431.1, tax: 0, net: 431.1 });
 
+  // A tax of exactly half a cent goes up: a tenth of 129,05 is 12,905.
+  assert.deepEqual(slip(660), { relief: 440, tax: 12.91, net: 556.14 });
+
   // No tax, the boundary at 510,32 gross, taxed, and the insurance ceiling.
   for (const [from, to] of [
     [30000, 50000],
@@ -636,15 +646,15 @@ test("bgPayslipFromNet(2100) reproduces the whole column", () => {
   // built from the wrong insurable base, and €2100 net is above the ceiling
   // so this is the case where that would show.
   const p = bgPayslipFromNet(2100);
-  assert.equal(p.gross, 2650.27);
-  assert.equal(p.insurableBase, BG_2026_MAX_INSURABLE);
+  assert.equal(p.gross, 2664.05);
+  assert.equal(p.insurableBase, BG_MAX_INSURABLE);
   assert.equal(p.insuranceCapped, true);
-  assert.equal(p.insurance, 316.94);
+  assert.equal(p.insurance, 330.72);
   // gross − insurance is net / 0.9 whatever the ceiling is, so these two hold
   // across a ceiling change while the three above them move with it.
   assert.equal(p.taxable, 2333.33);
   assert.equal(p.tax, 233.33);
-  assert.equal(p.totalDeductions, 550.27);
+  assert.equal(p.totalDeductions, 564.05);
   assert.equal(p.net, 2100);
 });
 
@@ -658,17 +668,16 @@ test("each line carries the statutory rate it was charged at", () => {
   );
   for (const key of BG_CONTRIB_LINES) {
     assert.ok(
-      Math.abs(byKey[key].ratePct - 100 * BG_2026_RATES[key]) < 1e-9,
+      Math.abs(byKey[key].ratePct - 100 * BG_RATES[key]) < 1e-9,
       `${key} is labelled ${byKey[key].ratePct}%, charged at ` +
-        `${(100 * BG_2026_RATES[key]).toFixed(2)}%`
+        `${(100 * BG_RATES[key]).toFixed(2)}%`
     );
   }
   // Sanity: at a capped gross, each line is its rate applied to the CEILING,
   // not to the salary. A line computed off the gross would be ~30% high here.
   assert.ok(
-    Math.abs(byKey.health.amount - BG_2026_MAX_INSURABLE * 0.032) < 0.01,
-    `health line ${byKey.health.amount}, expected ` +
-      `~${(BG_2026_MAX_INSURABLE * 0.032).toFixed(2)}`
+    Math.abs(byKey.health.amount - BG_MAX_INSURABLE * 0.032) < 0.01,
+    `health line ${byKey.health.amount}, expected ` + `~${(BG_MAX_INSURABLE * 0.032).toFixed(2)}`
   );
 });
 
@@ -707,7 +716,7 @@ test("payrollParams reads the five fund lines out of the published payload", () 
   assert.equal(params.rates.sicknessMaternity, 0.01, "snake_case key was not mapped");
   assert.equal(params.rates.health, 0.04);
   // And the breakdown genuinely follows them — a params object closed over
-  // BG_2026_RATES would pass the reads above and fail this.
+  // BG_RATES would pass the reads above and fail this.
   const b = bgPayrollBreakdown(1000, params);
   assert.ok(Math.abs(b.insurance - 155) < 0.01, `insurance ${b.insurance}, expected 155`);
   const health = b.lines.find((l) => l.key === "health");
@@ -729,7 +738,7 @@ test("payrollParams falls back to ALL FIVE sentinel rates when one is missing", 
   for (const key of BG_CONTRIB_LINES) {
     assert.equal(
       params.rates[key],
-      BG_2026_RATES[key],
+      BG_RATES[key],
       `${key} was not restored to the sentinel after a partial payload`
     );
   }
@@ -765,8 +774,8 @@ test("labour cost is gross plus the employer's own contributions", () => {
 
 test("the wedge over labour cost is 34.75% at the ТЗПБ floor", () => {
   // 1 − 775.98 / 1189.20. Below the ceiling it is a constant, so the same
-  // figure has to come back at any gross under €2300.
-  for (const gross of [700, 1000, 2000, 2300]) {
+  // figure has to come back at any gross up to the ceiling.
+  for (const gross of [700, 1000, 2000, BG_MAX_INSURABLE]) {
     const c = bgLabourCost(gross, BG_PAYROLL_DEFAULT, 0.004);
     assert.ok(
       Math.abs(c.wedgePct - 34.748) < 0.01,
@@ -795,14 +804,14 @@ test("the two denominators do not agree, and both are right", () => {
 test("both sides of the contribution stop at the one ceiling", () => {
   // КСО чл. 6, ал. 3 caps the осигурителен доход before splitting it, and чл.
   // 157, ал. 6 and ЗЗО чл. 40 put ДЗПО and health on that same base. At €6000
-  // the employer pays 18.92% of €2300, not of €6000 — €435.16, not €1135.20.
+  // the employer pays 18.92% of €2400, not of €6000 — €454.08, not €1135.20.
   const c = bgLabourCost(6000, BG_PAYROLL_DEFAULT, 0.004);
-  assert.ok(Math.abs(c.employerTotal - 435.16) < 0.01, `got ${c.employerTotal.toFixed(2)}`);
-  assert.ok(Math.abs(c.wedgePct - 20.519) < 0.01, `got ${c.wedgePct.toFixed(3)}%`);
+  assert.ok(Math.abs(c.employerTotal - 454.08) < 0.01, `got ${c.employerTotal.toFixed(2)}`);
+  assert.ok(Math.abs(c.wedgePct - 20.944) < 0.01, `got ${c.wedgePct.toFixed(3)}%`);
 });
 
 test("the three shares partition the labour cost exactly", () => {
-  for (const gross of [620.2, 1000, 2300, 2301, 6000, 20000]) {
+  for (const gross of [660, 1000, BG_MAX_INSURABLE, BG_MAX_INSURABLE + 1, 6000, 20000]) {
     const c = bgLabourCost(gross, BG_PAYROLL_DEFAULT, 0.007);
     const total = c.netSharePct + c.employeeSharePct + c.employerSharePct;
     assert.ok(Math.abs(total - 100) < 1e-9, `${gross}: bands sum to ${total}`);
@@ -813,7 +822,7 @@ test("the ceiling is forced into the sample even off the grid", () => {
   // The curve's only kink is at the ceiling, and a sampler that steps over it
   // draws a straight line — a wrong picture rather than a coarse one. The step
   // count here is deliberately one the ceiling does NOT land on, because at 60
-  // steps over €6000 it lands on €2300 by coincidence and the forcing could be
+  // steps over €6000 it lands on €2400 by coincidence and the forcing could be
   // deleted with nothing going red.
   const w = bgLabourWedge({ steps: 7, maxGross: 6000 });
   assert.ok(

@@ -670,9 +670,9 @@ sector percentile nobody publishes. The wiring layer does the same — `view/res
 refuses `categories`, so it cannot become Σ(w·r). Where a wrong call would be a
 wrong number, the parameter list is the guard.
 
-`payroll.json` is the source of truth for BG payroll and the `BG_2026_*`
-constants are an offline sentinel for first paint only — **a law change is a
-pipeline table edit and a re-run, with no SPA code change.**
+`payroll.json` is the source of truth for BG payroll and `BG_PAYROLL_DEFAULT` is
+an offline sentinel for first paint only — **a law change is a pipeline table
+edit and a re-run**, with the sentinel moved in the same commit.
 
 **Which of the payload's sets applies is decided by the reader's date, once.**
 `view/payroll.js#payrollShown(payload, today)` is the set the pages compute
@@ -685,12 +685,13 @@ December payslip follows.
 `verify_wiring.mjs` holds that no `$derived` reads `data.payroll` past it.
 `today` is `view/freshness.js#sofiaDay(Date.now())`, and empty at build, which
 reads the payload on its own `as_of`: one commit builds one page.
-`payrollNotice` is the other half, drawn by `lib/PayrollNote.svelte` under the
-payslip, the wedge and the percentile: `lag`, when the newest set is for an
-earlier year than the calendar's, and `ahead`, the shown set's first day while it
-has not come. **A figure of a set that has not started is printed with that day**,
-on the served page too, where «от 1 януари 2027 г.» stays true for a reader who
-opens it later; `labelFrom` puts the day after a bare label.
+`payrollNotice` is the other half, drawn by `lib/PayrollNote.svelte`: `lag`, when
+the newest set is for an earlier year than the calendar's, under every payroll
+figure, and `ahead`, the shown set's first day while it has not come. **A page on
+a set that has not started says from which day, once, beside its answer**
+(`COPY.lawFrom`), on the served page too, where «Сумите важат от 1 януари 2027 г.»
+stays true for a reader who opens it later; `labelFrom` puts the day after a
+label that stands alone. The line goes at midnight in Sofia.
 `/market/` converts НСИ's published quarter with the payload's own set and
 does not move on the reader's date, because that wage is a past quarter's.
 

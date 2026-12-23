@@ -322,7 +322,7 @@ test(
     const law = payrollShown(payroll, "");
     const { ahead } = payrollNotice(payroll, "");
     if (ahead) {
-      const said = t(COPY.payrollAhead, "bg", { from: dateLong(ahead.from, "bg") });
+      const said = t(COPY.lawFrom, "bg", { from: dateLong(ahead.from, "bg") });
       assert.ok(html.includes(said), `/how/ serves next year's figures without «${said}»`);
     }
     const bgInt = (x) => Math.round(x).toLocaleString("bg-BG", { maximumFractionDigits: 0 });

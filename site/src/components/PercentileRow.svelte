@@ -84,7 +84,7 @@
   {#if answered}
     <!-- The rungs are gross figures turned into net ones, so a rank is a
          payroll figure and owes the same line the payslip does. -->
-    <PayrollNote note={calc.payrollNote} />
+    <PayrollNote note={{ lag: calc.payrollNote.lag }} />
     {#if calc.hasHousehold}
       <!-- What makes the figure above a range, so it stays with it. -->
       <div class="rr-t">
