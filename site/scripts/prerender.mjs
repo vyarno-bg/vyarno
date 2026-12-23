@@ -633,9 +633,10 @@ export async function renderPages(payloads) {
  * A page without its comments: ours, written for whoever edits the entry, and
  * the ones Svelte leaves for a hydration this site does not do.
  *
- * One alone on its line goes with the line. Any other leaves the space around
- * it, which may be all that parts two words. Gone over until nothing changes,
- * because taking one out can join the ends of another.
+ * One alone on its line goes with the line; any other leaves the space around
+ * it, which may be all that parts two words. The first pass ends at its own
+ * `-->`: run on to one that ends a line, and a marker with words after it takes
+ * the rest of the page along. Repeated, since a cut can join two ends of one.
  *
  * @param {string} html
  * @returns {string}
@@ -644,7 +645,7 @@ export function withoutComments(html) {
   let before;
   do {
     before = html;
-    html = html.replace(/^[ \t]*<!--[\s\S]*?-->\n/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+    html = html.replace(/^[ \t]*<!--(?:(?!-->)[\s\S])*-->\n/gm, "").replace(/<!--[\s\S]*?-->/g, "");
   } while (html !== before);
   return html;
 }

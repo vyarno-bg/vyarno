@@ -511,6 +511,18 @@ test("no served page carries a comment", { skip: needsBuild }, async () => {
   }
 });
 
+test("every served page is whole, down to its footer", { skip: needsBuild }, async () => {
+  // A step that cuts text out of a page can cut too much, and what goes is the
+  // end: the last sections, the links and the attribution. A page is well over
+  // `MIN_PRERENDERED` either way, and its head is untouched.
+  for (const page of SERVED_PAGES) {
+    const html = await readFile(join(DIST, ...page), "utf8");
+    for (const tag of ["<main", "</main>", "<footer", "</footer>", "</body>"]) {
+      assert.equal(html.split(tag).length - 1, 1, `${page.join("/")} does not serve one ${tag}`);
+    }
+  }
+});
+
 test("the served pages carry one language, not two", { skip: needsBuild }, async () => {
   // The class, counted over the raw file, on every entry. A crawler that
   // strips tags reads a `.l-bg` / `.l-en` pair as one run of text — «С колко
