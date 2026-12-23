@@ -96,7 +96,7 @@ branch to park work in progress.
 cd pipeline
 python3 -m venv .venv            # PEP 668: use a venv, not system pip
 source .venv/bin/activate
-pip install -r requirements-dev.txt && pip install -e . --no-deps
+pip install -r requirements-dev.txt && pip install -e . --no-deps --no-build-isolation
 
 pytest -q
 vyarno-pipeline --help
@@ -134,7 +134,7 @@ cd pipeline
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-pip install -e . --no-deps
+pip install -e . --no-deps --no-build-isolation
 pytest -q
 
 cd ..\site
@@ -247,6 +247,11 @@ contributor installs.
 reads pip's internals and breaks against pip 26 with `cannot import name
 'stdlib_pkgs'`. Installing from the lock is unaffected on any pip; only
 generating it needs the older one, and Dependabot runs its own.
+
+setuptools is in both locks too, because it builds the package and pip would
+otherwise fetch the newest one, with no hash, for every install. That is what
+`--no-build-isolation` turns off, so an install without the lock in front of it
+fails rather than downloading a builder nobody reviewed.
 
 **Node** — `package.json` ranges, `package-lock.json` the resolution. `npm
 install` after editing a range, then `make check`.

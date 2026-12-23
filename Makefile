@@ -107,7 +107,7 @@ setup: ## Create the Python venv and install both toolchains
 	python3 -m venv pipeline/.venv
 	$(PY) -m pip install --quiet --upgrade pip
 	$(PY) -m pip install --quiet -r pipeline/requirements-dev.txt
-	$(PY) -m pip install --quiet -e pipeline --no-deps
+	$(PY) -m pip install --quiet -e pipeline --no-deps --no-build-isolation
 	cd site && npm ci
 	@# Points git at the committed hooks, which refuse an agent's identity,
 	@# attribution or branch name (AGENTS.md §"Branches and authorship").
@@ -194,13 +194,16 @@ lock: ## Regenerate pipeline/requirements*.txt from pyproject.toml
 	@# mirror image of the bug that put `colorama` and `tzdata` in
 	@# `pyproject.toml` without markers. The guard at the top of this file stops
 	@# cmd.exe from reaching any of this; it cannot tell Git Bash from Linux.
+	@#
+	@# `--build-deps-for` adds what builds the package (`[build-system]`), and
+	@# `--allow-unsafe` is pip-compile's name for pinning setuptools at all.
 	@rm -rf .lockenv
 	@python3 -m venv .lockenv
 	@.lockenv/bin/pip install --quiet "pip<25" && .lockenv/bin/pip install --quiet pip-tools
 	@cd pipeline && ../.lockenv/bin/pip-compile --quiet --generate-hashes --strip-extras \
-		--output-file=requirements.txt pyproject.toml
+		--allow-unsafe --build-deps-for=editable --output-file=requirements.txt pyproject.toml
 	@cd pipeline && ../.lockenv/bin/pip-compile --quiet --generate-hashes --strip-extras \
-		--extra dev --output-file=requirements-dev.txt pyproject.toml
+		--allow-unsafe --build-deps-for=editable --extra dev --output-file=requirements-dev.txt pyproject.toml
 	@rm -rf .lockenv
 	@echo "Regenerated pipeline/requirements.txt and requirements-dev.txt."
 	@echo "Review the diff, then 'make setup' to install the new pins."

@@ -162,7 +162,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
-          pip install -e . --no-deps
+          pip install -e . --no-deps --no-build-isolation
       - name: Lint and format (ruff)
         # Config: ../ruff.toml. `format --check` is a check, never a fix — CI
         # reports the diff and the commit is what gets corrected.
@@ -352,7 +352,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
-          pip install -e . --no-deps
+          pip install -e . --no-deps --no-build-isolation
       - name: Lint and format (ruff)
         # Reads CRLF as a formatting error, so this is also what fails if
         # `.gitattributes` stops normalising line endings on checkout.
@@ -469,7 +469,7 @@ jobs:
         working-directory: pipeline
         run: |
           pip install -q -r requirements-dev.txt
-          pip install -q -e . --no-deps
+          pip install -q -e . --no-deps --no-build-isolation
           pytest -q -m calendar
 
   data:

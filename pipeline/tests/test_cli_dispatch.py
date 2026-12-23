@@ -29,6 +29,7 @@ import runpy
 import ssl
 import sys
 import time
+import tomllib
 from collections import Counter
 from pathlib import Path
 
@@ -629,6 +630,35 @@ def test_every_workflow_that_commits_does_so_under_an_identity() -> None:
         assert re.search(r"^\s+git config user\.name\b", block, re.M), (
             f"the `{name}` step commits without setting user.name in the same block."
         )
+
+
+def test_what_builds_the_package_is_the_locked_one() -> None:
+    """pip builds in isolation unless told not to, and isolation ignores the lock.
+
+    `pip install -e .` then downloads the newest setuptools with no hash and runs
+    it, in the refresh job among others, which holds a token that can push. The
+    second half is `make lock` losing its flag: the installs would then build
+    with whatever setuptools the runner's image carries.
+    """
+    root = Path(__file__).resolve().parents[2]
+    installs = [
+        (path.name, line.strip())
+        for path in [*(root / ".github" / "workflows").glob("*.yml"), root / "Makefile"]
+        for line in path.read_text("utf-8").splitlines()
+        if re.search(r"pip install\b.*\s-e\s", line)
+    ]
+    assert {"refresh.yml", "audit.yml", "ci.yml", "Makefile"} <= {name for name, _ in installs}
+    for name, line in installs:
+        assert "--no-build-isolation" in line and "--no-deps" in line, f"{name}: {line}"
+
+    pyproject = tomllib.loads((root / "pipeline" / "pyproject.toml").read_text("utf-8"))
+    for requirement in pyproject["build-system"]["requires"]:
+        package = re.match(r"[\w-]+", requirement).group()
+        for lock in ("requirements.txt", "requirements-dev.txt"):
+            text = (root / "pipeline" / lock).read_text("utf-8")
+            assert re.search(rf"^{package}==\S+ \\\n\s+--hash=", text, re.M), (
+                f"{lock} does not pin {package}, which builds the package"
+            )
 
 
 def test_every_refresh_arm_hands_the_reusable_workflow_its_push_key() -> None:
