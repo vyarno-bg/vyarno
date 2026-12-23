@@ -193,6 +193,7 @@ site/
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
 │   ├── live-copy.mjs              # the comment-blanking source reader, shared
 │   ├── verify_format.mjs          # how a number or a date is written
+│   ├── verify_words.mjs           # which word a figure is given
 │   ├── verify_stores.mjs          # what this device keeps, and what it never does
 │   ├── verify_contrast.mjs        # WCAG ratios computed from tokens.css
 │   ├── verify_data_contracts.mjs  # data.js chains + the shipped JSON
@@ -309,6 +310,7 @@ site/
         ├── oldmoney-card.js  # …and /inflacia/'s, for a round 100 €
         ├── squares-card.js # …and /kvadrati/'s, the same for every reader
         ├── format.js     # how a number or a date is written
+        ├── words.js      # …and the words a figure chooses: up, down or neither
         ├── fragment.js   # the answer a URL names: opened, pressed, landed on
         ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── typing.js     # the answer kept over a phone's keyboard
