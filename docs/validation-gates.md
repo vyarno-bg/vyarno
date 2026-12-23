@@ -74,9 +74,9 @@ basket. The figure is a measurement of live upstream data, so re-run it rather
 than trusting this sentence.
 
 **When it trips:** the weights and rates are on different classification
-versions; the weights are a stale vintage (a real annual window — Eurostat
-publishes new item weights around late February, so a January refresh has rates
-a year ahead of weights); a division was dropped or double-counted; the time
+versions; the weights are a stale vintage (Eurostat publish the new ones with
+January's full release in late February, so January's rates can load before
+them that day); a division was dropped or double-counted; the time
 anchor drifted.
 
 **What to do:** the message prints both sides and the gap. Check the

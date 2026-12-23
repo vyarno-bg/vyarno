@@ -165,7 +165,7 @@ def test_an_arm_red_as_often_as_the_watcher_retries_fails_the_tick() -> None:
 
 
 def test_a_standing_alarm_fails_one_tick_a_day_and_the_tick_after_anything_new() -> None:
-    """An alert on every tick is one somebody mutes, and hicp is red for weeks each winter."""
+    """An alert on every tick is one somebody mutes, and a cause can take days to end."""
     runs = {"credit": CREDIT_OCTOBER}
     # The fourth failure landed at 07:18: the first tick after it raises.
     fresh = watch.arm_alarms(

@@ -93,9 +93,11 @@ Eurostat «сглобява» the Bulgarian index credits them with НСИ's wor
 construction in both languages.
 
 `lastTimePeriod=1` takes the latest vintage and the connector returns the weight
-year alongside. HICP re-weights every January while Eurostat publish the new item
-weights around late February, so there is a real window each year when rates are
-ahead of weights; the chain gate fails the publish rather than mixing vintages.
+year alongside. HICP re-weights every January, and the new weights come with
+January's full release: 25 February 2026, 24 February 2027. Until that day the
+divisions published are December's, on December's weights. Should the rates load
+before the weights on it, the chain gate fails the publish rather than mixing
+vintages, and the arm runs again.
 History runs 1996→ on ver.2, back-recalculated, so the whole index history
 reconciles on one classification.
 

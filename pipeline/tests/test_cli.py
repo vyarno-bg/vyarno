@@ -458,9 +458,9 @@ def test_refresh_aborts_when_a_code_means_different_things_in_the_two_cubes(tmp_
 
 @respx.mock
 def test_refresh_aborts_when_the_weights_vintage_lags_the_rates(tmp_path: Path, cubes):
-    """HICP re-weights every January and Eurostat publishes the new item
-    weights ~late February, so there is a real window each year when the
-    rates are ahead of the weights. Publishing across it would mix baskets."""
+    """HICP re-weights every January, and the new weights come with January's
+    full release in late February. If its rates load first, publishing them on
+    last year's weights would mix baskets."""
     tcat = cubes["iw"]["dimension"]["time"]["category"]
     tcat["index"] = {"2025": 0}
     tcat["label"] = {"2025": "2025"}
