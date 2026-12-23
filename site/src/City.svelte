@@ -356,7 +356,7 @@
           <p>
             {t(
               {
-                bg: "Това са две различни мерки. Едната е от обяви, другата от сключени сделки.",
+                bg: "Двете числа не мерят едно и също: първото е от обяви, второто от сключени сделки.",
                 en: "These are two different measures. One is from listings, the other from completed sales.",
               },
               $lang
@@ -371,7 +371,7 @@
           <p class="few">
             {t(
               {
-                bg: "имот.bg има цени само за {n} квартала тук. Това е малко, за да се каже с колко се е променила цената за година.",
+                bg: "имот.bg има цени само за {n} квартала тук. Те са твърде малко, за да се каже с колко се е променила цената за година.",
                 en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price changed in a year.",
               },
               $lang,
@@ -383,7 +383,7 @@
           <p>
             {t(
               {
-                bg: "По квартали искат от {min} до {max}: половината са над {p}, половината под.",
+                bg: "Според квартала искат от {min} до {max}: в половината квартали цената е над {p}, в другата половина е по-ниска.",
                 en: "By district it runs from {min} to {max}: half are above {p} and half below.",
               },
               $lang,
@@ -437,7 +437,7 @@
               eur(page.loan.downPayment),
               t(
                 {
-                  bg: "поне {p}, самоучастието; банка може да даде най-много останалото. Данъкът и нотариусът са отделно",
+                  bg: "самоучастието, поне {p}; останалото може да е с кредит. Данъкът и нотариусът се плащат отделно",
                   en: "at least {p}, the down payment; a bank can lend up to the rest. The tax and the notary come on top",
                 },
                 $lang,
@@ -488,7 +488,7 @@
             {tight(
               t(
                 {
-                  bg: "При една такава заплата вноската взема {s} от всеки 100 €. Нашата граница е {c} от 100 €: с нея жилището {w} е до {m} кв. м.",
+                  bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €: с нея стигаш до жилище от {m} кв. м {w}.",
                   en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
                 },
                 $lang,
@@ -551,7 +551,7 @@
               {@render src(
                 ecbPage(l.rate.sourceUrl),
                 t(COPY.howSrc, $lang, {
-                  s: t({ bg: "Лихва от ЕЦБ", en: "Interest from the ECB" }, $lang),
+                  s: t({ bg: "Лихва: ЕЦБ", en: "Interest: ECB" }, $lang),
                   p: at(l.rate.refPeriod),
                 })
               )}
@@ -685,7 +685,7 @@
           <p>
             {t(
               {
-                bg: "Сумите са от онова време, без поправка за инфлацията.",
+                bg: "Сумите са, каквито са били тогава, без поправка за инфлацията.",
                 en: "The sums are of the time, not adjusted for inflation.",
               },
               $lang
@@ -856,8 +856,8 @@
               {#if page.pay && other.pay}
                 {t(
                   {
-                    bg: "В години средна заплата: {b} {wb}, {a} {wa}.",
-                    en: "In years of average pay: {b} {wb}, {a} {wa}.",
+                    bg: "Такова жилище струва {b} години средна заплата {wb} и {a} {wa}.",
+                    en: "Such a home costs {b} years of average pay {wb} and {a} {wa}.",
                   },
                   $lang,
                   {
@@ -938,7 +938,7 @@
               {@render src(
                 f.sourceUrl,
                 t(COPY.howSrc, $lang, {
-                  s: t({ bg: "Хора от Евростат", en: "People from Eurostat" }, $lang),
+                  s: t({ bg: "Население: Евростат", en: "Population: Eurostat" }, $lang),
                   p: t({ bg: "1 януари {y} г.", en: "1 January {y}" }, $lang, { y: f.year }),
                 })
               )}
@@ -1035,7 +1035,7 @@
             {@render src(
               $lang === "en" ? p.wageUrl : p.wageUrlBg,
               t(COPY.howSrc, $lang, {
-                s: t({ bg: "Заплати от НСИ", en: "Pay from NSI" }, $lang),
+                s: t({ bg: "Заплати: НСИ", en: "Pay: NSI" }, $lang),
                 p: at(p.refPeriod),
               })
             )}
@@ -1048,7 +1048,7 @@
             <p>
               {t(
                 {
-                  bg: "Цената на жилището, делена на средната заплата на ръка за дванайсет месеца. Никой не дава цялата си заплата за жилище, затова числото е за сравнение между години и градове.",
+                  bg: "Цената на жилището, разделена на средната заплата на ръка за дванайсет месеца. Никой не дава цялата си заплата за жилище, затова числото е за сравнение между години и градове.",
                   en: "The price of the home divided by twelve months of average take-home pay. Nobody spends a whole wage on a home, so the figure is for comparing years and cities.",
                 },
                 $lang
@@ -1066,7 +1066,7 @@
               {#if p.preliminary}
                 {t(
                   {
-                    bg: "Последната заплата НСИ още може да поправи.",
+                    bg: "НСИ още може да промени числото за последното тримесечие.",
                     en: "NSI may still correct the latest pay figure.",
                   },
                   $lang

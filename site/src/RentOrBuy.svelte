@@ -439,10 +439,10 @@
   </h1>
   <p class="lede">
     <span class="l-bg">
-      С колко оставаш, ако плащаш наем, и с колко, ако купиш. По твоите числа.
+      С колко пари ще останеш след години, ако плащаш наем, и с колко, ако купиш.
     </span>
     <span class="l-en">
-      What you are left with if you rent, and what if you buy. On your own numbers.
+      How much money you will have years from now if you rent, and how much if you buy.
     </span>
   </p>
 
@@ -459,8 +459,8 @@
         <noscript>
           <p class="nojs">
             <span class="l-bg">
-              Сметката се прави в браузъра ти и без JavaScript не може да тръгне. Какво са правили
-              цените и наемите досега, е по-долу.
+              Сметката се прави в браузъра ти и без JavaScript не работи. Как са се движили цените и
+              наемите досега, е по-долу.
             </span>
             <span class="l-en">
               The sums are done in your browser and cannot start without JavaScript. What prices and
@@ -1036,7 +1036,7 @@
         </summary>
         <p>
           <span class="l-bg">
-            С плюс е каквото печелиш от покупката, с минус каквото ти струва.
+            С плюс е това, което печелиш от покупката, а с минус това, което губиш от нея.
           </span>
           <span class="l-en">Plus is what buying gains you, minus is what it costs you.</span>
         </p>
@@ -1151,12 +1151,12 @@
       <div class="more-say more">
         <p class="note">
           <span class="l-bg">
-            Наша сметка по Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+            Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
               цените на жилищата
             </a>
             спрямо същото тримесечие,
             <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
-            са тези, които хората плащат, а не обявите.
+            са тези, които хората плащат, а не тези в обявите.
           </span>
           <span class="l-en">
             Our sum from Eurostat: <a href={httpUrl(past.pricesUrl)} rel="noopener">home prices</a>
@@ -1188,7 +1188,7 @@
         </li>
         <li>
           <span class="l-bg">
-            Който е под наем, пази парите, които иначе отиват в деня на сделката.
+            Който е под наем, пази парите, които иначе биха отишли в деня на сделката.
           </span>
           <span class="l-en">
             A renter keeps the money that would otherwise go on the day of the deal.
@@ -1252,7 +1252,7 @@
           </p>
           <p>
             <span class="l-bg">
-              <b>Наравно</b> е първата година, в края на която покупката оставя поне колкото наема.
+              <b>Наравно</b> е първата година, в края на която с покупка имаш поне колкото с наем.
               Търсим я до {YEARS_MAX} години напред.
             </span>
             <span class="l-en">

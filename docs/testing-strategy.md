@@ -623,9 +623,9 @@ Two rules of thumb come out of it:
   written to say the base is *not* the start, and needs an exemption list to
   survive its own subject. A rule listing the phrasings that make the claim
   needs none, and reads honestly as the regression guard it is.
-- **Pin the clarification that has one home.** The page says "yardstick, not a
-  beginning" in more than one section, so asserting it page-wide is loose by
-  design — any of them serves a reader who lands there. The sentence explaining
+- **Pin the clarification that has one home.** That the data starts before the
+  base year is asserted page-wide, which is loose by design: any section that
+  says it serves a reader who lands there. The sentence explaining
   why points sit below ×1 exists once, reads as spare prose next to a chart that
   looks self-explanatory, and is therefore the one an editor cuts. That one is
   asserted in both languages, and the mutation that removes either half goes

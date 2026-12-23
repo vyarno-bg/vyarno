@@ -104,8 +104,8 @@
       <h1>
         {t(
           {
-            bg: "Колко квадрата купуват парите ти",
-            en: "How many square metres your money buys",
+            bg: "За колко квадрата стигат парите ти?",
+            en: "How many square metres does your money buy?",
           },
           $lang
         )}
@@ -185,7 +185,7 @@
         marked={page.mine ? mine : ""}
         label={t(
           {
-            bg: "Карта: колко квадратни метра купуват {e} във всеки областен град",
+            bg: "Карта: за колко квадратни метра стигат {e} във всеки областен град",
             en: "Map: the square metres {e} buys in each regional capital",
           },
           $lang,
@@ -269,7 +269,7 @@
       <h2>
         {t(
           {
-            bg: "Всички градове, от най-много квадрати",
+            bg: "Градовете, подредени по квадрати",
             en: "Every city, the most square metres first",
           },
           $lang
@@ -314,7 +314,7 @@
           <p>
             {t(
               {
-                bg: "По-груба е цената там, където кварталите са малко: {c}.",
+                bg: "Където кварталите са малко, цената е по-приблизителна: {c}.",
                 en: "The price is rougher where there are few districts: {c}.",
               },
               $lang,
@@ -332,7 +332,7 @@
           <p>
             {t(
               {
-                bg: "Картата е за {e}, еднаква за всички. Твоята сума не е на картинката.",
+                bg: "Картата е за {e} и е еднаква за всички. Твоята сума не се вижда на нея.",
                 en: "The map is drawn for {e}, the same for everybody. Your own sum is not on it.",
               },
               $lang,

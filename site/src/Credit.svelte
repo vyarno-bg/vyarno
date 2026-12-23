@@ -470,8 +470,8 @@
         <noscript>
           <p class="nojs">
             <span class="l-bg">
-              Сметката се прави в браузъра ти и без JavaScript не може да тръгне. Лихвите, от които
-              тръгва, са по-долу.
+              Сметката се прави в браузъра ти и без JavaScript не работи. Лихвите, с които смята, са
+              по-долу.
             </span>
             <span class="l-en">
               The sums are done in your browser and cannot start without JavaScript. The rates they
@@ -819,7 +819,7 @@
                   <p class="empty">
                     <JumpTo to="crNet">
                       <span class="l-bg">
-                        Напиши дохода си и тук излиза каква част от него е вноската.
+                        Напиши дохода си и тук ще видиш каква част от него отива за вноската.
                       </span>
                       <span class="l-en">
                         Type your income and the share of it the payment takes appears here.
@@ -856,7 +856,7 @@
                   <p class="empty">
                     <JumpTo to="crPrice">
                       <span class="l-bg">
-                        Напиши цената на жилището и тук излиза колко свои пари иска банката.
+                        Напиши цената на жилището и тук ще видиш колко свои пари иска банката.
                       </span>
                       <span class="l-en">
                         Type the home's price and how much of your own money the bank wants appears
@@ -1370,8 +1370,8 @@
           <p>
             <span class="l-bg">
               БНБ брои заедно кредитите с плаваща лихва и тези с лихва, фиксирана за до една година.
-              Затова първият ред не значи, че лихвата стои една година, а че банката може да я
-              промени в рамките на година.
+              Затова първият ред не значи, че лихвата е сигурна за една година, а че банката може да
+              я промени още през нея.
             </span>
             <span class="l-en">
               BNB counts variable-rate loans and loans fixed for up to a year together. So the first
@@ -1385,7 +1385,7 @@
           {#if fixationHistory && troughWorthNaming(fixationHistory.series)}
             <p>
               <span class="l-bg">
-                Най-ниско делът е бил през {periodLong(fixationHistory.trough.period, "bg")} Тогава лихвите
+                Делът е бил най-нисък през {periodLong(fixationHistory.trough.period, "bg")} Тогава лихвите
                 в Европа се вдигаха и част от хората избраха фиксирана.
               </span>
               <span class="l-en">
@@ -1479,8 +1479,8 @@
                 При нашите {integer(limits.prudentDstiPct, "bg")}% остават {euro(
                   limits.leftOn1000.line,
                   "bg"
-                )}, а и има място, ако лихвата се качи. Нашата граница е сложена по-строго от тази
-                на БНБ и не се мести.
+                )} и ще ти е по-леко, ако лихвата се качи. Ние мерим по-строго от БНБ и границата ни не
+                се мести.
               </span>
               <span class="l-en">
                 BNB lets payments reach {integer(limits.dstiMaxPct, "en")}% of take-home income: out
@@ -1503,15 +1503,15 @@
   <section id="other" class="desk">
     <div class="say">
       <h2>
-        <span class="l-bg">Колко струват другите кредити</span>
-        <span class="l-en">What the other loans cost</span>
+        <span class="l-bg">Какви са лихвите по другите кредити</span>
+        <span class="l-en">The rates on other loans</span>
       </h2>
       <!-- The REASON, never the ordering: which is dearest is a fact about this
            month's payload, and a secured loan being priced below an unsecured
            one is not. -->
       <p>
         <span class="l-bg">
-          Зад жилищния кредит стои самото жилище, затова обикновено той е най-евтиният начин да
+          Жилищният кредит е обезпечен със самото жилище, затова обикновено е най-евтиният начин да
           вземеш пари назаем.
         </span>
         <span class="l-en">
@@ -1655,7 +1655,7 @@
         <div class="read-body">
           <p>
             <span class="l-bg">
-              Лихвата за всеки 1000 € е наша сметка: толкова струват, ако ги дължиш цяла година.
+              Лихвата за всеки 1000 € е наша сметка: толкова плащаш, ако ги дължиш цяла година.
             </span>
             <span class="l-en">
               The interest on every €1,000 is our arithmetic: it is what they cost if you owe them
@@ -1694,8 +1694,8 @@
       <summary>
         <span class="dc-caret" aria-hidden="true">›</span>
         <h2>
-          <span class="l-bg">Още числа за кредитите в България</span>
-          <span class="l-en">More figures on borrowing in Bulgaria</span>
+          <span class="l-bg">Още за кредитите в България</span>
+          <span class="l-en">More on borrowing in Bulgaria</span>
         </h2>
         <span class="in">
           <span class="l-bg">дълг, спестявания, фирмени кредити, просрочени плащания</span>
@@ -1724,7 +1724,7 @@
               <p>
                 <span class="l-bg">
                   Когато човек договори нова лихва по стар кредит, статистиката го брои за нов.
-                  Затова „рекорден месец за жилищните кредити“ в новините събира и двете.
+                  Затова „рекорден месец за жилищните кредити“ в новините включва и двете.
                 </span>
                 <span class="l-en">
                   When somebody agrees a new rate on an old loan, the statistics count it as a new
@@ -1884,7 +1884,7 @@
                 {/if}
                 <p>
                   <span class="l-bg">
-                    Сумите и лихвите са от БНБ. Картите са вътре в овърдрафта, така че нищо не е
+                    Сумите и лихвите са от БНБ. Картите са включени в овърдрафта, така че нищо не е
                     броено два пъти.
                   </span>
                   <span class="l-en">
@@ -1905,7 +1905,7 @@
           {@const held = savings.series}
           <section id="savings">
             <h3>
-              <span class="l-bg">Колко имат срещу колкото дължат</span>
+              <span class="l-bg">Колко имат в банките и колко дължат</span>
               <span class="l-en">What they have against what they owe</span>
             </h3>
             <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
@@ -1929,8 +1929,7 @@
                 <span class="l-bg">
                   наша сметка: <a href={httpUrl(ecbPage(savings.depositsSourceUrl))} rel="noopener">
                     парите
-                  </a>
-                  делено на
+                  </a>, разделени на
                   <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">дълга</a>, ЕЦБ · {periodLong(
                     savings.refPeriod,
                     "bg"
@@ -2062,11 +2061,9 @@
                 <p>
                   <span class="l-bg">
                     Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото
-                    брои БНБ, защото ЕЦБ слага при домакинствата и читалища, църкви и синдикати. И
-                    двете суми са нейни, за да се дели едно и също. За България ги има от {periodLong(
-                      savings.startsAt,
-                      "bg"
-                    )}
+                    брои БНБ, защото ЕЦБ брои като домакинства и читалища, църкви и синдикати. И
+                    двете суми тук са на ЕЦБ, за да са броени по един и същи начин. За България ги
+                    има от {periodLong(savings.startsAt, "bg")}
                   </span>
                   <span class="l-en">
                     The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
@@ -2257,9 +2254,9 @@
                 </p>
                 <p>
                   <span class="l-bg">
-                    Двете лихви не са длъжни да вървят заедно. Кредитът за фирма следва лихвата на
-                    ЕЦБ по-бързо, а жилищният се плаща с парите на домакинствата в банките, които по
-                    разплащателна сметка получават {overnight
+                    Двете лихви не се движат задължително заедно. Тази за фирмите следва по-бързо
+                    лихвата на ЕЦБ, а за жилищни кредити банките дават парите, които хората държат
+                    при тях и за които по разплащателна сметка плащат {overnight
                       ? number(overnight.value, 2, "bg")
                       : "—"}%.
                   </span>
@@ -2397,9 +2394,9 @@
               <div class="read-body">
                 <p>
                   <span class="l-bg">
-                    В новините обикновено излиза числото за всички кредити заедно. Тези излизат
-                    около пет месеца след тримесечието, затова са по-стари от лихвите горе. БНБ има
-                    и свое число, смятано по друг начин.
+                    В новините обикновено излиза числото за всички кредити заедно. Данните тук
+                    излизат около пет месеца след тримесечието, затова са по-стари от лихвите горе.
+                    БНБ има и свое число, смятано по друг начин.
                   </span>
                   <span class="l-en">
                     The news usually quotes the figure for every loan together. These land about

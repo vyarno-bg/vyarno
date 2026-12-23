@@ -892,7 +892,7 @@
 {#snippet ourSum(explain, urls)}
   <p class="ours">
     <span class="l-bg">
-      Наша сметка: {explain.bg} Евростат не отговаря за нея. Числата, от които смятаме:
+      Наша сметка: {explain.bg} Евростат не отговаря за нея. Данните, по които смятаме:
       {#each urls ?? [] as url, i (url)}{i ? ", " : ""}<a
           href={httpUrl(url)}
           target="_blank"
@@ -1418,7 +1418,7 @@
         </p>
         <p class="onward">
           <span class="l-bg">
-            <a href="/kvadrati/">Колко квадрата купуват парите ти →</a>
+            <a href="/kvadrati/">За колко квадрата стигат парите ти →</a>
           </span>
           <span class="l-en">
             <a href={langHref("/kvadrati/", "en")}>How many square metres your money buys →</a>
@@ -1634,8 +1634,9 @@
           {@render note({
             bg:
               `Години заплата: колко струва жилище от ${fmt0(m2.m2)} кв. м на тази цена, разделено ` +
-              `на средната заплата на ръка в областта. Сметката приема, че цялата заплата отива ` +
-              `за жилището, затова служи за сравнение между градовете, а не за план. НСИ публикува ` +
+              `на средната заплата на ръка в областта. Сметката приема, че цялата заплата ` +
+              `отива за жилището, затова числото сравнява градовете, а не казва след колко ` +
+              `години ще купиш. НСИ публикува ` +
               `заплатите по области, не по градове${m2.payPreliminary ? ", и последните още не са окончателни" : ""}.`,
             en:
               `Years of pay: what a ${fmt0(m2.m2)} m² home costs at that price, divided by the ` +
@@ -1819,19 +1820,19 @@
         })}
         {@render note({
           bg:
-            `На графиката 100 € е средното за ${indexSeries.baseYear}\u00a0г. Тази година е ` +
-            `мерилото, а не началото: вляво има тримесечия под 100 €, защото тогава жилищата са стрували ` +
-            `по-малко.`,
+            `На графиката 100 € е средното за ${indexSeries.baseYear}\u00a0г., но данните ` +
+            `започват по-рано. Вляво има тримесечия под 100 €, защото тогава жилищата са ` +
+            `стрували по-малко.`,
           en:
-            `On the chart €100 is the average for ${indexSeries.baseYear}. That year is ` +
-            `the yardstick rather than the start: to its left there are quarters ` +
-            `below €100, because homes cost less then.`,
+            `On the chart €100 is the average for ${indexSeries.baseYear}, but the data ` +
+            `starts earlier. To its left there are quarters below €100, because homes ` +
+            `cost less then.`,
         })}
         {@render note({
           bg:
-            `В таблицата долу има и колона без общото поскъпване. Евростат го маха със своя сметка ` +
-            `за всички разходи на домакинствата, която расте по-бързо от инфлацията, затова двете ` +
-            `не се сравняват.`,
+            `В таблицата долу има и колона без общото поскъпване. То е от отделна сметка на ` +
+            `Евростат за всички разходи на домакинствата и е по-голямо от инфлацията, която ` +
+            `показваме другаде.`,
           en:
             `The table below also has a column without the general rise. Eurostat takes it out with ` +
             `its own count of all household spending, which rises faster than inflation, so the ` +
@@ -1841,7 +1842,7 @@
           {@render ourSum(
             {
               bg:
-                "промяната в продажбите за страната е броят за тримесечието срещу броя за същото " +
+                "промяната в продажбите за страната е броят за тримесечието спрямо броя за същото " +
                 "тримесечие година по-рано.",
               en:
                 "the change in sales for the country is the quarter's count against the count for " +
@@ -2119,9 +2120,10 @@
             {@render note({
               bg:
                 `Евростат дели цените на жилищата на дохода на домакинствата на човек, след данъци и ` +
-                `с помощите, и нарича 100 средното за всички години, които има за държавата. Всяка ` +
-                `нова година мести леко и старите числа. Държавите не се сравняват по него: всяка е ` +
-                `срещу собственото си минало.`,
+                `с помощите, и приема за 100 средното за всички години, за които има данни. ` +
+                `С всяка нова година леко се променят и старите числа. По това число ` +
+                `държавите не се сравняват една с друга: всяка се мери със собственото си ` +
+                `минало.`,
               en:
                 `Eurostat divides home prices by households' income per person, after tax and with ` +
                 `benefits, and calls the average over all the years it has for the country 100. ` +
@@ -2204,7 +2206,7 @@
                the page: it counts more than twice as many deeds. -->
           {@render note({
             bg:
-              `Броят са апартаментите и къщите, купени от домакинства на пазарна цена. Дарения, ` +
+              `Броят се апартаментите и къщите, купени от домакинства на пазарна цена. Дарения, ` +
               `наследства и продажби между роднини на занижена цена не влизат. Имотният регистър ` +
               `брои и земя, гаражи, магазини и офиси, затова неговото число е много по-голямо.`,
             en:
@@ -2215,8 +2217,8 @@
           {@render ourSum(
             {
               bg:
-                "промяната сравнява едно и също тримесечие в две години, защото зимата и лятото не " +
-                "се търгуват еднакво.",
+                "промяната сравнява едно и също тримесечие в две години, защото през " +
+                "зимата и през лятото не се продава еднакво.",
               en:
                 "the change compares the same quarter of two years, because winter and summer do " +
                 "not sell alike.",
@@ -2251,7 +2253,7 @@
         <p class="answer">
           <span class="l-bg">
             Средно <b>{euro(deal.avg.value, "bg")}</b>: {euro(deal.newBuild, "bg")} за ново и
-            {euro(deal.existing, "bg")} за старо. Вътре са и апартаментите в София, и къщите на село.
+            {euro(deal.existing, "bg")} за старо. В сметката са и апартаментите в София, и къщите на село.
           </span>
           <span class="l-en">
             On average <b>{euro(deal.avg.value, "en")}</b>: {euro(deal.newBuild, "en")} for a new home
@@ -2290,8 +2292,8 @@
             {
               bg:
                 `средното е платеното общо, разделено на броя на жилищата: ` +
-                `${euro(deal.totalValue, "bg")} за ${fmt0(deal.deals)}. В цената са земята под ` +
-                `жилището и ДДС при новите, но не и нотариусът, комисионата и банковите такси.`,
+                `${euro(deal.totalValue, "bg")} за ${fmt0(deal.deals)} жилища. В цената са земята ` +
+                `под жилището и ДДС при новите, но не и нотариусът, комисионата и банковите такси.`,
               en:
                 `the average is the total paid divided by the number of homes: ` +
                 `${euro(deal.totalValue, "en")} for ${fmt0(deal.deals)}. The price takes in the ` +
@@ -2307,10 +2309,10 @@
             {@render ourSum(
               {
                 bg:
-                  `по заплатата на НСИ за ${periodMonths(dealYears.wagePeriod, "bg")} ` +
-                  `${euro(deal.avg.value, "bg")} са ${fmt(dealYears.value)} средни годишни брутни ` +
-                  `заплати за страната. Годините в таблицата по градове са на ръка и по обявени ` +
-                  `цени, затова са повече.`,
+                  `при средната заплата по НСИ за ${periodMonths(dealYears.wagePeriod, "bg")} ` +
+                  `${euro(deal.avg.value, "bg")} са ${fmt(dealYears.value)} годишни брутни ` +
+                  `заплати за страната. В таблицата по градове годините са сметнати със ` +
+                  `заплатата на ръка и с обявените цени, затова са повече.`,
                 en:
                   `by NSI's wage for ${periodMonths(dealYears.wagePeriod, "en")}, ` +
                   `${euro(deal.avg.value, "en")} is ${fmt(dealYears.value)} years of the country's ` +
@@ -2370,8 +2372,8 @@
           {@const pct2 = (v) => percentShare(v, 2, $lang)}
           <p class="answer">
             <span class="l-bg">
-              През {monthsOf(first.rate.refPeriod)} новите жилищни кредити бяха средно на
-              <b>{pct2(first.rate.value)}</b> лихва. През {monthsOf(rates.from)} беше {pct2(
+              През {monthsOf(first.rate.refPeriod)} средната лихва по новите жилищни кредити беше
+              <b>{pct2(first.rate.value)}</b>. През {monthsOf(rates.from)} беше {pct2(
                 rates.first?.value
               )}.
             </span>
@@ -2406,9 +2408,9 @@
             {@render howHead()}
             {@render note({
               bg:
-                `Средното за всички банки, според това коя колко е отпуснала през месеца. Таксите на ` +
-                `банката не са вътре. До приемането на еврото се броят кредитите в левове, оттам ` +
-                `нататък тези в евро.`,
+                `Средното за всички банки, според това коя колко е отпуснала през месеца. ` +
+                `Таксите на банките не са включени. До приемането на еврото се броят ` +
+                `кредитите в левове, а след това тези в евро.`,
               en:
                 `The average over every bank, weighted by what each lent in the month. The bank's ` +
                 `fees are not in it. Until the euro was adopted loans in leva are counted, and from ` +
@@ -2524,7 +2526,7 @@
             {@render note({
               bg:
                 `Разрешението е план: жилището може да бъде построено години по-късно или никога. ` +
-                `Броят се жилищата в жилищни сгради, без общежития и домове.`,
+                `Броят се жилищата в жилищни сгради, без общежития и социални домове.`,
               en:
                 `A permit is a plan: the home may be built years later or never. The count is of ` +
                 `homes in residential buildings, without halls of residence and care homes.`,
@@ -2575,8 +2577,8 @@
              building at a loss until this is said. -->
           <p>
             <span class="l-bg">
-              Това са две отделни сметки, не части от една. Строежът е само материалите и трудът, а
-              в цената на жилището са и земята, ДДС и печалбата на строителя.
+              Това са две отделни сметки и не се събират. Строежът е само материалите и трудът, а в
+              цената на жилището са и земята, ДДС и печалбата на строителя.
             </span>
             <span class="l-en">
               These are two separate counts, not parts of one. Building is only materials and
@@ -2686,7 +2688,9 @@
         <!-- What the rank is NOT: a place near the top under a heading about
              prices is quoted as one of the dearest countries. -->
         <p>
-          <span class="l-bg">Сравнено е поскъпването, а не къде жилищата са най-скъпи.</span>
+          <span class="l-bg">
+            Тук се сравнява колко са поскъпнали жилищата, а не къде са най-скъпи.
+          </span>
           <span class="l-en">What is compared is the rise, not where homes cost the most.</span>
         </p>
         <div class="switches">
@@ -2800,7 +2804,7 @@
           {@render howHead()}
           {@render note({
             bg:
-              `Класирани са държавите членки, без средните. Две с еднакво закръглено число делят ` +
+              `Класирани са държавите членки, без средните за ЕС и еврозоната. Две с еднакво закръглено число делят ` +
               `едно място. Всяка линия на графиката тръгва от собствените си 100 €, така че ` +
               `горната е поскъпнала най-много, а не е най-скъпата.` +
               (euSide === "real"
@@ -2859,7 +2863,7 @@
           })}
           {@render tables([
             {
-              what: euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal,
+              what: euSide === "real" ? COPY.mktKeyHomesReal : COPY.mktKeyHomes,
               href: euRank.sourceUrl,
             },
           ])}
@@ -2951,7 +2955,7 @@
         {@render howHead()}
         {@render note({
           bg:
-            `Двете сметки дават двата края. По-малкото число е с колко са нараснали жилищните ` +
+            `Кредитите се броят по два начина. По-малкото число е с колко са нараснали жилищните ` +
             `кредити в банките, тоест отпуснатото минус погасеното, и когато хората погасяват ` +
             `повече, отколкото теглят, пада под нулата. По-голямото е сумата на новите жилищни ` +
             `кредити, без старите, за които само е договорена нова лихва. И двете се делят на ` +
@@ -2966,7 +2970,7 @@
         {@render ourSum(
           {
             bg:
-              `кредитите са на БНБ и на ЕЦБ, а платеното за жилища е на Евростат.` +
+              `числата за кредитите са на БНБ и ЕЦБ, а за платеното за жилища на Евростат.` +
               (borrowed.convertedBefore
                 ? ` Преди ${periodLong(borrowed.convertedBefore, "bg")} са събрани кредитите в левове, ` +
                   `превалутирани по официалния курс, и тези в евро.`
@@ -3030,7 +3034,7 @@
             <span class="l-bg">
               <b>{of100(oc.bg.value)} от 100</b> души в България живеят в пренаселено жилище{#if oc.eu};
                 в ЕС са {of100(oc.eu.value)}{/if}. При родителите си живеят
-              <b>{of100(wp.bg.value)} от 100</b> млади на 25–34 години{#if wp.eu}; в ЕС са {of100(
+              <b>{of100(wp.bg.value)} от 100</b> души на 25–34 години{#if wp.eu}; в ЕС са {of100(
                   wp.eu.value
                 )}{/if}.
             </span>
@@ -3184,8 +3188,8 @@
                 {@render howHead()}
                 {@render note({
                   bg:
-                    `Преброяването се прави веднъж на десет години и е единственият път, когато някой ` +
-                    `брои всички жилища. Пита се дали жилището е нечий постоянен дом, а не дали някой е ` +
+                    `Преброяването се прави веднъж на десет години и само тогава се броят ` +
+                    `всички жилища. Пита се дали жилището е нечий постоянен дом, а не дали някой е ` +
                     `спал там, затова влизат и жилищата на хора в чужбина.`,
                   en:
                     `A census is taken once in ten years and is the only time anybody counts every home. ` +
@@ -3272,7 +3276,7 @@
             {@render note({
               bg:
                 `От годишно изследване на домакинствата. Броят се хората, и децата също, а не жилищата. Не влизат ` +
-                `живеещите в общежития и домове.`,
+                `живеещите в общежития и социални домове.`,
               en:
                 `From a yearly survey of households. People are counted, children too, and not homes. Those ` +
                 `living in halls of residence and care homes are left out.`,
@@ -3333,8 +3337,8 @@
             {@render note({
               bg:
                 `Влизат ток, парно, вода, поддръжка, данък, наемът, а при кредит само лихвата, без ` +
-                `главницата. Броят се хората над тази черта. По-ниско стълбче значи по-малко хора над ` +
-                `нея, а не по-малки сметки: може и доходите да са пораснали повече.`,
+                `главницата. По-ниско стълбче значи, че по-малко хора дават над 40%, а не че ` +
+                `сметките са по-малки: може и доходите да са пораснали повече.`,
               en:
                 `Electricity, heating, water, upkeep, tax and rent are in it, and for a loan the ` +
                 `interest alone, without the principal. People over that line are counted. A lower ` +
@@ -3354,7 +3358,7 @@
                 },
               ],
             })}
-            {@render tables([{ what: COPY.mktColShare, href: overburdenSeries.sourceUrl }])}
+            {@render tables([{ what: COPY.mktTitleOverburden, href: overburdenSeries.sourceUrl }])}
           </details>
         {/if}
       </section>
@@ -3495,7 +3499,8 @@
             {@render ourSum(
               {
                 bg:
-                  `промяната е броят на 1 януари ${people.year}\u00a0г. срещу броя на 1 януари ` +
+                  `промяната е броят на 1 януари ${people.year}\u00a0г. спрямо броя на 1 ` +
+                  `януари ` +
                   `${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
                 en:
                   `the change is the count on 1 January ${people.year} against the count on 1 January ` +
@@ -3521,7 +3526,7 @@
                   : null,
               })}
             {/if}
-            {@render tables([{ what: COPY.mktColPeople, href: people.sourceUrl }])}
+            {@render tables([{ what: COPY.mktTitlePeople, href: people.sourceUrl }])}
           </details>
         </div>
       </div>
