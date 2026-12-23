@@ -1241,7 +1241,7 @@
                       <td class="num">
                         {bucket.sharePct === null ? "—" : `${number(bucket.sharePct, 2, $lang)}%`}
                       </td>
-                      <td class="num">
+                      <td class="num" class:words={bucket.ratePct === null}>
                         {bucket.ratePct === null
                           ? t(bucket.thin ? COPY.crdFixThin : COPY.crdNoLending, $lang)
                           : `${number(bucket.ratePct, 2, $lang)}%`}
@@ -2760,6 +2760,10 @@
   /* The four rows and their chart stand abreast, which a measure has no room for. */
   #fixation .read {
     max-width: none;
+  }
+  /* A sentence where the other rows print a rate, so it may take two lines. */
+  #fixation td.words {
+    white-space: normal;
   }
   /* Three columns do not want the whole measure, for the reason
      `.fig-table.afford` gives on /market/. The provenance cell is set in the
