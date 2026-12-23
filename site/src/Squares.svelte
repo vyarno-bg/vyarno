@@ -6,13 +6,13 @@
    * does before anybody types and reads whole with no script, and the example is
    * called one until a figure of the reader's own replaces it.
    *
-   * The sum never leaves the tab and is kept nowhere: it is in no address, no
-   * request, no storage and no picture (P1, P2). So it does not cross to the
-   * other language either, which costs one tap on a page with one box. Which
-   * figure is which is `view/squares.js`; the words are here.
+   * The sum never leaves the tab: it is in no address, no request and no
+   * picture, and is written down only to cross to the other language
+   * (`stores.js#carryAcrossLanguage`; P1, P2). Which figure is which is
+   * `view/squares.js`; the words are here.
    */
   import { onMount } from "svelte";
-  import { lang, langHref, region } from "./lib/stores.js";
+  import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -48,6 +48,12 @@
   });
 
   let sumText = $state("");
+  const carried = prerender
+    ? null
+    : takeCarriedFor("squares", { sumText: (x) => typeof x === "string" && x.length <= 40 });
+  if (carried) sumText = carried.sumText;
+  $effect(() => offerToLanguageSwitch(() => (sumText.trim() ? { sumText } : null), "squares"));
+
   const sum = $derived(parseAmount(sumText));
   const note = $derived(
     sum > SQUARES_MAX

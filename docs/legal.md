@@ -961,16 +961,19 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   request, so the footing does not move, and it is one record, so switching off
   on any of them deletes the calculator's figures with it.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
-  and only while the switch above is off, plus what `/salary/`, `/sdelka/` and
-  `/credit/` hold, which is stored nowhere else and so always goes across. The other
-  language is another document, so the page being left writes the snapshot to
+  and only while the switch above is off, plus what the other pages the notice
+  names hold, which is stored nowhere else and so always goes across.
+  `/obezshteteniya/` hands over the pay alone: which benefit, and how many days
+  off sick, say something about a person's health (art. 9). The other language is
+  another document, so the page being left writes the snapshot to
   the tab's `sessionStorage` on the click and the page that opens deletes it as
   it reads it; one that never opens goes with the tab. It does not travel in
   the URL because the host's log keeps every URL requested.
   Its footing under чл. 4а is `vyarno_lang`'s: written on the reader's own
   click, to do what the click asked. Notice version 1.10 adds it as the last
-  paragraph of «Какво се пази на твоето устройство», and 1.11 names the loan
-  page among the pages that carry.
+  paragraph of «Какво се пази на твоето устройство». A page that starts to carry
+  is named there in both languages and raises the version; `verify_legal.mjs`
+  holds the first.
 - **There is a processor and there is a contract.** The site is delivered by
   Cloudflare, Inc., so the host processes the request data on the controller's
   behalf and **GDPR art. 28(3) needs a written contract**. Cloudflare's standard
