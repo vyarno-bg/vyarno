@@ -12,11 +12,10 @@ import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import How from "./How.svelte";
-import { fetchPayloads } from "./lib/calculator.svelte.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-// The prerendered page stays until the payloads are in hand: `main.js` says why.
-fetchPayloads().then((payloads) => swapIn(How, { payloads }));
+// The calculator's route: the two pages read the same files.
+showPage("home", How);

@@ -10,11 +10,9 @@ import "./lib/fig-table.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Contracts from "./Contracts.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-// The prerendered page stays until the payloads are in hand: `main.js` says why.
-loadAll("contracts").then((payloads) => swapIn(Contracts, { payloads }));
+showPage("contracts", Contracts);

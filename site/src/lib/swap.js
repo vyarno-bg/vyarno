@@ -8,7 +8,32 @@
  * picked and the place the keyboard or a screen reader had reached.
  */
 import { flushSync, mount } from "svelte";
+import { loadAll } from "./data.js";
 import { landOnFragment } from "./fragment.js";
+import { payloadsFor } from "./payloads.js";
+
+/**
+ * Draws a page over its served copy once its files are here. Without one it is
+ * about (`payloads.js`, `essential`) that copy stays, whole and dated, where
+ * ours would have holes for figures, and the files are asked for again when the
+ * line is back. What it holds for that case alone, `[data-unloaded]`, is shown.
+ *
+ * @param {string} page  the route `loadAll` takes
+ * @param {import("svelte").Component<any>} Component
+ * @param {() => {props?: Record<string, unknown>, land?: () => void}} [arrive]
+ *   what else the page is drawn with, read while the served copy still stands
+ */
+export async function showPage(page, Component, arrive = () => ({})) {
+  const needed = payloadsFor(page).filter(({ essential }) => essential?.includes(page));
+  let payloads = await loadAll(page);
+  while (needed.some(({ key }) => !payloads[key])) {
+    for (const note of document.querySelectorAll("[data-unloaded]")) note.hidden = false;
+    await new Promise((back) => addEventListener("online", back, { once: true }));
+    payloads = await loadAll(page);
+  }
+  const { props, land } = arrive();
+  swapIn(Component, { payloads, ...props }, land);
+}
 
 /**
  * Mounts `Component` where the served page was, in one task, so nothing is

@@ -7,10 +7,9 @@
 import "./lib/tokens.css";
 import "./lib/print.js";
 import Directory from "./Directory.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-loadAll("directory").then((payloads) => swapIn(Directory, { payloads }));
+showPage("directory", Directory);

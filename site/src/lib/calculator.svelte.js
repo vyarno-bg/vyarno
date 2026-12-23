@@ -160,9 +160,9 @@ import {
 const PAGE = "home";
 
 /**
- * This page's payloads, fetched. Exported for the bootstraps that hold the
- * prerendered page until the figures are in hand (`main.js` says why), so they
- * wait on the same route `load()` dates rather than naming one of their own.
+ * This page's payloads, fetched. Exported for `main.js`, which holds the
+ * prerendered page until the figures are in hand, so it waits on the same route
+ * `load()` dates rather than naming one of its own.
  */
 export const fetchPayloads = () => loadAll(PAGE);
 

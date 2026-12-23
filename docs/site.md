@@ -312,8 +312,9 @@ site/
         ├── fragment.js   # the answer a URL names: opened, pressed, landed on
         ├── scrollCue.js  # a table's edge fade where there is no scroll timeline
         ├── typing.js     # the answer kept over a phone's keyboard
-        ├── swap.js       # the live page over the served one, and what the
-        │                 # reader did to the served one done again
+        ├── swap.js       # the live page over the served one, what the reader
+        │                 # did to the served one done again, and the served one
+        │                 # kept while a file the page is about has not come
         ├── print.js      # print.css, and which link prints a repeated address
         ├── legal.js      # the four legal documents + the ЗЕТ чл. 4 identity
         ├── legal-nav.js  # contact addresses + document names (every page)
@@ -490,7 +491,9 @@ the rendered text against the payload the page fetched.
    reader can see moves when the figures arrive. Whatever they did meanwhile is
    done again on the live page: a note opened, a box filled, a city picked, the
    focus, the line being read. **Every entry draws its page through `swapIn`**,
-   whether it fetches anything or not.
+   whether it fetches anything or not. Every other page with payloads gets there
+   by `showPage`: without a file it is about (`essential` in `payloads.js`) it
+   leaves the served page as it is and asks again once the line is back.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
 4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json',

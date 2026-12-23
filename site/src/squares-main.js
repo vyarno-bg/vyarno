@@ -9,10 +9,9 @@ import "./lib/card.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Squares from "./Squares.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-loadAll("squares").then((payloads) => swapIn(Squares, { payloads }));
+showPage("squares", Squares);

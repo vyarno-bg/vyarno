@@ -14,16 +14,12 @@ import "./lib/fig-table.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Prices from "./Prices.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-loadAll("prices").then((payloads) => {
-  // The served page has the whole list with its months; without the file ours
-  // could only count to zero.
-  if (!payloads.hicpItems) return;
+showPage("prices", Prices, () => {
   const fragment = location.hash.slice(1);
   const served = fragment ? document.getElementById(fragment.toLowerCase()) : null;
   // The browser's own jump rests the row under the bars, whatever their height.
@@ -31,7 +27,8 @@ loadAll("prices").then((payloads) => {
   const unmoved =
     scrollY === 0 || (served && Math.abs(served.getBoundingClientRect().top - rest) < 120);
   const group = new URLSearchParams(location.search).get("g") ?? "";
-  swapIn(Prices, { payloads, fragment, group }, () => {
+  const land = () => {
     if (fragment && unmoved) document.getElementById(fragment.toLowerCase())?.scrollIntoView();
-  });
+  };
+  return { props: { fragment, group }, land };
 });

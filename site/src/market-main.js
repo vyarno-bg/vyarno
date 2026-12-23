@@ -13,12 +13,10 @@ import "./lib/chart.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Market from "./Market.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
-// The prerendered page stays until the payloads are in hand: `main.js` says why.
 // `"market"` is the route `Market.svelte` dates its payloads against.
-loadAll("market").then((payloads) => swapIn(Market, { payloads }));
+showPage("market", Market);

@@ -10,11 +10,10 @@ import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/print.js";
 import Deal from "./Deal.svelte";
-import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { swapIn } from "./lib/swap.js";
+import { showPage } from "./lib/swap.js";
 
 startAnalytics();
 
 // `"deal"` is the route `Deal.svelte` dates its payloads against.
-loadAll("deal").then((payloads) => swapIn(Deal, { payloads }));
+showPage("deal", Deal);
