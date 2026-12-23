@@ -68,8 +68,8 @@
 
   let data = $state(payloads ?? {});
   let notice = $state(null);
-  // Empty at build, which has no reader and no day: which БНБ limits bind is a
-  // function of it (`view/home.js#mortgageInForce`).
+  // Empty at build, which has no reader: which БНБ limits bind is a function of
+  // it (`view/home.js#mortgageInForce`).
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {

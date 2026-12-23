@@ -180,8 +180,8 @@ export function payrollWithRelief({ payroll, relief, on }) {
  * The rates themselves, with nobody's pay in them: what the page serves before
  * a figure is typed and what a crawler reads.
  *
- * `today` is "" at build, which reads the payload on its own date
- * (`payrollShown`), the way `/how/` prints the same rates.
+ * `today` is "" at build, which goes by its own day (`payrollShown`), the way
+ * `/how/` prints the same rates.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified

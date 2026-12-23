@@ -34,7 +34,7 @@
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
-  import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
+  import { dataAge, dataNotice, lawDay, sofiaDay } from "./lib/view/freshness.js";
   import {
     DEAL_ACTS,
     DEAL_EXAMPLE_PRICE,
@@ -339,7 +339,7 @@
   }
   const reliefSaid = (l) =>
     [
-      today < law.reliefFrom
+      lawDay(mortgage, today) < law.reliefFrom
         ? t(COPY.dealReliefFrom, l, { from: dateShort(law.reliefFrom, l) })
         : "",
       t(COPY.dealWhyTransferRelief, l, reliefArgs(l)),

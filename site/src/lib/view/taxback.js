@@ -11,6 +11,7 @@
  */
 import { bgGrossFromNet, payrollParams } from "../mirror.js";
 import { childRelief, toCent, yearTaxable } from "../taxback.js";
+import { lawDay } from "./freshness.js";
 import { SHOWN_AHEAD_DAYS } from "./payroll.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -25,8 +26,7 @@ function lowerThan(a, b) {
 
 /**
  * The income year the page answers for: the newest published one that has begun
- * or begins within `SHOWN_AHEAD_DAYS`, by the reader's day or, at build, the
- * payload's own.
+ * or begins within `SHOWN_AHEAD_DAYS`, by the reader's day or the build's.
  *
  * `last` is the year before it while its return can still be filed. Its sums
  * may be lower, and a parent filing in April must not expect the ones above.
@@ -38,7 +38,7 @@ function lowerThan(a, b) {
  */
 export function reliefShown(rules, today = "") {
   const all = rules?.child_relief?.years ?? [];
-  const day = isDay(today) ? today : (rules?.as_of ?? "");
+  const day = lawDay(rules, today);
   const near = all.findLastIndex((y) => daysBetween(day, firstDay(y)) <= SHOWN_AHEAD_DAYS);
   const at = Math.max(near, 0);
   const year = all[at];

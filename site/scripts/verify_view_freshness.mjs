@@ -27,8 +27,13 @@ import {
   STALE_AFTER_DAYS,
 } from "../src/lib/view/freshness.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
+import { benefitsLag, caseDay } from "../src/lib/view/benefits.js";
+import { lendingLimitsAhead, lendingLimitsOn } from "../src/lib/view/home.js";
+import { payrollNotice, payrollShown } from "../src/lib/view/payroll.js";
+import { reliefShown } from "../src/lib/view/taxback.js";
 import { alertAfterDays } from "./payload-cadence.mjs";
 import { published } from "./published-payload.mjs";
+import { readPayloads } from "./read-payloads.mjs";
 import { suiteInstant } from "./render-clock.mjs";
 
 const read = published;
@@ -497,6 +502,53 @@ test("the day is Bulgaria's, on both sides of midnight and of the clock change",
   assert.equal(sofiaDay(Date.parse("2027-07-31T20:59:59Z")), "2027-07-31");
   assert.equal(sofiaDay(Date.parse("2027-07-31T21:00:00Z")), "2027-08-01");
   assert.equal(sofiaDay(NaN), "");
+});
+
+test("a build looks a dated rule up on its own day, as a reader's tab does", async () => {
+  // A refresh that is late leaves yesterday's payload in place, with the rule
+  // that has started since inside it. A build reading it by the payload's own
+  // day serves the ended one, to a search engine and to whoever runs no script.
+  const as_of = "2030-06-01";
+  const year = (n) => ({
+    effective_year: n,
+    effective_from: `${n}-01-01`,
+    effective_to: `${n}-12-31`,
+  });
+  const law = (file) => ({ ...read(file), as_of, ...year(2030), next: null });
+  const dated = (file) => ({ ...law(file), next: { ...law(file), ...year(2031) } });
+  const { lending_limits: limits } = read("mortgage");
+  const relief = read("payroll_tax_rules").child_relief.years.at(-1);
+  const years = [2030, 2031].map((n) => ({
+    ...relief,
+    income_year: n,
+    return_until: `${n + 1}-04-30`,
+  }));
+  const next = { ...limits, min_down_payment_pct: 99, effective_from: "2031-01-01" };
+  const mortgage = { as_of, lending_limits: { ...limits, next } };
+
+  const rules = [
+    [(p, day) => lendingLimitsOn(p, day).minDownPaymentPct, mortgage],
+    [lendingLimitsAhead, mortgage],
+    [(p, day) => payrollShown(p, day).effective_from, dated("payroll")],
+    [payrollNotice, dated("payroll")],
+    [(benefits, today) => caseDay({ benefits, today }).ahead, dated("payroll_benefits")],
+    [benefitsLag, dated("payroll_benefits")],
+    [(p, day) => reliefShown(p, day).year.income_year, { as_of, child_relief: { years } }],
+  ];
+  const days = [as_of, "2030-12-28", "2031-01-01", "2032-02-01"];
+  for (const [find, payload] of rules) {
+    const reader = days.map((day) => find(payload, day));
+    assert.deepEqual(
+      days.map((read_on) => find({ ...payload, read_on }, "")),
+      reader
+    );
+    assert.ok(new Set(reader.map((v) => JSON.stringify(v))).size > 1, "no day moves this rule");
+    // A reader's day is the later one, and it decides.
+    assert.deepEqual(find({ ...payload, read_on: as_of }, days[2]), reader[2]);
+  }
+  for (const payload of Object.values(await readPayloads())) {
+    assert.equal(payload.read_on, sofiaDay());
+  }
 });
 
 test("a statute past its own last day is overdue however recently it was fetched", () => {

@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { releaseRows } from "../src/lib/view/releases.js";
+import { readPayloads } from "./read-payloads.mjs";
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "data");
 
@@ -29,17 +30,8 @@ export const INPUTS = Object.freeze([
   ...PAYLOADS.map((entry) => join(DATA, "published", `${entry.file}.json`)),
 ]);
 
-/**
- * The rows, in the manifest's order (`view/releases.js#releaseRows`).
- *
- * Reads the payloads itself rather than through `prerender.mjs#readPayloads`:
- * the prerender's compile is what calls this, and importing a module whose
- * top-level await is still running waits for that await, which is this call.
- * A file that cannot be read throws, as the prerender's reader does.
- */
+/** The rows, in the manifest's order (`view/releases.js#releaseRows`). */
 export async function buildReleaseRows() {
-  const read = async (file) => JSON.parse(await readFile(file, "utf8"));
-  const [windows, ...payloads] = await Promise.all(INPUTS.map(read));
-  const byKey = Object.fromEntries(PAYLOADS.map((entry, i) => [entry.key, payloads[i]]));
-  return releaseRows(byKey, windows);
+  const [windows, payloads] = await Promise.all([readFile(WINDOWS, "utf8"), readPayloads()]);
+  return releaseRows(payloads, JSON.parse(windows));
 }

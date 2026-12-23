@@ -41,9 +41,17 @@ export const { COPY, t } = built
   ? await import(pathToFileURL(join(SITE, "src", "lib", "content.js")).href)
   : { COPY: null, t: null };
 
-/** A payload as the deploy serves it, from `dist/`, not from the repo. */
+/**
+ * A payload as the deploy serves it, from `dist/`, not from the repo, with the
+ * day its pages were built on as `read-payloads.mjs` gave it to them.
+ */
 export async function shipped(name) {
-  return JSON.parse(await readFile(join(DIST, "data", "published", `${name}.json`), "utf8"));
+  const read = async (...file) => JSON.parse(await readFile(join(DIST, ...file), "utf8"));
+  const [payload, { built_at }] = await Promise.all([
+    read("data", "published", `${name}.json`),
+    read("version.json"),
+  ]);
+  return { ...payload, read_on: sofiaDay(Date.parse(built_at)) };
 }
 
 /**
