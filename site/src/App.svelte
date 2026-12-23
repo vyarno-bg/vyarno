@@ -434,15 +434,9 @@
     cursor: default;
   }
 
-  /* The other pages' title stands 20px under a row of links this page has not;
-     below a desk the strip over it is the room (`tokens.css`'s `main.wrap`). */
+  /* As far under the day's inflation as another page's title is under its row. */
   .calc {
-    padding-top: 26px;
-  }
-  @media screen and (min-width: 960px) {
-    .calc {
-      padding-top: 45px;
-    }
+    padding-top: 20px;
   }
   .lede {
     max-width: var(--measure);

@@ -610,6 +610,11 @@
   .hint {
     margin: -4px 0 8px;
   }
+  /* Its card opens on the figure, so the card's own edge is the rule over it. */
+  .result:first-child > .figure:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
   .kids {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

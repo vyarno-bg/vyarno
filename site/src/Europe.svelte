@@ -796,7 +796,9 @@
   /* The opening, in ink: the sentence people repeat, its two answers the only
      bold in it. */
   .lead {
+    margin-top: 6px;
     font-size: var(--fs-strong);
+    line-height: 1.45;
     color: var(--ink);
   }
   .vh {
