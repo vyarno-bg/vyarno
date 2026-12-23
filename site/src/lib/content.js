@@ -3129,7 +3129,7 @@ export const COPY = {
   mktCite: { bg: "Цитирай", en: "Cite" },
   mktCited: { bg: "Копирано", en: "Copied" },
   mktCsvOurs: {
-    bg: "Наша сметка от числата на Евростат, по колони: {cols}. Как е сметнато пише под числото на страницата.",
+    bg: "Тези колони сме ги сметнали ние от данните на Евростат: {cols}. Как, пише на страницата под числото.",
     en: "Our arithmetic on Eurostat's figures, by column: {cols}. How it is worked out is under the figure on the page.",
   },
   mktThousands: { bg: "{n} хил.", en: "{n}k" },
@@ -5374,7 +5374,7 @@ export const COPY = {
   prcCsvIndex: { bg: "Индекс, {m}", en: "Index, {m}" },
   prcCsvChange: { bg: "Промяна, {w}, %", en: "Change, {w}, %" },
   prcCsvOurs: {
-    bg: "Наша сметка от индекса на Евростат, по колони: {cols}. Всяка е промяната между две от колоните с индекса в същия ред, закръглена както на страницата. Другите числа са на Евростат, без промяна.",
+    bg: "Тези колони сме ги сметнали ние от индекса на Евростат: {cols}. Всяка показва промяната между две от колоните с индекса на същия ред, закръглена като на страницата. Останалите числа са на Евростат, непроменени.",
     en: "Our arithmetic on Eurostat's index, by column: {cols}. Each is the change between two of the same row's index columns, rounded as the page prints it. Every other figure is Eurostat's, unaltered.",
   },
   // The same terms on a translation (`prcOurs`), in the file by code.
