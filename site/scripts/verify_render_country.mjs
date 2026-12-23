@@ -14,7 +14,7 @@ import { COPY } from "./render-dist.mjs";
 import { READY, shutdown, skip, withApp } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { dateLong } from "../src/lib/format.js";
-import { countryFirstScreen } from "../src/lib/view/country.js";
+import { countryFirstScreen, payLadder } from "../src/lib/view/country.js";
 import { priceGroups, priceRows, startGroup } from "../src/lib/view/prices.js";
 import { payrollToday, published } from "./published-payload.mjs";
 
@@ -128,67 +128,66 @@ test("the country page mounts over its prerender rather than beside it", { skip 
 
 /**
  * Where the first screen ends, measured in the tab: the sentence, the section
- * row and the first row of tiles, each by its bottom edge, against the top of
- * the tab bar a phone keeps fixed over the foot of the window.
+ * row, the first answer, its way to old money and its chart, each by its bottom
+ * edge, against the top of the tab bar a phone keeps fixed over the window's foot.
  *
  * Self-contained, because `page.evaluate` ships it to the browser as source.
  */
 const firstScreen = () => {
   const main = document.querySelector("main.national");
-  const tiles = [...main.querySelectorAll(".tiles .stat")];
-  const order = (el) => (el ? [...main.querySelectorAll("*")].indexOf(el) : Infinity);
   const bottom = (el) => (el ? el.getBoundingClientRect().bottom : Infinity);
-  const top = tiles.length ? tiles[0].getBoundingClientRect().top : Infinity;
-  const row = tiles.filter((t) => Math.abs(t.getBoundingClientRect().top - top) < 1);
+  const first = main.querySelector("section");
   const bar = [...document.querySelectorAll(".routes")].find(
     (el) => getComputedStyle(el).position === "fixed"
   );
   return {
     screen: bar ? bar.getBoundingClientRect().top : window.innerHeight,
     width: document.documentElement.scrollWidth,
-    values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
-    row: row.length,
+    values: [...main.querySelectorAll(":scope > p.lead b")]
+      .filter((b) => b.checkVisibility())
+      .map((b) => b.textContent.trim()),
     lead: bottom(main.querySelector(":scope > p.lead")),
     chips: bottom(main.querySelector(":scope > nav.move")),
-    rowEnds: row.length ? Math.max(...row.map(bottom)) : Infinity,
-    tilesAt: order(main.querySelector(".tiles")),
-    sectionAt: order(main.querySelector("section")),
+    first: first.id,
+    answer: bottom(first.querySelector(".answer")),
+    oldMoney: bottom(first.querySelector('.say a[href$="/inflacia/"]')),
+    chart: bottom(first.querySelector("svg.pane")),
   };
 };
 
 test(
-  "the sentence, the sections and the first figures fit a phone's first screen",
+  "inflation, now and by year, is on the first screen under the sentence that sums the page up",
   { skip },
   async () => {
-    // A reader arrives asking what prices did, what people earn and who has no
-    // work, and the tiles answer above every section. On a phone the sentence,
-    // the section row and the first row of tiles are on the screen together,
-    // above the tab bar rather than under it. A paragraph added above the row is
-    // the edit that undoes this, and it reads as an improvement while making it.
-    // Coarse pointer, because it pitches the section links apart and makes the
-    // row longest.
-    for (const path of ["/how/", "/en/how/"]) {
+    // The menu's word for this page is «Инфлация», so that is the section it
+    // opens on: answered above a phone's tab bar, and drawn by year as well on a
+    // desk. The sentence over it is what prices did, what people earn and who
+    // has no work, and the row of sections is one tap to the rest. A paragraph
+    // added above is the edit that undoes this, and it reads as an improvement
+    // while making it. Coarse pointer on the phone, because it pitches the
+    // section links apart and makes the row longest.
+    const phone = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true };
+    const desk = { viewport: { width: 1440, height: 900 } };
+    for (const [path, options] of [
+      ["/how/", phone],
+      ["/en/how/", phone],
+      ["/how/", desk],
+      ["/en/how/", desk],
+    ]) {
       await withApp(
         async (page, errors) => {
           const probe = await page.evaluate(firstScreen);
-          assert.equal(
-            probe.values.length,
-            6,
-            `${path} draws ${probe.values.length} tiles. Each answers one question a reader ` +
-              "arrives with, and a page that answers five has quietly picked one to drop."
-          );
+          assert.equal(probe.values.length, 3, `${path} opens on ${probe.values.join(", ")}`);
           for (const value of probe.values) {
-            assert.match(value, /\d/, `${path}: a tile renders "${value}" with no digit in it`);
+            assert.match(value, /\d/, `${path}: the sentence says "${value}" with no digit in it`);
           }
-          assert.ok(
-            probe.tilesAt < probe.sectionAt,
-            `${path}: a section comes before the tiles, so the summary is under the working`
-          );
-          assert.ok(probe.row >= 2, `${path}: the first row holds ${probe.row} tile at 360px`);
+          assert.equal(probe.first, "inflation", `${path} opens on another section`);
           for (const [part, edge] of [
             ["the sentence", probe.lead],
             ["the section row", probe.chips],
-            ["the first row of tiles", probe.rowEnds],
+            ["inflation's answer", probe.answer],
+            ["the way to what old money is worth", probe.oldMoney],
+            ...(options === desk ? [["inflation by year", probe.chart]] : []),
           ]) {
             assert.ok(
               edge <= probe.screen,
@@ -196,11 +195,12 @@ test(
                 `${Math.round(probe.screen)}px. Whatever pushed it down costs more than it gives.`
             );
           }
-          assert.equal(probe.width, 360, `${path} scrolls sideways at 360px`);
+          const { width } = options.viewport;
+          assert.equal(probe.width, width, `${path} scrolls sideways at ${width}px`);
           assert.deepEqual(errors, [], errors.join(" | "));
         },
         path,
-        { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+        options
       );
     }
   }
@@ -274,7 +274,7 @@ test("every figure on the country page names a source and a period", { skip }, a
         href: el.querySelector(".ss a")?.getAttribute("href") ?? "",
       }))
     );
-    assert.ok(blocks.length >= 12, `/how/ rendered ${blocks.length} figures`);
+    assert.ok(blocks.length >= 8, `/how/ rendered ${blocks.length} figures`);
     for (const block of blocks) {
       assert.ok(block.label, "a figure on /how/ carries no label saying what it is");
       assert.match(
@@ -288,6 +288,24 @@ test("every figure on the country page names a source and a period", { skip }, a
         `«${block.label.slice(0, 40)}» carries no year in its caption, so the ` +
           "figure is undated (P3, P4)"
       );
+    }
+
+    // The sentence a section opens on carries its figure in words, and the first
+    // caption under it is where that figure is checked.
+    const answers = await page.locator("main.national section:has(.answer)").evaluateAll((els) =>
+      els.map((el) => {
+        const cite = [...el.querySelectorAll("p.cap")].find((cap) => cap.querySelector("a"));
+        return {
+          id: el.id,
+          caption: cite?.textContent ?? "",
+          href: cite?.querySelector("a").getAttribute("href") ?? "",
+        };
+      })
+    );
+    assert.ok(answers.length >= 5, `/how/ opens ${answers.length} sections on a figure`);
+    for (const { id, caption, href } of answers) {
+      assert.match(href, /^https:\/\//, `#${id}'s first figure links to «${href}»`);
+      assert.match(caption, /\d{4}/, `#${id}'s first figure is undated: «${caption}»`);
     }
 
     // **And the имот.bg captions say WHICH date they carry.** The payload holds
@@ -429,8 +447,7 @@ test("the country page says which of its figures is not its publisher's", { skip
 });
 
 test("whose figure it is can be read without reading the caption", { skip }, async () => {
-  // Eighteen figures from six publishers, one of which is us. Set at one
-  // weight in one colour the answer to «whose is this» is only reachable by
+  // Figures from several publishers, one of which is us. Set at one weight in one colour the answer to «whose is this» is only reachable by
   // reading every caption in turn, and the reader who wants it — somebody
   // deciding what to attribute a number to — is the one least likely to.
   //
@@ -455,7 +472,7 @@ test("whose figure it is can be read without reading the caption", { skip }, asy
         };
       })
     );
-    assert.ok(seen.length >= 12, `/how/ rendered ${seen.length} figure captions`);
+    assert.ok(seen.length >= 8, `/how/ rendered ${seen.length} figure captions`);
     for (const row of seen) {
       assert.ok(row, "a figure's caption does not separate its publisher from its period");
       assert.ok(row.name, "a figure's caption names no publisher");
@@ -466,7 +483,7 @@ test("whose figure it is can be read without reading the caption", { skip }, asy
       );
     }
     // Every publisher on the page, each spelled one way. Two spellings of one
-    // upstream read as two upstreams down a column of eighteen.
+    // upstream read as two upstreams down one page.
     const names = new Set(seen.map((r) => r.name));
     assert.ok(
       names.size >= 5,
@@ -523,11 +540,9 @@ test("no figure on the country page is drawn as an em dash", { skip }, async () 
 
 test("the country page marks a figure its publisher has not finalised", { skip }, async () => {
   // НСИ star a whole year until they settle it, and `region_salary.json` carries
-  // `is_preliminary` for the quarter this page reads. The calculator says so on
-  // both of its НСИ credit lines; this page showed the same cell as final in
-  // four places — the Sofia wage card, the years-of-pay card, the ladder's
-  // caption and the quarterly wage table. Telling a reader more certainty than
-  // exists is P4, and it lands hardest on the page they came to for provenance.
+  // `is_preliminary` for the quarter this page reads. Telling a reader more
+  // certainty than exists is P4, and it lands hardest on the page they came to
+  // for provenance.
   //
   // Driven off the payload rather than pinned to today's data: when НСИ
   // finalise the quarter the flag clears, the marker goes with it, and this
@@ -540,7 +555,7 @@ test("the country page marks a figure its publisher has not finalised", { skip }
         els.map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean)
       );
     const nsi = captions.filter((c) => c.includes("НСИ"));
-    assert.ok(nsi.length >= 3, `/how/ renders ${nsi.length} НСИ captions, expected at least three`);
+    assert.ok(nsi.length >= 2, `/how/ renders ${nsi.length} НСИ captions, expected at least two`);
     for (const caption of nsi) {
       assert.equal(
         caption.includes("предварителни данни"),
@@ -616,23 +631,19 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
       };
 
       const tiles = await read("#pay .stat");
-      assert.deepEqual(
-        tiles.map((t) => t.label),
-        Object.keys(acts).map((key) => COPY[key][lang])
-      );
+      assert.equal(tiles.length, 4);
+      // The day a wage starts may follow its name.
+      for (const [i, key] of Object.keys(acts).entries()) {
+        assert.ok(tiles[i].label.startsWith(COPY[key][lang]), `«${tiles[i].label}» is not ${key}`);
+      }
       for (const [i, act] of Object.values(acts).entries()) {
         const [link, ...more] = tiles[i].links;
         assert.equal(more.length, 0);
         if (act) cites(link, act, `«${tiles[i].label}»`);
         else statute(link, COPY.howSrcContrib, `«${tiles[i].label}»`);
       }
-      // The same minimum wage is one of the six at the top, where the day it
-      // starts may follow its name.
-      const top = (await read("main.national .tiles .stat")).filter((t) =>
-        t.label.startsWith(COPY.howKMinWage[lang])
-      );
-      assert.equal(top.length, 1, "the minimum wage is not at the top of the page");
-      cites(top[0].links[0], acts.howKMinWage, "the minimum wage at the top");
+      const [said] = await read("#ladder .least + .cap");
+      cites(said.links[0], acts.howKMinWage, "the minimum wage beside the average");
 
       // The 100 € and the wedge table are worked from the contributions, the
       // ceiling and the tax, so all three are named; the labour cost from the appendix it is read out of.
@@ -676,13 +687,9 @@ test("a minimum wage nobody is owed yet says its first day, until it comes", { s
     const first = said(dateLong(from, lang));
     await withApp(
       async (page, errors) => {
-        const tile = page.locator(".tiles .stat").nth(4);
-        assert.equal(
-          said(await tile.locator(".sl").innerText()).includes(first),
-          ahead,
-          `${clock}: the tile's label`
-        );
-        assert.ok(said(await tile.innerText()).startsWith(value), said(await tile.innerText()));
+        const least = said(await page.locator("#ladder .least").innerText());
+        assert.ok(least.includes(value), least);
+        assert.equal(least.includes(first), ahead, `${clock}: ${least}`);
         // And once in a sentence, over the sums that are only sums of the law.
         const notes = page.locator("main .payroll-note");
         assert.equal(await notes.count(), ahead ? 1 : 0, `${clock}: the page's one note`);
@@ -709,14 +716,14 @@ test(
   { skip },
   async () => {
     // Three documents under «провери 1», «2» and «3» are three with one name.
-    // What the two tiles of ours are worked from is a link each (P3).
-    const { sinceEuro, medianNet } = countryFirstScreen({
-      hicpHeadline: published("hicp_headline"),
+    // What the prices since the euro and the pay in the middle are worked from
+    // is a link each (P3).
+    const { sinceEuro } = countryFirstScreen({ hicpHeadline: published("hicp_headline") });
+    const { shapeUrl, anchorUrl } = payLadder({
       sectorSalary: published("sector_salary"),
       salaryDist: published("salary_dist"),
       payroll: payrollToday(),
     });
-    const inputs = [sinceEuro.apiUrl, medianNet.shapeUrl, medianNet.sourceUrl].sort();
     for (const path of ["/how/", "/en/how/"]) {
       await withApp(async (page, errors) => {
         await openNotes(page);
@@ -724,7 +731,7 @@ test(
           links: [...document.querySelectorAll('main.national a[href^="http"]')]
             .filter((a) => a.checkVisibility())
             .map((a) => a.innerText.replace(/\s+/g, " ").trim()),
-          ours: [...document.querySelectorAll('#tiles-how a[href^="http"]')]
+          ours: [...document.querySelectorAll("#inflation .say .cap a, #ladder .show .cap a")]
             .filter((a) => a.checkVisibility())
             .map((a) => a.getAttribute("href")),
           barred: [...document.querySelectorAll("main.national .ours")].filter(
@@ -738,7 +745,9 @@ test(
           [],
           `${path}: links told apart by a number, or by a dataset's code`
         );
-        assert.deepEqual(seen.ours.sort(), inputs, `${path}: what our tiles are worked from`);
+        for (const input of [sinceEuro.apiUrl, shapeUrl, anchorUrl]) {
+          assert.ok(seen.ours.includes(input), `${path}: no link to ${input} by our figure`);
+        }
         assert.equal(seen.barred, 0, `${path}: small print drawn as a warning`);
         assert.deepEqual(errors, [], errors.join(" | "));
       }, path);
@@ -940,7 +949,7 @@ test("the country page's stat rows leave no orphaned cell", { skip }, async () =
             })
           )
         );
-        assert.ok(groups.length >= 5, `/how/ rendered ${groups.length} stat rows`);
+        assert.ok(groups.length >= 4, `/how/ rendered ${groups.length} stat rows`);
         for (const [i, cards] of groups.entries()) {
           const rows = new Map();
           for (const c of cards) {

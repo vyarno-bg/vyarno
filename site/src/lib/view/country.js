@@ -647,40 +647,28 @@ const yearBefore = (period) => {
 };
 
 /**
- * The first screen of `/how/`: which published field feeds each of its tiles
- * and the sentence above them.
+ * What `/how/` answers with: which published field feeds its opening sentence
+ * and the answer over each section.
  *
  * **Every comparison is a second selected cell, never a computed change.** The
  * wage is НСИ's and their §2.1.1 forbids distributing a figure derived from
  * theirs (docs/legal.md §НСИ), so «a year earlier» is the cell they printed for
- * that quarter; unemployment follows the same shape so the two tiles read
- * alike. A year-ago month on the far side of a break Eurostat declared in
- * their own series is no comparison, and is left out.
- *
- * `payroll` is the set shown on the reader's day (`payrollShown`), the
- * one every other payroll figure on the page is computed under.
+ * that quarter, and unemployment follows it. A year-ago month on the far side
+ * of a break Eurostat declared in their own series is no comparison, and is
+ * left out.
  *
  * @param {{hicpHeadline?: object|null, sectorSalary?: object|null,
- *          salaryDist?: object|null, payroll?: object|null,
  *          unemployment?: object|null}} payloads
  */
 export function countryFirstScreen({
   hicpHeadline = null,
   sectorSalary = null,
-  salaryDist = null,
-  payroll = null,
   unemployment = null,
 } = {}) {
   const rate = hicpHeadline?.headline_rate_pct;
 
   const wage = nationalQuarter(sectorSalary);
-  const wageRow = seriesCells(nationalRow(sectorSalary));
   const wageBefore = nationalRow(sectorSalary)?.series_by_period?.[yearBefore(wage.refPeriod)];
-
-  const ladder = payLadder({ salaryDist, sectorSalary, payroll });
-  const middle = ladder.rungs.find((r) => r.cut === 50);
-
-  const wedge = systemWedgeLadder({ payroll });
 
   const jobless = unemploymentHistory(unemployment);
   const joblessAgo = yearBefore(unemployment?.ref_period);
@@ -707,34 +695,6 @@ export function countryFirstScreen({
             yearAgo: Number.isFinite(wageBefore)
               ? { value: wageBefore, refPeriod: yearBefore(wage.refPeriod) }
               : null,
-            spark:
-              wageRow.length > 2
-                ? {
-                    points: wageRow,
-                    min: 0,
-                    max: Math.max(...wageRow.map((p) => p.value)),
-                  }
-                : null,
-            sourceUrl: sectorSalary?.source_url ?? null,
-          }
-        : null,
-    medianNet:
-      middle && middle.net > 0 && salaryDist
-        ? {
-            value: middle.net,
-            refPeriod: ladder.anchorPeriod,
-            isPreliminary: wage.isPreliminary,
-            sourceUrl: ladder.anchorUrl,
-            shapeUrl: ladder.shapeUrl,
-          }
-        : null,
-    minWage:
-      payroll && wedge.minWageGross > 0
-        ? {
-            value: wedge.minWageGross,
-            gazette: wedge.minWageGazette,
-            year: wedge.effectiveYear,
-            sourceUrl: payroll.min_wage_gross_source?.source_url || payroll.source_url || null,
           }
         : null,
     unemployment:
@@ -746,8 +706,6 @@ export function countryFirstScreen({
               Number.isFinite(joblessBefore) && !broken
                 ? { value: joblessBefore, refPeriod: joblessAgo }
                 : null,
-            spark: jobless,
-            sourceUrl: unemployment.source_url ?? null,
           }
         : null,
   };

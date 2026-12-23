@@ -46,7 +46,6 @@ import {
   niceTicks,
   yearTicks,
   spreadLabels,
-  sparkY,
   pathOf,
   naturalCuts,
   shadeOf,
@@ -506,18 +505,8 @@ test("a year is labelled once, whatever sits between its readings", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The sparkline, and the path
+// The path
 // ---------------------------------------------------------------------------
-
-test("a sparkline mark at either extreme is drawn whole, not clipped", () => {
-  // The inset is why the box is not used edge to edge: a 2px radius mark at the
-  // top of a 26px box would be half outside it.
-  const scale = { min: 0, max: 10 };
-  assert.equal(sparkY(10, scale, 26), 2);
-  assert.equal(sparkY(0, scale, 26), 24);
-  assert.ok(sparkY(10, scale, 26) > 0);
-  assert.ok(sparkY(0, scale, 26) < 26);
-});
 
 test("a path runs M to the first point and L to the rest, on this box", () => {
   const series = { points: [{ value: 0 }, { value: 50 }, { value: 100 }], min: 0, max: 100 };

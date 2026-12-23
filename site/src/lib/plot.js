@@ -340,18 +340,6 @@ export const spreadLabels = (labels, gap) => {
 };
 
 /**
- * A value's y in a sparkline box, inset so a mark at either extreme is drawn
- * whole rather than clipped by the edge it sits on.
- *
- * @param {number} value
- * @param {{min: number, max: number}} scale
- * @param {number} h  the sparkline box's height
- * @returns {number}
- */
-export const sparkY = (value, scale, h) =>
-  2 + (h - 4) * (1 - (value - scale.min) / (scale.max - scale.min || 1));
-
-/**
  * A series as an SVG path, `M` to the first point and `L` to each of the rest.
  *
  * Fixed to two decimals, and the second one is already invisible: a 600-unit box

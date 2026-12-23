@@ -862,24 +862,23 @@ test("a series with no line in it draws no chart rather than an empty box", () =
 });
 
 // ---------------------------------------------------------------------------
-// THE FIRST SCREEN
+// THE ANSWERS
 //
-// Six tiles and a sentence, each fed by one published field. The wrong wiring
-// here is a tile quoting another tile's payload, a «year earlier» taken from
-// the wrong quarter, and a comparison drawn across a break the publisher
-// declared, and every one of them renders a plausible figure.
+// The opening sentence and what stands over each section, each fed by one
+// published field. The wrong wiring here is an answer quoting another's
+// payload, a «year earlier» taken from the wrong quarter, and a comparison
+// drawn across a break the publisher declared, and every one of them renders a
+// plausible figure.
 // ---------------------------------------------------------------------------
 
-/** What the first screen reads, as shipped. */
+/** What the answers read, as shipped. */
 const FIRST = {
   hicpHeadline: read("hicp_headline"),
   sectorSalary: read("sector_salary"),
-  salaryDist: read("salary_dist"),
-  payroll: PAYROLL,
   unemployment: read("unemployment"),
 };
 
-test("each first-screen tile reads its own payload's field", () => {
+test("each answer reads its own payload's field", () => {
   if (Object.values(FIRST).some((p) => !p)) return;
   const first = countryFirstScreen(FIRST);
 
@@ -896,21 +895,6 @@ test("each first-screen tile reads its own payload's field", () => {
   assert.equal(first.wage.yearAgo.refPeriod, before);
   assert.equal(first.wage.yearAgo.value, total.series_by_period[before]);
   assert.equal(first.wage.isPreliminary, Boolean(FIRST.sectorSalary.is_preliminary));
-  assert.deepEqual(first.wage.spark.points, seriesCells(total));
-  assert.equal(first.wage.spark.min, 0, "the wage's history is drawn from zero");
-
-  // The middle of the ladder the page prints, not a second computation of it.
-  const ladder = payLadder(FIRST);
-  assert.equal(first.medianNet.value, ladder.rungs.find((r) => r.cut === 50).net);
-  assert.equal(first.medianNet.refPeriod, ladder.anchorPeriod);
-
-  assert.equal(first.minWage.value, FIRST.payroll.min_wage_gross_eur);
-  // The decree that sets the figure, which is not the issue the year's set is in.
-  assert.equal(first.minWage.gazette.issue, FIRST.payroll.min_wage_gross_source.gazette_issue);
-  assert.equal(first.minWage.sourceUrl, FIRST.payroll.min_wage_gross_source.source_url);
-  // And never that issue: ЗБДОО does not print a minimum wage.
-  const bare = { ...FIRST.payroll, min_wage_gross_source: undefined };
-  assert.equal(countryFirstScreen({ ...FIRST, payroll: bare }).minWage.gazette, null);
 
   const u = FIRST.unemployment;
   assert.equal(first.unemployment.value, u.value);
@@ -918,10 +902,9 @@ test("each first-screen tile reads its own payload's field", () => {
   const [uy, um] = u.ref_period.split("-");
   const uBefore = `${Number(uy) - 1}-${um}`;
   assert.equal(first.unemployment.yearAgo?.value, u.series_by_period[uBefore]);
-  assert.equal(first.unemployment.spark.latest.value, u.value);
 });
 
-test("a first-screen comparison never reaches across a break the publisher declared", () => {
+test("a comparison with a year earlier never reaches across a break the publisher declared", () => {
   // Eurostat flag a month `b` where their own series is not one measurement
   // either side of it. A year-earlier figure from the far side of one is two
   // different counts set side by side as if one had moved into the other.
@@ -945,12 +928,12 @@ test("a first-screen comparison never reaches across a break the publisher decla
   );
 });
 
-test("a tile whose payload is missing is absent, never a zero", () => {
-  // A zero on a tile reads as a figure: «0,0%» unemployment, a €0 wage. The
-  // page draws only the tiles it has, and the sentence only what it can say.
+test("an answer whose payload is missing is absent, never a zero", () => {
+  // A zero reads as a figure: «0,0%» unemployment, a €0 wage. The page says
+  // only what it has.
   const first = countryFirstScreen({});
-  for (const [name, tile] of Object.entries(first)) {
-    assert.equal(tile, null, `the ${name} tile is drawn with nothing under it`);
+  for (const [name, answer] of Object.entries(first)) {
+    assert.equal(answer, null, `the ${name} answer is said with nothing under it`);
   }
   // A year-earlier cell НСИ have not printed is no comparison, not a €0 one.
   const sectorSalary = {
