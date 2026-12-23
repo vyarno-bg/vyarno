@@ -43,7 +43,7 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date
 
 import httpx
@@ -100,6 +100,13 @@ CHAIN_TOLERANCE_PP: float = 0.02
 # before touching it; widening THIS number hides nothing that gate 2 would
 # not still catch, and tightening it would fail on correct data.
 BASKET_SUM_TOLERANCE_PP: float = 0.5
+
+# Gate 3 — each published 12-month rate against the row's own index.
+#
+# Eurostat take the rate from the index before rounding it and print it to one
+# decimal, so the two agree within rounding on both. Over every Bulgarian code
+# and month from 2001 to 2026-11, 101 thousand cells, the widest gap is 0.106.
+RATE_FROM_INDEX_TOLERANCE_PP: float = 0.15
 
 # Gate 4 — a division's groups must sum to the division. Eurostat publishes
 # per-thousand weights rounded to 2 decimals, so 13 divisions' worth of
@@ -323,6 +330,35 @@ def validate_reconciliation(
             f"{headline_rate_pct:.4f}%, gap={gap:.4f}pp > tolerance "
             f"{BASKET_SUM_TOLERANCE_PP}pp"
         )
+
+
+def validate_rates_from_index(
+    rates: Iterable[tuple[str, float]],
+    index_by_code: dict[str, dict[str, float]],
+    ref_period: str,
+) -> None:
+    """Every 12-month rate is the change its own index shows over the same year.
+
+    The basket sum sees a wrong rate only once it moves the whole basket by half
+    a point, and a heavy January reweighting moves it that far with every rate
+    right. This asks each row instead, and no weight comes into it.
+    """
+    year_before = f"{int(ref_period[:4]) - 1}{ref_period[4:]}"
+    for code, rate in rates:
+        index = index_by_code.get(code, {})
+        now, then = index.get(ref_period), index.get(year_before)
+        if not now or not then:
+            raise ValidationError(
+                f"rate from index: {code} publishes {rate}% at {ref_period} and its index "
+                f"has no {year_before if now else ref_period} to take it from."
+            )
+        computed = 100 * (now / then - 1)
+        if abs(computed - rate) > RATE_FROM_INDEX_TOLERANCE_PP:
+            raise ValidationError(
+                f"rate from index: {code} publishes {rate}% at {ref_period} and its index "
+                f"moved {computed:.3f}% over that year ({then} to {now}). One of the two "
+                f"is another code's or another month's."
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -1689,13 +1725,14 @@ def validate_hpi_across_publishers(nsi_housing: dict, house_market: dict) -> Non
     and each of those produces a figure that looks entirely reasonable on the
     page. One check catches all three.
 
-    Compared at the newest quarter BOTH carry rather than at each payload's own
-    latest: Eurostat disseminate a few days behind НСИ publishing, so a refresh
-    landing between the two would otherwise fail on a quarter one side simply
-    does not have yet — a false alarm that teaches whoever sees it to distrust
-    the gate. **No overlap at all is still a failure**: they are the same
-    series, and two non-overlapping windows mean one of them is not what we
-    think it is.
+    Compared at every quarter BOTH carry, because a misread moves the whole
+    series. **While one of them is a release ahead, the newest shared quarter may
+    differ**: the release that adds a quarter may also correct the one before
+    it, Eurostat follow НСИ by a few days, and refused, neither file could go
+    first. Once both carry the release the correction is in both.
+
+    **No overlap at all is still a failure**: they are the same series, and two
+    non-overlapping windows mean one of them is not what we think it is.
 
     If this fails, the bug is ours. Do not soften it into a band.
     """
@@ -1714,21 +1751,25 @@ def validate_hpi_across_publishers(nsi_housing: dict, house_market: dict) -> Non
             f"the same statistic, so non-overlapping windows mean one of them is "
             f"not the series it is taken for."
         )
-    period = shared[-1]
-    for field in ("total", "new", "existing"):
-        theirs = nsi[period].get(field)
-        ours = estat[period].get(field)
-        if theirs is None or ours is None:
-            continue
-        # Both publish to one decimal, so equality is the right comparison and
-        # the tolerance exists only to absorb float representation.
-        if abs(theirs - ours) > 0.051:
-            raise ValidationError(
-                f"hpi cross-check: at {period} НСИ publish {theirs}% for {field} "
-                f"and Eurostat {ours}%. These are the same statistic by two "
-                f"routes. A gap means a wrong quarter, a wrong column or a wrong "
-                f"purchase type on our side — find which. Do not widen this."
-            )
+
+    def apart(period: str) -> str | None:
+        """What the two publish at `period`, where it is not one figure."""
+        for field in ("total", "new", "existing"):
+            theirs, ours = nsi[period].get(field), estat[period].get(field)
+            # Both publish to one decimal, so equality is the right comparison and
+            # the tolerance exists only to absorb float representation.
+            if theirs is not None and ours is not None and abs(theirs - ours) > 0.051:
+                return f"at {period} НСИ publish {theirs}% for {field} and Eurostat {ours}%"
+        return None
+
+    a_release_apart = max(nsi) != max(estat) and len(shared) > 1
+    settled = shared[:-1] if a_release_apart else shared
+    if gap := next(filter(None, map(apart, reversed(settled))), None):
+        raise ValidationError(
+            f"hpi cross-check: {gap}. These are the same statistic by two routes. A gap "
+            f"means a wrong quarter, a wrong column or a wrong purchase type on our "
+            f"side — find which. Do not widen this."
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -2366,30 +2407,39 @@ def validate_pay_history(payload: dict) -> None:
 
 def validate_eu_compare_against_site(
     payload: dict, hicp_headline: dict | None, unemployment: dict | None
-) -> None:
+) -> list[str]:
     """Bulgaria's inflation and unemployment here are the site's own, cell for cell.
 
-    The same cube, the same slice, read by two arms: at a month both carry,
-    any difference is a filter one of them got wrong. A month only one
-    carries is a refresh between two releases and compares nothing.
+    The same cube, the same slice, read by two arms, so in two files read on one
+    day any difference is a filter one of them got wrong. Read on two days it is
+    no error: Eurostat revise a seasonally adjusted month in the release after
+    it, the older file cannot know, and refused on it neither file could be
+    published first. Returns the names of the files it held.
     """
+    held = []
     rate = payload["inflation"]
     if (
         hicp_headline
+        and hicp_headline.get("as_of") == payload["as_of"]
         and not hicp_headline.get("is_flash")
         and hicp_headline.get("ref_period") == rate["ref_period"]
-        and hicp_headline.get("headline_rate_pct") != rate["values"]["BG"]
     ):
-        raise ValidationError(
-            f"eu compare: Bulgaria's inflation at {rate['ref_period']} is "
-            f"{rate['values']['BG']}% here and {hicp_headline.get('headline_rate_pct')}% "
-            f"in hicp_headline.json. They are one cell of prc_hicp_minr."
-        )
+        held.append("hicp_headline.json")
+        if hicp_headline.get("headline_rate_pct") != rate["values"]["BG"]:
+            raise ValidationError(
+                f"eu compare: Bulgaria's inflation at {rate['ref_period']} is "
+                f"{rate['values']['BG']}% here and {hicp_headline.get('headline_rate_pct')}% "
+                f"in hicp_headline.json, both read on {payload['as_of']}. They are one cell "
+                f"of prc_hicp_minr."
+            )
     jobless = payload["unemployment"]
     own = ((unemployment or {}).get("series_by_period") or {}).get(jobless["ref_period"])
-    if own is not None and own != jobless["values"]["BG"]:
-        raise ValidationError(
-            f"eu compare: Bulgaria's unemployment at {jobless['ref_period']} is "
-            f"{jobless['values']['BG']}% here and {own}% in unemployment.json. They are "
-            f"one cell of une_rt_m."
-        )
+    if own is not None and unemployment.get("as_of") == payload["as_of"]:
+        held.append("unemployment.json")
+        if own != jobless["values"]["BG"]:
+            raise ValidationError(
+                f"eu compare: Bulgaria's unemployment at {jobless['ref_period']} is "
+                f"{jobless['values']['BG']}% here and {own}% in unemployment.json, both read "
+                f"on {payload['as_of']}. They are one cell of une_rt_m."
+            )
+    return held

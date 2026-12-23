@@ -36,6 +36,7 @@ from vyarno_pipeline.validate import (
     validate_meta_labels_cover,
     validate_no_float_noise,
     validate_payroll,
+    validate_rates_from_index,
     validate_reconciliation,
     validate_reference_month,
     validate_sector_salary,
@@ -397,6 +398,17 @@ def test_basket_sum_with_mixed_rates_weighted_correctly():
 
 def test_basket_sum_tolerance_is_documented_value():
     assert BASKET_SUM_TOLERANCE_PP == 0.5
+
+
+def test_a_rate_is_the_change_of_its_own_index_over_the_year():
+    """12,1% is what 134,5 over 120 prints as, and 0,15 is the room rounding has."""
+    index = {"CP01": {"2025-06": 120.0, "2026-06": 134.5}}
+    validate_rates_from_index([("CP01", 12.1)], index, "2026-06")
+    validate_rates_from_index([("CP01", 12.22)], index, "2026-06")
+    with pytest.raises(ValidationError, match=r"CP01 publishes 12.25% .* moved 12.083%"):
+        validate_rates_from_index([("CP01", 12.25)], index, "2026-06")
+    with pytest.raises(ValidationError, match="has no 2025-06"):
+        validate_rates_from_index([("CP01", 12.1)], {"CP01": {"2026-06": 134.5}}, "2026-06")
 
 
 # ---------------------------------------------------------------------------

@@ -630,10 +630,9 @@ def test_published_headline_carries_the_all_items_index_unscaled() -> None:
     """`hicp_headline.json` must publish the CP00 index, not just the rate.
 
     The savings card asks a cumulative question ("what does money kept since
-    2020 buy now"), and without an all-items index the SPA rebuilt one from the
-    divisions at current weights — ~41.8% where Eurostat's own chain-linked
-    index gives ~39.9%. On €100k of savings that is €960 under the word
-    "official".
+    2020 buy now"), and without an all-items index the SPA rebuilds one from the
+    divisions at current weights: points away from Eurostat's own chain-linked
+    index, under the word "official".
 
     Both operands must sit on one base, or the division silently inflates by
     whatever scaled them apart — the failure `math.md` invariant #1 exists for,
@@ -678,44 +677,21 @@ def test_published_headline_carries_the_all_items_index_unscaled() -> None:
         )
         assert "FLASH" in payload["notes"]
 
-    cum = 100 * (latest["value"] / idx["2020"] - 1)
-    assert 20 < cum < 80, f"since-2020 cumulative of {cum}% fails the sanity band"
 
+def test_the_headline_s_index_is_eurostat_s_and_no_sum_of_the_divisions() -> None:
+    """The item list carries the same all-items row, read by the same run.
 
-def test_the_all_items_index_and_the_divisions_disagree_as_expected() -> None:
-    """The two constructions must both be present AND measurably different.
-
-    This is the test that makes the previous one worth having. Eurostat's
-    chain-linked all-items index and Σw·(Iᵢ(now)/Iᵢ(2020) − 1) at current
-    weights are both in the 30–60% band, so no range check can tell which one
-    the savings card is showing. If they ever converge, the JS-side assertion
-    in `verify_view_results.mjs` stops discriminating too, and this says so.
+    Σw·(Iᵢ(now)/Iᵢ(2020) − 1) at current weights is the other way to a rise since
+    2020. It lands inside any band wide enough for the right one, and the two
+    come within half a point of each other, so equality is what tells them
+    apart. A flash rewrites the headline alone, and the chain identity above
+    holds it until the full release.
     """
-    head = _published("hicp_headline")
-    cats = _published("hicp_categories")
-
-    official = 100 * (head["latest_index"]["value"] / head["index_by_year"]["2020"] - 1)
-    rows = cats["categories"]
-    total_w = sum(c["weight_pct"] for c in rows)
-    reconstruction = (
-        100
-        * sum(
-            c["weight_pct"] * (c["latest_index"]["value"] / c["index_by_year"]["2020"] - 1)
-            for c in rows
-        )
-        / total_w
-    )
-
-    assert abs(official - reconstruction) > 1.0, (
-        f"the official all-items cumulative ({official:.2f}%) and the divisions "
-        f"reconstruction ({reconstruction:.2f}%) are within 1 pp. They are "
-        f"structurally different constructions; if they have converged, the "
-        f"tests that assert the savings card uses the official one can no "
-        f"longer tell the two apart."
-    )
-    # And the reconstruction is the HIGHER one — fixed current weights applied
-    # across six years overstate against an index that re-chains each January.
-    assert reconstruction > official
+    head, total = _published("hicp_headline"), _published("hicp_items")["total"]
+    if head["is_flash"]:
+        return
+    assert head["latest_index"] == total["latest_index"]
+    assert {y: head["index_by_year"][y] for y in total["index_by_year"]} == total["index_by_year"]
 
 
 def test_published_unemployment_is_monthly_and_seasonally_adjusted() -> None:
@@ -890,8 +866,8 @@ def test_the_two_house_price_publishers_still_agree_on_the_committed_files() -> 
     carry ONE statistic by two routes, and a disagreement means one of them was
     read at the wrong quarter, the wrong column or the wrong purchase type.
 
-    That is also the only check in this file that holds one payload against
-    another, which is why a refresh of either arm alone cannot satisfy it.
+    A refresh of either arm alone has to pass it too, so the newest shared quarter
+    may differ while one file is a release ahead of the other.
     """
     validate.validate_hpi_across_publishers(_published("nsi_housing"), _published("house_market"))
 
@@ -901,8 +877,8 @@ def test_bulgaria_among_the_27_is_still_the_site_s_own_bulgaria() -> None:
 
     The arm checks them against whatever is on disk when it runs, and a refresh
     of `hicp` or `unemployment` alone moves one side without re-asking. Off the
-    committed files the question is always asked: at a month both carry, a
-    disagreement is a filter one of the three arms got wrong.
+    committed files it is asked again wherever two of them were read on one day:
+    at a month both carry, a disagreement is then a filter one arm got wrong.
     """
     validate.validate_eu_compare_against_site(
         _published("eu_compare"), _published("hicp_headline"), _published("unemployment")

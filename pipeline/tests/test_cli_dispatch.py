@@ -97,6 +97,7 @@ ARM_GATES = {
         "validate_meta_labels_cover": 1,  # gate 1, the names half
         "validate_chain_reconciliation": 1,  # gate 2
         "validate_reconciliation": 1,  # gate 3
+        "validate_rates_from_index": 1,  # gate 3, row by row
         "validate_group_consistency": 1,  # gate 4
         "validate_coverage": 1,  # gate 5
         "validate_reference_month": 1,  # gate 5, the month half
