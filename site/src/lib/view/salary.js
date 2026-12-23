@@ -5,28 +5,24 @@
  * Every formula is `mirror.js`'s and most of the wiring is `payroll.js`'s and
  * `employer.js`'s. What this module decides is which payload STATE each figure
  * is computed from: the set the whole site shows on the reader's day in Sofia
- * (`payrollShown`), or, while its first day has not come and the reader asks for
- * it, the one a payslip still follows (`payRules`). A figure computed from the
- * payload as published is off by a rate from 1 January and looks right.
+ * (`payrollShown`). A figure computed from the payload as published is off by a
+ * rate from 1 January and looks right.
+ *
+ * **No payload, no figure.** `payrollParams` answers a missing one with the
+ * offline sentinel, which is right for the calculator's plumbing and wrong
+ * here: this page prints the rates themselves, under a banner that says nothing
+ * on it was replaced with an estimate.
  *
  * Paired with `scripts/verify_view_salary.mjs`; `docs/site.md` §"`src/lib/view/`
  * — one module per subject" says which module a new derived value goes in.
  */
 
-import { bgNetSalary, BG_CONTRIB_LINES, payrollParams, wageGap } from "../mirror.js";
+import { bgNetSalary, BG_CONTRIB_LINES, payrollParams, round2, wageGap } from "../mirror.js";
 import { employerCostPanel } from "./employer.js";
-import {
-  netsOf,
-  payrollInForce,
-  payrollNotice,
-  payrollShown,
-  payslipPanel,
-  SECTOR_TOTAL_KEY,
-} from "./payroll.js";
+import { netsOf, payrollShown, payslipPanel, SECTOR_TOTAL_KEY } from "./payroll.js";
 import { regionOptions, regionQuarter } from "./region.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-const round2 = (x) => Math.round(x * 100) / 100;
 const pct = (fraction) => 100 * fraction;
 
 /**
@@ -181,81 +177,6 @@ export function payrollWithRelief({ payroll, relief, on }) {
   return { ...withIt(payroll), ...(payroll.next ? { next: withIt(payroll.next) } : {}) };
 }
 
-/** The day before `day`, as "YYYY-MM-DD". */
-const eveOf = (day) => new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10);
-
-/** The set a payslip still follows today, with nothing dated ahead left in it. */
-function setInForce(payroll, today) {
-  const { next: _next, ...now } = payrollInForce(payroll, today);
-  return now;
-}
-
-/**
- * Which of two printed sets the page works with, while there are two: the next
- * one, which the whole site shows, or the one a payslip still follows.
- *
- * **The choice is made here once, by handing the page a payload.** Every
- * function below takes that `payroll` with the same `today`, so no table can be
- * left on the other year. `rules` is null from the set's first day on, and the
- * switch and its sentence go with it.
- *
- * @param {object} args
- * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
- * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
- * @param {boolean} [args.old]  the reader asked for the set still in force
- * @returns {{payroll: object|null, rules: null | {from: string, until: string,
- *   years: {next: number, now: number}, old: boolean}}}
- */
-export function payRules({ payroll, today = "", old = false }) {
-  const { ahead } = payrollNotice(payroll, today);
-  if (!ahead || !payroll.next) return { payroll, rules: null };
-  const now = setInForce(payroll, today);
-  return {
-    payroll: old ? now : payroll,
-    rules: {
-      from: ahead.from,
-      until: eveOf(ahead.from),
-      years: { next: payroll.next.effective_year, now: now.effective_year },
-      old,
-    },
-  };
-}
-
-/**
- * What the next set changes for one contract: its take-home under both, as the
- * page prints each, and why where the ceiling alone is the reason.
- *
- * **The same gross under both sets, and never the same net**: the contract is
- * what stays as it is over 1 January. A pay between the two minimum wages is
- * the exception, because no full-time contract can stay there, so it is
- * answered with the minimum wage itself.
- *
- * @param {object} args
- * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
- * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
- * @param {number|null|undefined} args.gross  the contract, EUR a month
- * @returns {null | {kind: 'same'|'more'|'less'|'cap'|'minWage', gross: number,
- *   diff: number, from: string, caps: {now: number, next: number}}}
- */
-export function rulesChange({ payroll, today = "", gross }) {
-  const { rules } = payRules({ payroll, today });
-  if (!rules || !(gross > 0)) return null;
-  const [now, next] = [setInForce(payroll, today), payrollShown(payroll, today)];
-  const net = (set, amount) => slipOf(set, { basis: "gross", amounts: [amount] }).net;
-  const [was, will] = [payrollParams(now), payrollParams(next)];
-  const said = { from: rules.from, caps: { now: was.maxInsurable, next: will.maxInsurable } };
-
-  const [low, high] = [was.minWageGross, will.minWageGross];
-  if (low < high && gross >= low && gross <= high) {
-    return { ...said, kind: "minWage", gross: high, diff: round2(net(next, high) - net(now, low)) };
-  }
-  const diff = round2(net(next, gross) - net(now, gross));
-  const ratesHold =
-    was.totalEmployeeRate === will.totalEmployeeRate && was.incomeTaxRate === will.incomeTaxRate;
-  const kind = !diff ? "same" : diff > 0 ? "more" : ratesHold ? "cap" : "less";
-  return { ...said, kind, gross, diff: Math.abs(diff) };
-}
-
 /**
  * The rates themselves, with nobody's pay in them: what the page serves before
  * a figure is typed and what a crawler reads.
@@ -266,17 +187,15 @@ export function rulesChange({ payroll, today = "", gross }) {
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
+ * @returns {null | object} null with no payload to read one from
  */
 export function salaryRates({ payroll, today = "" }) {
   const now = payrollShown(payroll, today);
+  if (!now) return null;
   const params = payrollParams(now);
   return {
-    year: Number.isInteger(now?.effective_year) ? now.effective_year : null,
-    lines: BG_CONTRIB_LINES.map((key) => ({
-      key,
-      employeePct: pct(params.rates[key] ?? 0),
-      employerPct: pct(params.employerRates[key] ?? 0),
-    })),
+    year: now.effective_year,
+    lines: BG_CONTRIB_LINES.map((key) => ({ key, employeePct: pct(params.rates[key] ?? 0) })),
     employeeTotalPct: pct(params.totalEmployeeRate),
     employerTotalPct: pct(params.totalEmployerRate),
     incomeTaxRatePct: pct(params.incomeTaxRate),
@@ -310,7 +229,7 @@ export function salaryRates({ payroll, today = "" }) {
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
  * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} args.pay
  *   the first amount is the contract; the rest are ignored
- * @returns {null | object} null until a positive amount is typed
+ * @returns {null | object} null until a positive amount is typed, and with no law
  */
 export function salaryPayslip({ payroll, today = "", pay }) {
   return slipOf(payrollShown(payroll, today), pay);
@@ -319,7 +238,7 @@ export function salaryPayslip({ payroll, today = "", pay }) {
 /** `salaryPayslip` over a payload already resolved to a day. */
 function slipOf(now, pay) {
   const one = { basis: pay?.basis === "gross" ? "gross" : "net", amounts: [pay?.amounts?.[0]] };
-  const slip = payslipPanel({ payroll: now, pay: one })?.earners?.[0];
+  const slip = now && payslipPanel({ payroll: now, pay: one })?.earners?.[0];
   if (!slip) return null;
 
   const cost = employerCostPanel({ payroll: now, pay: { basis: "gross", amounts: [slip.gross] } });
@@ -382,57 +301,37 @@ export function salaryFlip({ payroll, today = "", pay }) {
 }
 
 /**
- * The two figures a tap can put in the box, each a published number with its
- * source: the minimum wage of the law in force on the reader's day, and НСИ's
- * all-activities average gross as printed. Neither is a starting value (P7):
- * nothing is in the box until the reader taps one. The insurance ceiling is not
- * a third: it is nobody's pay, and the payslip's own sentence says what it does.
+ * The two figures a tap can put in the box, both gross and both published: the
+ * minimum wage of the law shown on the reader's day, and НСИ's all-activities
+ * average as printed. Neither is a starting value (P7): nothing is in the box
+ * until the reader taps one. The insurance ceiling is not a third: it is
+ * nobody's pay, and the payslip's own sentence says what it does.
  *
  * Each is read off the payload's own field, so a payload missing one drops that
  * button rather than offering `payrollParams`' offline fallback as the law.
- *
- * `net` is what that gross pays on the same day, so the minimum wage's answer
- * is on its button and nobody has to tap to read it.
+ * `net` is what the gross pays on the same day.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
  * @param {object|null} args.sectorSalary  data.sectorSalary (sector_salary.json)
  * @param {string} [args.today]  `view/freshness.js#sofiaDay`, "" at build
- * @returns {Array<{key:'minWage'|'average', gross:number, net:number,
- *   year:number|null, cite:object|null, refPeriod:string, isPreliminary:boolean, sourceUrl:string,
- *   sourceUrlBg:string}>}
+ * @returns {Array<{key:'minWage'|'average', gross:number, net:number, refPeriod:string}>}
  */
 export function salaryPresets({ payroll, sectorSalary, today = "" }) {
   const now = payrollShown(payroll, today);
-  const cites = salaryCitations(now);
-  const year = Number.isInteger(now?.effective_year) ? now.effective_year : null;
   const total = (Array.isArray(sectorSalary?.sectors) ? sectorSalary.sectors : []).find(
     (s) => s?.en_name === SECTOR_TOTAL_KEY
   );
   return [
-    {
-      key: "minWage",
-      gross: Number(now?.min_wage_gross_eur),
-      year,
-      cite: cites.minWage,
-      refPeriod: "",
-      isPreliminary: false,
-      sourceUrl: "",
-      sourceUrlBg: "",
-    },
+    { key: "minWage", gross: Number(now?.min_wage_gross_eur), refPeriod: "" },
     {
       key: "average",
       gross: Number(total?.value_eur),
-      year: null,
-      cite: null,
       refPeriod: String(sectorSalary?.ref_period ?? ""),
-      isPreliminary: Boolean(sectorSalary?.is_preliminary),
-      sourceUrl: String(sectorSalary?.source_url ?? ""),
-      sourceUrlBg: String(sectorSalary?.source_url_bg ?? sectorSalary?.source_url ?? ""),
     },
   ]
-    .filter((p) => Number.isFinite(p.gross) && p.gross > 0)
-    .map((p) => ({ ...p, net: slipOf(now, { basis: "gross", amounts: [p.gross] })?.net ?? 0 }));
+    .filter((p) => now && Number.isFinite(p.gross) && p.gross > 0)
+    .map((p) => ({ ...p, net: slipOf(now, { basis: "gross", amounts: [p.gross] }).net }));
 }
 
 /**
@@ -464,9 +363,9 @@ export function salaryShown({ payroll, sectorSalary, today = "", pay }) {
 }
 
 /**
- * The minimum wage and its net under the law in force on `today`, or null:
- * the first of `/salary/`'s buttons, and the salary tile's figure
- * (`view/nav.js`), so a reader who taps the tile finds its digits.
+ * The minimum wage and its net under the law shown on `today`, or null: a
+ * section of `/salary/`, and the salary tile's figure (`view/nav.js`), so a
+ * reader who taps the tile finds its digits.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
@@ -477,7 +376,7 @@ export function minimumWageNet({ payroll, today = "" }) {
   const min = salaryPresets({ payroll, sectorSalary: null, today }).find(
     (p) => p.key === "minWage"
   );
-  return min?.net > 0 ? { gross: min.gross, net: min.net } : null;
+  return min ? { gross: min.gross, net: min.net } : null;
 }
 
 /**
@@ -552,11 +451,11 @@ export function salarySplit(slip, months = 1) {
  * conversion to net and, once a pay is typed, how it sits against each.
  *
  * **The gross is НСИ's cell and the net is ours**, `bgNetSalary` under the law
- * in force, so the page labels the column as our conversion. It is not "the
- * average net": contributions stop at the ceiling, so the net of an average
- * gross is not the average of anybody's net. `docs/legal.md` §НСИ is why every
- * gross here is selected (`regionQuarter`, a row's own `value_eur`) and never
- * averaged.
+ * shown, so the page labels the column as our conversion; with no law it is
+ * null and the column is not drawn. It is not "the average net": contributions
+ * stop at the ceiling, so the net of an average gross is not the average of
+ * anybody's net. `docs/legal.md` §НСИ is why every gross here is selected
+ * (`regionQuarter`, a row's own `value_eur`) and never averaged.
  *
  * **Net against net**, as the calculator compares (`payroll.js#regionGap`):
  * the reader's figure goes through `netsOf`, which takes either basis. A reader
@@ -587,15 +486,15 @@ export function salaryAverages({
   lang,
 }) {
   const now = payrollShown(payroll, today);
-  const params = payrollParams(now);
+  const params = now && payrollParams(now);
   const typed = { basis: pay?.basis, amounts: [pay?.amounts?.[0]] };
   const contract =
     own === payroll
       ? typed
       : { basis: "gross", amounts: [salaryPayslip({ payroll: own, today, pay })?.gross] };
-  const mine = pay ? netsOf(contract, now)[0] : null;
+  const mine = pay && now ? netsOf(contract, now)[0] : null;
   const row = (gross) => {
-    const net = bgNetSalary(gross, params).net;
+    const net = params ? bgNetSalary(gross, params).net : null;
     return { gross, net, gap: mine ? wageGap(mine, net) : null };
   };
 
@@ -626,7 +525,6 @@ export function salaryAverages({
   });
 
   return {
-    year: Number.isInteger(now?.effective_year) ? now.effective_year : null,
     regions: { rows: regions, ...meta(regionSalary) },
     sectors: { rows: sectors, ...meta(sectorSalary) },
   };

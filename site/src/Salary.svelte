@@ -8,7 +8,9 @@
    * are printed in, the two НСИ tables, and the payslip of НСИ's average gross,
    * labelled as the example it is, so the page never opens onto a blank. The
    * box stays empty (P7), what the reader types is computed only in their tab,
-   * and the field is not served at all to a reader without scripts.
+   * and the field is not served at all to a reader without scripts. With no
+   * payroll payload there is no law to work by, so there is no calculator: НСИ's
+   * own averages are what is left, under the band that names the missing file.
    *
    * The amount never goes in the URL, where a salary would be kept in the
    * browser's history and sent on with the link. It is stored across a language
@@ -43,13 +45,11 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { convertPay, labelFrom, payrollNotice } from "./lib/view/payroll.js";
+  import { convertPay, payrollNotice } from "./lib/view/payroll.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import {
     minimumWageNet,
-    payRules,
     payrollWithRelief,
-    rulesChange,
     salaryAverages,
     salaryFlip,
     salaryPresets,
@@ -60,14 +60,15 @@
   } from "./lib/view/salary.js";
   import {
     amountText,
-    dateLong,
     dateShort,
     euro,
+    euroSpan,
     httpUrl,
     integer,
     number,
     parseAmount,
     periodMonths,
+    provisionText,
     spaced,
     unreadable,
     yearText,
@@ -97,24 +98,16 @@
     unreadable(typed, parseAmount) ? COPY.fieldNotNumber : amount === 0 ? COPY.fieldPayZero : null
   );
 
-  // While next year's set is printed and has not started, a reader can still ask
-  // for the one their payslip follows. Everything below works from this one.
-  let oldRules = $state(false);
   // Whether the relief for lost working capacity is theirs. It says something
   // about their health, so it is stored nowhere, not even for the other language.
   let telk = $state(false);
   const reliefRows = $derived(data.taxRules?.disability_relief ?? []);
-  const own = $derived(
-    payrollWithRelief({ payroll: data.payroll ?? null, relief: reliefRows, on: telk })
-  );
-  const law = $derived(payRules({ payroll: own, today, old: oldRules }));
-  const payroll = $derived(law.payroll);
-  const everyones = $derived(
-    telk ? payRules({ payroll: data.payroll ?? null, today, old: oldRules }).payroll : payroll
-  );
-  const rules = $derived(law.rules);
+  // The reader's own law, and everybody's: the averages and the minimum wage are
+  // other people's pay, and a tick for a TELK decision does not move them.
+  const everyones = $derived(data.payroll ?? null);
+  const payroll = $derived(payrollWithRelief({ payroll: everyones, relief: reliefRows, on: telk }));
   const rates = $derived(salaryRates({ payroll, today }));
-  const sources = $derived(salarySources(rates.cites));
+  const sources = $derived(rates && salarySources(rates.cites));
   const shown = $derived(
     salaryShown({ payroll, sectorSalary: data.sectorSalary ?? null, today, pay })
   );
@@ -134,21 +127,19 @@
     })
   );
   const note = $derived(payrollNotice(payroll, today));
-  const change = $derived(rulesChange({ payroll: own, today, gross: slip?.gross }));
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
-  // Everybody's, so a tick for a TELK decision does not move it.
   const minimum = $derived(minimumWageNet({ payroll: everyones, today }));
   // A month or a year of the same payslip, for the answer and the bar; the
   // tables under them stay a month's, as a payslip is.
   let months = $state(1);
   const split = $derived(salarySplit(slip, months));
+  const per = $derived(t(months === 12 ? COPY.salPerYear : COPY.salPerMonth, $lang));
 
   // What the other language's page held a moment ago, before anything is drawn.
   const carried = prerender ? null : takeCarriedPay();
   if (carried) {
-    oldRules = carried.oldRules;
     basis = carried.basis;
     typed = amountText(carried.amount, $lang);
     months = carried.months;
@@ -165,7 +156,7 @@
   // What is typed, and neither a published figure put in the box nor a flip.
   const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, everyones));
   $effect(() =>
-    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months, oldRules } : null), "salary")
+    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months } : null), "salary")
   );
 
   /** The toggle converts in place, so the figures under it do not move. */
@@ -220,18 +211,22 @@
       ),
     ];
   };
-  // How much of a table a phone opens on: all 28 области and 19 activities are
-  // four screens of it, and a desk has them side by side.
-  const PHONE_ROWS = 10;
-  const whole = $state({ region: false, sector: false });
-  const topGross = (kind) => Math.max(...tables[kind].map((r) => r.gross), 0);
+  // How many activities are drawn before the reader asks for the rest: as many
+  // as stand beside the map on a desk, and one screen of a phone.
+  const FIRST_ROWS = 7;
+  let allSectors = $state(false);
+  /** The button goes with its press, so the keyboard is handed the table. */
+  function showAll({ currentTarget: button }) {
+    button.parentElement.querySelector(".scroll").focus({ preventScroll: true });
+    allSectors = true;
+  }
 
   const cents = (x, l = $lang) => euro(x, l, 2);
   const pct2 = (x, l = $lang) => `${number(x, 2, l)}%`;
   const pct1 = (x, l = $lang) => `${number(x, 1, l)}%`;
   /** Whole euro where the figure is one, cents where it is not. */
   const sum = (x, l = $lang) => euro(x, l, Number.isInteger(x) ? 0 : 2);
-  const range = (low, high, fmt) => (low === high ? fmt(low) : `${fmt(low)}–${fmt(high)}`);
+  const pctRange = (low, high, fmt) => (low === high ? fmt(low) : `${fmt(low)}–${fmt(high)}`);
 
   const LINE_LABEL = {
     pension: COPY.salLinePension,
@@ -268,13 +263,6 @@
     minWage: COPY.salPresetMinWage,
     average: COPY.salPresetAverage,
   };
-  const CHANGE = {
-    same: COPY.salChangeSame,
-    more: COPY.salChangeMore,
-    less: COPY.salChangeLess,
-    cap: COPY.salChangeCap,
-    minWage: COPY.salChangeMinWage,
-  };
   const PART_LABEL = {
     net: COPY.salPartNet,
     tax: COPY.salPartTax,
@@ -286,7 +274,7 @@
 <svelte:head>
   <!-- Only the title, for the reason `App.svelte` gives; with no payroll year
        the entry's own title stands. -->
-  {#if rates.year}
+  {#if rates}
     <title>{t(COPY.salTitle, $lang, { year: yearText(rates.year) })}</title>
   {/if}
 </svelte:head>
@@ -295,8 +283,10 @@
 
 <main id="main" class="salary wrap">
   <h1 id="salary-h">
-    <span class="l-bg">Калкулатор за нетна заплата {yearText(rates.year)}</span>
-    <span class="l-en">Net salary calculator for Bulgaria, {yearText(rates.year)}</span>
+    <span class="l-bg">Калкулатор за нетна заплата{rates ? ` ${yearText(rates.year)}` : ""}</span>
+    <span class="l-en">
+      Net salary calculator for Bulgaria{rates ? `, ${yearText(rates.year)}` : ""}
+    </span>
   </h1>
   <p class="lede">
     <span class="l-bg">{COPY.salLede.bg}</span>
@@ -305,428 +295,357 @@
 
   <DataLate {notice} inset />
 
-  <!-- 1 ------------------------------------------------------------------ -->
-  <!-- The tool is the first screen: the box and the published figures that
-       fill it, then the answer, beside them on a desk. The served page holds
-       the box's height, so the bundle does not push the answer down. -->
-  <section id="calc" class="desk" aria-labelledby="salary-h">
-    <div class="say" class:hold={prerender} use:typing>
-      {#if prerender}
-        <noscript>
-          <p class="nojs">
-            <span class="l-bg">{COPY.noScript.bg}</span>
-            <span class="l-en">{COPY.noScript.en}</span>
-          </p>
-        </noscript>
-      {:else}
-        <div class="field">
-          <div class="ask">
-            <label for="salPay">
-              <span class="l-bg">{COPY.salField.bg}</span>
-              <span class="l-en">{COPY.salField.en}</span>
-            </label>
-            <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-              <!-- In the order every page has them, whichever is on. -->
-              <button class="segbtn" aria-pressed={basis === "net"} onclick={() => setBasis("net")}>
-                <span class="l-bg">{COPY.salBasisNet.bg}</span><span class="l-en">
-                  {COPY.salBasisNet.en}
-                </span>
-              </button>
-              <button
-                class="segbtn"
-                aria-pressed={basis === "gross"}
-                onclick={() => setBasis("gross")}
-              >
-                <span class="l-bg">{COPY.basisGross.bg}</span><span class="l-en">
-                  {COPY.basisGross.en}
-                </span>
-              </button>
+  {#if rates}
+    <!-- 1 ---------------------------------------------------------------- -->
+    <!-- The tool is the first screen: the box and the published figures that
+         fill it, then the answer, beside them on a desk. The served page holds
+         the box's height, so the bundle does not push the answer down. -->
+    <section id="calc" class="desk" aria-labelledby="salary-h">
+      <div class="say" class:hold={prerender} use:typing>
+        {#if prerender}
+          <noscript>
+            <p class="nojs">
+              <span class="l-bg">{COPY.noScript.bg}</span>
+              <span class="l-en">{COPY.noScript.en}</span>
+            </p>
+          </noscript>
+        {:else}
+          <div class="field">
+            <div class="ask">
+              <label for="salPay">
+                <span class="l-bg">{COPY.salField.bg}</span>
+                <span class="l-en">{COPY.salField.en}</span>
+              </label>
+              <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+                <!-- In the order every page has them, whichever is on. -->
+                {#each [["net", COPY.salBasisNet], ["gross", COPY.basisGross]] as [side, word] (side)}
+                  <button
+                    class="segbtn"
+                    aria-pressed={basis === side}
+                    data-prints={basis === side || undefined}
+                    onclick={() => setBasis(side)}
+                  >
+                    {t(word, $lang)}
+                  </button>
+                {/each}
+              </div>
             </div>
+            <span class="unit first" data-u="€">
+              <input
+                id="salPay"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value={typed}
+                oninput={(e) => {
+                  typed = e.currentTarget.value;
+                  keep();
+                }}
+                aria-invalid={fieldNote ? "true" : undefined}
+                aria-describedby={fieldNote ? "salPay-note" : undefined}
+              />
+            </span>
+            <FieldNote id="salPay-note" copy={fieldNote} />
+            <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
+              {#each presets as p (p.key)}
+                {@const on = basis === "gross" && amount === p.gross}
+                <li>
+                  <button
+                    type="button"
+                    class="preset"
+                    class:on
+                    data-prints={on || undefined}
+                    onclick={() => usePreset(p)}
+                  >
+                    {t(PRESET_LABEL[p.key], $lang)} <b>{sum(p.gross)}</b>
+                    <small>{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</small>
+                  </button>
+                </li>
+              {/each}
+            </ul>
           </div>
-          <span class="unit first" data-u="€">
-            <input
-              id="salPay"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              value={typed}
-              oninput={(e) => {
-                typed = e.currentTarget.value;
-                keep();
-              }}
-              aria-invalid={fieldNote ? "true" : undefined}
-              aria-describedby={fieldNote ? "salPay-note" : undefined}
-            />
-          </span>
-          <FieldNote id="salPay-note" copy={fieldNote} />
-        </div>
-      {/if}
-    </div>
+        {/if}
+      </div>
 
-    <!-- Always drawn. Until there is an amount it is НСИ's average, and says
-         so over the figure, so nobody takes the example's net for their own. -->
-    <div class="show">
-      {#if split}
-        <div class="result" class:answer={!example} class:example>
-          {#if rules}
-            <div class="rules">
-              <p>{@render rulesSaid()}</p>
-              <!-- The served page has nothing to switch with. -->
+      <!-- Always drawn. Until there is an amount it is НСИ's average, and says
+           so over the figure, so nobody takes the example's net for their own. -->
+      <div class="show">
+        {#if split}
+          <div class="result" class:answer={!example} class:example>
+            {#if example}
+              <p class="whose">
+                {t(COPY.salExample, $lang, {
+                  source: t(COPY.salPresetNsi, $lang, {
+                    period: periodMonths(example.refPeriod, $lang),
+                  }),
+                })}
+                {#if !prerender}<JumpTo to="salPay">{t(COPY.salEgYours, $lang)}</JumpTo>{/if}
+              </p>
+            {/if}
+            <div class="head">
+              <p class="says" aria-live="polite">
+                <span class="ask-line">
+                  {t(slip.basis === "net" ? COPY.salSaysGross : COPY.salSaysNet, $lang, {
+                    gross: sum(split.gross),
+                    net: sum(split.net),
+                    per,
+                  })}
+                </span>
+                <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>
+              </p>
               {#if !prerender}
-                <div class="seg years" role="group" aria-label={t(COPY.salRulesK, $lang)}>
-                  {#each [false, true] as old (old)}
-                    {@const year = yearText(old ? rules.years.now : rules.years.next)}
+                <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
+                  {#each [[1, COPY.salPerMonth], [12, COPY.salPerYear]] as [many, word] (many)}
                     <button
                       class="segbtn"
-                      aria-label={t(COPY.salRulesYear, $lang, { year })}
-                      aria-pressed={oldRules === old}
-                      onclick={() => (oldRules = old)}
+                      aria-pressed={months === many}
+                      data-prints={months === many || undefined}
+                      onclick={() => (months = many)}
                     >
-                      {year}
+                      {t(word, $lang)}
                     </button>
                   {/each}
                 </div>
               {/if}
             </div>
-          {/if}
-          {#if example}
-            <p class="whose">
-              {t(COPY.salExample, $lang, {
-                source: t(COPY.salPresetNsi, $lang, {
-                  period: periodMonths(example.refPeriod, $lang),
-                }),
-              })}
-              {#if !prerender}<JumpTo to="salPay">{t(COPY.salEgYours, $lang)}</JumpTo>{/if}
-            </p>
-          {/if}
-          <div class="head">
-            <p class="says" aria-live="polite">
-              <span class="ask-line">
-                {t(slip.basis === "net" ? COPY.salSaysGross : COPY.salSaysNet, $lang, {
-                  gross: sum(split.gross),
-                  net: sum(split.net),
-                  per: t(months === 12 ? COPY.salPerYear : COPY.salPerMonth, $lang),
-                })}
-              </span>
-              <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>
-            </p>
-            {#if !prerender}
-              <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
-                <button class="segbtn" aria-pressed={months === 1} onclick={() => (months = 1)}>
-                  <span class="l-bg">{COPY.salPerMonth.bg}</span><span class="l-en">
-                    {COPY.salPerMonth.en}
-                  </span>
-                </button>
-                <button class="segbtn" aria-pressed={months === 12} onclick={() => (months = 12)}>
-                  <span class="l-bg">{COPY.salPerYear.bg}</span><span class="l-en">
-                    {COPY.salPerYear.en}
-                  </span>
-                </button>
-              </div>
+            <PayrollNote {note} />
+            {#if !slip.insuranceCapped}<p class="floor">{t(COPY.salFloor, $lang)}</p>{/if}
+            {@render costBar(split)}
+          </div>
+        {/if}
+      </div>
+
+      <!-- What moves the answer for a few, and what becomes of what was typed. -->
+      <div class="more" class:hold={prerender}>
+        {#if reliefRows.length}
+          <div class="telk">
+            <label>
+              <input type="checkbox" id="telk" disabled={prerender} bind:checked={telk} />
+              <span class="l-bg">{COPY.salTelk.bg}</span>
+              <span class="l-en">{COPY.salTelk.en}</span>
+            </label>
+            {#if slip?.relief}
+              <p>{t(COPY.salTelkTax, $lang, { less: sum(slip.reliefTax * months), per })}</p>
             {/if}
           </div>
-          {#if change}
-            <p class="change">
-              {t(CHANGE[change.kind], $lang, {
-                gross: sum(change.gross),
-                diff: cents(change.diff),
-                from: dateLong(change.from, $lang),
-                now: sum(change.caps.now),
-                next: sum(change.caps.next),
-              })}
-            </p>
-          {/if}
-          {@render costBar(split)}
-          <!-- Under the sums it moves: the phone's first screen is the answer's. -->
-          {#if reliefRows.length && !prerender}
-            <div class="telk">
-              <label>
-                <input type="checkbox" bind:checked={telk} />
-                <span class="l-bg">{COPY.salTelk.bg}</span>
-                <span class="l-en">{COPY.salTelk.en}</span>
-              </label>
-              {#if slip.relief}
-                <p>
-                  {t(COPY.salTelkTax, $lang, {
-                    less: sum(slip.reliefTax * months),
-                    per: t(months === 12 ? COPY.salPerYear : COPY.salPerMonth, $lang),
-                  })}
-                </p>
-              {/if}
-            </div>
-          {/if}
-          <!-- The year ahead is said over the answer, with its switch. -->
-          <PayrollNote note={{ lag: note.lag }} />
-        </div>
-      {/if}
-    </div>
-    <!-- What fills the box, once what it says is answered. -->
-    <div class="more" class:hold={prerender}>
-      {#if !prerender}
-        {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
-        {#if presets.length}
-          <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
-            {#each presets as p (p.key)}
-              <li>
-                <button
-                  type="button"
-                  class="preset"
-                  data-prints
-                  class:on={basis === "gross" && amount === p.gross}
-                  onclick={() => usePreset(p)}
-                >
-                  <span class="pl">
-                    {(p.key === "minWage"
-                      ? labelFrom(PRESET_LABEL[p.key], note)
-                      : PRESET_LABEL[p.key])[$lang]}
-                  </span>
-                  <span class="pv">{sum(p.gross)}</span>
-                  <span class="pn">{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
-          {@render source(
-            [{ of: null, acts: presets.map((p) => p.cite).filter(Boolean) }],
-            presets.find((p) => p.refPeriod)
-          )}
         {/if}
-      {/if}
-      <PrivacyLine />
-    </div>
-  </section>
+        {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
+        <PrivacyLine />
+      </div>
+    </section>
 
-  <div class="pair">
-    <!-- 2 ---------------------------------------------------------------- -->
-    <section id="payslip" aria-labelledby="payslip-h">
-      <h2 id="payslip-h">
-        <span class="l-bg">{COPY.salPayslipK.bg}</span>
-        <span class="l-en">{COPY.salPayslipK.en}</span>
-      </h2>
-      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
-      <p class="intro">
-        {t(COPY.salPayslipIntro, $lang, {
-          rate: pct2(rates.employeeTotalPct),
-          cap: euro(rates.maxInsurable, $lang),
-          tax: number(rates.incomeTaxRatePct, 0, $lang),
-        })}
-      </p>
-      <div
-        class="scroll"
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.salPayslipK, $lang)}
-        use:scrollCue
-      >
-        <table class="fig-table">
-          {@render columns()}
-          <tbody>
-            {#if slip}
+    <div class="pair">
+      <!-- 2 -------------------------------------------------------------- -->
+      <section id="payslip" aria-labelledby="payslip-h">
+        <h2 id="payslip-h">
+          <span class="l-bg">{COPY.salPayslipK.bg}</span>
+          <span class="l-en">{COPY.salPayslipK.en}</span>
+        </h2>
+        <p class="intro">
+          {t(COPY.salPayslipIntro, $lang, {
+            rate: pct2(rates.employeeTotalPct),
+            cap: euro(rates.maxInsurable, $lang),
+            tax: number(rates.incomeTaxRatePct, 0, $lang),
+          })}
+        </p>
+        <div
+          class="scroll"
+          role="region"
+          tabindex="0"
+          aria-label={t(COPY.salTableOf, $lang, { what: t(COPY.salPayslipK, $lang) })}
+          use:scrollCue
+        >
+          <table class="fig-table">
+            {@render columns()}
+            <tbody>
+              {@render grossRow()}
+              {#each rates.lines as line, i (line.key)}
+                <tr>
+                  <th scope="row">
+                    {t(LINE_LABEL[line.key], $lang)}
+                    <span class="aside">{t(LINE_LAW[line.key], $lang)}</span>
+                  </th>
+                  <td class="num">{pct2(line.employeePct)}</td>
+                  {#if slip}<td class="num">{cents(slip.lines[i].amount)}</td>{/if}
+                </tr>
+              {/each}
+              <tr class="sum">
+                <th scope="row">{t(COPY.salRowInsurance, $lang)}</th>
+                <td class="num">{pct2(rates.employeeTotalPct)}</td>
+                {#if slip}<td class="num">{cents(slip.insurance)}</td>{/if}
+              </tr>
               <tr>
                 <th scope="row">
-                  {t(COPY.salRowGross, $lang)}
-                  {#if slip.insuranceCapped}
+                  {t(COPY.salRowTax, $lang)}
+                  {#if slip}
                     <span class="aside">
-                      {t(COPY.salCapped, $lang, { cap: euro(slip.maxInsurable, $lang) })}
+                      {t(slip.relief ? COPY.salTaxOnRelief : COPY.salTaxOn, $lang, {
+                        taxable: cents(slip.taxable),
+                        taxed: cents(slip.taxable - slip.relief),
+                        relief: cents(slip.relief),
+                      })}
                     </span>
                   {/if}
                 </th>
-                <td class="num"></td>
-                <td class="num">{cents(slip.gross)}</td>
+                <td class="num">{pct2(rates.incomeTaxRatePct)}</td>
+                {#if slip}<td class="num">{cents(slip.tax)}</td>{/if}
               </tr>
-            {/if}
-            {#each rates.lines as line, i (line.key)}
-              <tr>
-                <th scope="row">
-                  {t(LINE_LABEL[line.key], $lang)}
-                  <span class="aside">{t(LINE_LAW[line.key], $lang)}</span>
-                </th>
-                <td class="num">{pct2(line.employeePct)}</td>
-                {#if slip}<td class="num">{cents(slip.lines[i].amount)}</td>{/if}
-              </tr>
-            {/each}
-            <tr class="sum">
-              <th scope="row">{t(COPY.salRowInsurance, $lang)}</th>
-              <td class="num">{pct2(rates.employeeTotalPct)}</td>
-              {#if slip}<td class="num">{cents(slip.insurance)}</td>{/if}
-            </tr>
-            <tr>
-              <th scope="row">
-                {t(COPY.salRowTax, $lang)}
-                {#if slip}
-                  <span class="aside">
-                    {t(slip.relief ? COPY.salTaxOnRelief : COPY.salTaxOn, $lang, {
-                      taxable: cents(slip.taxable),
-                      taxed: cents(slip.taxable - slip.relief),
-                      relief: cents(slip.relief),
-                    })}
-                  </span>
-                {/if}
-              </th>
-              <td class="num">{pct2(rates.incomeTaxRatePct)}</td>
-              {#if slip}<td class="num">{cents(slip.tax)}</td>{/if}
-            </tr>
-            {#if slip}
-              <tr class="sum">
-                <th scope="row">{t(COPY.salRowDeduct, $lang)}</th>
-                <td class="num">{pct2(slip.effectiveRatePct)}</td>
-                <td class="num">{cents(slip.totalDeductions)}</td>
-              </tr>
-              <tr class="mark">
-                <th scope="row">{t(COPY.salRowNet, $lang)}</th>
-                <td class="num"></td>
-                <td class="num">{cents(slip.net)}</td>
-              </tr>
-            {/if}
-          </tbody>
-        </table>
-      </div>
-      {@render source(sources.payslip)}
-      <details class="method">
-        <summary>
-          <span class="l-bg">{COPY.mktHowMade.bg}</span>
-          <span class="l-en">{COPY.mktHowMade.en}</span>
-        </summary>
-        <p class="note">
-          <span class="l-bg">
-            Сметнато е по ставките за {yearText(rates.year)} г. за хора, родени след 1959 г., на работа
-            от трета категория труд. {telk ? "Други данъчни" : "Данъчни"} облекчения, болнични и извънреден
-            труд не са сметнати. Закръглен е общият сбор, а редовете са нагласени да дават точно него.
-            Затова някой ред може да се различава от своя процент с по-малко от цент.
-            {#if rates.cites.ceiling?.provision}Границата от {euro(rates.maxInsurable, "bg")},
-              максималният осигурителен доход, е в {rates.cites.ceiling.provision}.{/if}
-            КСО е Кодексът за социално осигуряване, ЗЗО е Законът за здравното осигуряване, а ЗБНЗОК е
-            Законът за бюджета на Здравната каса.
-          </span>
-          <span class="l-en">
-            Worked out at the {yearText(rates.year)} rates for people born after 1959 in third-category
-            work. {telk ? "Other tax" : "Tax"} reliefs, sick leave and overtime are not counted. The total
-            is what is rounded, and its lines are fitted to add up to it exactly, so a line can be off
-            its own percentage by less than a cent.
-            {#if rates.cites.ceiling?.provision}The {euro(rates.maxInsurable, "en")} limit, the maximum
-              insurable income, is set in {rates.cites.ceiling.provision}.{/if}
-          </span>
-        </p>
-      </details>
-      <p class="see">
-        <a href={langHref("/how/", $lang) + "#pay"}>
-          <span class="l-bg">{COPY.salToHowK.bg} →</span>
-          <span class="l-en">{COPY.salToHowK.en} →</span>
-        </a>
-      </p>
-    </section>
-
-    <!-- 3 ---------------------------------------------------------------- -->
-    <section id="employer" aria-labelledby="employer-h">
-      <h2 id="employer-h">
-        <span class="l-bg">{COPY.salEmployerK.bg}</span>
-        <span class="l-en">{COPY.salEmployerK.en}</span>
-      </h2>
-      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
-      <p class="intro">
-        <span class="l-bg">{COPY.salEmployerIntro.bg}</span>
-        <span class="l-en">{COPY.salEmployerIntro.en}</span>
-      </p>
-      <div
-        class="scroll"
-        role="region"
-        tabindex="0"
-        aria-label={t(COPY.salEmployerK, $lang)}
-        use:scrollCue
-      >
-        <table class="fig-table">
-          {@render columns()}
-          <tbody>
-            {#if slip}
-              <tr>
-                <th scope="row">{t(COPY.salRowGross, $lang)}</th>
-                <td class="num"></td>
-                <td class="num">{cents(slip.gross)}</td>
-              </tr>
-            {/if}
-            <tr>
-              <th scope="row">
-                {t(COPY.salEmployerSocial, $lang)}
-                <span class="aside">{t(COPY.salEmployerSocialLaw, $lang)}</span>
-              </th>
-              <td class="num">{pct2(rates.employerTotalPct)}</td>
-              {#if slip}<td class="num">{cents(slip.employer.social)}</td>{/if}
-            </tr>
-            <tr>
-              <th scope="row">
-                {t(COPY.salWorkAccident, $lang)}
-                <span class="aside">{t(COPY.salWorkAccidentLaw, $lang)}</span>
-              </th>
-              <td class="num wrap">
-                {range(rates.workAccident.minPct, rates.workAccident.maxPct, pct2)}
-              </td>
               {#if slip}
-                <td class="num wrap">
-                  {range(slip.employer.accidentLow, slip.employer.accidentHigh, cents)}
-                </td>
+                <tr class="sum">
+                  <th scope="row">{t(COPY.salRowDeduct, $lang)}</th>
+                  <td class="num">{pct2(slip.effectiveRatePct)}</td>
+                  <td class="num">{cents(slip.totalDeductions)}</td>
+                </tr>
+                <tr class="mark">
+                  <th scope="row">{t(COPY.salRowNet, $lang)}</th>
+                  <td class="num"></td>
+                  <td class="num">{cents(slip.net)}</td>
+                </tr>
               {/if}
-            </tr>
-            {#if slip}
-              <tr class="sum">
-                <th scope="row">
-                  {t(COPY.salLabourCost, $lang)}
-                  {@render upTo(slip.employer.labourCostLow, slip.employer.labourCostHigh, "aside")}
-                </th>
-                <td class="num"></td>
-                <td class="num">{cents(slip.employer.labourCostLow)}</td>
-              </tr>
-              <tr class="mark">
-                <th scope="row">{t(COPY.salNetShare, $lang)}</th>
-                <td class="num wrap">
-                  {range(slip.employer.netShareLowPct, slip.employer.netShareHighPct, pct1)}
-                </td>
-                <td class="num">{cents(slip.net)}</td>
-              </tr>
-            {/if}
-          </tbody>
-        </table>
-      </div>
-      {@render source(sources.employer)}
-      <details class="method">
-        <summary>
-          <span class="l-bg">{COPY.mktHowMade.bg}</span>
-          <span class="l-en">{COPY.mktHowMade.en}</span>
-        </summary>
-        <p class="note">
-          <span class="l-bg">
-            Осигуровките спират на същата граница от {euro(rates.maxInsurable, "bg")}.
-            {#if rates.cites.workAccident}
-              Вноската за злополуки е по {rates.cites.workAccident.provision}: от
-              {pct2(rates.workAccident.minPct, "bg")} до {pct2(rates.workAccident.maxPct, "bg")} според
-              дейността на фирмата. Общата сума е с по-ниската.
-            {/if}
-          </span>
-          <span class="l-en">
-            The contributions stop at the same {euro(rates.maxInsurable, "en")} limit.
-            {#if rates.cites.workAccident}
-              The one for accidents is set in {rates.cites.workAccident.provision}: from
-              {pct2(rates.workAccident.minPct, "en")} to {pct2(rates.workAccident.maxPct, "en")}
-              depending on what the firm does. The total is with the lower one.
-            {/if}
-          </span>
+            </tbody>
+          </table>
+        </div>
+        {@render source(sources.payslip)}
+        <details class="method">
+          {@render howMade()}
+          <div class="note l-bg">
+            <p>
+              Сметнато е по ставките за {yearText(rates.year)} г., без {telk
+                ? "други данъчни"
+                : "данъчни"} облекчения, болнични и извънреден труд. Редовете дават точно общия сбор,
+              затова някой от тях може да се различава от процента си с по-малко от цент.
+            </p>
+            <p>
+              Най-малката сума за осигуровки в твоята професия се нарича минимален осигурителен
+              доход (КСО, чл. 6, ал. 3). Тук не е сметнат. За бюджетните учреждения не важи.
+            </p>
+            <p>На военните и полицаите осигуровките плаща държавата и на ръка им остава повече.</p>
+            <p>
+              Границата от {euro(rates.maxInsurable, "bg")} се нарича максимален осигурителен доход{rates
+                .cites.ceiling?.provision
+                ? ` (${rates.cites.ceiling.provision})`
+                : ""}. КСО е Кодексът за социално осигуряване, ЗЗО е Законът за здравното
+              осигуряване, а ЗБНЗОК е Законът за бюджета на Здравната каса.
+            </p>
+          </div>
+          <div class="note l-en">
+            <p>
+              Worked out at the {yearText(rates.year)} rates, without {telk ? "other " : ""}tax
+              reliefs, sick leave or overtime. The lines add up to the total exactly, so one of them
+              can be off its own percentage by less than a cent.
+            </p>
+            <p>
+              The smallest sum for your occupation is called the minimum insurable income (Social
+              Insurance Code, art. 6, para. 3). It is not counted here. It does not apply to
+              employers funded by the state budget.
+            </p>
+            <p>The state pays the contributions of soldiers and police, who take home more.</p>
+            <p>
+              The {euro(rates.maxInsurable, "en")} limit is called the maximum insurable income{rates
+                .cites.ceiling?.provision
+                ? ` (${provisionText(rates.cites.ceiling.provision, "en")})`
+                : ""}.
+            </p>
+          </div>
+        </details>
+        <p class="see">
+          <a href={langHref("/how/", $lang) + "#pay"}>
+            <span class="l-bg">{COPY.salToHowK.bg} →</span>
+            <span class="l-en">{COPY.salToHowK.en} →</span>
+          </a>
         </p>
-      </details>
-    </section>
-  </div>
+      </section>
 
-  <!-- 4 ------------------------------------------------------------------ -->
-  {#if minimum}
-    <section id="min-wage" aria-labelledby="min-wage-h">
-      <h2 id="min-wage-h">
-        <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
-        <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
-      </h2>
-      {#if rules}<p class="under">{@render rulesSaid()}</p>{/if}
-      <p class="intro">
-        {t(COPY.salMinWageSays, $lang, { gross: sum(minimum.gross), net: cents(minimum.net) })}
-      </p>
-      {@render source([{ of: null, acts: [rates.cites.minWage].filter(Boolean) }])}
-    </section>
+      <div>
+        <!-- 3 ------------------------------------------------------------ -->
+        <section id="employer" aria-labelledby="employer-h">
+          <h2 id="employer-h">
+            <span class="l-bg">{COPY.salEmployerK.bg}</span>
+            <span class="l-en">{COPY.salEmployerK.en}</span>
+          </h2>
+          <p class="intro">
+            <span class="l-bg">{COPY.salEmployerIntro.bg}</span>
+            <span class="l-en">{COPY.salEmployerIntro.en}</span>
+          </p>
+          <div
+            class="scroll"
+            role="region"
+            tabindex="0"
+            aria-label={t(COPY.salTableOf, $lang, { what: t(COPY.salEmployerK, $lang) })}
+            use:scrollCue
+          >
+            <table class="fig-table">
+              {@render columns()}
+              <tbody>
+                {@render grossRow()}
+                <tr>
+                  <th scope="row">
+                    {t(COPY.salEmployerSocial, $lang)}
+                    <span class="aside">{t(COPY.salEmployerSocialLaw, $lang)}</span>
+                  </th>
+                  <td class="num">{pct2(rates.employerTotalPct)}</td>
+                  {#if slip}<td class="num">{cents(slip.employer.social)}</td>{/if}
+                </tr>
+                <tr>
+                  <th scope="row">
+                    {t(COPY.salWorkAccident, $lang)}
+                    <span class="aside">{t(COPY.salWorkAccidentLaw, $lang)}</span>
+                  </th>
+                  <td class="num wrap">
+                    {pctRange(rates.workAccident.minPct, rates.workAccident.maxPct, pct2)}
+                  </td>
+                  {#if slip}
+                    <td class="num wrap">
+                      {euroSpan(slip.employer.accidentLow, slip.employer.accidentHigh, $lang, 2)}
+                    </td>
+                  {/if}
+                </tr>
+                {#if slip}
+                  <tr class="sum">
+                    <th scope="row">
+                      {t(COPY.salLabourCost, $lang)}
+                      {@render upTo(
+                        slip.employer.labourCostLow,
+                        slip.employer.labourCostHigh,
+                        "aside"
+                      )}
+                    </th>
+                    <td class="num"></td>
+                    <td class="num">{cents(slip.employer.labourCostLow)}</td>
+                  </tr>
+                  <tr class="mark">
+                    <th scope="row">{t(COPY.salNetShare, $lang)}</th>
+                    <td class="num wrap">
+                      {pctRange(slip.employer.netShareLowPct, slip.employer.netShareHighPct, pct1)}
+                    </td>
+                    <td class="num">{cents(slip.net)}</td>
+                  </tr>
+                {/if}
+              </tbody>
+            </table>
+          </div>
+          {@render source(sources.employer)}
+        </section>
+
+        <!-- 4 ------------------------------------------------------------ -->
+        {#if minimum}
+          <section id="min-wage" aria-labelledby="min-wage-h">
+            <h2 id="min-wage-h">
+              <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
+              <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
+            </h2>
+            <p class="intro">
+              {t(COPY.salMinWageSays, $lang, {
+                gross: sum(minimum.gross),
+                net: cents(minimum.net),
+              })}
+              {#if telk}{t(COPY.salMinWageNoTelk, $lang)}{/if}
+            </p>
+            {@render source([{ of: null, acts: [rates.cites.minWage] }].filter((e) => e.acts[0]))}
+          </section>
+        {/if}
+      </div>
+    </div>
   {/if}
 
   <!-- 5 ------------------------------------------------------------------ -->
@@ -739,55 +658,106 @@
       <span class="l-bg">{COPY.salAveragesIntro.bg}</span>
       <span class="l-en">{COPY.salAveragesIntro.en}</span>
     </p>
+    <p class="see">
+      <a href={langHref("/", $lang) + "#q-place-h"}>
+        <span class="l-bg">{COPY.salToPlaceK.bg} →</span>
+        <span class="l-en">{COPY.salToPlaceK.en} →</span>
+      </a>
+      <a href={langHref("/evropa/", $lang)}>
+        <span class="l-bg">{COPY.salToEuropeK.bg} →</span>
+        <span class="l-en">{COPY.salToEuropeK.en} →</span>
+      </a>
+    </p>
     <div class="pair">
       <div>
         <h3 id="regions">{t(COPY.salRegionK, $lang)}</h3>
         <WageMap regionSalary={data.regionSalary} />
-        {@render averageTable(averages.regions, COPY.salRegionK, COPY.salColRegion, "region")}
+        <!-- The map has every one of these figures on it. The table is for whoever
+             wants them in order, on hand, or against their own. -->
+        {#if averages.regions.rows.length}
+          <details class="table">
+            <summary class="disclose">
+              <span class="dc-caret" aria-hidden="true">›</span>
+              <span class="l-bg">
+                {t(COPY.salRegionAll, "bg", { n: averages.regions.rows.length })}
+              </span>
+              <span class="l-en">
+                {t(COPY.salRegionAll, "en", { n: averages.regions.rows.length })}
+              </span>
+            </summary>
+            {@render averageTable(averages.regions, COPY.salRegionK, COPY.salColRegion, "region")}
+          </details>
+        {/if}
         {@render nsiLine(averages.regions)}
       </div>
       <div>
         <h3 id="sectors">{t(COPY.salSectorK, $lang)}</h3>
-        {@render averageTable(averages.sectors, COPY.salSectorK, COPY.salColSector, "sector")}
+        {@render averageTable(
+          averages.sectors,
+          COPY.salSectorK,
+          COPY.salColSector,
+          "sector",
+          allSectors || prerender ? 0 : FIRST_ROWS
+        )}
+        {#if !prerender && !allSectors && averages.sectors.rows.length > FIRST_ROWS}
+          <button type="button" class="all" onclick={showAll}>
+            {t(COPY.salShowAll, $lang, { n: averages.sectors.rows.filter((r) => !r.total).length })}
+          </button>
+        {/if}
         {@render nsiLine(averages.sectors)}
       </div>
     </div>
     <details class="method">
-      <summary>
-        <span class="l-bg">{COPY.mktHowMade.bg}</span>
-        <span class="l-en">{COPY.mktHowMade.en}</span>
-      </summary>
+      {@render howMade()}
       <p class="note">
         <span class="l-bg">{COPY.sectorCoverage.bg}</span>
         <span class="l-en">{COPY.sectorCoverage.en}</span>
       </p>
-      <p class="ours">
-        <span class="l-bg">
-          Сумата на ръка е брутната заплата на НСИ без осигуровките и данъка по ставките за
-          {yearText(averages.year)} г. Не е средното, което хората там взимат: осигуровките спират на
-          {euro(rates.maxInsurable, "bg")} и за високите заплати излиза друго. Колоната с твоята заплата
-          се смята само на това устройство.
-          <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
-        </span>
-        <span class="l-en">
-          The take-home figure is NSI's gross less the contributions and tax at the
-          {yearText(averages.year)} rates. It is not the average people there take home: contributions
-          stop at {euro(rates.maxInsurable, "en")}, so high wages come out differently. The column
-          with your pay is worked out on this device only.
-          <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
-        </span>
-      </p>
+      {#if rates}
+        <p class="ours">
+          <span class="l-bg">
+            Сумата на ръка е брутната заплата на НСИ без осигуровките и данъка по ставките за
+            {yearText(rates.year)} г. Не е средното, което хората там взимат: осигуровките спират на
+            {euro(rates.maxInsurable, "bg")} и за високите заплати излиза друго.
+            <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
+          </span>
+          <span class="l-en">
+            The take-home figure is NSI's gross less the contributions and tax at the
+            {yearText(rates.year)} rates. It is not the average people there take home: contributions
+            stop at {euro(rates.maxInsurable, "en")}, so high wages come out differently.
+            <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
+          </span>
+        </p>
+      {/if}
     </details>
   </section>
 
   <NextQuestions from="salary" />
 </main>
 
-<!-- Which set the figures are under, in the weeks two of them are printed. -->
-{#snippet rulesSaid()}
-  {rules.old
-    ? t(COPY.salRulesNow, $lang, { until: dateLong(rules.until, $lang) })
-    : t(COPY.lawFrom, $lang, { from: dateLong(rules.from, $lang) })}
+{#snippet howMade()}
+  <summary class="disclose">
+    <span class="dc-caret" aria-hidden="true">›</span>
+    <span class="l-bg">{COPY.mktHowMade.bg}</span>
+    <span class="l-en">{COPY.mktHowMade.en}</span>
+  </summary>
+{/snippet}
+
+{#snippet grossRow()}
+  {#if slip}
+    <tr>
+      <th scope="row">
+        {t(COPY.salRowGross, $lang)}
+        {#if slip.insuranceCapped}
+          <span class="aside">
+            {t(COPY.salCapped, $lang, { cap: euro(slip.maxInsurable, $lang) })}
+          </span>
+        {/if}
+      </th>
+      <td class="num"></td>
+      <td class="num">{cents(slip.gross)}</td>
+    </tr>
+  {/if}
 {/snippet}
 
 {#snippet columns()}
@@ -805,27 +775,16 @@
   (`view/salary.js#salarySources`). One line for a table rather than one a row,
   which reads as a table of laws.
 -->
-{#snippet source(cited, nsi = null)}
-  {#if cited.length || nsi}
+{#snippet source(cited)}
+  {#if cited.length}
     <p class="src">
       {t(COPY.salSource, $lang)}
       {#each cited as { of, acts } (of)}
-        {#if acts.length}
-          <span class="act" data-of={of}>
-            {#if of}{t(CITED_FOR[of], $lang, { cap: euro(rates.maxInsurable, $lang) })}:{/if}
-            {#each acts as c, i (i)}{i ? "; " : ""}{@render cite(c)}{/each}
-          </span>
-        {/if}
+        <span class="act" data-of={of}>
+          {#if of}{t(CITED_FOR[of], $lang, { cap: euro(rates.maxInsurable, $lang) })}:{/if}
+          {#each acts as c, i (i)}{i ? "; " : ""}{@render cite(c)}{/each}
+        </span>
       {/each}
-      {#if nsi}
-        {@const href = httpUrl($lang === "bg" ? nsi.sourceUrlBg : nsi.sourceUrl)}
-        {@const said = t(COPY.salPresetNsi, $lang, { period: periodMonths(nsi.refPeriod, $lang) })}
-        {#if href}
-          <a class="cite" {href} rel="noopener">{said} ↗</a>
-        {:else}
-          <span class="cite">{said}</span>
-        {/if}
-      {/if}
     </p>
   {/if}
 {/snippet}
@@ -836,26 +795,24 @@
   rather than the gazette's landing page passed off as its source.
 -->
 {#snippet cite(c)}
-  {#if c}
-    {@const l = $lang}
-    {@const label = c.act
-      ? t(ACT[c.act], l, { year: yearText(c.year) })
-      : t(COPY.salCiteDv, l, { issue: integer(c.issue, l), year: yearText(c.year) })}
-    {@const title = c.act
-      ? undefined
-      : [
-          c.provision,
-          `${t(COPY.howSrcDv, l)}, ${t(COPY.howSrcDvIssue, l, { issue: integer(c.issue, l), date: dateShort(c.date, l) })}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-    {#if httpUrl(c.url)}
-      <a class="cite" href={httpUrl(c.url)} {title} target="_blank" rel="noopener noreferrer">
-        {label} ↗
-      </a>
-    {:else}
-      <span class="cite" {title}>{label}</span>
-    {/if}
+  {@const l = $lang}
+  {@const label = c.act
+    ? t(ACT[c.act], l, { year: yearText(c.year) })
+    : t(COPY.salCiteDv, l, { issue: integer(c.issue, l), year: yearText(c.year) })}
+  {@const title = c.act
+    ? undefined
+    : [
+        provisionText(c.provision, l),
+        `${t(COPY.howSrcDv, l)}, ${t(COPY.howSrcDvIssue, l, { issue: integer(c.issue, l), date: dateShort(c.date, l) })}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+  {#if httpUrl(c.url)}
+    <a class="cite" href={httpUrl(c.url)} {title} target="_blank" rel="noopener noreferrer">
+      {label} ↗
+    </a>
+  {:else}
+    <span class="cite" {title}>{label}</span>
   {/if}
 {/snippet}
 
@@ -874,13 +831,12 @@
 -->
 {#snippet costBar(sp)}
   {@const l = $lang}
-  {@const period = t(sp.months === 12 ? COPY.salPerYear : COPY.salPerMonth, l)}
   {@const part = Object.fromEntries(sp.parts.map((x) => [x.key, x]))}
   <figure class="cost">
     <figcaption>
       {t(COPY.salOf100, l, {
         n: euro(100, l),
-        net: range(sp.netOf100[0], sp.netOf100[1], (x) => euro(x, l)),
+        net: euroSpan(sp.netOf100[0], sp.netOf100[1], l),
       })}
     </figcaption>
     <div
@@ -888,7 +844,7 @@
       role="img"
       aria-label={t(COPY.salCostAlt, l, {
         cost: cents(sp.labourCost, l),
-        per: period,
+        per,
         net: cents(part.net.amount, l),
         netPct: pct1(part.net.sharePct, l),
         tax: cents(part.tax.amount, l),
@@ -924,13 +880,12 @@
 {/snippet}
 
 <!--
-  An НСИ table: their gross with a bar as long as it is, our net beside it
-  under a header that says so, and the reader's comparison only once there is
-  a reader's figure to compare. Every head but the reader's sorts, in the
-  pattern `/market/`'s city table keeps (`Market.svelte#sortHead`).
+  An НСИ table: their gross, our net beside it under a header that says so, and
+  the reader's comparison only once there is a reader's figure to compare. Every
+  head but the reader's sorts, in the pattern `/market/`'s city table keeps
+  (`Market.svelte#sortHead`). `rows` is how many are drawn, 0 for all of them.
 -->
-{#snippet averageTable(table, caption, rowHead, kind)}
-  {@const top = topGross(kind)}
+{#snippet averageTable(table, caption, rowHead, kind, rows = 0)}
   {@const compares = table.rows.some((row) => row.gap)}
   <div class="scroll" role="region" tabindex="0" aria-label={t(caption, $lang)} use:scrollCue>
     <table class="fig-table avg">
@@ -939,23 +894,21 @@
         <tr>
           {@render sortHead(kind, "name", rowHead, "asc")}
           {@render sortHead(kind, "gross", COPY.salColGross, "desc")}
-          {@render sortHead(kind, "net", COPY.salColNet, "desc")}
+          {#if rates}{@render sortHead(kind, "net", COPY.salColNet, "desc")}{/if}
           {#if compares}<th scope="col" class="num you">{t(COPY.salColYou, $lang)}</th>{/if}
         </tr>
       </thead>
       <tbody>
         {#each inOrder(kind) as row, i (row.code ?? row.key)}
-          <tr class:mark={row.total} class:rest={i >= PHONE_ROWS && !whole[kind] && !prerender}>
+          <tr class:mark={row.total} class:rest={rows && i >= rows}>
             <th scope="row">
               <span class="said">{row.said[$lang]}</span>
               {#if row.official}<span class="aside">{row.official[$lang]}</span>{/if}
             </th>
-            <td class="num len" style="--m: {(row.gross / top).toFixed(3)}">
-              {euro(row.gross, $lang)}
-            </td>
-            <td class="num">{euro(row.net, $lang)}</td>
+            <td class="num">{euro(row.gross, $lang)}</td>
+            {#if rates}<td class="num">{euro(row.net, $lang)}</td>{/if}
             {#if compares}
-              <td class="num">
+              <td class="num you">
                 {row.gap
                   ? t(GAP_LABEL[row.gap.direction], $lang, {
                       n: integer(row.gap.magnitudePct, $lang),
@@ -968,11 +921,6 @@
       </tbody>
     </table>
   </div>
-  {#if !prerender && !whole[kind] && table.rows.length > PHONE_ROWS}
-    <button type="button" class="all" onclick={() => (whole[kind] = true)}>
-      {t(COPY.salShowAll, $lang, { n: table.rows.filter((r) => !r.total).length })}
-    </button>
-  {/if}
 {/snippet}
 
 {#snippet sortHead(kind, key, label, first)}
@@ -1060,22 +1008,19 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  /* What the box comes to, and the two buttons with their source lines, so what
-     is under each is served where the bundle leaves it. */
+  /* What the box and its buttons come to, and the tick with the privacy line, so
+     what is under each is served where the bundle leaves it. */
   .say.hold {
-    min-height: 6.5rem;
+    min-height: 10.4rem;
   }
   .more.hold {
-    min-height: 11rem;
+    min-height: 5.75rem;
   }
-  /* The box and what fills it, at the calculator's own width rather than the
-     page's: a box 760px wide puts the digits a desk away from their label. */
-  .field,
-  .presets {
-    max-width: 30rem;
-  }
+  /* The box at the calculator's own width rather than the page's: a box 760px
+     wide puts the digits a desk away from their label. */
   .field {
-    margin: 0 0 10px;
+    max-width: 30rem;
+    margin: 0;
   }
   /* The label and the switch that says which pay, on one row while both fit
      it. The switch clips what overflows it, so squeezed it would hide «на
@@ -1096,9 +1041,6 @@
     flex: none;
   }
   .telk {
-    margin-top: 14px;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
     font-size: var(--fs-meta);
     color: var(--ink-2);
   }
@@ -1123,9 +1065,6 @@
     margin: 4px 0 0;
   }
   @media (pointer: coarse) {
-    .telk {
-      padding-top: 0;
-    }
     .telk label {
       min-height: 44px;
     }
@@ -1133,65 +1072,54 @@
       margin-top: 0;
     }
   }
-  /* Two to a row, and one under the other at 200% text on a phone, where two
-     would push the page sideways. */
+  /* Published figures, not suggestions: each says whose it is and what it is,
+     and is a target a thumb can hit. They wrap where 200% text needs it. */
   .presets {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     list-style: none;
     padding: 0;
-    margin: 0 0 6px;
+    margin: 8px 0 0;
   }
-  .presets li {
-    display: grid;
-    min-width: 0;
-  }
-  /* A published figure, not a suggestion: the amount in figures, its name over
-     it, what it leaves under it, and a target a thumb can hit. */
   .preset {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    min-height: 44px;
-    padding: 6px 7px;
-    text-align: left;
+    min-height: 34px;
+    padding: 5px 10px;
     font: inherit;
-    color: var(--ink);
+    font-size: var(--fs-small);
+    text-align: left;
+    color: var(--ink-2);
     background: var(--paper-2);
     border: 1px solid var(--control-line);
     border-radius: var(--radius);
     cursor: pointer;
   }
+  .preset b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .preset small {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--fs-fine);
+    font-variant-numeric: tabular-nums;
+  }
+  .preset:hover {
+    border-color: var(--ink);
+  }
   .preset.on {
     border-color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--ink);
   }
-  .preset .pl,
-  .preset .pn {
-    font-size: var(--fs-fine);
-    line-height: 1.25;
-    color: var(--ink-2);
+  @media (pointer: coarse) {
+    .preset {
+      min-height: 44px;
+    }
   }
-  /* The amounts sit on one line across the two, whichever name wraps. */
-  .preset .pl {
-    flex: 1;
-  }
-  .preset .pv {
-    font-family: var(--mono);
-    font-size: var(--fs-body);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .preset .pn {
-    letter-spacing: -0.01em;
-  }
-  .more :global(.remember) {
-    margin: 0 0 10px;
-  }
-  .more .src {
-    margin-bottom: 22px;
+  .more {
+    margin-top: 14px;
   }
   .src {
     margin: 0 0 12px;
@@ -1207,33 +1135,10 @@
   .example {
     border-top-color: var(--line);
   }
-  /* Which year's rules, and the switch between two of them on one row. */
-  .rules {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px 12px;
-    margin-bottom: 8px;
-  }
-  .rules p {
-    flex: 1 1 11rem;
-    margin: 0;
-    font-size: var(--fs-small);
-    line-height: 1.35;
-    font-weight: 600;
-  }
-  .rules .seg {
-    flex: none;
-  }
-  .change {
-    margin: 10px 0 0;
-    font-size: var(--fs-meta);
-    line-height: 1.45;
-  }
-  .under {
-    margin: 0 0 4px;
-    font-size: var(--fs-small);
+  .floor {
+    margin: 4px 0 0;
+    font-size: var(--fs-fine);
+    line-height: 1.5;
     color: var(--muted);
   }
   .whose {
@@ -1273,54 +1178,9 @@
     flex: 0 1 auto;
     flex-wrap: wrap;
   }
-  /* On a phone the figure is the line after the box, over the keyboard, and
-     what qualifies it or fills the box comes under it. The wrappers dissolve so
-     `order` can reach past them (`card.css` §".m-col"), and the two switches,
-     which change the same figure, share a row. */
   @media screen and (max-width: 63.99em) {
-    #calc {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 12px;
-    }
-    .show,
-    .result,
-    .head,
-    .rules {
-      display: contents;
-    }
-    #calc > :is(.say, .more),
-    .result > :global(*),
-    .says,
-    .rules p {
-      flex: 1 0 100%;
-    }
-    .example .whose,
-    .answer .says {
-      border-top: 2px solid var(--ink);
-      padding-top: 10px;
-    }
-    .example .whose {
-      border-color: var(--line);
-    }
-    .period,
-    .rules .seg {
-      flex: 0 1 auto;
-      margin-top: 8px;
-    }
-    .rules .seg {
-      order: 1;
-    }
-    .rules p {
-      order: 2;
-      margin: 8px 0 10px;
-    }
-    .more {
-      order: 3;
-      margin-top: 4px;
-    }
-    .result > :global(:not(.whose, .head, .rules)) {
-      order: 4;
+    .result {
+      margin-top: 14px;
     }
   }
   /* The cost of the job as one bar. Green is what stays with the worker and
@@ -1338,6 +1198,11 @@
     display: flex;
     gap: 2px;
     height: 28px;
+  }
+  /* The colours are the figure, so a sheet carries them. */
+  .part,
+  .key li::before {
+    print-color-adjust: exact;
   }
   .part {
     flex-basis: 0;
@@ -1371,25 +1236,29 @@
     margin: 8px 0 0;
     font-size: var(--fs-meta);
   }
+  /* The words go under their amount where 200% text leaves them no line. */
   .key li {
-    display: grid;
-    grid-template-columns: 12px minmax(6.25rem, max-content) minmax(0, 1fr);
-    column-gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
+    gap: 0 10px;
     padding: 6px 0;
     border-bottom: 1px solid var(--rule);
   }
   .key li::before {
     content: "";
+    flex: none;
     width: 12px;
     height: 10px;
     border-radius: 1px;
   }
   .key .kl {
+    flex: 1 1 9rem;
     color: var(--ink-2);
     line-height: 1.35;
   }
   .key .kv {
+    min-width: 6.25rem;
     font-family: var(--mono);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -1411,26 +1280,19 @@
   .intro {
     color: var(--ink-2);
   }
-  /* What a table needs explained, folded under it and never between it and
-     its source line, as `/market/` folds its own. */
   .method {
     margin: 0 0 10px;
     max-width: var(--measure);
   }
-  .method > summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    font-size: var(--fs-small);
-    color: var(--real-ink);
-    cursor: pointer;
-  }
-  .method > summary:hover {
-    color: var(--ink);
+  .table {
+    margin: 0 0 12px;
   }
   .method .note,
-  .method .ours {
-    margin-top: 4px;
+  .table .scroll {
+    margin-top: 12px;
+  }
+  .method .note p {
+    margin: 0 0 8px;
   }
   .scroll {
     overflow-x: auto;
@@ -1460,21 +1322,22 @@
     white-space: normal;
     vertical-align: bottom;
   }
+  /* Beside an activity's name a phone has room for all four columns only so. */
+  @media (max-width: 40em) {
+    .avg th,
+    .avg td {
+      padding-right: 6px;
+    }
+    .avg td.you {
+      white-space: normal;
+    }
+  }
   /* НСИ's hints are written lower case, to follow a name; here they lead. */
   .avg th .said {
     display: block;
   }
   .avg th .said::first-letter {
     text-transform: uppercase;
-  }
-  /* The gross as a length behind its own digits, as `/ceni/` draws a change. */
-  .avg td.len {
-    padding-left: 8px;
-    background: linear-gradient(
-      to left,
-      var(--real-soft) calc(var(--m) * 100%),
-      transparent calc(var(--m) * 100%)
-    );
   }
   .avg tr.mark {
     background: none;
@@ -1516,28 +1379,25 @@
       display: none;
     }
   }
-  .all {
-    display: none;
-  }
-  /* `screen`, so paper gets every row whatever its width. */
-  @media screen and (max-width: 63.99em) {
+  /* `screen`, so paper gets every row. */
+  @media screen {
     .avg tr.rest {
       display: none;
     }
-    .all {
-      display: block;
-      width: 100%;
-      min-height: 44px;
-      margin: 0 0 10px;
-      font: inherit;
-      font-size: var(--fs-meta);
-      font-weight: 600;
-      color: var(--real-ink);
-      background: none;
-      border: 1px solid var(--control-line);
-      border-radius: var(--radius);
-      cursor: pointer;
-    }
+  }
+  .all {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 0 0 10px;
+    font: inherit;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--real-ink);
+    background: none;
+    border: 1px solid var(--control-line);
+    border-radius: var(--radius);
+    cursor: pointer;
   }
   .cite {
     font-size: var(--fs-fine);
@@ -1566,6 +1426,9 @@
     color: var(--real-ink);
   }
   .see {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
     margin: 0;
   }
   /* The disclosure that a figure is ours, marked the way `/market/` marks it. */

@@ -1489,7 +1489,7 @@ export function bgGrossFromNet(net, params = BG_PAYROLL_DEFAULT) {
  * of a cent on top is for a half that floating point stores just under itself:
  * a tenth of 129.05 is 12.905 and is held as 12.90499….
  */
-function round2(x) {
+export function round2(x) {
   return Math.round(x * 100 + 1e-6) / 100;
 }
 

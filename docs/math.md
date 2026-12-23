@@ -829,6 +829,13 @@ printed set with its own year's, and it is nought everywhere else.
 Because the ceiling caps insurance but not tax, the inverse has two branches:
 
 ```
+**Two groups take home something else, and the page says so rather than asking.**
+КСО чл. 6, ал. 3 charges contributions on no less than a sum set by occupation
+(`sources/legislative.md` §"What the table leaves out"), so below it *min(G, C)*
+is too small and the net a little too high; the sentence stands beside the answer
+until *G* reaches the ceiling, which no floor is over. Soldiers and police have
+their contributions paid by the state (чл. 6, ал. 5) and keep more.
+
 G ≤ C:   G = net / (1 − R − T(1 − R))
 G > C:   G = (net + C·R·(1 − T)) / (1 − T)
 ```

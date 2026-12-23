@@ -15,6 +15,7 @@ import {
   integer,
   euro,
   euroOrder,
+  euroSpan,
   percentShare,
   percentSigned,
   signed,
@@ -30,6 +31,7 @@ import {
   parseAmount,
   parseDecimal,
   parsePercent,
+  provisionText,
   unreadable,
   bnbRelease,
   ecbPage,
@@ -739,4 +741,46 @@ test("«със» stands before the amounts read with a с, and «с» before the
     assert.equal(bgWith(n), "със", String(n));
   for (const n of [0, 1, 6, 8, 27, 80, 200, 349, 1000, 1250, 35_840, 1_000_000])
     assert.equal(bgWith(n), "с", String(n));
+});
+
+test("a pair of sums carries one currency sign, on its outside", () => {
+  assert.equal(euroSpan(69, 70, "bg"), "69–70\u00a0€");
+  assert.equal(euroSpan(69, 70, "en"), "€69–70");
+  assert.equal(euroSpan(1000.5, 2000.25, "en", 2), "€1,000.50–2,000.25");
+  // Both ends print the same, so it is one figure and never «65–65 €».
+  assert.equal(euroSpan(64.9, 65.3, "bg"), "65\u00a0€");
+});
+
+test("every act the payloads cite reads in English on the English page", () => {
+  // The first act cited in a way the table does not cover reaches an English
+  // reader in Cyrillic, on a page that is otherwise right.
+  const cited = new Set();
+  const walk = (node) => {
+    for (const [key, value] of Object.entries(node ?? {})) {
+      if ((key === "provision" || key === "appendix") && value) cited.add(value);
+      else if (typeof value === "object") walk(value);
+    }
+  };
+  for (const name of ["payroll", "payroll_tax_rules", "payroll_benefits"]) walk(published(name));
+  for (const provision of cited) {
+    assert.equal(provisionText(provision, "bg"), provision);
+    assert.doesNotMatch(provisionText(provision, "en"), /[а-я]/i, provision);
+  }
+  for (const [provision, said] of [
+    [
+      "КСО чл. 48а, чл. 49, ал. 1 и чл. 50",
+      "Social Insurance Code art. 48a, art. 49, para. 1 and art. 50",
+    ],
+    [
+      "ЗДДФЛ чл. 22ж, ал. 1, изм. от 1.01.2027 г.",
+      "Personal Income Tax Act art. 22zh, para. 1, as amended from 1.01.2027",
+    ],
+    [
+      "ЗБДОО 2026 чл. 9, т. 2, б. „в“",
+      "State Social Insurance Budget Act 2026 art. 9, item 2, point (v)",
+    ],
+    ["Приложение № 2А към чл. 14, т. 2", "Appendix 2A to art. 14, item 2"],
+  ]) {
+    assert.equal(provisionText(provision, "en"), said);
+  }
 });

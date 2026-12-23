@@ -16,9 +16,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  payRules,
+  minimumWageNet,
   payrollWithRelief,
-  rulesChange,
   salaryAverages,
   salaryCitations,
   salaryFlip,
@@ -37,46 +36,50 @@ import {
   bgNetSalary,
   bgPayrollBreakdown,
   payrollParams,
+  round2 as r2,
   wageGap,
 } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
-/** The set in force alone. Where a second one matters, `withNext` stages it. */
+/** The set in force alone. Where a second one matters, `twoSets` stages it. */
 const PAYROLL = (() => {
   const { next: _next, ...one } = published("payroll") ?? {};
   return one.effective_year ? one : null;
 })();
 const REGIONS = published("region_salary");
 const SECTORS = published("sector_salary");
-const RELIEF = published("payroll_tax_rules")?.disability_relief;
+/** The relief as ЗДДФЛ чл. 18 has had it, in the payload's shape. */
+const RELIEF = [
+  { from_income_year: 2008, month_eur: 337.45, source: { gazette_issue: 95 } },
+  { from_income_year: 2027, month_eur: 440, source: { gazette_issue: 110 } },
+];
 
-const r2 = (x) => Math.round(x * 100) / 100;
 const gross = (amount) => ({ basis: "gross", amounts: [amount] });
 const net = (amount) => ({ basis: "net", amounts: [amount] });
 
-/** The set in force, read a month early, and a following one whose employee rate is higher. */
-function withNext(payload, over = {}) {
-  const bump = 0.01;
-  const rates = { ...payload.employee_contrib_rates };
-  rates.pension += bump;
-  rates.total += bump;
+/**
+ * The shipped set under years of its own, a month before the next one starts:
+ * a dearer pension, a higher ceiling and a higher minimum wage. No day in it is
+ * near a real one, so the payload a January run ships changes nothing here.
+ */
+function twoSets() {
+  const rates = { ...PAYROLL.employee_contrib_rates };
+  rates.pension += 0.01;
+  rates.total += 0.01;
+  const now = { ...PAYROLL, scheduled_changes: [], max_insurable_income_eur: 2400 };
   return {
-    ...payload,
-    as_of: "2026-12-01",
+    ...now,
+    as_of: "2040-12-01",
+    effective_year: 2040,
+    effective_from: "2040-01-01",
+    min_wage_gross_eur: 660,
     next: {
-      gazette_issue: 110,
-      gazette_date: "2026-12-22",
-      effective_year: 2027,
-      effective_from: "2027-01-01",
+      ...now,
+      effective_year: 2041,
+      effective_from: "2041-01-01",
       employee_contrib_rates: rates,
-      employer_contrib_rates: { ...payload.employer_contrib_rates },
-      work_accident: { ...payload.work_accident },
-      income_tax_rate: payload.income_tax_rate,
-      max_insurable_income_eur: 2400,
-      max_insurable_income_bgn: 4694,
-      min_wage_gross_eur: 660,
-      min_wage_gross_bgn: 1290.85,
-      ...over,
+      max_insurable_income_eur: 2500,
+      min_wage_gross_eur: 700,
     },
   };
 }
@@ -87,20 +90,48 @@ function withNext(payload, over = {}) {
 
 test("the payslip is the set shown on the reader's day, and at build on the payload's", () => {
   if (!PAYROLL) return;
-  const payload = withNext(PAYROLL);
+  const payload = twoSets();
   const build = salaryPayslip({ payroll: payload, today: "", pay: gross(1500) });
-  const january = salaryPayslip({ payroll: payload, today: "2027-01-02", pay: gross(1500) });
+  const january = salaryPayslip({ payroll: payload, today: "2041-01-02", pay: gross(1500) });
   assert.equal(build.net, bgPayrollBreakdown(1500, payrollParams(payload)).net);
   assert.equal(january.net, bgPayrollBreakdown(1500, payrollParams(payload.next)).net);
   assert.ok(january.net < build.net, "a higher rate from 1 January has to reach the payslip on it");
-  assert.equal(january.year, 2027);
+  assert.equal(january.year, 2041);
   // Two weeks ahead it is January's payslip a reader is asking about, and the
-  // page a build serves in that time opens on it too.
-  const at = (over, today) =>
-    salaryPayslip({ payroll: { ...payload, ...over }, today, pay: gross(1500) }).year;
-  assert.equal(at({}, "2026-12-18"), 2027);
-  assert.equal(at({}, "2026-12-17"), 2026);
-  assert.equal(at({ as_of: "2026-12-22" }, ""), 2027);
+  // page a build serves in that time opens on it too, every figure at once.
+  const at = (payroll, today) => {
+    const rates = salaryRates({ payroll, today });
+    const { year } = salaryPayslip({ payroll, today, pay: gross(1500) });
+    return [year, rates.year, rates.maxInsurable, minimumWageNet({ payroll, today }).gross];
+  };
+  assert.deepEqual(at(payload, "2040-12-18"), [2041, 2041, 2500, 700]);
+  assert.deepEqual(at(payload, "2040-12-17"), [2040, 2040, 2400, 660]);
+  assert.deepEqual(at({ ...payload, as_of: "2040-12-22" }, ""), [2041, 2041, 2500, 700]);
+});
+
+test("with no payload there is no figure of ours, and НСИ's stay", () => {
+  // `payrollParams(null)` answers with the offline sentinel, so each of these
+  // would print a sum under a banner that says none was put in its place.
+  if (!REGIONS || !SECTORS) return;
+  const none = { payroll: null, today: "2040-12-01" };
+  assert.equal(salaryRates(none), null);
+  assert.equal(salaryPayslip({ ...none, pay: gross(1500) }), null);
+  assert.equal(minimumWageNet(none), null);
+  assert.deepEqual(salaryPresets({ ...none, sectorSalary: SECTORS }), []);
+  assert.deepEqual(salaryShown({ ...none, sectorSalary: SECTORS, pay: gross(null) }), {
+    slip: null,
+    example: null,
+  });
+  const averages = salaryAverages({
+    ...none,
+    regionSalary: REGIONS,
+    sectorSalary: SECTORS,
+    pay: gross(1500),
+    lang: "bg",
+  });
+  for (const { rows } of [averages.regions, averages.sectors]) {
+    assert.ok(rows.length && rows.every((r) => r.gross > 0 && r.net === null && r.gap === null));
+  }
 });
 
 test("one contract: a second amount does not reach the payslip", () => {
@@ -275,112 +306,31 @@ test("half a citation is none", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The weeks two sets are printed: the switch, and what changes
+// The relief for lost working capacity
 // ---------------------------------------------------------------------------
 
-/** The two sets as the acts of December 2026 print them, whatever has shipped since. */
-const twoSets = (over = {}) => {
-  const rates = PAYROLL.employee_contrib_rates;
-  return {
-    ...withNext(PAYROLL, { employee_contrib_rates: rates, ...over }),
-    effective_year: 2026,
-    effective_from: "2026-08-01",
-    max_insurable_income_eur: 2300,
-    min_wage_gross_eur: 620.2,
-    scheduled_changes: [],
-  };
-};
-
-test("while two sets are printed the reader can have either, and not after", () => {
-  if (!PAYROLL) return;
-  const payroll = twoSets();
-  const today = "2026-12-22";
-  const next = payRules({ payroll, today });
-  assert.deepEqual(next.rules, {
-    from: "2027-01-01",
-    until: "2026-12-31",
-    years: { next: 2027, now: 2026 },
-    old: false,
-  });
-  // Every figure on the page is computed from the payload the choice hands it.
-  const old = payRules({ payroll, today, old: true });
-  assert.equal(old.rules.old, true);
-  for (const [law, year, ceiling, floor] of [
-    [next.payroll, 2027, 2400, 660],
-    [old.payroll, 2026, 2300, 620.2],
-  ]) {
-    const rates = salaryRates({ payroll: law, today });
-    assert.deepEqual([rates.year, rates.maxInsurable, rates.minWage], [year, ceiling, floor]);
-    assert.equal(salaryPayslip({ payroll: law, today, pay: gross(3000) }).year, year);
-    assert.equal(salaryPresets({ payroll: law, sectorSalary: null, today })[0].gross, floor);
-    const { year: table } = salaryAverages({ payroll: law, today, lang: "bg" });
-    assert.equal(table, year);
-  }
-  // From the day itself there is one set, and a choice left over changes nothing.
-  for (const day of ["2027-01-01", "2027-01-02"]) {
-    const law = payRules({ payroll, today: day, old: true });
-    assert.equal(law.rules, null, `${day}: the switch outlived the old rules`);
-    assert.equal(salaryRates({ payroll: law.payroll, today: day }).year, 2027);
-  }
-  assert.equal(payRules({ payroll, today: "2026-12-17" }).rules, null);
-  assert.equal(payRules({ payroll: PAYROLL, today }).rules, null, "a switch with one set to show");
-  assert.equal(payRules({ payroll: null, today }).payroll, null);
-});
-
-test("what changes is the same contract's take-home under both sets, with its reason", () => {
-  if (!PAYROLL) return;
-  const today = "2026-12-22";
-  const change = (amount, payroll = twoSets(), day = today) => {
-    const found = rulesChange({ payroll, today: day, gross: amount });
-    return found && [found.kind, found.diff];
-  };
-  // 100 € more under the ceiling: 13.78% of it, less the 10% tax it no longer pays.
-  assert.deepEqual(change(3000), ["cap", 12.4]);
-  assert.deepEqual(change(1438), ["same", 0]);
-  assert.deepEqual(change(2300), ["same", 0]);
-  assert.equal(change(2350)[0], "cap");
-  // A full-time pay between the two minimum wages has to rise to the new one.
-  const [was, will] = [620.2, 660].map((g) => bgPayrollBreakdown(g, payrollParams(PAYROLL)).net);
-  for (const amount of [620.2, 650, 660]) {
-    assert.deepEqual(change(amount), ["minWage", r2(will - was)], `${amount}`);
-  }
-  const min = rulesChange({ payroll: twoSets(), today, gross: 620.2 });
-  assert.equal(min.gross, 660);
-  assert.equal(change(620.19)[0], "same", "a part-time pay was told it is the minimum wage");
-  assert.equal(change(660.01)[0], "same");
-
-  // A rate that moves is not the ceiling's doing, whichever way it goes.
-  const dearer = withNext(PAYROLL).next.employee_contrib_rates;
-  assert.equal(change(3000, twoSets({ employee_contrib_rates: dearer }))[0], "less");
-  assert.equal(change(1500, twoSets({ income_tax_rate: 0.08 }))[0], "more");
-
-  assert.equal(change(3000, twoSets(), "2027-01-01"), null);
-  assert.equal(change(null), null);
-});
-
 test("a relief for lost working capacity is each set's own year's, and only when asked for", () => {
-  if (!PAYROLL || !RELIEF) return;
-  const today = "2026-12-22";
-  const own = payrollWithRelief({ payroll: twoSets(), relief: RELIEF, on: true });
-  const off = payrollWithRelief({ payroll: twoSets(), relief: RELIEF, on: false });
-  const slip = (payroll, old) =>
-    salaryPayslip({ payroll: payRules({ payroll, today, old }).payroll, today, pay: gross(1500) });
+  if (!PAYROLL) return;
+  const two = twoSets();
+  two.effective_year = 2026;
+  two.next.effective_year = 2027;
+  const own = payrollWithRelief({ payroll: two, relief: RELIEF, on: true });
+  assert.deepEqual(payrollWithRelief({ payroll: two, relief: RELIEF, on: false }), two);
+  assert.deepEqual([own.tax_relief_month_eur, own.next.tax_relief_month_eur], [337.45, 440]);
 
-  assert.deepEqual(off, twoSets(), "nobody asked for it");
-  // 660 лв. of the act of 2007 until New Year, and the 440 € of the one of 2026.
-  assert.deepEqual([slip(own, true).relief, slip(own, true).reliefTax], [337.45, 33.74]);
-  assert.deepEqual([slip(own, false).relief, slip(own, false).reliefTax], [440, 44]);
-  assert.equal(slip(own, false).net, r2(slip(off, false).net + 44));
-  // Each cited to its own act, and nobody else's table has the line.
+  const today = "2041-01-01";
+  const slip = (payroll) => salaryPayslip({ payroll, today, pay: gross(1500) });
+  assert.deepEqual([slip(own).relief, slip(own).reliefTax], [440, 44]);
+  assert.equal(slip(own).net, r2(slip(two).net + 44));
+  // Cited to its own act, and nobody else's table has the line.
   const sources = (payroll) => salarySources(salaryCitations(payroll)).payslip.map((e) => e.of);
-  assert.ok(sources(payRules({ payroll: own, today, old: true }).payroll).includes("relief"));
-  assert.ok(!sources(off).includes("relief"));
-  // The same contract gains the difference of the two years on 1 January.
-  assert.equal(rulesChange({ payroll: own, today, gross: 1500 }).diff, 10.26);
+  const act = { gazette_issue: 110, gazette_date: "2026-12-04", source_url: "", provision: "" };
+  assert.ok(sources({ ...own.next, tax_relief_source: act }).includes("relief"));
+  assert.ok(!sources(two).includes("relief"));
 });
 
 test("a reader with the relief is held against an average by their contract", () => {
-  if (!PAYROLL || !RELIEF || !REGIONS || !SECTORS) return;
+  if (!PAYROLL || !REGIONS || !SECTORS) return;
   const own = payrollWithRelief({ payroll: PAYROLL, relief: RELIEF, on: true });
   const against = (payroll, over, pay) =>
     salaryAverages({
@@ -399,13 +349,13 @@ test("a reader with the relief is held against an average by their contract", ()
 
 test("the rates served before a pay is typed are the payload's at build", () => {
   if (!PAYROLL) return;
-  const payload = withNext(PAYROLL);
+  const payload = twoSets();
   assert.equal(
     salaryRates({ payroll: payload }).employeeTotalPct,
-    100 * PAYROLL.employee_contrib_rates.total
+    100 * payload.employee_contrib_rates.total
   );
   assert.equal(
-    salaryRates({ payroll: payload, today: "2027-01-01" }).employeeTotalPct,
+    salaryRates({ payroll: payload, today: "2041-01-01" }).employeeTotalPct,
     100 * payload.next.employee_contrib_rates.total
   );
 });
@@ -424,19 +374,18 @@ test("each preset is a published figure: the law's on the reader's day, НСИ's
   assert.equal(build.minWage.gross, PAYROLL.min_wage_gross_eur);
   assert.equal(build.average.gross, total.value_eur);
   assert.equal(build.average.refPeriod, SECTORS.ref_period);
-  // What each leaves, printed on its button: the payslip's own net of it.
+  // What each leaves: the payslip's own net of it.
   const params = payrollParams(PAYROLL);
   assert.equal(build.minWage.net, bgPayrollBreakdown(build.minWage.gross, params).net);
   assert.equal(build.average.net, bgPayrollBreakdown(build.average.gross, params).net);
 
-  // A decree dated ahead moves the button on its day, with its own act.
+  // A decree dated ahead moves the button on its day.
   const row = (PAYROLL.scheduled_changes ?? []).find((r) => r.field === "min_wage_gross");
   if (row) {
     const after = at(PAYROLL, row.effective_from);
     assert.equal(after.minWage.gross, row.value_eur);
     const law = payrollParams(payrollInForce(PAYROLL, row.effective_from));
     assert.equal(after.minWage.net, bgPayrollBreakdown(row.value_eur, law).net);
-    assert.equal(after.minWage.cite.issue, row.gazette_issue);
   }
 
   // A figure the payload lacks is no button, never the offline fallback.
