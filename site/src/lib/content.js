@@ -2890,7 +2890,7 @@ export const COPY = {
   sqrCardTitle: { bg: "Колко квадрата купуват", en: "The square metres you get for" },
   sqrCardSays: {
     bg: "кв. м в областния град, по обявените цени",
-    en: "m² in each oblast's main city, at asking prices",
+    en: "m² in each regional capital, at asking prices",
   },
   sqrCardEnds: {
     bg: "{a} кв. м {least}, {b} кв. м {most}",

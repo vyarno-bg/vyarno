@@ -123,7 +123,7 @@
     color: var(--ink);
     background: var(--surface);
     border: 1px solid var(--control-line);
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius);
     cursor: pointer;
   }
   .go {

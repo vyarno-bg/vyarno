@@ -241,7 +241,8 @@ function citiesFigure(cityPrice) {
 function squaresFigure(cityPrice) {
   const sofia = sofiaNow(cityPrice);
   if (!sofia) return null;
-  const m2 = SQUARES_EXAMPLE / sofia.price;
+  // Down, as the page prints it: never more metres than the sum pays for.
+  const m2 = Math.floor(SQUARES_EXAMPLE / sofia.price);
   return {
     value: both((lang) => t(COPY.navFigSquaresM2, lang, { m: number(m2, 0, lang) })),
     what: both((lang) =>
