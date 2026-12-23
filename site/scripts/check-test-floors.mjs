@@ -207,16 +207,17 @@ export const FLOORS = {
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the seven new pages, a `verify_view_*.mjs` suite each.
+  // Raised with the words' own rules in `verify_copy.mjs` and `verify_format.mjs`.
   node: {
-    floor: 1220,
+    floor: 1235,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the seven new pages, a `verify_render_*.mjs` suite each.
+  // Raised with the menus' walk in `verify_render_nav.mjs`, which presses every
+  // entry on a phone and on a desk.
   render: {
-    floor: 693,
+    floor: 745,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),
