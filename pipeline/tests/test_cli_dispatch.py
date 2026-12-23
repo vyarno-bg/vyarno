@@ -752,7 +752,7 @@ def test_the_bnb_intermediate_is_the_committed_one_and_verified_before_it_is_tru
         f"{relative} is not the pinned intermediate (sha256 {fingerprint})."
     )
 
-    for name in ("refresh.yml", "citation-check.yml", "audit.yml"):
+    for name in ("refresh.yml", "audit.yml"):
         workflow = (root / ".github" / "workflows" / name).read_text("utf-8")
         step = next(
             block

@@ -1,4 +1,5 @@
-# Weekly figure audit: is every number on the site still its publisher's?
+# Weekly: is every number on the site still its publisher's, and does the link
+# printed beside it still open on that number?
 #
 # `vyarno-pipeline audit` names the cell behind each published number a second
 # time, by hand, asks the publisher for it and compares
@@ -11,6 +12,13 @@
 # «not checked» on the same page and the run green: it says nothing about them,
 # and an alarm that cries «wrong» for an outage is one nobody opens. A layout
 # that really changed stops the refresh that reads the same file.
+#
+# `vyarno-pipeline verify-citations` is the last step and a question of its own:
+# the audit goes to the publisher by a cell it names itself, so a figure can be
+# right beside a link that is dead or opens on something else. It is red on a
+# link that does not carry the figure and green on an outage or a restatement
+# (`citations.py`). Both are one command each by hand: `make audit`,
+# `make citations`.
 #
 # **`watch.yml` sees this run.** GitHub mail nobody about a scheduled run they
 # drop, nor about a red one another workflow started, so the watcher starts an
@@ -31,8 +39,9 @@ on:
 jobs:
   figures:
     runs-on: ubuntu-latest
-    # `audit.py#BUDGET` stops asking at ten minutes, so the report is written.
-    timeout-minutes: 15
+    # `audit.py#BUDGET` stops asking at ten minutes, so the report is written,
+    # and the links took nine in December 2026 with a publisher down.
+    timeout-minutes: 40
     permissions:
       # It reads and reports. What it finds is mended by a refresh or a commit.
       contents: read
@@ -58,7 +67,7 @@ jobs:
           .venv/bin/pip install -q -e . --no-deps
 
       - name: Trust the БНБ intermediate
-        # Three of the workbooks are БНБ's, whose server does not always send
+        # Some of the workbooks are БНБ's, whose server does not always send
         # its own intermediate. `refresh.yml` has the reason the file is
         # committed and verified before it is trusted.
         run: |
@@ -90,3 +99,8 @@ jobs:
       - name: Say that the publisher did not answer
         if: steps.run.outputs.unanswered == 'yes'
         run: echo "::warning::Nobody answered, so no figure was checked. None is known to be wrong."
+
+      - name: Open every link printed beside a figure
+        if: always()
+        # имот.bg refuses a runner, so its links are «UNCHECKED» in the log.
+        run: pipeline/.venv/bin/vyarno-pipeline verify-citations

@@ -299,10 +299,10 @@ liveness.
 Outside `make check` for the reason `make headers` is: it needs a network and
 five upstreams. Run it by hand — `vyarno-pipeline verify-citations`, or
 `make citations` — after a refresh, or when an upstream announces a methodology
-change. **`.github/workflows/citation-check.yml` runs it weekly**, which is what
-makes it a standing check rather than one somebody remembers: nothing merges on
-it, `contents: read` is its only scope, and a red run is a fact about the data
-rather than about somebody's network. Citations read for liveness rather than
+change. **`.github/workflows/audit.yml` runs it weekly**, after the figure audit
+below, which is what makes it a standing check rather than one somebody
+remembers: nothing merges on it, `contents: read` is its only scope, and a red
+run is a fact about the data rather than about somebody's network. Citations read for liveness rather than
 for a value (a Eurostat databrowser page, a БНБ press release) carry none to
 compare, and the `UNCHECKED` ones each carry a sentence saying why —
 `tests/test_citations.py` fails if a citation is neither, so a new `source_url`
