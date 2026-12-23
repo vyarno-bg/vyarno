@@ -3727,9 +3727,6 @@
     margin-top: 6px;
   }
 
-  .fig-table thead th.num {
-    white-space: normal;
-  }
   /* A part of the row above it: the step is what says of which. */
   .fig-table tbody th.sub {
     font-weight: 400;

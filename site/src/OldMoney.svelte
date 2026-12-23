@@ -856,9 +856,6 @@
   .fig-table {
     max-width: 34rem;
   }
-  .fig-table thead .num {
-    white-space: normal;
-  }
 
   /* ---- the build's placeholders ------------------------------------------ */
   .shape {
