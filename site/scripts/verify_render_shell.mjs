@@ -1004,11 +1004,7 @@ test("a money field reads «1,500» as the thousands the English page writes", {
     const text = await page.locator("main").innerText();
     assert.match(text, /€1,500 take-home/, "the salary was not read as €1,500");
     assert.match(text, /€1,500 a month in rent/, "the rent was not read as €1,500");
-    assert.match(
-      text,
-      /€1,500 put aside at the end of 2020/,
-      "the savings were not read as €1,500"
-    );
+    assert.match(text, /€1,500 kept since the end of 2020/, "the savings were not read as €1,500");
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/en/");
 });
@@ -2815,7 +2811,11 @@ test(
       // reader sees, so a sentence moved inside a closed `<details>` fails here,
       // and the scope with it: a gap to a national figure that does not say it
       // is national charges Sofia's pay to the reader's industry.
-      assert.match(card, /Средната не е средата/, "the average's own caveat is folded or gone");
+      assert.match(
+        card,
+        /повечето хора в страната взимат по-малко/,
+        "the average's own caveat is folded or gone"
+      );
 
       // **The other two are one tap down, and the tap is on the page.** Why
       // there is no rank, and who НСИ count, are method: behind the chip and
@@ -2841,7 +2841,7 @@ test(
 
       // **And the colour agrees with the sentence above.** Colour is a claim
       // (P6) and it is read before any sentence: a gap in `--erode`, the red of
-      // «изядено от цените», gives a verdict the caveat then denies. Asserted
+      // «изядено от инфлацията», gives a verdict the caveat then denies. Asserted
       // as "not the erode red" in both directions rather than as one hex, so a
       // palette change moves with it.
       // Resolved through a probe element rather than read off the custom
