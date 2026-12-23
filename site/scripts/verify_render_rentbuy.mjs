@@ -123,9 +123,7 @@ for (const lang of ["bg", "en"]) {
         // The lines under the tool add up to the difference between the two.
         const sum = rentBuyPanel(asked({ pricePct: panel.steps[0].pct }));
         assert.deepEqual(
-          (await page.locator(".under tbody tr td:last-child:nth-child(2)").allTextContents()).map(
-            clean
-          ),
+          (await page.locator("#why tbody tr td").allTextContents()).map(clean),
           sum.lines.map((l) => clean((l.eur > 0 ? "+" : "") + euro(l.eur, lang)))
         );
         assert.deepEqual(errors, [], errors.join(" | "));
@@ -162,11 +160,10 @@ test(
         })
       );
       assert.deepEqual(await cells(page), wanted(panel, "bg"));
-      assert.equal(
-        await page.locator(".lacks").count(),
-        0,
-        "typed upkeep is still said to be left out"
-      );
+      const lacks = await page.locator(".lacks").innerText();
+      assert.doesNotMatch(lacks, /ремонтите/, "typed upkeep is still said to be left out");
+      // What no box here takes is said beside the answer whatever is filled in.
+      assert.match(lacks, /продадеш/);
       // Back to the average, and the box says so.
       await page.locator(".loan > .put").click();
       assert.equal(await page.inputValue("#rbRate"), String(basis.rate.value).replace(".", ","));

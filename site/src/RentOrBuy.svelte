@@ -44,6 +44,7 @@
   import {
     dateLong,
     decimalText,
+    ecbPage,
     euro,
     httpUrl,
     integer,
@@ -182,11 +183,12 @@
   const priceRange = $derived(changeRange([...past.prices, past.fall], -10, 15));
   const rentRange = $derived(changeRange(past.rents, -5, 10));
 
+  /** A button that goes away as it fills its box leaves the focus there. */
+  const focusOn = (id) => document.getElementById(id).focus();
+
   // ---- the notes under the boxes --------------------------------------------
-  const percentNote = (value) =>
-    unreadable(value, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
-      ? COPY.crdRateUnread
-      : null;
+  const percentNote = (value, copy = COPY.crdRateUnread) =>
+    unreadable(value, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null)) ? copy : null;
   const rateNote = $derived(
     rateOwn && percentNote(rateText) ? (basis.rate ? COPY.fieldRateKept : COPY.crdRateUnread) : null
   );
@@ -229,6 +231,8 @@
   const afterYears = (n, l) => (n === 1 ? t(COPY.rbAfterOne, l) : t(COPY.rbAfter, l, { n }));
   /** A signed amount for the column that adds up to the difference. */
   const signedEuro = (x, l) => (x > 0 ? "+" : "") + euro(x, l);
+  /** The scroll box in a section, told from the section by more than its name. */
+  const tableOf = (heading) => t(COPY.tableOf, $lang, { h: t(heading, $lang) });
   const span = (row) => `${row.from.slice(0, 4)}–${row.to.slice(0, 4)}`;
 
   const WHY = {
@@ -307,7 +311,7 @@
 </script>
 
 {#snippet field(f)}
-  {@const note = f.percent ? percentNote(f.value) : amountNote(f.value, f.needed)}
+  {@const note = f.percent ? percentNote(f.value, f.unread) : amountNote(f.value, f.needed)}
   <div class="field">
     <label for={f.id}>
       {t(f.label, $lang)}
@@ -514,7 +518,7 @@
                 {:else if asked.own !== null}
                   <p class="src-line" role="status">
                     {t(COPY.rbOwnShort, $lang, {
-                      pct: integer(row.pct, $lang),
+                      ltv: integer(100 - row.pct, $lang),
                       m: euro(row.eur, $lang),
                     })}
                   </p>
@@ -551,7 +555,7 @@
                     rateOwn = true;
                   }}
                   aria-invalid={rateNote ? "true" : undefined}
-                  aria-describedby={rateNote ? "rbRate-note" : "rbRate-src"}
+                  aria-describedby={rateNote ? "rbRate-note" : rate.own ? undefined : "rbRate-src"}
                 />
               </span>
               <FieldNote
@@ -568,25 +572,32 @@
               (v) => (term = v)
             )}
           </div>
-          <p class="src-line" id="rbRate-src">
-            {#if rate.own}
-              {t(COPY.crdRateOwn, $lang)}
-            {:else if basis.rate}
-              {t(COPY.rbRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
-              <a
-                class="go"
-                href={httpUrl(basis.rate.sourceUrl)}
-                rel="noopener"
-                aria-label={t(COPY.dealRateSrcK, $lang)}
-              >
-                <span class="src-mark"></span>
-              </a>
-            {:else}
-              {t(COPY.crdRateNone, $lang)}
-            {/if}
-          </p>
+          {#if !rate.own}
+            <p class="src-line" id="rbRate-src">
+              {#if basis.rate}
+                {t(COPY.rbRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
+                <a
+                  class="go"
+                  href={httpUrl(ecbPage(basis.rate.sourceUrl))}
+                  rel="noopener"
+                  aria-label={t(COPY.dealRateSrcK, $lang)}
+                >
+                  <span class="src-mark"></span>
+                </a>
+              {:else}
+                {t(COPY.crdRateNone, $lang)}
+              {/if}
+            </p>
+          {/if}
           {#if rateOwn && basis.rate}
-            <button type="button" class="put" onclick={() => (rateOwn = false)}>
+            <button
+              type="button"
+              class="put"
+              onclick={() => {
+                rateOwn = false;
+                focusOn("rbRate");
+              }}
+            >
               {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
             </button>
           {/if}
@@ -616,7 +627,10 @@
               <button
                 type="button"
                 class="put"
-                onclick={() => (saveText = decimalText(basis.deposit.value, $lang))}
+                onclick={() => {
+                  saveText = decimalText(basis.deposit.value, $lang);
+                  focusOn("rbSave");
+                }}
               >
                 {t(COPY.rbSaveOffer, $lang, {
                   pct: pct(basis.deposit.value, $lang),
@@ -625,7 +639,7 @@
               </button>
               <a
                 class="go"
-                href={httpUrl(basis.deposit.sourceUrl)}
+                href={httpUrl(ecbPage(basis.deposit.sourceUrl))}
                 rel="noopener"
                 aria-label={t(COPY.rbSaveSrcK, $lang)}
               >
@@ -638,6 +652,7 @@
             label: COPY.rbBrokerK,
             hint: COPY.rbBrokerHint,
             percent: true,
+            unread: COPY.commissionUnread,
             value: brokerText,
             set: (v) => (brokerText = v),
           })}
@@ -691,14 +706,15 @@
               {/if}
             </p>
           </div>
-          {#if !shown.hasUpkeep}
-            <!-- Beside the answer and not under the table: left out, it leans
-                 the answer towards buying. -->
-            <p class="src-line lacks">
+          <!-- Beside the answer and not under the table: left out, both lean
+               the answer towards buying. -->
+          <p class="src-line lacks">
+            {#if !shown.hasUpkeep}
               {t(COPY.rbNoUpkeep, $lang)}
-              <JumpTo to="rbUpkeep">{t(COPY.rbNoUpkeepAdd, $lang)}</JumpTo>
-            </p>
-          {/if}
+              <JumpTo to="rbUpkeep">{t(COPY.rbNoUpkeepAdd, $lang)}</JumpTo>.
+            {/if}
+            {t(COPY.rbNoSelling, $lang)}
+          </p>
 
           <div class="steps" role="group" aria-labelledby="rbSteps">
             <p class="k" id="rbSteps">{t(COPY.rbStepsK, $lang)}</p>
@@ -945,14 +961,16 @@
     </div>
 
     {#if !shown.missing.length}
-      <div class="pair under">
-        <section aria-labelledby="rbFlipHead">
+      <section class="desk" aria-labelledby="rbFlipHead">
+        <div class="say">
           <h2 id="rbFlipHead">{t(COPY.rbFlipHead, $lang)}</h2>
           <p>
             {shown.years === 1
               ? t(COPY.rbFlipSayOne, $lang)
               : t(COPY.rbFlipSay, $lang, { n: shown.years })}
           </p>
+        </div>
+        <div class="show">
           {#snippet flips()}
             <table class="fig-table">
               <thead>
@@ -1007,138 +1025,149 @@
               </tbody>
             </table>
           {/snippet}
-          {@render boxed(flips, t(COPY.rbFlipHead, $lang))}
-        </section>
+          {@render boxed(flips, tableOf(COPY.rbFlipHead))}
+        </div>
+      </section>
 
-        <section aria-labelledby="rbWhyHead">
-          <h2 id="rbWhyHead">{t(COPY.rbWhyHead, $lang)}</h2>
-          <p>
-            <span class="l-bg">
-              С плюс е каквото печелиш от покупката, с минус каквото ти струва.
-            </span>
-            <span class="l-en">Plus is what buying gains you, minus is what it costs you.</span>
-          </p>
-          {#snippet why()}
-            <table class="fig-table">
-              <tbody>
-                {#each shown.lines as line (line.key)}
-                  <tr>
-                    <th scope="row">{t(WHY[line.key], $lang)}</th>
-                    <td class="num">{signedEuro(line.eur, $lang)}</td>
-                  </tr>
-                {/each}
-              </tbody>
-              <tfoot>
+      <details class="fold" id="why">
+        <summary>
+          <span class="dc-caret" aria-hidden="true">›</span>
+          <h2>{t(COPY.rbWhyHead, $lang)}</h2>
+        </summary>
+        <p>
+          <span class="l-bg">
+            С плюс е каквото печелиш от покупката, с минус каквото ти струва.
+          </span>
+          <span class="l-en">Plus is what buying gains you, minus is what it costs you.</span>
+        </p>
+        {#snippet why()}
+          <table class="fig-table">
+            <tbody>
+              {#each shown.lines as line (line.key)}
                 <tr>
-                  <th scope="row">{t(WHY_SUM[shown.ahead], $lang)}</th>
-                  <td class="num"><b>{euro(Math.abs(shown.gap), $lang)}</b></td>
+                  <th scope="row">{t(WHY[line.key], $lang)}</th>
+                  <td class="num">{signedEuro(line.eur, $lang)}</td>
                 </tr>
-              </tfoot>
-            </table>
-          {/snippet}
-          {@render boxed(why, t(COPY.rbWhyHead, $lang))}
-        </section>
-      </div>
+              {/each}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{t(WHY_SUM[shown.ahead], $lang)}</th>
+                <td class="num"><b>{euro(Math.abs(shown.gap), $lang)}</b></td>
+              </tr>
+            </tfoot>
+          </table>
+        {/snippet}
+        {@render boxed(why, tableOf(COPY.rbWhyHead))}
+      </details>
     {/if}
   {/if}
 
-  <NextQuestions from="rentbuy" />
-
-  <section id="past" class="desk" aria-labelledby="pastHead">
-    <div class="say">
-      <h2 id="pastHead">{t(COPY.rbPastHead, $lang)}</h2>
-      <p>
-        <span class="l-bg">
-          Толкова се променяха на година. Това вече се е случило и не казва какво предстои.
-        </span>
-        <span class="l-en">
-          This is how much they moved a year. It has already happened and does not say what comes
-          next.
-        </span>
-      </p>
-    </div>
-    <div class="show">
-      {#snippet history()}
-        <table class="fig-table past">
-          <thead>
-            <tr>
-              <th scope="col">
-                <span class="l-bg">За колко време</span>
-                <span class="l-en">Over how long</span>
-              </th>
-              <th scope="col" class="num">
-                <span class="l-bg">Жилища</span>
-                <span class="l-en">Homes</span>
-              </th>
-              <th scope="col" class="num">
-                <span class="l-bg">Наеми</span>
-                <span class="l-en">Rents</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each past.prices as row, i (row.years)}
-              {@const rents = past.rents[i]?.years === row.years ? past.rents[i] : null}
-              <tr>
-                <th scope="row">
-                  <span class="l-bg">последните {row.years} години</span>
-                  <span class="l-en">the last {row.years} years</span>
-                </th>
-                <td class="num">
-                  <b>{percentSigned(row.pct, 0, $lang)}</b>
-                  <small>{span(row)}</small>
-                </td>
-                <td class="num">
-                  {#if rents}
-                    <b>{percentSigned(rents.pct, 0, $lang)}</b>
-                    <small>{span(rents)}</small>
-                  {:else}
-                    –
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      {/snippet}
-      {@render boxed(history, t(COPY.rbPastHead, $lang))}
-      {#if past.fall}
-        <p class="fell">
+  <!-- Closed, since the last 5, 10 and 15 years already stand under each
+       slider as something to press. -->
+  <details class="fold" id="past">
+    <summary>
+      <span class="dc-caret" aria-hidden="true">›</span>
+      <h2>{t(COPY.rbPastHead, $lang)}</h2>
+    </summary>
+    <div class="desk">
+      <div class="say">
+        <p>
           <span class="l-bg">
-            Най-голямото падане на цените: {by(number(Math.abs(past.fall.totalPct), 0, "bg"), "bg")} от
-            {periodMonths(past.fall.from, "bg")} до
-            {periodMonths(past.fall.to, "bg")}, средно {by(
-              number(Math.abs(past.fall.pct), 0, "bg"),
-              "bg"
-            )} на година.
+            Толкова се променяха на година. Това вече се е случило и не казва какво предстои.
           </span>
           <span class="l-en">
-            The deepest fall in prices: {number(Math.abs(past.fall.totalPct), 0, "en")}% from
-            {periodMonths(past.fall.from, "en")} to {periodMonths(past.fall.to, "en")}, on average
-            {number(Math.abs(past.fall.pct), 0, "en")}% a year.
+            This is how much they moved a year. It has already happened and does not say what comes
+            next.
           </span>
         </p>
-      {/if}
+      </div>
+      <div class="show">
+        {#snippet history()}
+          <table class="fig-table past">
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span class="l-bg">За колко време</span>
+                  <span class="l-en">Over how long</span>
+                </th>
+                <th scope="col" class="num">
+                  <span class="l-bg">Жилища</span>
+                  <span class="l-en">Homes</span>
+                </th>
+                <th scope="col" class="num">
+                  <span class="l-bg">Наеми</span>
+                  <span class="l-en">Rents</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each past.prices as row, i (row.years)}
+                {@const rents = past.rents[i]?.years === row.years ? past.rents[i] : null}
+                <tr>
+                  <th scope="row">
+                    <span class="l-bg">последните {row.years} години</span>
+                    <span class="l-en">the last {row.years} years</span>
+                  </th>
+                  <td class="num">
+                    <b>{percentSigned(row.pct, 0, $lang)}</b>
+                    <small>{span(row)}</small>
+                  </td>
+                  <td class="num">
+                    {#if rents}
+                      <b>{percentSigned(rents.pct, 0, $lang)}</b>
+                      <small>{span(rents)}</small>
+                    {:else}
+                      –
+                    {/if}
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        {/snippet}
+        {@render boxed(history, tableOf(COPY.rbPastHead))}
+        {#if past.fall}
+          <p class="fell">
+            <span class="l-bg">
+              Най-голямото падане на цените: {by(
+                number(Math.abs(past.fall.totalPct), 0, "bg"),
+                "bg"
+              )} от
+              {periodMonths(past.fall.from, "bg")} до
+              {periodMonths(past.fall.to, "bg")}, средно {by(
+                number(Math.abs(past.fall.pct), 0, "bg"),
+                "bg"
+              )} на година.
+            </span>
+            <span class="l-en">
+              The deepest fall in prices: {number(Math.abs(past.fall.totalPct), 0, "en")}% from
+              {periodMonths(past.fall.from, "en")} to {periodMonths(past.fall.to, "en")}, on average
+              {number(Math.abs(past.fall.pct), 0, "en")}% a year.
+            </span>
+          </p>
+        {/if}
+      </div>
+      <div class="more-say more">
+        <p class="note">
+          <span class="l-bg">
+            Наша сметка по Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+              цените на жилищата
+            </a>
+            спрямо същото тримесечие,
+            <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
+            са тези, които хората плащат, а не обявите.
+          </span>
+          <span class="l-en">
+            Our sum from Eurostat: <a href={httpUrl(past.pricesUrl)} rel="noopener">home prices</a>
+            against the same quarter,
+            <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The rents
+            are the ones people pay, not the adverts.
+          </span>
+        </p>
+      </div>
     </div>
-    <div class="more-say more">
-      <p class="note">
-        <span class="l-bg">
-          Наша сметка по Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
-            цените на жилищата
-          </a>
-          спрямо същото тримесечие,
-          <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
-          са тези, които хората плащат, а не обявите.
-        </span>
-        <span class="l-en">
-          Our sum from Eurostat: <a href={httpUrl(past.pricesUrl)} rel="noopener">home prices</a>
-          against the same quarter,
-          <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The rents
-          are the ones people pay, not the adverts.
-        </span>
-      </p>
-    </div>
-  </section>
+  </details>
 
   <section id="counted" class="desk" aria-labelledby="countedHead">
     <div class="say">
@@ -1185,12 +1214,12 @@
         </li>
         <li>
           <span class="l-bg">
-            <b>Не са в сметката:</b> разходите, ако продадеш жилището, таксите на банката, застраховката
-            по кредита, данъкът върху лихвите, обзавеждането, преместването и депозитът към хазяина.
+            <b>Не са в сметката:</b> таксите на банката, застраховката по кредита, данъкът върху лихвите,
+            обзавеждането, преместването и депозитът към хазяина.
           </span>
           <span class="l-en">
-            <b>Not counted:</b> the cost of selling the home, the bank's own fees, the loan's insurance,
-            the tax on interest, furnishing, moving and the landlord's deposit.
+            <b>Not counted:</b> the bank's own fees, the loan's insurance, the tax on interest, furnishing,
+            moving and the landlord's deposit.
           </span>
         </li>
       </ul>
@@ -1245,6 +1274,8 @@
       </details>
     </div>
   </section>
+
+  <NextQuestions from="rentbuy" />
 </main>
 
 <SiteFooter page="rentbuy" />
@@ -1259,12 +1290,12 @@
     margin: 0 0 12px;
   }
   main > section,
-  .under > section {
+  .fold {
     margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   main > section h2,
-  .under h2 {
+  .fold h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
     line-height: 1.2;
@@ -1850,6 +1881,9 @@
     border-bottom: 0;
     color: var(--ink);
     font-weight: 600;
+  }
+  .fold > .scroll {
+    max-width: 40rem;
   }
   .past b {
     font-size: var(--fs-strong);

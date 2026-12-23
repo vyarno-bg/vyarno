@@ -3792,7 +3792,6 @@ export const COPY = {
   crdRateConsumer: { bg: "За потребителски кредит", en: "On a consumer loan the" },
   crdRateConsumerIs: { bg: "средната е {pct}%", en: "average is {pct}%" },
   crdRateWhich: { bg: "Коя лихва да напиша?", en: "Which rate do I type?" },
-  crdRateOwn: { bg: "Сметнато с лихвата, която написа.", en: "Worked out at the rate you typed." },
   // Which of an offer's two numbers belongs in the box. The published average
   // as a contract writes it is on the receipt (`crdRowRatePub`), since the two
   // kinds are worked differently (`mirror.js#monthlyRate`). The ГПР is called
@@ -4577,18 +4576,18 @@ export const COPY = {
   // so which of the two is said is decided by the sign and never typed into a
   // sentence. The page states two sums and never which path to take (P6).
   rbTagline: { bg: "наем или покупка", en: "rent or buy" },
-  rbRentK: { bg: "Наем на месец", en: "Rent a month" },
+  rbRentK: { bg: "Наем на месец", en: "Monthly rent" },
   rbPriceK: { bg: "Цена на жилището", en: "Price of the home" },
   rbOwnK: { bg: "Свои пари", en: "Own money" },
   rbOwnHint: { bg: "за цената", en: "to put in" },
   rbOwnLeast: { bg: "Сложи {pct}%: {m}", en: "Use {pct}%: {m}" },
   rbOwnShort: {
-    bg: "По правилата на БНБ свои трябва да са поне {pct}% от цената, тук {m}.",
-    en: "BNB's rules ask for at least {pct}% of the price as your own money, here {m}.",
+    bg: "По правилата на БНБ банката дава най-много {ltv}% от своята оценка на жилището, значи свои трябва да са поне {m}.",
+    en: "The central bank (BNB) caps the loan at {ltv}% of the bank's own valuation of the home, so at least {m} has to be your own money.",
   },
   rbOwnSoon: {
-    bg: "От {date} банка може да даде най-много {ltv}% от цената, а свои трябва да са поне {m}.",
-    en: "From {date} a bank may lend at most {ltv}% of the price, so at least {m} has to be your own.",
+    bg: "От {date} банка може да даде най-много {ltv}% от своята оценка на жилището, а свои трябва да са поне {m}.",
+    en: "From {date} a bank may lend at most {ltv}% of its own valuation of the home, so at least {m} has to be your own money.",
   },
   rbYearsK: { bg: "Години напред", en: "Years ahead" },
   rbRateK: { bg: "Годишна лихва", en: "Annual rate" },
@@ -4688,7 +4687,7 @@ export const COPY = {
     en: "They come out even, if every year home prices…",
   },
   rbStepIn: { bg: "след {n} г.", en: "after {n} yrs" },
-  rbStepFirst: { bg: "през 1-вата г.", en: "within 1 yr" },
+  rbStepFirst: { bg: "още първата г.", en: "in year 1" },
   rbStepNever: { bg: "не и за {max} г.", en: "not in {max} yrs" },
 
   // The two paths at the end of the years asked for.
@@ -4716,6 +4715,10 @@ export const COPY = {
     en: "Without the owner's repairs, tax and insurance.",
   },
   rbNoUpkeepAdd: { bg: "Добави ги", en: "Add them" },
+  rbNoSelling: {
+    bg: "Разходите, ако после продадеш жилището, не са сметнати.",
+    en: "The cost of selling the home later is not counted.",
+  },
 
   rbChartK: { bg: "Колко имаш след всяка година", en: "What you have after each year" },
   rbLineRent: { bg: "наем", en: "renting" },
@@ -4744,14 +4747,17 @@ export const COPY = {
 
   // What would leave the two level, one figure at a time. Each heading here is
   // also the name of the box its table scrolls in.
-  rbFlipHead: { bg: "Кога излизат наравно", en: "When the two come out even" },
+  rbFlipHead: {
+    bg: "Какво трябва да се промени, за да са наравно",
+    en: "What would have to change to come out even",
+  },
   rbFlipSay: {
-    bg: "Ако само едно от числата стане толкова, след {n} години имаш еднакво и с наем, и с покупка.",
-    en: "If just one of the figures becomes that, after {n} years you have the same renting or buying.",
+    bg: "Ако само едно от тези числа се промени толкова, след {n} години имаш еднакво и с наем, и с покупка.",
+    en: "Change just one figure to its value under “Even at”, and after {n} years renting and buying leave you with the same.",
   },
   rbFlipSayOne: {
-    bg: "Ако само едно от числата стане толкова, след 1 година имаш еднакво и с наем, и с покупка.",
-    en: "If just one of the figures becomes that, after 1 year you have the same renting or buying.",
+    bg: "Ако само едно от тези числа се промени толкова, след 1 година имаш еднакво и с наем, и с покупка.",
+    en: "Change just one figure to its value under “Even at”, and after a year renting and buying leave you with the same.",
   },
   rbColWhat: { bg: "Какво", en: "What" },
   rbColNow: { bg: "Сега", en: "Now" },
@@ -5074,6 +5080,11 @@ export const COPY = {
   dealPctClamped: {
     bg: "Законът позволява между {min}% и {max}%, затова сметката е с {pct}%.",
     en: "The law allows between {min}% and {max}%, so the sum uses {pct}%.",
+  },
+  // Somebody quoted 3000 € types 3000, and as a percentage it is thirty homes.
+  commissionUnread: {
+    bg: "Тук се пише процент от цената, например 3. Дотогава в сметката няма комисиона.",
+    en: "This is a percentage of the price, for example 3. Until then there is no commission in the sum.",
   },
   dealCommissionUnread: {
     bg: "Това не се чете като процент, затова в сметката няма комисиона.",

@@ -86,7 +86,7 @@ function purchaseCosts(price, loan, commissionPct, day) {
       registry: law.registry,
       vatPct: law.vatPct,
       notaryDrafts: false,
-      commissionBp: commissionPct > 0 ? Math.round(commissionPct * 100) : 0,
+      commissionBp: rateIsUsable(commissionPct) ? Math.round(commissionPct * 100) : 0,
       loanCents: toCents(loan),
     }).costsCents / 100
   );
