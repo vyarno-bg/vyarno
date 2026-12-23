@@ -673,8 +673,8 @@ def _spliced(bgn_key: str, eur_key: str) -> str:
         "house_market_structure.json — one arm, two files, because "
         "refresh.yml matches payload stems against the --source name. "
         "'nsi-housing' reads НСИ's own housing workbooks — the national house "
-        "price index change and the same figure for the six cities over 120,000 "
-        "people, beside the change in the number of sales for those cities. "
+        "price index change and the same figure for the cities НСИ name, "
+        "beside the change in the number of sales in each. "
         "Every figure is a cell they published; the filenames are discovered "
         "from their portal rather than hardcoded. "
         "'eu-compare' reads six Eurostat cubes for every EU member and the EU "
@@ -2424,17 +2424,15 @@ def _refresh_credit(out: Path, as_of: date) -> None:
                 "aprc_ref_period": consumer_aprc_ref,
                 "aprc_source_url": series_url(CONSUMER_KEYS["consumer_aprc_eur"]),
                 "monthly_volume_eur_m": consumer_volume_eur_m,
-                # БНБ print the same month's new lending at 691.192 m against the
-                # ЕЦБ's 701.85, and the two are the same series rather than two
-                # definitions: over the euro era they have agreed to 0.1% in five
-                # months of six, and the RATES agree to 0.002 pp every month — a
-                # 1.5% slice of lending at a different price would move an 8.76%
-                # weighted average and it does not. So this stays the ЕЦБ's
-                # figure, one publisher per number, and the gap is a vintage.
+                # БНБ print the same month's new lending too, and the newest month
+                # can differ by a vintage. The RATES beside the two amounts agree
+                # to a few thousandths of a point, which a different slice of
+                # lending would not do, so this stays the ЕЦБ's figure: one
+                # publisher per number.
                 "monthly_volume_note": (
                     "ЕЦБ MIR's own new-business volume. БНБ's workbooks print the "
-                    "same figure from their own vintage and it can sit ~1% away in "
-                    "the newest month; the two are one series reported by one "
+                    "same figure from their own vintage and it can differ in the "
+                    "newest month; the two are one series reported by one "
                     "institution, not two measurements to average"
                 ),
                 # **No `stock_eur_m` here, and the absence is the point.** The
@@ -2646,9 +2644,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             f"does not use, and reading it whole would report that slice as "
             f"the market. The splice steps "
             f"{business_splice_step_pp} pp against a median month-to-month move "
-            f"of {business_typical_move_pp} pp, so it is an ordinary month for "
-            f"this series rather than the near-zero join the mortgage rate "
-            f"shows."
+            f"of {business_typical_move_pp} pp."
         ),
         "series_starts": BUSINESS_SERIES_START,
         "why_it_starts_there": (
@@ -2759,8 +2755,8 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             "every bank operating in Bulgaria — domestic groups and stand-alone "
             "banks together with foreign-controlled subsidiaries and branches "
             "(CB_REP_SECTOR 67). The narrower 67-minus-foreign population "
-            "(CB_REP_SECTOR 11) reports a household ratio well above this one "
-            "because it is looking at a minority of the country's lending"
+            "(CB_REP_SECTOR 11) covers a minority of the country's lending, so "
+            "its household ratio is another figure and not this one"
         ),
         "denominator": (
             "total gross loans and advances to the same counterparty sector. It "

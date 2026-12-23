@@ -157,14 +157,16 @@ no purpose row, because there is one purpose, and the blocks NEST.
 | Header row | Col | Label | Meaning |
 |---|---|---|---|
 | 3 | 1 / 7 | `Ефективен годишен процент` / `Обеми в млн. евро` | rates left, volumes right |
-| 4 | 1 / 7 | `Овърдрафт2` | the whole block, cards included |
-| 4 | 3 / 9 | `в т.ч. кредитни карти2` | **inside** the overdraft block |
+| 4 | 1 / 7 | `Овърдрафт` | the whole block, cards included |
+| 4 | 3 / 9 | `в т.ч. кредитни карти` | **inside** the overdraft block |
 | 6 | 4 / 10 | `в т.ч. извън безлихвен гратисен период` | **inside** the card block |
 
 **€695 m ⊃ €490 m ⊃ €371 m, and every one of the three is a believable card
 balance.** Read flat they would be added up to roughly twice what is owed, so
 `credit.py#validate_card_nesting` holds the containment for every published
-month. The trailing digits are БНБ's footnote markers and part of the cell text.
+month. БНБ print footnote digits against these labels, in this workbook and in the
+fixation one; `bnb.py#_headings` drops them before comparing, because a note
+added above the table renumbers them and moves no column.
 
 **Which cell answers which ЕЦБ key**, measured month by month over the euro era:
 

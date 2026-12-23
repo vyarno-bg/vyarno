@@ -5,6 +5,8 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import pytest
+
 from vyarno_pipeline.models import CategoryObservation, GroupObservation
 from vyarno_pipeline.payroll import build_payroll_payload
 from vyarno_pipeline.publish import (
@@ -268,6 +270,18 @@ def test_write_payroll_payload_round_trips_the_law_table(tmp_path: Path):
         assert field in on_disk, f"payroll.json is missing {field} — mirror.js reads it"
     assert on_disk["employee_contrib_rates"]["total"] == payload["employee_contrib_rates"]["total"]
     assert on_disk["as_of"] == "2026-07-24"
+
+
+def test_a_write_that_stops_halfway_leaves_the_last_good_file(tmp_path: Path, monkeypatch):
+    write_payload({"value": 1}, target_dir=tmp_path, filename="probe.json")
+
+    def killed(*_):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(Path, "replace", killed)
+    with pytest.raises(KeyboardInterrupt):
+        write_payload({"value": 2}, target_dir=tmp_path, filename="probe.json")
+    assert json.loads((tmp_path / "probe.json").read_text("utf-8")) == {"value": 1}
 
 
 def test_published_filenames_are_the_contract_with_the_site(tmp_path: Path):

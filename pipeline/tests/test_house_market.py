@@ -47,6 +47,7 @@ from vyarno_pipeline.sources.eurostat import (
 from vyarno_pipeline.transform import (
     build_house_market_payload,
     build_house_market_structure_payload,
+    build_house_price_eu_blocks,
 )
 from vyarno_pipeline.validate import (
     ValidationError,
@@ -326,7 +327,7 @@ def test_the_derivation_is_disclosed_with_the_queries_that_reproduce_it(market):
 
 
 def test_the_scope_the_page_depends_on_is_stated_in_the_payload(market):
-    """The register counts every sale deed and runs more than twice as high.
+    """The register counts every sale deed, so it is the higher number.
 
     Putting these counts beside the register's without saying so reads as a
     contradiction, and it is the one mistake on this subject that would cost
@@ -606,6 +607,18 @@ def test_only_greece_is_excused_from_the_comparison(market):
         block = market[key]
         assert set(block["not_published"]) == {"EL"}
         assert set(block["series_by_geo"]) == {*EU_MEMBERS, "EU27_2020", "EA21"} - {"EL"}
+
+
+def test_greece_stops_being_unpublished_the_day_its_index_arrives():
+    """One cube may load it before the other, and each block speaks for its own."""
+    eu = _eu()
+    greek = [{**row, "geo": "EL"} for row in eu.nominal.rows if row["geo"] == "PT"]
+    blocks = build_house_price_eu_blocks(
+        eu._replace(nominal=eu.nominal._replace(rows=[*eu.nominal.rows, *greek]))
+    )
+    assert blocks["price_index_eu"]["not_published"] == {}
+    assert "EL" in blocks["price_index_eu"]["series_by_geo"]
+    assert set(blocks["price_index_real_eu"]["not_published"]) == {"EL"}
 
 
 @pytest.mark.parametrize("key", ["price_index_eu", "price_index_real_eu"])

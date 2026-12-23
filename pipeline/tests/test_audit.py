@@ -114,6 +114,27 @@ def test_one_wrong_figure_is_named_and_nothing_else_is() -> None:
     assert "eu_compare.json price_level.values.RO" in lines[0]
 
 
+@pytest.mark.parametrize(("published", "held"), [(26.58, True), (26.59, False), (26.57, False)])
+def test_a_share_is_held_against_the_whole_the_ecb_print(published: float, held: bool) -> None:
+    """R 30.04 and P 82.95 against an N of 113.00: each is rounded on its own.
+
+    Over P+R the share is 26.59, so a figure read right would be called wrong,
+    and a run red every week for that hides the day one really is.
+    """
+    payload = copy.deepcopy(PAYLOADS["mortgage"])
+    split = payload["new_business_split"]
+    split["renegotiated_share_by_period"][split["ref_period"]] = published
+    book = audit_book.open_book("mortgage", payload)
+    [share] = [
+        f
+        for f in book.figures
+        if f.path == f"new_business_split.renegotiated_share_by_period.{split['ref_period']}"
+    ]
+    printed = {"R": 30.04, "P": 82.95, "N": 113.0}
+    again = share.publish(*(printed[cell.coords[0][1][-1]] for cell in share.cells))
+    assert (again == share.value) is held
+
+
 @pytest.mark.parametrize(
     ("loaded", "verdict", "code"),
     [

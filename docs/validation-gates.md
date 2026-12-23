@@ -763,7 +763,7 @@ All ten are hard-required; none degrades. The arm writes a complete
 | **Bucket rate bounds** [0.25%, 16%] | A decimal point, and not a column: the consumer block in the same workbook reads 8.7–13.4%, inside this range. Wider than the headline band because a bucket is one month's slice and can be a single loan — measured, buckets run 1.76% to 14.82% while the month's own total never passes 9.45% | 3 |
 | **Fixation cross-check** (≤0.30 pp) | The workbook column and the ЕЦБ series key ceasing to describe the same bucket. MIR's euro leg carries no volume by fixation, so the SPLIT has one source and only the rates beside it can be confirmed this way | 3 |
 | **New-business volume cross-check** (≤1%) | Either publisher reading a different month or a different column for how much was lent, the lev months reaching the payload unconverted, and the loans in euro left out of the months before the changeover. The one VOLUME in the payload two publishers answer for: the published euro series against the printed total of the four БНБ buckets, every month both carry. The two sit within 0.557% from 2020-01, while the lev leg alone is 1.86–16.90% off and unconverted lev about 90% | 3 |
-| **New-business split** (≤0.05 m) | `IR_BUS_COV` `P` + `R` ceasing to equal `N`. They partition new business by the ЕЦБ's own definition and BG reports them to the cent | 3 |
+| **New-business split** (≤0.05 m) | `IR_BUS_COV` `P` + `R` ceasing to equal `N`. They partition new business by the ЕЦБ's own definition, and the band is the rounding of three printed amounts | 3 |
 
 Plus **freshness**: every month a published block is dated by must be within
 150 days, so a source that quietly stops publishing fails instead of serving a

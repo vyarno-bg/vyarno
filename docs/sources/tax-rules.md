@@ -208,3 +208,9 @@ Contributions stop at the ceiling on all three and tax does not.
 Each table takes one entry, with the act's `idMat`, issue and words. The payroll arm
 opens every act cited and refuses a sum that is not printed in it. An income year
 is published until its return can no longer be filed, on the 30th of April after it.
+
+**In June the articles are read again**, with the ones behind the benefits
+([`benefits.md`](./benefits.md) §"The year turns"): ЗДДФЛ чл. 18, 22в, 22г, 22ж
+and 29, КСО чл. 4 and 6 for the self-employed, КТ чл. 155 and ЗЗО. An amending act leaves
+the words of the act cited here as they were, so the arm that opens it sees
+nothing.

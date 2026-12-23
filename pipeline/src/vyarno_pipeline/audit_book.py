@@ -717,7 +717,9 @@ def mortgage(p: dict[str, Any], book: Book) -> None:
         for name, kind in ((f"{part}_eur_m", "B"), (f"{part}_rate_pct", "R")):
             cell = RATES.at(when, key=f"M.BG.B.A2C.A.{kind}.A.2250.EUR.{code}")
             book.hold(f"new_business_split.{name}", split[name], cell, newest="split")
-    amounts = ("M.BG.B.A2C.A.B.A.2250.{}.R", "M.BG.B.A2C.A.B.A.2250.{}.P")
+    # Over N as printed. Each part is rounded on its own, so P and R add up to a
+    # hundredth away from it in some months, and the share is not of their sum.
+    amounts = ("M.BG.B.A2C.A.B.A.2250.{}.R", "M.BG.B.A2C.A.B.A.2250.{}.N")
     shares = {when: split["renegotiated_share_pct"], **split["renegotiated_share_by_period"]}
     for month, share in shares.items():
         cells = tuple(cell for key in amounts for cell in each_currency(key)(month))
@@ -793,10 +795,9 @@ def _all_loans(*amounts: float) -> float:
 
 
 def _share(*amounts: float) -> float:
-    """The first half of the cells over both, each half one currency or two."""
+    """The first half of the cells over the second, each one currency or two."""
     middle = len(amounts) // 2
-    part, rest = _all_loans(*amounts[:middle]), _all_loans(*amounts[middle:])
-    return _percent(part, part + rest)
+    return _percent(_all_loans(*amounts[:middle]), _all_loans(*amounts[middle:]))
 
 
 def _percent(part: float, whole: float) -> float:

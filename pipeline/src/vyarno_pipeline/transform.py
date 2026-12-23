@@ -954,6 +954,12 @@ def _series_by_geo(rows: list[dict]) -> tuple[dict[str, dict[str, float]], dict[
     )
 
 
+def _not_published(series: dict[str, dict[str, float]]) -> dict[str, str]:
+    """The members with no index, less any whose figures came: they are asked for
+    each time, and the page says of the rest that Eurostat publish none."""
+    return {geo: why for geo, why in HOUSE_EU_NOT_PUBLISHED.items() if geo not in series}
+
+
 def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
     """The nominal and the deflated index for every country Eurostat publish.
 
@@ -977,7 +983,6 @@ def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
         "source_url": eu.nominal.page_url,
         "unit": f"index_{HOUSE_PRICE_INDEX_BASE_YEAR}=100",
         "base_year": HOUSE_PRICE_INDEX_BASE_YEAR,
-        "not_published": dict(HOUSE_EU_NOT_PUBLISHED),
     }
     return {
         "price_index_eu": {
@@ -986,6 +991,7 @@ def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
             "api_url": eu.nominal.api_url,
             "api_url_rate": eu.rate.api_url,
             **shared,
+            "not_published": _not_published(nominal),
             "series_by_geo": nominal,
             "status_by_geo": nominal_flags,
             # Eurostat's own annual rate at one quarter, the one a 1-year rank
@@ -1002,6 +1008,7 @@ def build_house_price_eu_blocks(eu: EuHousePrices) -> dict[str, dict]:
             **shared,
             "source_url": eu.real.page_url,
             "unit": f"index_{HOUSE_PRICE_INDEX_BASE_YEAR}=100_deflated",
+            "not_published": _not_published(real),
             "series_by_geo": real,
             "status_by_geo": real_flags,
         },
@@ -1268,8 +1275,8 @@ def build_house_market_payload(
             "note": (
                 "The house price index divided by the national accounts "
                 "deflator for private final consumption, as Eurostat publish "
-                "it. Same 2015 base and same quarters as the nominal index "
-                "above, so the two are read on one axis. Nothing here is "
+                f"it. Same {HOUSE_PRICE_INDEX_BASE_YEAR} base and same quarters "
+                "as the nominal index above, so the two are read on one axis. Nothing here is "
                 "computed by us: this is their deflated series, not their "
                 "nominal one with our arithmetic on it."
             ),
@@ -1305,8 +1312,8 @@ def build_house_market_payload(
         "disclaimer": (
             "Dwellings bought by HOUSEHOLDS, at market prices. This is not a "
             "count of all property sales: the property register records every "
-            "sale deed — land, garages, shops, offices — and runs more than "
-            "twice as high for the same quarter. The two measure different "
+            "sale deed, land, garages, shops and offices among them, so its "
+            "count for the same quarter is higher. The two measure different "
             "things and neither is wrong."
         ),
     }
@@ -1704,7 +1711,7 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
             if series is None:
                 raise ValueError(
                     f"{stem}: НСИ's workbook carries no rows for {bg_name!r}. The "
-                    f"six cities are named in the file's own footnote and a "
+                    f"cities are named in the file's own footnote and a "
                     f"missing one means the label changed or a footnote marker "
                     f"is no longer being stripped."
                 )
@@ -1738,8 +1745,8 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
         "notes": (
             "НСИ's housing price and sales statistics, as published. The "
             "national house price index change on the same quarter a year "
-            "earlier, and the same figure for the six cities over 120,000 "
-            "people, beside the change in the NUMBER of sales for those cities. "
+            "earlier, and the same figure for each city НСИ name, listed below, "
+            "beside the change in the NUMBER of sales there. "
             "Nothing in this file is computed by us — no gap, no ratio, no rank, "
             "and no level: every НСИ city series is an index or a percentage, "
             "and their лв./кв.м survey ran to 2014-Q2 and was discontinued, so "
