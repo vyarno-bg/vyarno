@@ -491,7 +491,7 @@
     {:else if row.official[$lang] !== row.name[$lang]}
       <p>{t(COPY.prcStoryOfficial, $lang, { name: row.official[$lang] })}</p>
     {/if}
-    <p class="inputs">
+    <p class="src">
       {t(COPY.prcStoryInputs, $lang, {
         b: month(row.readings.base),
         list: story.inputs
@@ -500,7 +500,7 @@
           )
           .join(", "),
       })}
-      <a href={row.url.index} rel="noopener">{t(COPY.prcStoryCheck, $lang)} ↗</a>
+      <a href={row.url.index} rel="noopener">{t(COPY.prcStoryCheck, $lang)}</a>
     </p>
   </div>
 {/snippet}
@@ -573,7 +573,7 @@
       <div class="bar">
         <div class="seg" role="group" aria-label={t(COPY.prcWinLabel, $lang)}>
           {#each windows as w (w)}
-            <button type="button" aria-pressed={win === w} onclick={() => (win = w)}>
+            <button type="button" class="segbtn" aria-pressed={win === w} onclick={() => (win = w)}>
               {windowName(w)}
             </button>
           {/each}
@@ -633,7 +633,7 @@
             })}
           {:else if elsewhere}
             {t(COPY.prcNoneIn, $lang, { g: groupName(division) })}
-            <button type="button" class="more tap" onclick={() => choose(null)}>
+            <button type="button" class="act tap" onclick={() => choose(null)}>
               {t(COPY.prcNoneAll, $lang)}
             </button>
           {:else}
@@ -789,13 +789,13 @@
             </p>
           {/if}
           <p class="whole">
-            <button type="button" class="tap" onclick={seeAll}>
+            <button type="button" class="btn wide" onclick={seeAll}>
               {t(COPY.prcSeeAll, $lang, { n: integer(list.rows.length, $lang) })}
             </button>
           </p>
         {:else if cut}
           <p class="whole">
-            <button type="button" class="tap" onclick={openWhole}>
+            <button type="button" class="btn wide" onclick={openWhole}>
               {t(COPY.prcShowAll, $lang, { n: integer(list.rows.length, $lang) })}
             </button>
           </p>
@@ -809,7 +809,9 @@
         <!-- Not served: without the bundle nothing builds the file. -->
         {#if !prerender}
           <p class="take">
-            <button type="button" class="tap" onclick={download}>{t(COPY.takeTable, $lang)}</button>
+            <button type="button" class="act tap" onclick={download}>
+              {t(COPY.takeTable, $lang)}
+            </button>
           </p>
         {/if}
         <!-- Whose the names are, last: a condition of reusing them, and nothing a
@@ -975,7 +977,6 @@
     border-radius: var(--radius-pill);
     color: var(--ink-2);
     font-size: var(--fs-fine);
-    font-weight: 500;
     line-height: 1.2;
     text-decoration: none;
   }
@@ -985,9 +986,9 @@
     border-color: var(--control-line);
   }
   .groups a[aria-current] {
-    color: var(--surface);
-    background: var(--ink);
-    border-color: var(--ink);
+    color: var(--real-ink);
+    background: var(--real-soft);
+    border-color: var(--real);
     font-weight: 600;
   }
   .groups svg {
@@ -1039,7 +1040,8 @@
       font-size: var(--fs-small);
     }
     .groups a[aria-current] {
-      background: var(--ink);
+      background: var(--real-soft);
+      border-color: var(--real);
     }
   }
   .finder {
@@ -1108,9 +1110,19 @@
   .bar .count {
     flex: 1 1 8em;
   }
+  /* One row at a phone's own text size, each name over two lines if it must; at
+     200% the third takes a row of its own and not the page's margin. */
+  .bar .seg {
+    flex-wrap: wrap;
+  }
+  .bar .segbtn {
+    flex: 1 1 5.5em;
+    min-height: 44px;
+    line-height: 1.2;
+  }
   @media (min-width: 640px) {
     .bar .seg {
-      flex: 1 1 auto;
+      flex: 0 1 auto;
     }
     .bar .finder {
       flex: 0 1 19rem;
@@ -1141,40 +1153,6 @@
     background: var(--surface);
     border: 1px solid var(--control-line);
     border-radius: var(--radius);
-  }
-  /* One row at any width: a name that does not fit takes two lines in its
-     button rather than push a button under the others. */
-  .seg {
-    display: flex;
-    gap: 4px;
-  }
-  .seg button {
-    min-height: 44px;
-    padding: 2px 10px;
-    font: inherit;
-    font-size: var(--fs-small);
-    line-height: 1.2;
-    color: var(--ink-2);
-    background: transparent;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  /* One row at a phone's own text size, each name over two lines if it must;
-     at 200% the third takes a row of its own and not the page's margin. */
-  @media (max-width: 639.98px) {
-    .seg {
-      flex-wrap: wrap;
-    }
-    .seg button {
-      flex: 1 1 5.5em;
-    }
-  }
-  .seg button[aria-pressed="true"] {
-    color: var(--real-ink);
-    background: var(--real-soft);
-    border-color: var(--real);
-    font-weight: 600;
   }
   .plist {
     margin-top: 12px;
@@ -1385,8 +1363,8 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 3px 8px;
-    font-family: var(--mono);
-    font-size: var(--fs-micro);
+    font-size: var(--fs-fine);
+    font-variant-numeric: tabular-nums;
   }
   .bars .track {
     display: block;
@@ -1410,47 +1388,12 @@
     text-align: right;
     color: var(--ink);
   }
-  .tale .inputs {
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
-  .tale .inputs a {
-    color: var(--real);
-  }
   /* The rows past the first thirty. Off the screen only: paper carries the
      list the reader's own choices left, and the cut was not one of them. */
   @media screen {
     .plist :global(tr.cut) {
       display: none;
     }
-  }
-  /* A whole-width bar under the last row, where a thumb that scrolled through
-     thirty rows arrives, so it reads as the list going on. */
-  .whole button {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    margin-top: 8px;
-    padding: 8px 12px;
-    font: inherit;
-    font-weight: 600;
-    color: var(--real-ink);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .whole button:hover {
-    color: var(--ink);
-  }
-  .count .more {
-    padding: 0;
-    font: inherit;
-    color: var(--real);
-    text-decoration: underline;
-    background: none;
-    border: 0;
-    cursor: pointer;
   }
   .plist :global(sup.flag) {
     margin-left: 2px;
@@ -1522,18 +1465,6 @@
     color: var(--ink-2);
   }
   /* Drawn as `/market/`'s file buttons are: a way to take the figures further. */
-  .take button {
-    font: inherit;
-    font-size: var(--fs-small);
-    color: var(--real-ink);
-    background: none;
-    border: 0;
-    padding: 2px 0;
-    cursor: pointer;
-  }
-  .take button:hover {
-    color: var(--ink);
-  }
 
   /* On paper the list is the one the reader left: the rows the search kept,
      in the order and the window chosen. A row's address goes on a line of its

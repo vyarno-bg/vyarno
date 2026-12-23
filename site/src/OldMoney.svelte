@@ -199,14 +199,14 @@
     <span class="l-bg">Напиши сума и година и виж на колко се равнява днес.</span>
     <span class="l-en">Type a sum and a year and see what the same costs today.</span>
     <!-- The other question the menu's word may have meant. -->
-    <a class="tap" href={langHref("/", $lang)}>{t(COPY.omMine, $lang)}</a>
+    <span class="onward"><a href={langHref("/", $lang)}>{t(COPY.omMine, $lang)}</a></span>
   </p>
 
   <DataLate {notice} inset />
 
   {#if shown && chart}
-    <section class="m-card tool" aria-labelledby="omSaid">
-      <div class="ask" use:typing>
+    <section class="ask-grid tool" aria-labelledby="omSaid">
+      <div class="m-card ask" use:typing>
         {#if prerender}
           <!-- The boxes' places: what goes in them is the reader's. -->
           <div class="waits" aria-hidden="true">
@@ -254,21 +254,25 @@
             </span>
           </div>
         {/if}
-        <!-- Always one line, so that the answer stands still while a sum is typed. -->
-        <p class="aid">
-          {#if !mine}
-            <b>{t(COPY.omEg, $lang, { sum: ROUND_SUM })}</b>
-            {#if !prerender}<JumpTo to="omSum">{t(COPY.omEgYours, $lang)}</JumpTo>{/if}
-          {/if}
-        </p>
       </div>
 
-      <div class="answer">
-        <div aria-live="polite" aria-atomic="true">
-          <p class="said" id="omSaid">
-            {t(COPY.omThen, $lang, { sum: asTyped(shown.sum, $lang), y: yearText(shown.year) })}
+      <div class="m-card answer">
+        {#if !mine}
+          {@const [word, sum] = t(COPY.omEg, $lang, { sum: ROUND_SUM }).split(/ (.*)/)}
+          <p class="eg">
+            <b>{word}</b>
+            {sum}
+            {#if !prerender}<JumpTo to="omSum">{t(COPY.omEgYours, $lang)}</JumpTo>{/if}
           </p>
-          <p class="big">{money(shown.now, $lang)}</p>
+        {/if}
+        <div aria-live="polite" aria-atomic="true">
+          <!-- The sentence ends in the figure, so it stands over it. -->
+          <div class="figure">
+            <span class="k" id="omSaid">
+              {t(COPY.omThen, $lang, { sum: asTyped(shown.sum, $lang), y: yearText(shown.year) })}
+            </span>
+            <strong>{money(shown.now, $lang)}</strong>
+          </div>
           <p>
             {t(COPY.omBack, $lang, {
               sum: asTyped(shown.sum, $lang),
@@ -281,13 +285,12 @@
             })}
           </p>
         </div>
-        <p class="src-line">
+        <p class="src">
           {t(COPY.omWhen, $lang, { y: yearText(shown.year), m: periodLong(shown.month, $lang) })}
           <a href={httpUrl(headline.api_url_index)} target="_blank" rel="noopener">
             <span class="l-bg">Евростат</span><span class="l-en">Eurostat</span>
           </a>
         </p>
-      </div>
 
       <figure class="chart path">
         <p class="ctitle" id="omPath">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>
@@ -353,6 +356,7 @@
         </div>
         {#if !prerender}<p class="hint">{t(COPY.omPathHint, $lang)}</p>{/if}
       </figure>
+      </div>
     </section>
 
     <section id="beside">
@@ -366,7 +370,7 @@
               <p class="sub">{t(COPY.omPaySub, $lang)}</p>
             </div>
             {@render move(euro(then.eur, $lang), euro(now.eur, $lang))}
-            <p class="src-line">
+            <p class="src">
               <a href={payUrl(then, $lang)} target="_blank" rel="noopener">
                 {#if then.apiUrl}
                   <span class="l-bg">Евростат</span><span class="l-en">Eurostat</span>
@@ -407,7 +411,7 @@
               </div>
             </div>
             {@render move(euro(home.then, $lang), euro(home.now, $lang), true)}
-            <p class="src-line">
+            <p class="src">
               <a href={httpUrl(home.sourceUrl)} target="_blank" rel="noopener">
                 <span class="l-bg">имот.bg</span><span class="l-en">imot.bg</span>
               </a>, {t(COPY.omYear, $lang, { y: yearText(year) })}; {dateShort(
@@ -424,7 +428,7 @@
               <p class="sub">{t(COPY.omPerEuro, $lang, { v: euro(1, $lang) })}</p>
             </div>
             {@render move(euro(1, $lang), euro(thing.now, $lang, 2))}
-            <p class="src-line">
+            <p class="src">
               <a href={httpUrl(thing.apiUrl)} target="_blank" rel="noopener">
                 <span class="l-bg">Евростат</span><span class="l-en">Eurostat</span>
               </a>, {periodLong(`${year}-12`, $lang)}; {periodLong(thing.month, $lang)}
@@ -595,74 +599,43 @@
   .lede {
     max-width: 46rem;
   }
-  .lede a {
+  /* In a line of the sentence and not on one of its own. */
+  .lede .onward a {
     display: inline-block;
+    padding-bottom: 0;
+    font-size: inherit;
   }
 
   /* ---- the tool ---------------------------------------------------------- */
-  /* On a desk the picture stands beside the question and its answer; on a phone
-     it comes after both. */
-  .tool {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 18px;
-  }
+  /* Half a phone each; the ask column of a desk is too narrow for the pair. */
   .ask {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 12px;
+    gap: 12px;
     align-items: start;
   }
-  .ask :is(input, select) {
-    min-height: max(2.625rem, 44px);
-  }
-  .aid {
-    grid-column: 1 / -1;
-    min-height: 1.4em;
-    margin: 8px 0 0;
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    color: var(--muted);
-  }
-  @media (pointer: coarse) {
-    .aid {
-      margin-top: 12px;
-    }
-  }
-  .aid b {
-    color: var(--ink);
+  .answer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
   }
   .answer p {
     margin: 0 0 8px;
     line-height: 1.5;
     color: var(--ink-2);
   }
-  .answer .said {
-    margin-bottom: 0;
-    font-size: var(--fs-strong);
-    line-height: 1.4;
-    color: var(--ink);
+  .answer .eg,
+  .answer .figure {
+    margin-bottom: 10px;
   }
-  .answer .big {
-    margin: 2px 0 10px;
-    font-size: var(--fs-hero);
-    font-weight: 700;
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-    color: var(--ink);
-  }
-  .src-line,
-  .answer .src-line {
+  .answer .src {
     margin: 0;
-    font-size: var(--fs-small);
-    line-height: 1.5;
+    font-size: var(--fs-fine);
     color: var(--muted);
   }
   .path {
     min-width: 0;
-    margin: 0;
+    margin: 22px 0 0;
   }
   .chart .ctitle {
     margin-bottom: 26px;
@@ -695,9 +668,9 @@
   .tip {
     position: absolute;
     padding-bottom: 4px;
-    font-family: var(--mono);
     font-size: var(--fs-meta);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     line-height: 1.2;
     white-space: nowrap;
     color: var(--ink);
@@ -711,15 +684,22 @@
     font-size: var(--fs-small);
     color: var(--muted);
   }
-  @media screen and (min-width: 56em) {
-    .tool {
-      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      column-gap: 40px;
-      padding: 24px;
+  /* The answer's words and its picture beside each other, in its own card. */
+  @media screen and (min-width: 64em) {
+    .ask {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .path {
-      grid-area: 1 / 2 / span 2;
+    .answer {
+      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+      grid-template-rows: auto auto 1fr;
+      column-gap: 32px;
+    }
+    .answer > * {
+      grid-column: 1;
+    }
+    .answer > .path {
+      grid-area: 1 / 2 / span 3;
+      margin-top: 0;
     }
   }
 
@@ -745,7 +725,8 @@
     flex: 1 1 8rem;
     min-width: 0;
   }
-  article .src-line {
+  article .src {
+    margin: 0;
     flex: 1 0 100%;
   }
   @media screen and (min-width: 40em) {
@@ -871,16 +852,6 @@
   }
   .fig-table thead .num {
     white-space: normal;
-  }
-  .src-line a,
-  li a {
-    color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .src-line a:hover,
-  li a:hover {
-    border-bottom-color: var(--real);
   }
 
   /* ---- the build's placeholders ------------------------------------------ */

@@ -31,7 +31,7 @@ const OPENS = openingYear(YEARS);
 const noData = skip || (!YEARS.length && "no hicp_headline.json with December readings");
 
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const big = (page) => page.locator(".answer .big").innerText();
+const big = (page) => page.locator(".answer .figure strong").innerText();
 const answer = (sum, year, lang = "bg") => euro(oldMoney(HEADLINE, sum, year).now, lang);
 /** Every pixel of the picture, as one string to compare. */
 const picture = async (page) => {
@@ -64,7 +64,7 @@ test(
   async () => {
     await withApp(async (page, errors) => {
       const sum = page.getByLabel("Сума в евро");
-      const aid = page.locator(".ask .aid");
+      const aid = page.locator(".answer .eg");
       assert.equal(await sum.inputValue(), "", "the box opened with somebody's sum in it");
       assert.match(await aid.innerText(), /^Пример: 100\s€/);
       const stands = () => page.locator(".answer").evaluate((el) => el.offsetTop);
@@ -73,7 +73,7 @@ test(
       await sum.fill("300");
       const mine = oldMoney(HEADLINE, 300, OPENS);
       assert.equal(await big(page), euro(mine.now, "bg"));
-      assert.equal(await aid.innerText(), "");
+      assert.equal(await aid.count(), 0, "the example outlived the sum typed");
       assert.equal(await stands(), before, "the answer moved under the thumb that typed");
       const said = await page.locator(".answer").innerText();
       assert.ok(said.includes(euro(mine.then, "bg")), said);
