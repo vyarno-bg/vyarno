@@ -15,7 +15,7 @@
  * `scripts/verify_view_loan.mjs`.
  */
 
-import { amortisationByYear, annuityPayment, annuityReverse, monthlyRate } from "../mirror.js";
+import { amortisationByYear, annuityPayment, annuityReverse } from "../mirror.js";
 import { clampTerm, termIsUsable } from "./home.js";
 import { lineVerdict } from "./results.js";
 
@@ -35,24 +35,19 @@ export const rateIsUsable = (pct) => Number.isFinite(pct) && pct >= 0 && pct < 1
  *
  * Its kind goes with where it came from, decided here and nowhere else: the
  * published average is effective and a rate from the reader's offer is the
- * contract's nominal one (`mirror.js#monthlyRate`). `contractPct` is the same
- * rate as a contract states it, which for the published one is computed.
+ * contract's nominal one (`mirror.js#monthlyRate`).
  *
  * @param {number|null} typed  `parsePercent` of the box, null while untouched
  * @param {number|null} published  `creditLoanBasis(...).rate.value`
- * @returns {{pct:number|null, own:boolean, basis:"effective"|"nominal",
- *            contractPct:number|null}}
+ * @returns {{pct:number|null, own:boolean, basis:"effective"|"nominal"}}
  */
 export function loanRate(typed, published) {
-  if (rateIsUsable(typed)) return { pct: typed, own: true, basis: "nominal", contractPct: typed };
-  const pct = rateIsUsable(published) ? published : null;
-  return {
-    pct,
-    own: false,
-    basis: "effective",
-    contractPct: pct === null ? null : 1200 * monthlyRate(pct, "effective"),
-  };
+  if (rateIsUsable(typed)) return { pct: typed, own: true, basis: "nominal" };
+  return { pct: rateIsUsable(published) ? published : null, own: false, basis: "effective" };
 }
+
+/** A bank charges cents, so a payment is cents before anything is worked from it. */
+const roundToCent = (eur) => Math.round(eur * 100) / 100;
 
 /**
  * Everything the calculator draws, from one call.
@@ -61,6 +56,10 @@ export function loanRate(typed, published) {
  * "borrow" reads `payment` and answers with the loan. Both then describe the
  * same loan, so the receipt, the split and the steps are one shape whichever
  * way it was asked. `missing` names the first box the answer is waiting for.
+ *
+ * The payment is rounded once and the total, the interest and every step's
+ * difference are taken from the rounded one, or under two printed payments
+ * stands a difference that is not theirs.
  *
  * Asked how much they can borrow, a reader who gives their pay and no payment
  * is answered at the payment our 30% line leaves them, and `fromNet` says so.
@@ -83,7 +82,7 @@ export function loanPanel(a) {
   const term = termIsUsable(clamped) ? Math.floor(clamped) : null;
   const fromNet = a.ask === "borrow" && a.payment === null && a.netIncome > 0;
   const carried = fromNet ? (a.netIncome * linePctOf(a.limits)) / 100 : a.payment;
-  const typed = a.ask === "borrow" ? carried : a.amount;
+  const typed = a.ask === "borrow" ? roundToCent(carried) : a.amount;
   const { pct, basis } = a.rate ?? {};
   const missing = !(typed > 0)
     ? a.ask === "borrow"
@@ -96,9 +95,10 @@ export function loanPanel(a) {
         : null;
   if (missing) return { missing };
 
-  const loan = a.ask === "borrow" ? annuityReverse(carried, pct, term, basis) : a.amount;
-  const payment = a.ask === "borrow" ? carried : annuityPayment(loan, pct, term, basis);
+  const loan = a.ask === "borrow" ? roundToCent(annuityReverse(typed, pct, term, basis)) : typed;
+  const payment = a.ask === "borrow" ? typed : roundToCent(annuityPayment(loan, pct, term, basis));
   const months = term * 12;
+  const years = amortisationByYear(loan, pct, term, basis);
   return {
     missing: null,
     fromNet,
@@ -111,11 +111,14 @@ export function loanPanel(a) {
     months,
     totalPaid: payment * months,
     interest: payment * months - loan,
-    years: amortisationByYear(loan, pct, term, basis),
+    years,
+    // What a year of payments comes to, before the cent: a loan of a euro has
+    // a year of it to draw and a monthly payment of 0,00 €.
+    aYear: years[0].interest + years[0].principal,
     share: shareOfNet(payment, a.netIncome, a.limits),
     price: againstPrice(loan, a.price, a.limits),
     steps: RATE_STEPS.map((plus) => {
-      const pay = annuityPayment(loan, pct + plus, term, basis);
+      const pay = roundToCent(annuityPayment(loan, pct + plus, term, basis));
       const more = pay - payment;
       return { plus, ratePct: pct + plus, payment: pay, more, moreInAll: more * months };
     }),
@@ -184,6 +187,8 @@ function shareOfNet(payment, net, limits) {
  *
  * The side is decided in whole euros of down payment, and the share is printed
  * with as many decimals as it takes not to read as the limit when it is not.
+ * "past" is a loan over the whole price, where there is no down payment and so
+ * nothing for it to be short of.
  */
 function againstPrice(loan, price, limits) {
   if (!(price > 0)) return null;
@@ -193,8 +198,18 @@ function againstPrice(loan, price, limits) {
   const downPayment = price - loan;
   const minDown = (price * minDownPct) / 100;
   const short = Math.round(minDown - downPayment);
-  const side = short > 0 ? "over" : short < 0 ? "under" : "at";
+  const side = loan > price ? "past" : short > 0 ? "over" : short < 0 ? "under" : "at";
   let digits = 0;
   while (side !== "at" && digits < 2 && Number(ltvPct.toFixed(digits)) === maxLtvPct) digits++;
-  return { price, ltvPct, ltvDigits: digits, maxLtvPct, side, downPayment, minDown, short };
+  return {
+    price,
+    ltvPct,
+    ltvDigits: digits,
+    maxLtvPct,
+    maxLoan: price - minDown,
+    side,
+    downPayment,
+    minDown,
+    short,
+  };
 }

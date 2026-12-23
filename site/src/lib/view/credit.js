@@ -83,14 +83,20 @@ export function creditRates(mortgage) {
  * along to be shown beside the box, never to be computed with
  * (`docs/math.md` §"Which rate goes into the annuity").
  *
+ * `consumer` is said beside the box and never put in it: somebody borrowing for
+ * a car meets a home loan's average there.
+ *
  * @param {object|null} mortgage
  * @param {string} day  `view/freshness.js#sofiaDay`, "" at build
+ * @param {object|null} [credit]
  */
-export function creditLoanBasis(mortgage, day) {
+export function creditLoanBasis(mortgage, day, credit = null) {
   const { aar, aprc } = creditRates(mortgage);
+  const consumer = creditProducts(credit).find((p) => p.key === "consumer")?.rate ?? null;
   return {
     rate: aar.value === null ? null : aar,
     aprc: aprc.value === null ? null : aprc,
+    consumer: consumer?.value === null ? null : consumer,
     limits: lendingLimitsOn(mortgage, day),
     limitsAhead: lendingLimitsAhead(mortgage, day),
   };
@@ -118,12 +124,18 @@ export function creditStockHistory(mortgage) {
   };
 }
 
+/** A month's lending, in millions of euro, under which a rate is one borrower's. */
+const THIN_EUR_M = 1;
+
 /**
  * How long the rate on new lending is fixed for.
  *
  * The bucket order is the payload's, not ours: БНБ print them shortest-first
  * and the page draws them that way, so a bucket appearing or moving upstream
  * arrives here rather than being silently dropped by a hardcoded list.
+ *
+ * A bucket under `THIN_EUR_M` prints no rate: five to ten years was
+ * one loan's worth in October 2026, and its 1.21% read as fixing being cheap.
  *
  * `floating` is the first bucket and the page's headline. It is variable-rate
  * lending TOGETHER WITH one-year fixations — БНБ count them as one — which is
@@ -138,13 +150,17 @@ export function creditFixation(mortgage) {
   return {
     period: block?.ref_period ?? null,
     totalEurM: Number.isFinite(block?.total_eur_m) ? block.total_eur_m : null,
-    buckets: buckets.map((b) => ({
-      bucket: b.bucket,
-      sharePct: Number.isFinite(b.share_pct) ? b.share_pct : null,
-      volumeEurM: Number.isFinite(b.volume_eur_m) ? b.volume_eur_m : null,
-      ratePct: Number.isFinite(b.rate_pct) ? b.rate_pct : null,
-      crossCheckUrl: b.cross_check_url ?? null,
-    })),
+    buckets: buckets.map((b) => {
+      const thin = b.volume_eur_m > 0 && b.volume_eur_m < THIN_EUR_M;
+      return {
+        bucket: b.bucket,
+        sharePct: Number.isFinite(b.share_pct) ? b.share_pct : null,
+        volumeEurM: Number.isFinite(b.volume_eur_m) ? b.volume_eur_m : null,
+        ratePct: Number.isFinite(b.rate_pct) && !thin ? b.rate_pct : null,
+        thin,
+        crossCheckUrl: b.cross_check_url ?? null,
+      };
+    }),
     floating: sourced(first?.share_pct, block, {
       method:
         "БНБ's own volume in the shortest fixation bucket over the total " +
@@ -266,23 +282,24 @@ export function creditLimits(mortgage) {
     minDownOn100k: Number.isFinite(l.min_down_payment_pct) ? 1000 * l.min_down_payment_pct : null,
     dstiMaxPct: l.dsti_max_pct ?? null,
     maturityMaxYears: l.maturity_max_years ?? null,
-    observedDstiPct: l.observed_weighted_avg_dsti_pct ?? null,
-    observedDstiPeriod: l.observed_dsti_ref_period ?? null,
     prudentDstiPct: l.prudent_dsti_pct ?? null,
+    // What each line leaves of 1000 €, which is why ours is the lower one.
+    leftOn1000: {
+      ceiling: Number.isFinite(l.dsti_max_pct) ? 1000 - 10 * l.dsti_max_pct : null,
+      line: Number.isFinite(l.prudent_dsti_pct) ? 1000 - 10 * l.prudent_dsti_pct : null,
+    },
     effectiveFrom: l.effective_from ?? null,
     sourceUrl: l.source_url ?? null,
-    observedSourceUrl: l.observed_dsti_source_url ?? null,
   };
 }
 
 /**
  * What Bulgarian households owe, block by block, and the nineteen-year picture.
  *
- * **The amounts are БНБ's and the headline rate beside them is the ЕЦБ's**, so
- * the two arrive with separate provenance rather than sharing a caption. That is
- * not fussiness: MIR publishes no outstanding-amount volume for BG at all, so
- * mixing publishers is the only way this figure exists, and a single source line
- * over the pair would credit one of them with the other's number.
+ * **Amounts and rates are both БНБ's, and `ratePct` is their weighted mean**, the
+ * one the pipeline works out to hold the ЕЦБ's own figure against. The ЕЦБ's is
+ * another number, and beside a table it does not follow from it reads as our
+ * error.
  *
  * The blocks come out in the payload's order, which the pipeline sorts largest
  * first. A list here would re-sort them in the browser and re-sort them
@@ -299,10 +316,7 @@ export function creditOutstanding(credit) {
     refPeriod: block.ref_period ?? null,
     sourceUrl: block.source_url ?? null,
     overdraftSourceUrl: block.overdraft_source_url ?? null,
-    rate: sourced(block.rate_pct, block, {
-      refPeriod: block.rate_ref_period,
-      sourceUrl: block.rate_source_url,
-    }),
+    ratePct: Number.isFinite(block.cross_check?.bnb_pct) ? block.cross_check.bnb_pct : null,
     blocks: (Array.isArray(block.blocks) ? block.blocks : []).map((b) => ({
       block: b.block,
       volumeEurM: Number.isFinite(b.volume_eur_m) ? b.volume_eur_m : null,

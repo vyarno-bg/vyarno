@@ -11,7 +11,7 @@
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { scrollCue } from "$lib/scrollCue.js";
-  import { integer, percentSigned } from "$lib/format.js";
+  import { bnbRelease, httpUrl, integer, percentSigned } from "$lib/format.js";
   import { rateFor } from "$lib/mirror.js";
   import { anchorKind } from "$lib/view/basket.js";
 
@@ -31,6 +31,8 @@
     rateForDivision,
     /** Which index eroded the savings figure; the prose branches on it. */
     cashEroded = { basis: "all_items" },
+    /** БНБ's release for the limits in force on the reader's day. */
+    limitsUrl = null,
     /** Builds a category's Eurostat verify link. */
     estatCatUrl,
   } = $props();
@@ -354,14 +356,12 @@
     >
       {COPY.srcEcbMir[$lang] ?? COPY.srcEcbMir.en}
     </a>
-    ·
-    <a
-      href="https://bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_EN"
-      target="_blank"
-      rel="noopener"
-    >
-      {COPY.srcBnb[$lang] ?? COPY.srcBnb.en}
-    </a>
+    {#if limitsUrl}
+      ·
+      <a href={httpUrl(bnbRelease(limitsUrl, $lang))} target="_blank" rel="noopener">
+        {COPY.srcBnb[$lang] ?? COPY.srcBnb.en}
+      </a>
+    {/if}
   </div>
 </details>
 

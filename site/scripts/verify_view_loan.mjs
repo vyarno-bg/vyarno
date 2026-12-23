@@ -41,53 +41,40 @@ const ask = (over) => loanPanel(typed(over));
 
 test("the reader's own rate is used where it is one, the published one where it is not", () => {
   const own = { own: true, basis: "nominal" };
-  assert.deepEqual(loanRate(3.1, 2.43), { pct: 3.1, contractPct: 3.1, ...own });
-  assert.deepEqual(loanRate(0, 2.43), { pct: 0, contractPct: 0, ...own }, "a 0% offer is one");
+  assert.deepEqual(loanRate(3.1, 2.43), { pct: 3.1, ...own });
+  assert.deepEqual(loanRate(0, 2.43), { pct: 0, ...own }, "a 0% offer is one");
   for (const typed of [null, NaN, -1, 250]) {
     const r = loanRate(typed, 2.43);
     assert.equal(r.pct, 2.43, `${typed} typed`);
     assert.equal(r.own, false);
     assert.equal(r.basis, "effective");
   }
-  assert.deepEqual(loanRate(null, null), {
-    pct: null,
-    own: false,
-    basis: "effective",
-    contractPct: null,
-  });
-});
-
-test("the published rate is an effective one, and says what it is as a contract rate", () => {
-  // Reg (EU) 1072/2013 Annex I §2: x = (1 + r_ag/12)^12 − 1, so the contract
-  // rate behind 2.43% is 12 × (1.0243^(1/12) − 1) = 12 × 0.00200279062 =
-  // 2.40335%, printed «2,40%».
-  const r = loanRate(null, 2.43);
-  assert.ok(near(r.contractPct, 2.40335, 5e-6), `contract ${r.contractPct}`);
-  assert.equal(r.contractPct.toFixed(2), "2.40");
+  assert.deepEqual(loanRate(null, null), { pct: null, own: false, basis: "effective" });
 });
 
 test("a rate the reader typed is a contract rate, worked as the bank works it", () => {
   // By hand: m = 0.0243 / 12 = 0.002025 and 100000 × m / (1 − (1 + m)^−300)
-  // = 445.0996, where the published 2.43% gives 443.7648. Three hundred
-  // payments come to 133,529.88; the first year's interest is 2,397.36.
+  // = 445.10, where the published 2.43% gives 443.76. Three hundred payments
+  // of that come to 133,530.00; the first year's interest is 2,397.36.
   const p = ask({ rate: loanRate(2.43, 3) });
   assert.equal(p.basis, "nominal");
-  assert.ok(near(p.payment, 445.0996, 5e-5), `payment ${p.payment}`);
-  assert.ok(near(p.totalPaid, 133529.88, 0.005));
+  assert.equal(p.payment, 445.1);
+  assert.ok(near(p.totalPaid, 133530, 1e-9));
   assert.ok(near(p.years[0].interest, 2397.36, 0.005), "the first year's interest");
   assert.equal(ask().basis, "effective");
 });
 
 test("a €100,000 loan over 25 years at 2.43% is the receipt worked by hand", () => {
   // m = 1.0243^(1/12) − 1 = 0.00200279; 100000 × m / (1 − (1 + m)^−300)
-  // = 443.7648; × 300 = 133,129.44, of which 33,129.44 is interest.
+  // = 443.7648, charged as 443.76; × 300 = 133,128.00, of which 33,128.00 is
+  // interest, so the lines under each other work out on a calculator.
   const p = ask();
   assert.equal(p.missing, null);
-  assert.ok(near(p.payment, 443.7648, 5e-5), `payment ${p.payment}`);
+  assert.equal(p.payment, 443.76);
   assert.equal(p.loan, 100000);
   assert.equal(p.months, 300);
-  assert.ok(near(p.totalPaid, 133129.44, 0.005));
-  assert.ok(near(p.interest, 33129.44, 0.005));
+  assert.ok(near(p.totalPaid, 133128, 1e-9));
+  assert.ok(near(p.interest, 33128, 1e-9));
   assert.equal(p.years.length, 25);
   assert.ok(near(p.years[0].interest, 2370.95, 0.005), "the first year's interest");
 });
@@ -96,8 +83,10 @@ test("the two questions are one loan read from either end, at either kind of rat
   for (const rate of [loanRate(null, 2.43), loanRate(2.43, 3)]) {
     const forward = ask({ rate });
     const back = ask({ rate, ask: "borrow", amount: null, payment: forward.payment });
-    assert.ok(near(back.loan, 100000, 1e-6), `${rate.basis}: buys back ${back.loan}`);
-    assert.ok(near(back.interest, forward.interest, 1e-6));
+    // To within what rounding the payment to a cent moves: half a cent for
+    // three hundred months, which is worth 1.13 € today.
+    assert.ok(near(back.loan, 100000, 1.2), `${rate.basis}: buys back ${back.loan}`);
+    assert.ok(near(back.totalPaid, forward.totalPaid, 1e-9));
     // And the other way round, from a payment somebody can carry.
     const carry = ask({ rate, ask: "borrow", amount: null, payment: 600 });
     assert.ok(near(ask({ rate, amount: carry.loan }).payment, 600, 1e-9));
@@ -105,27 +94,27 @@ test("the two questions are one loan read from either end, at either kind of rat
 });
 
 test("each step re-prices the same loan over the same term, a point at a time", () => {
-  // By hand, as above at 3.43%, 4.43% and 5.43%: 494.0635, 546.9317, 602.1640.
+  // By hand, as above at 3.43%, 4.43% and 5.43%: 494.0635, 546.9317, 602.1640,
+  // each to the cent, and the difference is taken between the printed two.
   const p = ask();
   assert.deepEqual(
     p.steps.map((s) => s.plus),
     [...RATE_STEPS]
   );
-  for (const [i, want] of [494.0635, 546.9317, 602.164].entries()) {
-    assert.ok(near(p.steps[i].payment, want, 5e-4), `+${p.steps[i].plus}: ${p.steps[i].payment}`);
-    assert.ok(near(p.steps[i].more, want - 443.7648, 5e-4));
+  for (const [i, want] of [494.06, 546.93, 602.16].entries()) {
+    assert.equal(p.steps[i].payment, want, `+${p.steps[i].plus}`);
+    assert.ok(near(p.steps[i].more, want - 443.76, 1e-9));
     // Over the whole loan it is the monthly difference three hundred times.
-    assert.ok(near(p.steps[i].moreInAll, (want - 443.7648) * 300, 0.15), `${p.steps[i].moreInAll}`);
+    assert.ok(near(p.steps[i].moreInAll, (want - 443.76) * 300, 1e-6), `${p.steps[i].moreInAll}`);
   }
   // Asked from the payment, the steps are still that loan's, not a new one.
   const back = ask({ ask: "borrow", amount: null, payment: p.payment });
-  assert.ok(near(back.steps[0].payment, 494.0635, 5e-4));
+  assert.ok(near(back.steps[0].payment, 494.06, 0.011));
   // A typed rate steps as a contract rate: 3.43%, 4.43% and 5.43% a twelfth a
   // month are 496.8772, 551.8667 and 609.9142.
   const own = ask({ rate: loanRate(2.43, 3) });
-  for (const [i, want] of [496.8772, 551.8667, 609.9142].entries()) {
-    assert.ok(near(own.steps[i].payment, want, 5e-4), `own +${i + 1}: ${own.steps[i].payment}`);
-  }
+  for (const [i, want] of [496.88, 551.87, 609.91].entries())
+    assert.equal(own.steps[i].payment, want, `own +${i + 1}`);
 });
 
 test("asked how much, a reader with a pay and no payment is answered at the 30% line", () => {
@@ -155,7 +144,7 @@ test("the example is the average home at БНБ's least down payment, to the eur
   assert.equal(e.period, "2026-Q2");
   assert.equal(e.minDownPct, LIMITS.minDownPaymentPct);
   assert.equal(e.loan.loan, 71518);
-  assert.ok(near(e.loan.payment, 317.3717, 1e-3), `payment ${e.loan.payment}`);
+  assert.equal(e.loan.payment, 317.37);
   assert.deepEqual(
     { ...e.loan, price: null },
     ask({ amount: 71518 }),
@@ -240,5 +229,11 @@ test("the loan against a price says the down payment БНБ requires and which s
   assert.equal(over.side, "over");
   assert.equal(over.short, 100);
   assert.notEqual(Number(over.ltvPct.toFixed(over.ltvDigits)), 85);
+  // Past the price there is no down payment to be short of. The most a bank may
+  // lend on it is what the reader needs, and nothing here is negative to them.
+  const past = ask({ amount: 175550, price: 150000 }).price;
+  assert.equal(past.side, "past");
+  assert.equal(past.maxLoan, 127500);
+  assert.equal(past.minDown, 22500);
   assert.equal(ask().price, null, "no price, no loan-to-value");
 });

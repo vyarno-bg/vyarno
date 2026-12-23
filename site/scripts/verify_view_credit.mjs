@@ -264,6 +264,20 @@ test("a bucket nobody lent into carries no rate, rather than a zero", () => {
   assert.equal(fixation.buckets[1].sharePct, 0);
 });
 
+test("a rate that is one borrower's is not printed as the price of fixing", () => {
+  // October 2026: 0.1 m€ at 1.21% fixed for five to ten years, under
+  // the 2.4% everybody else pays. Read off the table it says that fixing is
+  // cheap; a couple who asks a bank for it is told otherwise.
+  const bucket = (volume_eur_m) =>
+    creditFixation({
+      fixation: { buckets: [{ bucket: "5y_to_10y", volume_eur_m, rate_pct: 1.21 }] },
+    }).buckets[0];
+  assert.equal(bucket(0.1).ratePct, null);
+  assert.equal(bucket(0.1).thin, true);
+  assert.equal(bucket(1).ratePct, 1.21);
+  assert.equal(bucket(1).thin, false);
+});
+
 test("the shares over time come out oldest first, whatever order the JSON held", () => {
   const history = creditFixationHistory({
     fixation: { floating_share_by_period: { "2026-06": 99.6, "2007-01": 95.1, "2015-03": 96.7 } },
@@ -348,11 +362,13 @@ test("renegotiation is reported as a share of new business, not of pure new lend
 test("the limits keep БНБ's three and ours apart", () => {
   const limits = creditLimits(PUBLISHED);
   assert.equal(limits.ltvMaxPct + limits.minDownPaymentPct, 100);
-  // The 30% line is this site's and is stricter than both the regulator's
-  // ceiling and what borrowers average. A page that printed the four in one
-  // column would be attributing ours to БНБ.
-  assert.ok(limits.prudentDstiPct < limits.observedDstiPct);
-  assert.ok(limits.observedDstiPct < limits.dstiMaxPct);
+  // The 30% line is this site's and is stricter than the regulator's ceiling,
+  // so what it leaves of a thousand euros is the larger of the two sums.
+  assert.ok(limits.prudentDstiPct < limits.dstiMaxPct);
+  assert.deepEqual(limits.leftOn1000, {
+    ceiling: 1000 - (1000 * limits.dstiMaxPct) / 100,
+    line: 1000 - (1000 * limits.prudentDstiPct) / 100,
+  });
   assert.match(limits.sourceUrl, /bnb\.bg/);
   // 15% of a 100 000 € home is 15 000 €, whatever БНБ set the percentage to.
   assert.equal(limits.minDownOn100k, (100000 * limits.minDownPaymentPct) / 100);
@@ -477,17 +493,16 @@ test("the deposit card shows both what is quoted and what is earned", () => {
   assert.equal(term.stockSource, null);
 });
 
-test("the outstanding blocks add up to the total, and the rate is not ours", () => {
+test("the outstanding blocks add up to the total, and the average rate to theirs", () => {
   const owed = creditOutstanding(CREDIT);
   const summed = owed.blocks.reduce((total, b) => total + b.volumeEurM, 0);
   assert.ok(Math.abs(summed - owed.totalEurM) < 0.01, `${summed} against ${owed.totalEurM}`);
   assert.ok(Math.abs(owed.blocks.reduce((s, b) => s + b.sharePct, 0) - 100) < 0.01);
-  // **The published rate is the ЕЦБ's own A20, not the blend the pipeline gates
-  // with.** Printing our arithmetic where a publisher's figure belongs is the
-  // thing `outstanding.rate_source` exists to keep visible, so the two URLs
-  // have to come off different hosts.
+  // The average stands under the four rows, so it is the one they come to.
+  // The ЕЦБ's own is another number, and a reader who checks it finds an error.
+  const blended = owed.blocks.reduce((s, b) => s + b.volumeEurM * b.ratePct, 0) / owed.totalEurM;
+  assert.ok(Math.abs(owed.ratePct - blended) < 0.005, `${owed.ratePct} against ${blended}`);
   assert.match(owed.sourceUrl, /bnb\.bg/);
-  assert.match(owed.rate.sourceUrl, /ecb\.europa\.eu/);
   // Largest block first, which is the order the page draws them.
   for (let i = 1; i < owed.blocks.length; i += 1) {
     assert.ok(owed.blocks[i - 1].volumeEurM >= owed.blocks[i].volumeEurM);
