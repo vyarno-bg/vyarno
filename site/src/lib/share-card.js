@@ -40,7 +40,7 @@ import { barCeiling, shareWindowLabel } from "./view/share.js";
  * The export size, and why it is this one.
  *
  * 1200×630 is what every link unfurler crops least and what
- * `scripts/make_og_image.py` already produces for the static preview, so the
+ * `scripts/make-cards.mjs` already draws for the static preview, so the
  * generated card and the site's own card are the same shape in a feed.
  */
 export const SHARE_CARD = Object.freeze({ width: 1200, height: 630 });
@@ -353,10 +353,9 @@ function drawBar(ctx, palette, { label, value, fraction, labelY, trackY, fill })
  *
  * At the proportions of the 22×22 mark in `SiteHeader.svelte`: the short
  * muted bar, the tall accented one, and the rule joining their feet. **The rule
- * is part of the mark**: `favicon.svg` and the bitmaps
- * `scripts/make_og_image.py` draws all carry it, and this is the copy that
- * travels furthest from the site, into chats where nothing else identifies it.
- * Two loose bars are a different mark.
+ * is part of the mark**: `favicon.svg` and everything drawn from it carry it,
+ * and this is the copy that travels furthest from the site, into chats where
+ * nothing else identifies it. Two loose bars are a different mark.
  *
  * @param {CanvasRenderingContext2D} ctx
  * @param {Record<string,string>} palette  `readPalette()`

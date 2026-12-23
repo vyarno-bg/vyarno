@@ -138,6 +138,7 @@ export default [
       "scripts/verify_render*.mjs",
       "scripts/render-harness.mjs",
       "scripts/render-figures.mjs",
+      "scripts/make-cards.mjs",
     ],
     languageOptions: { globals: { ...globals.browser } },
   },

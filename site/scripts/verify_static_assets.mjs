@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 
 import { ORIGIN, citySitemapPages, dataLastmod, newestAsOf, sitemapXml } from "./gen-sitemap.mjs";
 import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
+import { CARDS, cardFile, titleOf } from "./make-cards.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { fillDate, fillYear, PAYROLL_YEAR_SLOT, YEARED } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
@@ -662,42 +663,36 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
   //
   // One loop over `ENTRIES`, so a page added to the build is covered by the
   // block it copies from its neighbour.
-  const CARD_ROUTES = [
-    "/index.html",
-    "/how/index.html",
-    "/market/index.html",
-    "/credit/index.html",
-    "/salary/index.html",
-    "/obezshteteniya/index.html",
-    "/sdelka/index.html",
-    "/naem-ili-pokupka/index.html",
-    "/kvadrati/index.html",
-    "/ceni/index.html",
-    "/evropa/index.html",
-    "/inflacia/index.html",
-    "/za-decata/index.html",
-    "/honorar/index.html",
-  ];
+  const cardOf = (url) => {
+    const page = url.replace(/^\/en/, "").replace(/index\.html$/, "");
+    return CARDS.find((card) => card.page === page);
+  };
   const withCard = [];
   for (const { file, url } of ENTRIES) {
     const meta = metaTags(read(...file));
     const image = meta["og:image"];
-    const expected = CARD_ROUTES.includes(url.replace(/^\/en/, "")) && url !== "/404.html";
+    const [card, language] = [cardOf(url), url.startsWith("/en/") ? "en" : "bg"];
     if (!image) {
-      assert.ok(
-        !expected,
-        `${url} declares no og:image, so it unfurls with no picture at all. ` +
-          "scripts/make_og_image.py draws one per page per language."
-      );
-      // /legal/, /support/ and /vsichko/ deliberately have none, and must not then claim a
-      // shape for a picture that is not there.
+      // /legal/, /support/, /vsichko/, /kalendar/ and /posetiteli/ deliberately have
+      // none, and must not then claim a shape for a picture that is not there.
+      assert.equal(card, undefined, `${url} declares no og:image, and make-cards.mjs draws one`);
       assert.equal(meta["twitter:card"], undefined, `${url} names a card shape and no image`);
       continue;
     }
     withCard.push(url);
 
-    const png = site("public", image.replace(/^https:\/\/vyarno\.bg\//, ""));
+    // This page's card, in the language its entry declares: the artwork is
+    // pixels, so the Bulgarian one under an English title is Cyrillic sent to
+    // somebody who cannot read it.
+    assert.ok(card, `${url} unfurls as ${image}, and make-cards.mjs draws nothing for it`);
+    assert.equal(image, `https://vyarno.bg/${cardFile(card, language)}`, url);
+    const png = site("public", cardFile(card, language));
     assert.ok(existsSync(png), `${url} declares og:image ${image} and public/ has no such file`);
+    assert.equal(
+      titleOf(readFileSync(png)),
+      card.title[language],
+      `${image} says other words than its page. Run node scripts/make-cards.mjs.`
+    );
 
     // The PNG's own IHDR, not the declared numbers: a platform lays out the
     // card from og:image:width/height before it has fetched the file, so a pair
@@ -710,14 +705,12 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     assert.equal(size, "1200x630", `${image} is ${size}`);
     assert.equal(`${meta["og:image:width"]}x${meta["og:image:height"]}`, size, `${url} declares`);
 
-    // Alt text, because a chat app reads it aloud and a picture of a headline
-    // is the one kind that loses everything when it is not read.
-    assert.ok(meta["og:image:alt"], `${url} declares an og:image with no og:image:alt`);
-    // It opens with the name the artwork draws, ВЯРНО in both languages, so a
-    // listener hears the card's own wordmark rather than a transliteration of it.
-    assert.ok(
-      meta["og:image:alt"].startsWith(`${meta["og:site_name"]}: `),
-      `${url}'s og:image:alt does not open with og:site_name «${meta["og:site_name"]}»`
+    // A chat app reads it aloud, and a picture of a headline is the one kind
+    // that loses everything when it is not read: so whose it is, and its words.
+    assert.equal(
+      meta["og:image:alt"],
+      `${meta["og:site_name"]}: ${card.title[language]}`,
+      `${url}'s og:image:alt does not say what its picture does`
     );
 
     // X reads og:image as its fallback but has no fallback for the SHAPE:
@@ -729,22 +722,13 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
       twitterImage === undefined || twitterImage === image,
       `${url} unfurls as ${image} everywhere except X, where it is ${twitterImage}`
     );
-
-    // The card is drawn in the language its entry declares, because the artwork
-    // is pixels: the Bulgarian card under an English title is not a page half
-    // translated, it is Cyrillic sent to somebody who cannot read it.
-    assert.equal(
-      /\.en\.png$/.test(image),
-      url.startsWith("/en/"),
-      `${url} unfurls with the other language's artwork: ${image}`
-    );
   }
   // The set, not just each member: the failure that this half catches is a
   // route quietly LOSING its card, where every remaining assertion above still
   // passes because it only ever runs on the pages that still have one.
   assert.deepEqual(
     withCard.sort(),
-    CARD_ROUTES.flatMap((u) => [u, `/en${u}`]).sort(),
+    CARDS.flatMap(({ page }) => [`${page}index.html`, `/en${page}index.html`]).sort(),
     "the set of pages that unfurl as a card has changed"
   );
 });
@@ -1485,8 +1469,7 @@ test("every HTML entry carries a <noscript> with the upstream attribution", () =
 
 test("every drawing of the mark joins the two bars with one unbroken rule", () => {
   // The mark is drawn three times — here, in the masthead, and in
-  // `make_og_image.py`, which renders the icons, the share cards, the README
-  // banners and the Facebook cover. Drawings drift, and this brand has
+  // `make_icons.py`. Drawings drift, and this brand has
   // a fourth copy nobody can re-render: the Facebook profile picture, uploaded
   // once and cropped round by Facebook. The rule joining the bars is what
   // drifted before — dashed in one place, missing in another, solid in the

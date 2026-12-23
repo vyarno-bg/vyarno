@@ -76,23 +76,12 @@
       property="og:description"
       content="Инфлацията в България по 13-те групи, минималната работна заплата, данъците и осигуровките, безработицата и лихвата по кредит, с източник и дата до всяко."
     />
-    <!--
-    This page's OWN card, drawn by scripts/make_og_image.py from the shared
-    lockup — the two lines under it are this page's. That file's CARDS block
-    argues the whole decision: why a card per page rather than the calculator's
-    reused, why one per language, and why no figure is drawn on any of them.
-
-    What it costs to skip: an entry declaring no og:image unfurls as a one-line
-    row, because nothing on this site can stand in for a card. Every body is a
-    mount point and a <noscript>, and the mark is inline SVG, so no served page
-    carries a single <img> for a scraper to fall back on.
-  -->
     <meta property="og:image" content="https://vyarno.bg/og-how.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Вярно · vyarno.bg: числата за България, от Евростат, ЕЦБ, НСИ, БНБ и имот.bg"
+      content="Вярно · vyarno.bg: Инфлация, заплати и данъци в България"
     />
     <!--
     twitter:card decides the SHAPE and has no Open Graph equivalent, so it is
@@ -157,11 +146,6 @@
       }
     </script>
 
-    <!-- The SVG serves the tab. The raster set serves everything that cannot
-       read one: Chrome paints the default globe in its history, its
-       restore-tabs card and its new-tab tiles for an SVG-only site, and iOS
-       crops apple-touch-icon to a square. One geometry, generated from the
-       same lockup as the OG card by scripts/make_og_image.py. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />

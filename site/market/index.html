@@ -87,24 +87,10 @@
       property="og:description"
       content="Цените на имотите в България: обявена цена на квадратен метър по градове, сделки, индекс на цените и колко години заплата струва жилище, с източник и период."
     />
-    <!--
-    This page's own card. It matters more here than anywhere: this is the page
-    that gets sent to a newsroom, and its first screen already answers — ×2,7,
-    ×1,6, 16 227 and 4,9, each with its publisher and its quarter. None of that
-    may go ON the card, because a preview is cached hard by every platform and
-    those four move every quarter (docs/principles.md P4), so the headline says
-    what the page answers and the answer stays where a refresh reaches it.
-
-    scripts/make_og_image.py's CARDS block carries the rest: why a card per
-    page, why one per language, and what an entry with none unfurls as.
-  -->
     <meta property="og:image" content="https://vyarno.bg/og-market.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Вярно · vyarno.bg: пазарът на жилища, от Евростат, НСИ и обявите на имот.bg"
-    />
+    <meta property="og:image:alt" content="Вярно · vyarno.bg: Цените на имотите в България" />
     <!-- The shape, which no og: tag can state. See /how/ for what X does without it. -->
     <meta name="twitter:card" content="summary_large_image" />
 
@@ -162,11 +148,6 @@
       }
     </script>
 
-    <!-- The SVG serves the tab. The raster set serves everything that cannot
-       read one: Chrome paints the default globe in its history, its
-       restore-tabs card and its new-tab tiles for an SVG-only site, and iOS
-       crops apple-touch-icon to a square. One geometry, generated from the
-       same lockup as the OG card by scripts/make_og_image.py. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
