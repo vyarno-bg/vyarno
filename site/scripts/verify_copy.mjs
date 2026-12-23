@@ -357,6 +357,7 @@ const DIRECTION_ALLOWED = {
   // state — read off the sign of a reader's gap to a published average
   gapAbove: "state: mirror.js#wageGap decides above/below/equal from the two pays compared",
   gapBelow: "state: the below branch of the same",
+  salGapAbove: "state: the same, as a cell of /salary/'s tables",
   // structural — a question, and the signed figure after it is its answer
   shareLineMine: "structural: «с колко поскъпна» is asked, and {p}% answers it with its own sign",
   shareLineNoBasket: "structural: the same question, answered for the country alone",
@@ -602,7 +603,7 @@ const COPY_MODULES = [
 test("neither language quotes with guillemets, nor with a straight quote in prose", () => {
   // Bulgarian quotes with „…“ and English with “…”. Guillemets belong to
   // neither, and seventeen reader-facing lines carried them — six inside the
-  // privacy notice, which quoted a switch as «Помни числата ми» in one
+  // privacy notice, which quoted a switch as «Запомни числата ми» in one
   // paragraph and a promise as „не събираме нищо“ in the next. Nothing renders
   // wrong, which is how it lasted: a reader does not report mixed quotes, they
   // read the page as translated and trust the figures on it less.
@@ -1945,7 +1946,7 @@ test("the country page says the НСИ series is selected, never averaged", () =
   // it is doing — and `view/country.js#seriesCells` is what makes the sentence true.
   const said = HOW.replace(/\s+/g, " ");
   for (const claim of [
-    "избираме ги от таблицата му и не смятаме средни от тях",
+    "взимаме ги направо от таблицата му и не ги осредняваме",
     "we pick them from its table and never average them",
   ]) {
     assert.ok(
@@ -1967,7 +1968,7 @@ test("the country page accounts for the headline-versus-basket gap", () => {
     "the country page claims the basket is the ONLY difference between the " +
       "headline and the sum of the divisions — it is not"
   );
-  for (const needle of ["януари", "тегл", "january", "weight"]) {
+  for (const needle of ["януари", "дялове", "january", "weight"]) {
     assert.ok(
       body.includes(needle),
       `the country page never mentions "${needle}", so a reader meeting the two ` +
@@ -2036,7 +2037,7 @@ test("the country page says the wedge is ours, and imputes no motive to anyone",
     );
   }
   assert.ok(
-    HOW.includes("Сметката е наша, от числата в закона") &&
+    HOW.includes("Сметката е наша, по числата в закона") &&
       HOW.includes("The calculation is ours, from the figures in the law"),
     "the wedge section no longer says whose calculation it is"
   );
@@ -2220,7 +2221,7 @@ test("an НСИ credit never spans a net figure they did not publish", () => {
         `COPY.${key} shows a net under an НСИ credit without their published gross: ${text}`
       );
       assert.ok(
-        /(по наша сметка|our calculation)/i.test(text),
+        /(по наши сметки|our calculation)/i.test(text),
         `COPY.${key} credits our gross-to-net conversion to НСИ: ${text}`
       );
     }

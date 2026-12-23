@@ -1021,7 +1021,11 @@ test("the ladder's caveat never travels without the rank it qualifies", { skip }
     // fails if the caveat is folded even though the string is still in the DOM.
     const shown = await said(place);
     assert.match(shown, /\d+ от 100/i, "the ladder states no rank to qualify");
-    assert.match(shown, /Приблизително/, `the rank is on screen and its caveat is not: ${shown}`);
+    assert.match(
+      shown,
+      /Сметката е приблизителна/,
+      `the rank is on screen and its caveat is not: ${shown}`
+    );
     // The other half, and the one the picker under it makes necessary: a
     // reader who has just named their област reads the rank as local, and in
     // Благоевград that is out by tens of percentile points.
