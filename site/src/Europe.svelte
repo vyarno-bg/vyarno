@@ -429,16 +429,15 @@
   <p class="cap note">
     <span class="l-bg">
       Подредбата е наша, от най-високото към най-ниското. Държавите с еднакво число са на едно и
-      също място.{#if r.eu}
-        Средното за ЕС го смята Евростат.{/if}
+      също място. {#if r.eu}Средното за ЕС го смята Евростат.{/if}
       {#if letters.length}
         {COPY.mktFlagsLead.bg}
         {letters.map((f) => FLAG[f].bg).join("; ")}.
       {/if}
     </span>
     <span class="l-en">
-      The order is ours, highest to lowest; equal figures share a place.{#if r.eu}
-        The EU average is Eurostat's own.{/if}
+      The order is ours, highest to lowest; equal figures share a place. {#if r.eu}The EU average is
+        Eurostat's own.{/if}
       {#if letters.length}
         {COPY.mktFlagsLead.en}
         {letters.map((f) => FLAG[f].en).join("; ")}.
