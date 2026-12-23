@@ -255,9 +255,9 @@ def validate_chain_reconciliation(
         raise ValidationError(
             f"chain reconciliation: weights are the {weights_year} vintage but "
             f"the rates are {ref_period}. HICP re-weights every January, so "
-            f"these describe different baskets. Wait for Eurostat's annual "
-            f"item-weights release (usually late February) before refreshing "
-            f"— see docs/validation-gates.md."
+            f"these describe different baskets. The new item weights come with "
+            f"January's full release in late February: refresh again once both "
+            f"are up, see docs/validation-gates.md."
         )
     link = f"{int(year) - 1}-12"
 

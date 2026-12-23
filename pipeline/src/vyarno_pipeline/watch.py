@@ -317,8 +317,8 @@ BACKSTOP_GRACE = timedelta(days=3)
 OUTAGE_REMIND = timedelta(days=7)
 
 # A standing alarm fails one tick a day, the first after 05:40 UTC, and the
-# tick after anything new. The hicp arm is red for weeks every winter while
-# Eurostat's weights lag its rates, and an alert on every tick is one muted.
+# tick after anything new. What an arm is red for can take days to end, and an
+# alert on every tick of them is one muted.
 REMIND_HOURS = (5,)
 
 
