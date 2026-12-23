@@ -928,8 +928,8 @@ test("rules that have not started say from which day, and stop saying it on it",
 
   const label = { bg: "Минимална заплата", en: "Minimum wage" };
   assert.deepEqual(labelFrom(label, payrollNotice(WITH_NEXT, "2030-12-31")), {
-    bg: "Минимална заплата, от 1 януари 2031\u00a0г.",
-    en: "Minimum wage, from 1 January 2031",
+    bg: "Минимална заплата, от 1\u00a0януари 2031\u00a0г.",
+    en: "Minimum wage, from 1\u00a0January 2031",
   });
   assert.equal(labelFrom(label, payrollNotice(WITH_NEXT, "2031-01-01")), label);
 });

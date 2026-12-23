@@ -189,6 +189,23 @@ test("what really happened is offered beside each slider and puts it there", { s
   }, PATH.bg);
 });
 
+test("without the price index no table is drawn and no link leads to it", { skip }, async () => {
+  await withApp(
+    async (page) => {
+      assert.equal(await page.locator("#past").count(), 0, "a table with a heading and no rows");
+      // The example is a published home, so the answer waits for the boxes.
+      await type(page);
+      const links = page.locator(".assume a");
+      assert.ok((await links.count()) > 0, "the rents have their own file, and went with it");
+      for (const href of await links.evaluateAll((all) => all.map((a) => a.getAttribute("href"))))
+        assert.match(href, /^https:/, "a link to a place that is not on the page");
+    },
+    PATH.bg,
+    {},
+    (page) => page.route("**/data/published/house_market.json", (r) => r.fulfill({ status: 404 }))
+  );
+});
+
 test("the chart reads by keyboard, and says what the year table says", { skip }, async () => {
   await withApp(async (page) => {
     await type(page);

@@ -279,14 +279,17 @@ test("what the sum turns on stands over it, on one screen with it", { skip }, as
     [360, 740, "en"],
     [390, 844, "bg"],
     [390, 844, "en"],
+    // The same phone with the browser's own bars over the page.
+    [390, 664, "bg"],
+    [390, 664, "en"],
     [1440, 900, "bg"],
     [1440, 900, "en"],
   ]) {
     await withApp(
       async (page) => {
-        for (const kind of CASES) {
+        for (const kind of height === 664 ? CASES.slice(0, 1) : CASES) {
           await pick(page, kind);
-          const box = await page.evaluate(async () => {
+          const box = await page.evaluate(async (short) => {
             // The tab bar leaves while a box is typed in and slides back after:
             // caught on its way, it covers less than it does a moment later.
             await document.fonts.ready;
@@ -300,11 +303,11 @@ test("what the sum turns on stands over it, on one screen with it", { skip }, as
               ask: at(".ask").bottom,
               turns: turns?.closest(".field").getBoundingClientRect().top ?? at("#benPay").top,
               answer: at(".answer").top,
-              figures: at(".answer .figures").bottom,
+              figures: at(short ? ".answer .figures strong" : ".answer .figures").bottom,
               fold: bar?.top ?? innerHeight,
               wide: document.documentElement.scrollWidth - innerWidth,
             };
-          });
+          }, height === 664);
           const where = `${lang}, ${kind} at ${width}: ${JSON.stringify(box)}`;
           assert.ok(box.wide <= 0, `${where}: the page scrolls sideways`);
           assert.ok(

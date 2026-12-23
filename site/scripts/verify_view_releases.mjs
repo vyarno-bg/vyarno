@@ -384,8 +384,8 @@ test("a printed set is dated by its first day, and the next one is due after its
         next,
       },
     });
-  assert.match(at("2026-12-22").figure.period.bg, /^от 1 януари 2027\sг\.$/);
-  assert.equal(at("2026-12-22").figure.period.en, "from 1 January 2027");
+  assert.match(at("2026-12-22").figure.period.bg, /^от 1\sянуари 2027\sг\.$/);
+  assert.equal(at("2026-12-22").figure.period.en, "from 1\u00a0January 2027");
   assert.equal(at("2026-12-22").figure.from, "2027-01-01");
   assert.equal(at("2027-01-02").figure.period, undefined, "rules in force are still dated ahead");
   // A year from the day we read it would be 23 December, which no law names.
@@ -400,7 +400,7 @@ test("no figure's words carry a year, because its period stands right after them
   const { benefits } = SHIPPED;
   if (benefits?.next && benefits.as_of < benefits.next.effective_from) {
     const from = String(benefits.next.effective_year);
-    assert.match(row("benefits", SHIPPED).figure.period.bg, new RegExp(`^от 1 януари ${from}`));
+    assert.match(row("benefits", SHIPPED).figure.period.bg, new RegExp(`^от 1\\sянуари ${from}`));
     assert.equal(row("benefits", SHIPPED).period, from);
   }
 });

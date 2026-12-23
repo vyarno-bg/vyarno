@@ -269,7 +269,7 @@
     {#if now}
       <div class="m-card answer">
         <div class="result">
-          <p class="figure" aria-live="polite">
+          <p class="figure" aria-live="polite" aria-atomic="true">
             <span class="k">{says(lead, { year: yearText(now.year) })}</span>
             <strong data-answer>{sum(now.back)}</strong>
             {#if now.back > 0 && roads.monthly.state !== "closed"}
@@ -286,7 +286,8 @@
       </div>
     {/if}
 
-    {#if now && !prerender}
+    <!-- What it asks for is worked with the payroll law, so not without it. -->
+    {#if now && data.payroll && !prerender}
       <div class="more">
         <details bind:open={exact}>
           <summary class="disclose">

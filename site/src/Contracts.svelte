@@ -136,6 +136,11 @@
       },
     ];
   });
+  const spoken = $derived(
+    three
+      .map((c) => `${says(c.name)}: ${c.keep ? `${c.keep} ${says(COPY.salBasisNet)}.` : c.stands}`)
+      .join(" ")
+  );
   const receipts = $derived(three.filter((c) => c.receipt));
   /** Characters in the widest of the three figures, which are drawn in one size. */
   const longest = $derived(Math.max(1, ...three.map((c) => c.keep?.length ?? 0)));
@@ -162,9 +167,9 @@
   <DataLate {notice} inset />
 
   <section class="tool" aria-labelledby="ctr-h">
-    <!-- One card on a desk, with what the box does not mean beside it. On a
-         phone that comes after the three figures the box is there for. -->
-    <div class="m-card ask">
+    <!-- What the box does not mean stands in its card on a desk, and on a phone
+         after the three figures the box is there for. -->
+    <div class="ask">
       <div class="m-card box" use:typing>
         <div class:hold={prerender}>
           {#if prerender}
@@ -196,7 +201,9 @@
 
     {#if answers}
       <div class="head">
-        <div class="lead" aria-live="polite">
+        <!-- The figures are drawn under the note, so a screen reader is told them
+             here, in the one region that speaks when an amount is typed. -->
+        <div class="lead" aria-live="polite" aria-atomic="true">
           {#if example}
             <ExampleLine
               said={says(COPY.ctrExample, { cost: sum(cost) })}
@@ -207,6 +214,7 @@
           {:else}
             <p>{says(COPY.ctrYours, { cost: sum(cost) })}</p>
           {/if}
+          {#if !prerender}<p class="sr" data-spoken>{spoken}</p>{/if}
         </div>
         <PayrollNote note={law.notice} />
       </div>
@@ -402,6 +410,14 @@
   .lead > :global(p) {
     margin: 0;
   }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .lead > p {
     font-size: var(--fs-lead);
     line-height: 1.35;
@@ -521,21 +537,22 @@
   /* Three columns once each holds its longest line, and their rows level. What
      the box does not mean stands beside it. */
   @media screen and (min-width: 56em) {
-    :global(html[data-lang="bg"]) .hold {
-      min-height: 6.8rem;
-    }
     .ask {
+      --field: 34rem;
       display: grid;
-      grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
-      column-gap: 2.5rem;
-      align-items: end;
+      grid-template-columns: calc(var(--field) + 21px) minmax(0, 1fr);
     }
     .box {
-      border: 0;
-      padding: 0;
+      grid-area: 1 / 1 / 2 / -1;
+    }
+    .box > div {
+      max-width: var(--field);
     }
     .ask .note {
+      grid-area: 1 / 2;
+      align-self: end;
       max-width: 37rem;
+      margin: 21px 21px 21px 2.5rem;
       font-size: var(--fs-meta);
     }
     .head :global(.payroll-note) {
@@ -545,15 +562,20 @@
     .three {
       container-type: inline-size;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 0 16px;
     }
-    .three > li {
+    /* A row to the name, one to the figure and one to each of the five facts,
+       so an answer that takes two lines moves the same fact in all three. */
+    .three > li,
+    dl {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-row: span 3;
+      grid-row: span 7;
       grid-template-rows: subgrid;
       align-items: start;
-      row-gap: 4px;
+    }
+    dl {
+      grid-row: span 5;
     }
     /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
        size is wider than its card. */
@@ -563,10 +585,10 @@
       line-height: 1.05;
     }
     .stands {
+      grid-row: 2 / -1;
       font-size: var(--fs-lead);
     }
     dl {
-      grid-template-columns: minmax(0, 1fr);
       gap: 0;
       margin-top: 12px;
       padding-top: 0;

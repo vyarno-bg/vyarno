@@ -3882,7 +3882,7 @@ export const COPY = {
   },
   salLede: {
     bg: "Бруто е заплатата преди удръжките, заедно с класа и бонусите.",
-    en: "Gross is your pay before anything is taken off, including the seniority supplement and any bonuses.",
+    en: "Gross is your pay before deductions, seniority supplement and bonuses included.",
   },
   // The switch beside it says which: gross or take-home.
   salField: { bg: "Заплата на месец", en: "Monthly pay" },
@@ -3899,10 +3899,10 @@ export const COPY = {
   salPresetNsi: { bg: "НСИ, {period}", en: "NSI, {period}" },
   // Whose pay the answer is worked out for while the box is empty.
   salExample: {
-    bg: "Пример: средната заплата за страната ({source}).",
-    en: "Example: the average wage in Bulgaria ({source}).",
+    bg: "Пример: средната заплата.",
+    en: "Example: the average wage.",
   },
-  salEgYours: { bg: "Напиши своята заплата", en: "Type your own pay" },
+  salEgYours: { bg: "Напиши своята", en: "Type yours" },
   ctrEgYours: { bg: "Напиши своята сума", en: "Type your own amount" },
   salTelk: {
     bg: "Имам ТЕЛК с 50% или повече",
@@ -4135,7 +4135,7 @@ export const COPY = {
   benPayNet: { bg: "на ръка", en: "take-home" },
   benPayGross: { bg: "бруто", en: "gross" },
   benExample: { bg: "Пример: {pay} на ръка.", en: "Example: {pay} take-home." },
-  benExampleGo: { bg: "Напиши своята заплата", en: "Type your own pay" },
+  benExampleGo: { bg: "Напиши своята", en: "Type yours" },
   benDaysK: {
     bg: "Колко работни дни е болничният?",
     en: "How many working days is the sick note?",
@@ -4836,9 +4836,14 @@ export const COPY = {
     bg: "Ако продадеш на {date} или по-късно, данък няма.",
     en: "Sell on {date} or later and there is no tax.",
   },
+  // The figure for a price alone, over the sentence that says what changes it.
+  dealSellFreeK: {
+    bg: "ти остават, ако имотът е твой повече от {n} години",
+    en: "is what you keep if the property has been yours for more than {n} years",
+  },
   dealSaleNeedsDates: {
-    bg: "Избери датата на покупката. Ако имотът е твой повече от {n} години, данък няма. Иначе данъкът е €{per} на всеки €1000 печалба.",
-    en: "Pick the date you bought it. If the property has been yours for more than {n} years, there is no tax. Otherwise the tax is €{per} on every €1,000 of gain.",
+    bg: "Ако е твой по-отскоро, данъкът е €{per} на всеки €1000 печалба. Избери датата на покупката и ще го сметнем.",
+    en: "If it has been yours for less, the tax is €{per} on every €1,000 of gain. Pick the date you bought it and we will work it out.",
   },
   dealSaleReversed: {
     bg: "Датата на покупката е след датата на сделката.",
@@ -5384,7 +5389,7 @@ export const COPY = {
   },
   tbkLede: {
     bg: "Данъчното облекчение за деца можеш да вземеш всеки месец или наведнъж.",
-    en: "The tax relief for children, every month or all at once.",
+    en: "Child tax relief, monthly or all at once.",
   },
   tbkKidsK: { bg: "Колко деца под 18 години имаш?", en: "How many children under 18 do you have?" },
   // The year a child turns 18 still counts whole (ЗДДФЛ чл. 22в, ал. 7).
@@ -5600,7 +5605,7 @@ export const COPY = {
   },
   ctrLede: {
     bg: "Сравни колко остава на ръка.",
-    en: "Compare what you take home from the same money. A civil contract (grazhdanski dogovor) pays you for a piece of work without making you an employee.",
+    en: "Compare what you take home. A civil contract (grazhdanski dogovor) pays for one piece of work, not for employment.",
   },
   ctrField: {
     bg: "Колко общо плаща фирмата за теб на месец, с всички осигуровки",

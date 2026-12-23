@@ -21,6 +21,7 @@ import {
   rateText,
   percentSigned,
   signed,
+  dateLong,
   dateShort,
   period,
   periodLong,
@@ -460,6 +461,9 @@ test("a monthly reference period is spoken as its own month, in both languages",
   assert.equal(periodMonths("<b>", "en"), "—");
   assert.equal(periodLong("2026-01", "bg"), "януари 2026\u00a0г.");
   assert.equal(periodLong("2026-01", "en"), "January 2026");
+  // A day in words never leaves its number at the end of a line.
+  assert.equal(dateLong("2027-01-01", "bg"), "1\u00a0януари 2027\u00a0г.");
+  assert.equal(dateLong("2027-12-31", "en"), "31\u00a0December 2027");
   // December is the month an off-by-one moves into the WRONG YEAR — every other
   // month it only misnames, and «януари 2027 г.» over November's reading dates
   // the whole page thirteen months out.

@@ -143,6 +143,7 @@
           <button
             type="button"
             class="chip"
+            disabled={prerender}
             aria-pressed={sum === each}
             aria-label={t({ bg: "Сума {v}", en: "A sum of {v}" }, $lang, { v: eur(each) })}
             onclick={() => (sumText = integer(each, $lang))}
@@ -165,7 +166,7 @@
       </p>
 
       {#if page.least && page.most}
-        <p class="said" aria-live="polite">
+        <p class="said" aria-live="polite" aria-atomic="true">
           {#if page.example}
             {@const [word, rest] = t({ bg: "Пример за", en: "An example for" }, $lang).split(
               / (?=\S+$)/
@@ -242,7 +243,7 @@
               <option value={row.code} selected={row.code === mine}>{nameOf(row)}</option>
             {/each}
           </select>
-          <p class="mine" aria-live="polite">
+          <p class="mine" aria-live="polite" aria-atomic="true">
             {#if page.mine}
               {@const { row, more, less } = page.mine}
               <b>{size(row.value)}</b>
@@ -302,6 +303,7 @@
       <button
         type="button"
         class="btn wide every"
+        disabled={prerender}
         aria-expanded={everyTown}
         onclick={() => (everyTown = !everyTown)}
       >
@@ -404,6 +406,10 @@
     margin: 0 0 10px;
     line-height: 1.45;
     color: var(--ink);
+  }
+  /* The link is one thing to press, so it goes to the next line whole. */
+  .said :global(.jump) {
+    display: inline-block;
   }
   .said b,
   .mine b {

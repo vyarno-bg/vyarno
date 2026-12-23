@@ -593,12 +593,13 @@ export function dateShort(value, lang = "bg") {
 
 /**
  * An ISO day with its month in words, «1 януари 2027 г.» / "1 January 2027",
- * for a sentence about the day something starts: «1.01.2027 г.» is a stamp.
+ * for a sentence about the day something starts: «1.01.2027 г.» is a stamp. The
+ * day stays on its month's line: a lone «1» at a line's end is read as a count.
  */
 export function dateLong(value, lang = "bg") {
   if (!value) return "—";
   const long = { day: "numeric", month: "long", year: "numeric" };
-  return withYear(dateIn(new Date(value), locale(lang), long));
+  return withYear(dateIn(new Date(value), locale(lang), long)).replace(/^(\d+) /, "$1\u00a0");
 }
 
 /**

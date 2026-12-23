@@ -306,8 +306,8 @@ test("the salary tile is the minimum wage's net under the rules shown that day",
   assert.equal(on("2026-12-17").value.en, "€481.27");
   const ahead = on("2026-12-31");
   assert.equal(ahead.value.en, "€427.79");
-  assert.match(ahead.what.en, /from 1 January 2027/, "a wage nobody is paid yet, with no day");
-  assert.match(ahead.what.bg, /от 1 януари 2027\sг\./);
+  assert.match(ahead.what.en, /from 1\sJanuary 2027/, "a wage nobody is paid yet, with no day");
+  assert.match(ahead.what.bg, /от 1\sянуари 2027\sг\./);
   const after = on("2027-01-02");
   assert.equal(after.value.en, "€427.79", "the 2027 set did not replace the 2026 one on its day");
   assert.equal(after.what.en, f.salary.what.en);
@@ -322,7 +322,7 @@ test("the benefits tile is the sick note its page opens on, with its day while i
     assert.equal(on(day).value.en, euro(note(day).total, "en", 2), day);
   }
   const [now, ahead, after] = ["2026-12-01", "2026-12-31", "2027-01-02"].map((day) => on(day));
-  assert.match(ahead.what.bg, /от 1 януари 2027\sг\./, "a law that has not started, with no day");
+  assert.match(ahead.what.bg, /от 1\sянуари 2027\sг\./, "a law that has not started, with no day");
   assert.equal(after.what.en, now.what.en, "a day that has come is still said");
   assert.equal(now.what.en, "for 5 working days off sick on €1,000 take-home pay");
 });

@@ -393,7 +393,8 @@
     {#if a.past.length}
       <p class="src was" id="{a.id}-was">
         {t(COPY.rbWas, $lang)}
-        <a href="#past">{t(COPY.rbEurostat, $lang)}</a>
+        <!-- To the table of these below, or to the publisher where it is not drawn. -->
+        <a href={past.prices.length ? "#past" : httpUrl(a.source)}>{t(COPY.rbEurostat, $lang)}</a>
       </p>
       <div class="chips" role="group" aria-labelledby="{a.id}-was">
         {#each a.past as row (row.from + row.to)}
@@ -755,6 +756,7 @@
               value: pricePct,
               range: priceRange,
               past: past.fall ? [...past.prices, past.fall] : past.prices,
+              source: past.pricesUrl,
               set: (v) => (pricePct = v),
             })}
             {@render assumption({
@@ -763,6 +765,7 @@
               value: rentPct,
               range: rentRange,
               past: past.rents,
+              source: past.rentsUrl,
               set: (v) => (rentPct = v),
             })}
           </div>
@@ -1064,115 +1067,118 @@
 
   <!-- Closed, since the last 5, 10 and 15 years already stand under each
        slider as something to press. -->
-  <details class="fold" id="past">
-    <summary>
-      <span class="dc-caret" aria-hidden="true">›</span>
-      <h2>{t(COPY.rbPastHead, $lang)}</h2>
-    </summary>
-    <div class="desk">
-      <div class="say">
-        <p>
-          <span class="l-bg">
-            С толкова се променяха средно на година. Това вече се е случило и не казва какво
-            предстои.
-          </span>
-          <span class="l-en">
-            This is how much they changed a year, on average. It has already happened and does not
-            tell you what comes next.
-          </span>
-        </p>
-      </div>
-      <div class="show">
-        {#snippet history()}
-          <table class="fig-table past">
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span class="l-bg">За колко време</span>
-                  <span class="l-en">Over how long</span>
-                </th>
-                <th scope="col" class="num">
-                  <span class="l-bg">Жилища</span>
-                  <span class="l-en">Homes</span>
-                </th>
-                {#if past.rents.length}
-                  <th scope="col" class="num">
-                    <span class="l-bg">Наеми</span>
-                    <span class="l-en">Rents</span>
-                  </th>
-                {/if}
-              </tr>
-            </thead>
-            <tbody>
-              {#each past.prices as row, i (row.years)}
-                {@const rents = past.rents[i]?.years === row.years ? past.rents[i] : null}
-                <tr>
-                  <th scope="row">
-                    <span class="l-bg">последните {row.years} години</span>
-                    <span class="l-en">the last {row.years} years</span>
-                  </th>
-                  <td class="num">
-                    <b>{percentSigned(row.pct, 0, $lang)}</b>
-                    <small>{span(row)}</small>
-                  </td>
-                  {#if past.rents.length}
-                    <td class="num">
-                      {#if rents}
-                        <b>{percentSigned(rents.pct, 0, $lang)}</b>
-                        <small>{span(rents)}</small>
-                      {:else}
-                        –
-                      {/if}
-                    </td>
-                  {/if}
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        {/snippet}
-        {@render boxed(history, tableOf(COPY.rbPastHead))}
-        {#if past.fall}
-          <p class="fell">
+  {#if past.prices.length}
+    <details class="fold" id="past">
+      <summary>
+        <span class="dc-caret" aria-hidden="true">›</span>
+        <h2>{t(COPY.rbPastHead, $lang)}</h2>
+      </summary>
+      <div class="desk">
+        <div class="say">
+          <p>
             <span class="l-bg">
-              Най-големият спад: от {periodMonths(past.fall.from, "bg")} до {periodMonths(
-                past.fall.to,
-                "bg"
-              )} цените паднаха {by(Math.abs(past.fall.totalPct), 0, "bg")}, средно {by(
-                Math.abs(past.fall.pct),
-                0,
-                "bg"
-              )} на година.
+              С толкова се променяха средно на година. Това вече се е случило и не казва какво
+              предстои.
             </span>
             <span class="l-en">
-              The deepest fall in prices: {number(Math.abs(past.fall.totalPct), 0, "en")}% from
-              {periodMonths(past.fall.from, "en")} to {periodMonths(past.fall.to, "en")}, on average
-              {number(Math.abs(past.fall.pct), 0, "en")}% a year.
+              This is how much they changed a year, on average. It has already happened and does not
+              tell you what comes next.
             </span>
           </p>
-        {/if}
+        </div>
+        <div class="show">
+          {#snippet history()}
+            <table class="fig-table past">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span class="l-bg">За колко време</span>
+                    <span class="l-en">Over how long</span>
+                  </th>
+                  <th scope="col" class="num">
+                    <span class="l-bg">Жилища</span>
+                    <span class="l-en">Homes</span>
+                  </th>
+                  {#if past.rents.length}
+                    <th scope="col" class="num">
+                      <span class="l-bg">Наеми</span>
+                      <span class="l-en">Rents</span>
+                    </th>
+                  {/if}
+                </tr>
+              </thead>
+              <tbody>
+                {#each past.prices as row, i (row.years)}
+                  {@const rents = past.rents[i]?.years === row.years ? past.rents[i] : null}
+                  <tr>
+                    <th scope="row">
+                      <span class="l-bg">последните {row.years} години</span>
+                      <span class="l-en">the last {row.years} years</span>
+                    </th>
+                    <td class="num">
+                      <b>{percentSigned(row.pct, 0, $lang)}</b>
+                      <small>{span(row)}</small>
+                    </td>
+                    {#if past.rents.length}
+                      <td class="num">
+                        {#if rents}
+                          <b>{percentSigned(rents.pct, 0, $lang)}</b>
+                          <small>{span(rents)}</small>
+                        {:else}
+                          –
+                        {/if}
+                      </td>
+                    {/if}
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          {/snippet}
+          {@render boxed(history, tableOf(COPY.rbPastHead))}
+          {#if past.fall}
+            <p class="fell">
+              <span class="l-bg">
+                Най-големият спад: от {periodMonths(past.fall.from, "bg")} до {periodMonths(
+                  past.fall.to,
+                  "bg"
+                )} цените паднаха {by(Math.abs(past.fall.totalPct), 0, "bg")}, средно {by(
+                  Math.abs(past.fall.pct),
+                  0,
+                  "bg"
+                )} на година.
+              </span>
+              <span class="l-en">
+                The deepest fall in prices: {number(Math.abs(past.fall.totalPct), 0, "en")}% from
+                {periodMonths(past.fall.from, "en")} to {periodMonths(past.fall.to, "en")}, on
+                average
+                {number(Math.abs(past.fall.pct), 0, "en")}% a year.
+              </span>
+            </p>
+          {/if}
+        </div>
+        <div class="more-say more">
+          <p class="note">
+            <span class="l-bg">
+              Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+                цените на жилищата
+              </a>
+              сравняваме за едно и също тримесечие на двете години{#if past.rents.length}, а
+                <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
+                са тези, които хората плащат, а не тези в обявите{/if}.
+            </span>
+            <span class="l-en">
+              Our calculation from Eurostat data: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+                home prices
+              </a>
+              are compared for the same quarter of the two years{#if past.rents.length}, and
+                <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The
+                rents are the ones people pay, not the ones in adverts{/if}.
+            </span>
+          </p>
+        </div>
       </div>
-      <div class="more-say more">
-        <p class="note">
-          <span class="l-bg">
-            Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
-              цените на жилищата
-            </a>
-            сравняваме за едно и също тримесечие на двете години{#if past.rents.length}, а
-              <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
-              са тези, които хората плащат, а не тези в обявите{/if}.
-          </span>
-          <span class="l-en">
-            Our calculation from Eurostat data: <a href={httpUrl(past.pricesUrl)} rel="noopener">
-              home prices
-            </a>
-            are compared for the same quarter of the two years{#if past.rents.length}, and
-              <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The
-              rents are the ones people pay, not the ones in adverts{/if}.
-          </span>
-        </p>
-      </div>
-    </div>
-  </details>
+    </details>
+  {/if}
 
   <section id="counted" class="desk" aria-labelledby="countedHead">
     <div class="say">

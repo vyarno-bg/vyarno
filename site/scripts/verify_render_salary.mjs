@@ -359,9 +359,10 @@ for (const lang of ["bg", "en"]) {
         assert.equal(await page.locator("#salPay").inputValue(), "", "the box came pre-filled");
         assert.equal(await answered(page), bgPayrollBreakdown(average, params).net);
         const whose = flat(await page.locator("main.salary .example .eg").innerText());
+        assert.ok(whose.startsWith(t(COPY.salExample, lang)), whose);
+        const source = flat(await page.locator("main.salary .example .src").innerText());
         const year = sectorSalary.ref_period.slice(0, 4);
-        assert.ok(whose.startsWith(t(COPY.salExample, lang).split(" ")[0]), whose);
-        assert.ok(whose.includes(year), `the example has no period: ${whose}`);
+        assert.ok(source.includes(year), `the example has no period: ${source}`);
         assert.equal(await page.locator("main.salary .result:not(.example)").count(), 0);
         assert.equal(
           await page.locator("#averages th.you").count(),
@@ -371,12 +372,19 @@ for (const lang of ["bg", "en"]) {
 
         assert.equal(await page.locator("main.salary .preset").count(), 2);
         assert.equal(await page.locator("#averages .table").getAttribute("open"), null);
-        const screen = await page.evaluate(
-          () => document.querySelector("nav.routes").getBoundingClientRect().top
-        );
-        for (const sel of ["#salPay", "main.salary .preset", "main.salary .says strong"]) {
-          const y = await bottom(sel);
-          assert.ok(y <= screen, `${route}: ${sel} ends at y=${y} of a ${screen}px screen`);
+        // The first is a taller phone with the browser's own bars over the page.
+        for (const [width, height] of [
+          [390, 664],
+          [360, 740],
+        ]) {
+          await page.setViewportSize({ width, height });
+          const screen = await page.evaluate(
+            () => document.querySelector("nav.routes").getBoundingClientRect().top
+          );
+          for (const sel of ["#salPay", "main.salary .preset", "main.salary .says strong"]) {
+            const y = await bottom(sel);
+            assert.ok(y <= screen, `${route}: ${sel} ends at y=${y} of ${width}x${height}`);
+          }
         }
 
         // The first digit puts the example away.
