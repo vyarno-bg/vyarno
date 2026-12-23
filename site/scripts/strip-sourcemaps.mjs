@@ -85,7 +85,7 @@ for (const f of all.filter((f) => f.endsWith(".js") || f.endsWith(".css"))) {
   const before = await readFile(f, "utf8");
   const after = before
     .replace(/^\s*\/\/# sourceMappingURL=.*$/gm, "")
-    .replace(/^\s*\/\*# sourceMappingURL=.*?\*\/\s*$/gm, "");
+    .replace(/^\s*\/\*# sourceMappingURL=[^*\n]*\*\/\s*$/gm, "");
   if (after !== before) {
     await writeFile(f, after);
     commentsStripped++;

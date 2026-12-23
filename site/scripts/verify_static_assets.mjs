@@ -898,6 +898,13 @@ test("a page is written without its comments, and with every space that parts tw
     ),
     "<head>\n  <title>т</title>\n</head><p>от 2,1 на сто</p>"
   );
+  // A marker that starts a line and has words after it, which is what Svelte
+  // leaves of an expression that came out empty. It ends at its own `-->`, or
+  // everything down to the next comment on a line of its own goes with it.
+  assert.equal(
+    withoutComments("а\n  <!--[-->дума<!--]-->\n<b>x</b>\n  <!-- ours -->\n<i>y</i>"),
+    "а\n  дума\n<b>x</b>\n<i>y</i>"
+  );
 });
 
 test("injecting the shell refuses a page it cannot place it in", () => {
