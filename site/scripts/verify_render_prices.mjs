@@ -11,6 +11,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fields } from "./render-figures.mjs";
 import { searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { servedText } from "./render-dist.mjs";
 import { published } from "./published-payload.mjs";
@@ -1020,17 +1021,6 @@ test(
     // Division, search and order are the reader's, so the file is the rows on
     // screen in their order, all items first. Its head is all the provenance
     // it keeps once it leaves the page (`lib/reuse.js`).
-    const fields = (line) => {
-      const out = [""];
-      for (let i = 0, quoted = false; i < line.length; i++) {
-        const c = line[i];
-        if (quoted && c === '"' && line[i + 1] === '"') out[out.length - 1] += line[i++];
-        else if (c === '"') quoted = !quoted;
-        else if (c === "," && !quoted) out.push("");
-        else out[out.length - 1] += c;
-      }
-      return out;
-    };
     const take = async (page) => {
       await page.evaluate(() => {
         const click = HTMLAnchorElement.prototype.click;
@@ -1048,11 +1038,13 @@ test(
       assert.ok(file, "pressing it handed the browser no file");
       const lines = file.text.split("\r\n");
       const gap = lines.indexOf("");
-      const [columns, ...rows] = lines.slice(gap + 1, -1).map(fields);
+      const lang = new URL(page.url()).pathname.startsWith("/en/") ? "en" : "bg";
+      const read = (line) => fields(line, lang);
+      const [columns, ...rows] = lines.slice(gap + 1, -1).map(read);
       for (const row of rows) assert.equal(row.length, columns.length, row.join(","));
       return {
         name: file.name,
-        head: Object.fromEntries(lines.slice(0, gap).map(fields)),
+        head: Object.fromEntries(lines.slice(0, gap).map(read)),
         codes: rows.map((r) => r[0].toLowerCase()),
       };
     };

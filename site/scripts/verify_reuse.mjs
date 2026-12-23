@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { REUSE, csvField, mayOffer, csvText, citation } from "../src/lib/reuse.js";
+import { REUSE, citation, csvField, csvText, mayOffer } from "../src/lib/reuse.js";
 import { UPSTREAMS } from "../src/lib/legal.js";
 
 const doc = (over = {}) => ({
@@ -28,13 +28,13 @@ const doc = (over = {}) => ({
 });
 
 test("a field is quoted only when it has to be, and its quotes are doubled", () => {
-  assert.equal(csvField("Евростат"), "Евростат");
-  assert.equal(csvField("a, b"), '"a, b"');
-  assert.equal(csvField('the "real" one'), '"the ""real"" one"');
-  assert.equal(csvField("two\nlines"), '"two\nlines"');
-  assert.equal(csvField(272.63), "272.63");
-  assert.equal(csvField(Number.NaN), "");
-  assert.equal(csvField(null), "");
+  assert.equal(csvField("Евростат", "bg"), "Евростат");
+  assert.equal(csvField("a, b", "en"), '"a, b"');
+  assert.equal(csvField("a; b", "bg"), '"a; b"');
+  assert.equal(csvField('the "real" one', "en"), '"the ""real"" one"');
+  assert.equal(csvField("two\nlines", "en"), '"two\nlines"');
+  assert.equal(csvField(Number.NaN, "bg"), "");
+  assert.equal(csvField(null, "bg"), "");
 });
 
 test("a file is refused for a publisher whose terms do not reach it", () => {
@@ -56,16 +56,22 @@ test("a file is refused for a publisher whose terms do not reach it", () => {
 test("the head of a file says whose figures, which dataset, when read and how to credit", () => {
   const lines = csvText(doc(), "bg").split("\r\n");
   assert.deepEqual(lines.slice(0, 6), [
-    "Публикува,Евростат",
-    "Набор,prc_hpi_q",
-    "Прочетено на,2026-12-20",
-    "Източник,https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
-    "Условия,https://ec.europa.eu/eurostat/help/copyright-notice",
-    `Цитиране,"${doc().cite}"`,
+    "Публикува;Евростат",
+    "Набор;prc_hpi_q",
+    "Прочетено на;2026-12-20",
+    "Източник;https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table?lang=en",
+    "Условия;https://ec.europa.eu/eurostat/help/copyright-notice",
+    `Цитиране;${doc().cite}`,
   ]);
   // No modification, so neither the statement nor the clause.
   assert.equal(lines[6], "");
-  assert.deepEqual(lines.slice(7), ["period,index", "2026-Q1,270.1", "2026-Q2,272.6", ""]);
+  assert.equal(lines[7], "period;index");
+});
+
+test("a number in the file is one a spreadsheet in that language reads as a number", () => {
+  const table = (lang) => csvText(doc(), lang).split("\r\n").slice(7);
+  assert.deepEqual(table("bg"), ["period;index", "2026-Q1;270,1", "2026-Q2;272,6", ""]);
+  assert.deepEqual(table("en"), ["period,index", "2026-Q1,270.1", "2026-Q2,272.6", ""]);
 });
 
 test("a file with a column of ours states it, and Eurostat's clause travels with it", () => {
@@ -77,7 +83,7 @@ test("a file with a column of ours states it, and Eurostat's clause travels with
   assert.equal(en[6], `Modified,The “average” column is ours.`);
   assert.equal(en[7], `Disclaimer,${REUSE.eurostat.disclaimer.en}`);
   const ecb = csvText(doc({ publisher: "ecb", changed }), "bg").split("\r\n");
-  assert.equal(ecb[6], "Променено,Колоната „средно“ е наша сметка.");
+  assert.equal(ecb[6], "Променено;Колоната „средно“ е наша сметка.");
   assert.equal(ecb[7], "");
 });
 
