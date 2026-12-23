@@ -56,17 +56,18 @@
     <li>
       <span class="l-bg">
         <b>Твоята инфлация.</b> С колко е поскъпнала всяка от 13-те групи, взимаме наготово от
-        Евростат. Така намираме колко е струвало преди това, което купуваш сега.
+        Евростат. Така намираме колко са стрували преди същите неща, които купуваш сега.
         <i>Пример:</i>
         даваш 300 € на месец за храна, а тя е поскъпнала с 8%. Преди същото е струвало 278 € (300 ÷ 1,08),
-        значи плащаш с <b>22 €</b> повече. Събираме така всичките 13 групи.
+        значи плащаш с <b>22 €</b> повече. Така смятаме всяка от 13-те групи и събираме разликите.
       </span>
       <span class="l-en">
         <b>Your inflation.</b> How much each of the 13 groups rose is taken as published from
         Eurostat. We use it to find what the things you buy now used to cost.
         <i>Example:</i>
         you spend €300 a month on food and it is up 8%. The same food used to cost €278 (300 ÷ 1.08),
-        so you pay <b>€22</b> more. All 13 groups are added up that way.
+        so you pay <b>€22</b> more. Each of the 13 groups is worked out that way and the differences are
+        added up.
       </span>
     </li>
     <li>
@@ -80,20 +81,18 @@
            is `pocketReal` (mirror.js) — division, never subtraction —
            and the numbers below are that function's own example. -->
       <span class="l-bg">
-        <b>Заплатата спрямо цените.</b> Заплатата ти расте, но цените растат заедно с нея, а новите
-        пари ги харчиш по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само че същата
-        количка с покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават 75 €, но и
-        те отиват по новите, скъпи цени, така че вършат работа колкото 71 € преди. Затова реално си
-        напред със
-        <b>7,1%</b>, а не със 7,5%: и с новите пари се купува по-малко.
+        <b>Заплатата спрямо цените.</b> Заплатата ти расте, но заедно с нея растат и цените, а
+        увеличението го харчиш по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само
+        че същата количка с покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават
+        75 €, но и тях ги харчиш по новите, по-високи цени, затова с тях купуваш толкова, колкото
+        преди със 71 €. Така че всъщност купуваш със <b>7,1%</b> повече отпреди, а не със 7,5%.
       </span>
       <span class="l-en">
         <b>Pay against prices.</b> Your pay grows, but prices grow right along with it, and the new
         money is spent at the new prices. <i>Example:</i> instead of €1,000 you take home €1,127.
         But the same trolley of shopping that used to cost €1,000 now costs €1,052. That leaves €75
-        over, and it too is spent at the new, higher prices, so it does the work €71 used to do.
-        Which is why you are really
-        <b>7.1%</b> ahead, not 7.5%: the raise buys less too.
+        over, and it too is spent at the new, higher prices, so it does the work €71 used to do. So
+        you can really buy <b>7.1%</b> more than before, not 7.5%.
       </span>
     </li>
     <li>
@@ -101,15 +100,15 @@
         <b>Спестяванията.</b> С пари, пазени от края на 2020 г., днес се купува по-малко.
         <i>Пример:</i>
         ако цените са се вдигнали общо с 30%, с <b>1000 €</b> днес купуваш толкова, колкото тогава
-        със <b>769 €</b>. {#if cashEroded.basis === "all_items"}Тук нарочно ползваме общия ценови
-          индекс на Евростат за цялата страна, а не твоите разходи.{:else}Общият индекс на Евростат
-          не се зареди, затова събираме 13-те групи според средните разходи в страната.{/if}
+        със <b>769 €</b>. {#if cashEroded.basis === "all_items"}Тук нарочно смятаме с общата
+          инфлация за цялата страна по Евростат, а не с твоите разходи.{:else}Общата инфлация на
+          Евростат не се зареди, затова събираме 13-те групи според средните разходи в страната.{/if}
       </span>
       <span class="l-en">
         <b>Your savings.</b> Money set aside at the end of 2020 buys less today.
         <i>Example:</i>
         if prices are up 30% overall, <b>€1,000</b> today buys what <b>€769</b> bought back then. {#if cashEroded.basis === "all_items"}Here
-          we deliberately use Eurostat's all-items price index for the whole country, not your own
+          we deliberately use Eurostat's overall inflation for the whole country, not your own
           spending.{:else}Eurostat's all-items index didn't load, so we add up the 13 groups by the
           country's average spending instead.{/if}
       </span>
@@ -132,13 +131,13 @@
            line and on `/how/`, so both travel with the figure they
            describe rather than with the explanation of it. -->
       <span class="l-bg">
-        <b>Жилището.</b> имот.bg публикува по една средна <b>цена от обявите</b> на квадратен метър
-        за всеки квартал в града, тоест каквото искат продавачите. Подреждаме кварталите от евтин
-        към скъп, взимаме този по средата (медианата) и умножаваме цената му по квадратурата. Ако
-        въведеш своя цена, смятаме по нея. Показваме и колко години цялата ти заплата, до последното
-        евро, ще отива за жилището. Вноската е еднаква всеки месец, както обичайно в банките, по
-        кредит за {fmt0(100 - downPayPct)}% от цената (останалите {fmt0(downPayPct)}% са свои пари),
-        с твоята лихва и твоя срок.
+        <b>Жилището.</b> За всеки квартал в града имот.bg публикува средната цена на квадратен метър
+        <b>в обявите</b>, тоест колкото искат продавачите. Подреждаме кварталите от евтин към скъп,
+        взимаме този по средата (медианата) и умножаваме цената му по квадратурата. Ако въведеш своя
+        цена, смятаме по нея. Показваме и колко години ще ти трябват, ако даваш за жилището цялата
+        си заплата, до последното евро. Вноската е за кредит от {fmt0(100 - downPayPct)}% от цената
+        (останалите {fmt0(downPayPct)}% са твои пари), при твоята лихва и твоя срок, и е еднаква
+        всеки месец, както обикновено е в банките.
       </span>
       <span class="l-en">
         <b>A home.</b> imot.bg publishes one average <b>asking</b> price per square metre for each

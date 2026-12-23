@@ -166,7 +166,7 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Инфлация по групи", en: "Inflation by group" },
       feeds: {
-        bg: "13-те групи: колко харчат хората за всяка и колко е поскъпнала",
+        bg: "13-те групи: колко харчат хората за всяка и с колко е поскъпнала",
         en: "the 13 groups: how much people spend on each and how much it has risen",
       },
       // The envelope states the rate month; each category repeats it, so the
@@ -312,7 +312,7 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 1462,
       name: { bg: "Как са разпределени заплатите", en: "How pay is spread" },
       feeds: {
-        bg: "подредбата, която показва къде си спрямо останалите",
+        bg: "сметката колко хора взимат повече и колко по-малко от теб",
         en: "the ladder showing where you stand against everyone else",
       },
       // The SES wave, which is the only vintage this file carries.
@@ -473,7 +473,7 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },
       feeds: {
-        bg: "лихвата, с която започва ипотечният калкулатор, и лимитите на БНБ",
+        bg: "лихвата, с която смятаме вноската, докато не напишеш своя, и ограниченията на БНБ за кредитите",
         en: "the rate the mortgage calculator starts from, and the BNB limits",
       },
       // Two tiers, each with its own reference month. `headline` names the one
@@ -550,8 +550,8 @@ export const PAYLOADS = Object.freeze(
       cadenceDays: 31,
       name: { bg: "Безработица", en: "Unemployment" },
       feeds: {
-        bg: "безработните в „Страната накратко“",
-        en: "unemployment in “The country at a glance”",
+        bg: "безработицата в „България накратко“",
+        en: "unemployment in “Bulgaria in brief”",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },

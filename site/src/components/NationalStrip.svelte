@@ -241,8 +241,8 @@
           <span>{signedPct(fastest.annual_rate_pct)}</span>
         </div>
         <div class="sl">
-          <span class="l-bg">{t(fastK, "bg", { d: fastest.bg_name.toLowerCase() })}</span>
-          <span class="l-en">{t(fastK, "en", { d: fastest.en_name.toLowerCase() })}</span>
+          <span class="l-bg">{t(fastK, "bg", { d: fastest.bg_name })}</span>
+          <span class="l-en">{t(fastK, "en", { d: fastest.en_name })}</span>
         </div>
         <div class="ss">
           <a href={estatCatUrl(fastest)} target="_blank" rel="noopener">

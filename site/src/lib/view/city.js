@@ -17,7 +17,7 @@
 
 import { COPY, HOME, t } from "../content.js";
 import { mortgageLendingLimits } from "../data.js";
-import { bgIn, dateShort, euro } from "../format.js";
+import { bgIn, dateShort, euro, ordinalDay } from "../format.js";
 import { payrollParams } from "../mirror.js";
 import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
@@ -92,7 +92,7 @@ export function cityHead(page, lang) {
             ...where,
             price: euro(page.price.eurPerM2, lang),
             date: dateShort(page.price.pageDate, lang),
-            rank: page.standing.rank,
+            nth: ordinalDay(page.standing.rank, lang),
             count: page.standing.count,
             from,
           })

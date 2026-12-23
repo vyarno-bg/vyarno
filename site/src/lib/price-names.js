@@ -41,7 +41,7 @@ export const PRICE_NAMES = Object.freeze({
     en: "Lamb, mutton and goat, fresh or frozen",
   },
   CP011224: {
-    bg: "Пилешко и друго птиче, прясно или замразено",
+    bg: "Пилешко и друго птиче месо, прясно или замразено",
     en: "Chicken and other poultry, fresh or frozen",
   },
   CP01123: { bg: "Сушено, осолено и пушено месо", en: "Dried, salted and smoked meat" },
@@ -123,7 +123,7 @@ export const PRICE_NAMES = Object.freeze({
     en: "Yeast, stock cubes, food supplements and the like",
   },
   CP012: { bg: "Безалкохолни напитки", en: "Non-alcoholic drinks" },
-  CP01220: { bg: "Кафе и заместители", en: "Coffee and substitutes" },
+  CP01220: { bg: "Кафе и заместители на кафе", en: "Coffee and substitutes" },
   CP01230: { bg: "Чай и билки за чай", en: "Tea and herbs for tea" },
   CP01250: { bg: "Бутилирана вода", en: "Bottled water" },
   CP01290: { bg: "Други безалкохолни напитки", en: "Other non-alcoholic drinks" },

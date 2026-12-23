@@ -42,6 +42,7 @@
     rentBuyPast,
   } from "./lib/view/rentbuy.js";
   import {
+    bgWith,
     dateLong,
     decimalText,
     ecbPage,
@@ -203,15 +204,15 @@
 
   // ---- the words ------------------------------------------------------------
   const pct = (x, l) => number(x, 2, l);
-  /** «с 3%», «със 7%»: седем and седемнадесет take the long form when read. */
-  const by = (figure, l) =>
-    `${t(/^1?7(?!\d)|^7\d/.test(figure) ? COPY.rbByLong : COPY.rbBy, l)} ${figure}%`;
+  /** «с 3%», «със 7%», in the word the figure is read with. */
+  const by = (x, digits, l) =>
+    `${l === "bg" ? bgWith(Number(x.toFixed(digits))) : "by"} ${number(x, digits, l)}%`;
   const digitsOf = (x) => (Number.isInteger(x) ? 0 : 1);
   /** An assumption as a clause: «растат с 3%», or that nothing moves. */
   const moves = (x, l, still = COPY.rbStaying) =>
     x === 0
       ? t(still, l)
-      : `${t(x > 0 ? COPY.rbUp : COPY.rbDown, l)} ${by(number(Math.abs(x), digitsOf(x), l), l)}`;
+      : `${t(x > 0 ? COPY.rbUp : COPY.rbDown, l)} ${by(Math.abs(x), digitsOf(x), l)}`;
   const movesAYear = (x, l, still) =>
     x === 0 ? moves(x, l, still) : `${moves(x, l)} ${t(COPY.rbAYear, l)}`;
   const assumed = (p, l) =>
@@ -438,9 +439,7 @@
     <span class="l-en">Renting or buying a home</span>
   </h1>
   <p class="lede">
-    <span class="l-bg">
-      С колко пари ще останеш след години, ако плащаш наем, и с колко, ако купиш.
-    </span>
+    <span class="l-bg"> Колко ще имаш след години, ако плащаш наем, и колко, ако купиш. </span>
     <span class="l-en">
       How much money you will have years from now if you rent, and how much if you buy.
     </span>
@@ -1074,7 +1073,8 @@
       <div class="say">
         <p>
           <span class="l-bg">
-            Толкова се променяха на година. Това вече се е случило и не казва какво предстои.
+            С толкова се променяха средно на година. Това вече се е случило и не казва какво
+            предстои.
           </span>
           <span class="l-en">
             This is how much they moved a year. It has already happened and does not say what comes
@@ -1130,13 +1130,12 @@
         {#if past.fall}
           <p class="fell">
             <span class="l-bg">
-              Най-голямото падане на цените: {by(
-                number(Math.abs(past.fall.totalPct), 0, "bg"),
+              Най-големият спад: от {periodMonths(past.fall.from, "bg")} до {periodMonths(
+                past.fall.to,
                 "bg"
-              )} от
-              {periodMonths(past.fall.from, "bg")} до
-              {periodMonths(past.fall.to, "bg")}, средно {by(
-                number(Math.abs(past.fall.pct), 0, "bg"),
+              )} цените паднаха {by(Math.abs(past.fall.totalPct), 0, "bg")}, средно {by(
+                Math.abs(past.fall.pct),
+                0,
                 "bg"
               )} на година.
             </span>
@@ -1154,7 +1153,7 @@
             Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
               цените на жилищата
             </a>
-            спрямо същото тримесечие,
+            сравняваме за едно и също тримесечие на двете години, а
             <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
             са тези, които хората плащат, а не тези в обявите.
           </span>
@@ -1180,7 +1179,8 @@
       <ul class="plain">
         <li>
           <span class="l-bg">
-            И в двата случая даваш еднакво на месец. Който плаща по-малко, слага разликата настрана.
+            Смятаме, че и в двата случая отделяш една и съща сума на месец. Който плаща по-малко,
+            слага разликата настрана.
           </span>
           <span class="l-en">
             Either way you put in the same each month. Whoever pays less sets the difference aside.
@@ -1188,7 +1188,7 @@
         </li>
         <li>
           <span class="l-bg">
-            Който е под наем, пази парите, които иначе биха отишли в деня на сделката.
+            Който е под наем, пази парите, които иначе би дал в деня на сделката.
           </span>
           <span class="l-en">
             A renter keeps the money that would otherwise go on the day of the deal.
@@ -1204,7 +1204,7 @@
         </li>
         <li>
           <span class="l-bg">
-            Местният данък е най-високият, какъвто е и в София.
+            Местният данък при покупката е по най-високия процент, колкото е и в София.
             <a href={langHref("/sdelka/", "bg")}>Таксите при покупка ред по ред</a>.
           </span>
           <span class="l-en">
@@ -1215,7 +1215,7 @@
         <li>
           <span class="l-bg">
             <b>Не са в сметката:</b> таксите на банката, застраховката по кредита, данъкът върху лихвите,
-            обзавеждането, преместването и депозитът към хазяина.
+            обзавеждането, преместването и депозитът за хазяина.
           </span>
           <span class="l-en">
             <b>Not counted:</b> the bank's own fees, the loan's insurance, the tax on interest, furnishing,
@@ -1232,8 +1232,9 @@
         <div class="how-said">
           <p>
             <span class="l-bg">
-              <b>С наем имаш</b> парите за деня на сделката, плюс всеки месец разликата, когато наемът
-              е под разходите на собственика, плюс лихвата по тях, ако си избереш такава.
+              <b>С наем имаш</b> парите, които иначе би дал в деня на сделката. Към тях се добавя разликата
+              от всеки месец, в който наемът е по-малък от вноската и разходите на собственика, взети
+              заедно, и лихвата по тези пари, ако си избереш такава.
             </span>
             <span class="l-en">
               <b>By renting you have</b> the money for the day of the deal, plus the difference in every
@@ -1242,8 +1243,9 @@
           </p>
           <p>
             <span class="l-bg">
-              <b>С покупка имаш</b> цената на жилището тогава, минус това, което още дължиш, плюс разликата
-              в месеците, когато наемът е над разходите на собственика.
+              <b>С покупка имаш</b> толкова, колкото струва жилището тогава, минус това, което още дължиш.
+              Към тях се добавя разликата от всеки месец, в който наемът е по-голям от вноската и разходите
+              на собственика, взети заедно.
             </span>
             <span class="l-en">
               <b>By buying you have</b> the price of the home at that time, less what is still owed, plus
@@ -1252,8 +1254,8 @@
           </p>
           <p>
             <span class="l-bg">
-              <b>Наравно</b> е първата година, в края на която с покупка имаш поне колкото с наем.
-              Търсим я до {YEARS_MAX} години напред.
+              <b>Наравно</b> излизат в първата година, в края на която с покупка имаш поне колкото с
+              наем. Търсим я до {YEARS_MAX} години напред.
             </span>
             <span class="l-en">
               <b>Even</b> is the first year that ends with buying leaving at least as much as

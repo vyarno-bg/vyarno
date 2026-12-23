@@ -152,7 +152,11 @@
       <span class="l-bg">{COPY.basketLegend.bg}</span>
       <span class="l-en">{COPY.basketLegend.en}</span>
     </p>
-    <div class="seg" role="group" aria-label={$lang === "bg" ? "Как да въведеш" : "How to enter"}>
+    <div
+      class="seg"
+      role="group"
+      aria-label={$lang === "bg" ? "Как искаш да въведеш разходите си" : "How to enter"}
+    >
       <button
         class="segbtn"
         aria-pressed={calc.spendMode === "pct"}
