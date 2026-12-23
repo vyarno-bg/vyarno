@@ -25,6 +25,7 @@ import {
   verifyUrl,
   basketByRise,
   basketSumQuery,
+  basketSharesQuery,
   fastestRisingDivision,
   heaviestDivision,
   divisionRateState,
@@ -185,6 +186,26 @@ test("basketSumQuery takes the endpoint from the payload, never from this repo",
     { cp_code: "CP02" },
   ]);
   assert.equal(url, "https://example.test/x?geo=XX&coicop18=CP01&unit=Q&coicop18=CP02");
+});
+
+test("basketSharesQuery asks the weights' cube for the year the shares are of", () => {
+  const url = basketSharesQuery({
+    classification: { weights_dataset: "w_cube", weights_ref_year: "2031" },
+    categories: [
+      {
+        cp_code: "CP01",
+        api_url: "https://example.test/data/x?geo=XX&coicop18=CP01&unit=Q&lastTimePeriod=12",
+      },
+      { cp_code: "CP02" },
+    ],
+  });
+  assert.equal(
+    url,
+    "https://example.test/data/w_cube?geo=XX&coicop18=CP01&coicop18=CP02&time=2031"
+  );
+  // The rates' cube has no share in it, so half a request is no request.
+  assert.equal(basketSharesQuery({ categories: [] }), "");
+  assert.equal(basketSharesQuery(null), "");
 });
 
 test("basketSumQuery returns nothing rather than a link to nowhere", () => {

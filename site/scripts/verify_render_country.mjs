@@ -645,6 +645,10 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
         cites({ ...links[2], line: links[2].said }, tax, "a sum over the rates");
       }
       cites(caps[2].links[0], payroll.work_accident, "the cost of the job");
+      assert.ok(
+        caps[2].links[0].said.includes(String(payroll.effective_year)),
+        `«${caps[2].links[0].said}» names another year's act`
+      );
       assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
     }, path);
   }
@@ -679,10 +683,13 @@ test("a minimum wage nobody is owed yet says its first day, until it comes", { s
           `${clock}: the tile's label`
         );
         assert.ok(said(await tile.innerText()).startsWith(value), said(await tile.innerText()));
-        // The row of ten is after tax and starts at that wage, so it says so too.
-        const under = page.locator("#ladder .show .payroll-note");
-        assert.equal(await under.count(), ahead ? 1 : 0, `${clock}: under the row of ten`);
-        if (ahead) assert.ok(said(await under.innerText()).includes(first));
+        // And once in a sentence, over the sums that are only sums of the law.
+        const notes = page.locator("main .payroll-note");
+        assert.equal(await notes.count(), ahead ? 1 : 0, `${clock}: the page's one note`);
+        if (ahead)
+          assert.ok(
+            said(await page.locator("#pay .show .payroll-note").innerText()).includes(first)
+          );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,

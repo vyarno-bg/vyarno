@@ -43,6 +43,7 @@ import { dirname, join } from "node:path";
 import { PRESETS } from "../src/lib/content.js";
 import { BG_CONTRIB_LINES } from "../src/lib/mirror.js";
 import { payloadsFor } from "../src/lib/payloads.js";
+import { basketSharesQuery } from "../src/lib/view/basket.js";
 import { published } from "./published-payload.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1031,7 +1032,13 @@ test("the country page cites every Eurostat dataset it renders, and no others", 
   // the link to a cube with no figure of ours in it. The quieter direction is
   // omission: `earn_ses_monthly` is the entire shape of the pay ladder, and a
   // ladder rendered without it reads as ours rather than as a survey's.
-  const cited = new Set([...HOW.matchAll(ID_IN_URL)].map((m) => m[1]));
+  assert.match(HOW, /cited\(COPY\.srcEurostat, basketSharesQuery\(/, "the shares lost their link");
+  const cited = new Set(
+    // The shares' link is built off the payload, so its cube is not in the source.
+    [...(HOW + basketSharesQuery(published("hicp_categories"))).matchAll(ID_IN_URL)].map(
+      (m) => m[1]
+    )
+  );
   assert.ok(cited.size, "the country page links no Eurostat dataset at all");
 
   // `/how/` fetches the calculator's payloads (`how-main.js`).

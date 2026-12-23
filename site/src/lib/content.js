@@ -2315,27 +2315,26 @@ export const COPY = {
     en: "out of work, of everyone working or looking for work",
   },
   // The first screen's two figures of ours. The middle of the pay ladder is
-  // modelled from a survey four years apart, so its label says «приблизително»
-  // in words rather than leaving the precision of a euro amount to speak, and
+  // modelled from a survey four years apart, so its label says «около», and
   // says what the middle is: beside the average it is otherwise read as a
   // second average.
   howKSinceEuro: { bg: "цените от еврото насам", en: "prices since the euro" },
   howKMiddleNet: {
-    bg: "взима на ръка човекът по средата, приблизително: половината взимат по-малко",
-    en: "taken home by the person in the middle, roughly: half earn less",
+    bg: "под толкова на ръка на месец взимат около половината хора на заплата",
+    en: "about half the people on a salary take home less than this a month",
   },
   howSrcOurEstat: {
     bg: "наша сметка от числата на Евростат",
-    en: "our arithmetic on Eurostat's figures",
+    en: "our calculation from Eurostat's figures",
   },
   howSrcOurLadder: {
     bg: "наша сметка от Евростат и НСИ",
-    en: "our arithmetic on Eurostat and NSI figures",
+    en: "our calculation from Eurostat and NSI figures",
   },
   // «От еврото насам» is a time, never a cause (docs/math.md §"since the euro").
   howSinceEuroCause: {
-    bg: "Промяната от еврото насам не казва колко от нея е заради еврото.",
-    en: "The change since the euro does not say how much of it is because of the euro.",
+    bg: "„От еврото насам“ значи откакто плащаме в евро. Дали е заради него, числото не казва.",
+    en: "“Since the euro” means since we began paying in euro. The figure does not say whether the euro is the reason.",
   },
   // The yearly columns in §инфлацията, said in words with every figure the
   // picture is read for. Years only: «{peakAt} г.» is the copy's, so the
@@ -2346,7 +2345,7 @@ export const COPY = {
   },
   howOursYears: {
     bg: "Процентите по години са наша сметка от индекса, който Евростат публикува.",
-    en: "The yearly rates are our arithmetic on the index Eurostat publishes.",
+    en: "The yearly rates are our calculation from the index Eurostat publishes.",
   },
   // The columns of the tables under the two charts, and what a downloaded file
   // calls itself in the line it is cited by.
@@ -2384,10 +2383,19 @@ export const COPY = {
     en: "How much prices changed each year, from December to December.",
   },
   // While the newest month belongs to a year with no December yet.
-  howYearOpen: { bg: "{y} г. още тече.", en: "{y} is not over yet." },
+  howYearOpen: {
+    bg: "{y} г. я няма, защото още няма число за декември.",
+    en: "{y} is missing until its December figure is out.",
+  },
   howAxisTen: {
-    bg: "Всички на заплата в България като десет души, от най-ниско до най-високо платения: до колко евро взима всеки на ръка на месец.",
-    en: "Everyone on a salary in Bulgaria as ten people, from the lowest paid to the highest, and how many euro each takes home a month at most.",
+    bg: "Десет души на заплата, наредени от най-ниската до най-високата: до колко евро взима всеки на ръка на месец.",
+    en: "Ten people on a salary, lined up from the lowest pay to the highest, and how many euros each takes home a month at most.",
+  },
+  // Whom Eurostat's survey asks (docs/sources/eurostat.md): the ten are not
+  // everybody on a salary, and a reader takes them to be.
+  howTenCovers: {
+    bg: "Изследването не обхваща държавната администрация, селското стопанство, фирмите с под 10 души и работата на непълен ден.",
+    en: "The survey leaves out public administration, farming, firms with fewer than 10 people and part-time work.",
   },
   howAxisWork: {
     bg: "Безработицата месец по месец от {y} г. насам.",
@@ -2419,7 +2427,7 @@ export const COPY = {
   // `oursNote` for the price of a home, with the one thing the price is not.
   howHomeNote: {
     bg: "Това е цената в обявите, а не цената при продажба. Наша сметка: половината квартали в София са по-евтини, половината по-скъпи.",
-    en: "This is the price in the listings, not the price at sale. Our arithmetic: half of Sofia's districts are cheaper, half more expensive.",
+    en: "This is the price in the listings, not the price at sale. Our calculation: half of Sofia's districts are cheaper, half more expensive.",
   },
   // The labels of the one disclosure each section closes on: the question it
   // answers, and the table it holds.
@@ -2449,6 +2457,7 @@ export const COPY = {
   // Table column headings.
   howColGroup: { bg: "група", en: "group" },
   howColWeight: { bg: "от 100 €", en: "out of €100" },
+  howSharesOf: { bg: "{y} г., от всеки 1000 €", en: "{y}, out of every €1,000" },
   howColYoy: { bg: "цените за 12 месеца", en: "prices over 12 months" },
   howColGross: { bg: "бруто", en: "gross" },
   howColNet: { bg: "нето", en: "net" },
@@ -2467,9 +2476,9 @@ export const COPY = {
   howColEffective: { bg: "удържа се от заплатата", en: "taken from the pay" },
   howColMarginal: { bg: "удържа се от увеличението", en: "taken from a raise" },
   // The row heads are percentages, so "10%" under this heading reads "10% earn
-  // less than the pay on this row"; a percentile written P10 asks for a statistician.
-  howColRung: { bg: "взимат по-малко", en: "earn less" },
-  howColBasis: { bg: "измерено или пресметнато", en: "surveyed or modelled" },
+  // this or less"; a percentile written P10 asks for a statistician.
+  howColRung: { bg: "взимат толкова или по-малко", en: "earn this or less" },
+  howColBasis: { bg: "откъде идва", en: "where it comes from" },
   // The wage series is laid out a year to a row and a quarter to a column, so
   // the row header names the year and the four column headings are "Q1".."Q4",
   // which need no translation and are generated from `view/country.js#QUARTERS`.
@@ -2478,15 +2487,17 @@ export const COPY = {
   howColCheck: { bg: "проверка", en: "check" },
 
   // Row markers.
-  howSurveyed: { bg: "измерено", en: "surveyed" },
-  howModelled: { bg: "пресметнато", en: "modelled" },
+  // Not «измерено»: the survey measured how far apart wages are, and the euro
+  // amount on the row is that distance set on today's average.
+  howSurveyed: { bg: "по изследването", en: "from the survey" },
+  howModelled: { bg: "наша оценка", en: "our estimate" },
   // **The third answer, and it exists because the other two would both be
   // false.** A scalar re-level moves the whole SES shape by however much the
   // MEAN moved, and Bulgaria's minimum wage has moved faster — so the bottom
   // deciles land under a wage it is not lawful to pay a full-time employee and
   // `mirror.js#composeLadder` floors them. The number those rungs then publish
   // is the minimum wage out of the ЗБДОО: not Eurostat's measurement, and not
-  // interpolated between two of theirs either. «Измерено» beside it credits
+  // interpolated between two of theirs either. «По изследването» beside it credits
   // Eurostat with a figure from a Bulgarian budget act, on the one column whose
   // whole job is telling a measurement from a model.
   howAtMinWage: { bg: "минималната заплата", en: "the minimum wage" },
@@ -3174,7 +3185,7 @@ export const COPY = {
   // whose. The inputs are still theirs and the caption still says so.
   howSrcOurSum: {
     bg: "наша сметка от числата на Евростат",
-    en: "our sum over Eurostat's figures",
+    en: "our calculation from Eurostat's figures",
   },
   // What each route out gives a reader who has read the figures. The link text
   // alone answers "where does this go" and not "why would I", and the two

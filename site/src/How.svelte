@@ -60,6 +60,7 @@
     divisionRateState,
     fastestRisingDivision,
     heaviestDivision,
+    basketSharesQuery,
   } from "./lib/view/basket.js";
   import { labelFrom } from "./lib/view/payroll.js";
   import { groupQuery } from "./lib/view/prices.js";
@@ -204,14 +205,11 @@
   // not contain it.
   const ESTAT_UNEMPLOYMENT_URL =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
-  // The shares in the basket table's own column. Their cube is not the rates'
-  // — a row's source link is a `prc_hicp_minr` query and returns no weight — so this is
-  // the one place on the page `prc_hicp_iw` is reachable from.
-  const ESTAT_WEIGHTS_URL =
-    "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_iw/default/table?lang=en";
   const ESTAT_SES_URL =
     "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en";
   const DV_URL = "https://dv.parliament.bg/";
+  /** A figure in both languages at once, for a `{bg, en}` slot. */
+  const both = (write) => ({ bg: write("bg"), en: write("en") });
   // The citation for the ТЗПБ appendix, which dates itself off a different
   // block: `work_accident` carries the gazette pair of the act it was fetched
   // from, and `systemWedge`'s is the entry's own. They agree today because one
@@ -219,16 +217,18 @@
   // caption under the chart still names the act the chart was drawn from.
   const tzpbWhen = $derived.by(() => {
     const { gazetteIssue, gazetteDate } = calc.systemLabourCost;
-    return {
-      bg: t(COPY.howSrcDvIssue, "bg", {
-        issue: integer(gazetteIssue, "bg"),
-        date: dateShort(gazetteDate, "bg"),
-      }),
-      en: t(COPY.howSrcDvIssue, "en", {
-        issue: integer(gazetteIssue, "en"),
-        date: dateShort(gazetteDate, "en"),
-      }),
-    };
+    return both((l) =>
+      t(COPY.howSrcDvIssue, l, {
+        issue: integer(gazetteIssue, l),
+        date: dateShort(gazetteDate, l),
+      })
+    );
+  });
+  // Eurostat give a share out of a thousand, and a reader who opens the extract
+  // meets 223.23 beside a column that says 22 €: the caption says out of what.
+  const sharesWhen = $derived.by(() => {
+    const y = calc.data.hicpCategories?.classification?.weights_ref_year ?? "";
+    return both((l) => t(COPY.howSharesOf, l, { y }));
   });
   const unemployment = $derived(unemploymentHistory(calc.data.unemployment));
 
@@ -252,8 +252,6 @@
    */
   const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
   const abs1 = (x) => fmt(Math.abs(x));
-  /** A figure in both languages at once, for a tile's `{bg, en}` slots. */
-  const both = (write) => ({ bg: write("bg"), en: write("en") });
   /** «година по-рано: …» under a tile, or nothing where no cell was printed. */
   const yearAgo = (cell, write) =>
     cell ? both((l) => t(COPY.mktTileYearAgo, l, { v: write(cell.value, l) })) : null;
@@ -477,7 +475,7 @@
 -->
 {#snippet stat(value, label, source, href, period, change = null, spark = null)}
   <div class="stat">
-    <div class="sv mono">{value}</div>
+    <div class="sv">{value}</div>
     <div class="sl">
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
@@ -605,7 +603,7 @@
      to the plot, and the way to read one exact cell off it. `cols` name the
      figures after the period `head` names, `rows` are `{key, head, cells}` in the
      reader's language, and a column marked `text` is not a number. -->
-{#snippet numbers(open, name, head, cols, rows, note = null)}
+{#snippet numbers(open, name, head, cols, rows)}
   <details class="numbers">
     {@render summary(open)}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -637,19 +635,14 @@
         </tbody>
       </table>
     </div>
-    {#if note}
-      <p class="cap">
-        <span class="l-bg">{note.bg}</span>
-        <span class="l-en">{note.en}</span>
-      </p>
-    {/if}
   </details>
 {/snippet}
 
 <!-- A disclosure's label. Closed, it is one line a thumb can open; a fragment
      naming the disclosure opens it (`lib/fragment.js`). -->
 {#snippet summary(label)}
-  <summary>
+  <summary class="disclose">
+    <span class="dc-caret" aria-hidden="true">›</span>
     <span class="l-bg">{label.bg}</span>
     <span class="l-en">{label.en}</span>
   </summary>
@@ -669,9 +662,8 @@
   </h1>
 
   <!-- What a reader came to ask, out of the tiles under it, so the sentence and
-       a tile cannot quote two periods. The average is before tax and the middle
-       is after it, and each says which: in one breath they read as one person's
-       gross and net. -->
+       a tile cannot quote two periods. The average and the middle are both after
+       tax: one before it and one after read as one person's gross and net. -->
   {#if first.inflation}
     {@const prices = way(first.inflation.value)}
     <p class="lead">
@@ -679,17 +671,23 @@
         За една година, до {periodLong(first.inflation.refPeriod, "bg")}, цените {#if prices === "up"}се
           вдигнаха с <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}паднаха с
           <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
-        {#if first.wage}Средната заплата е <b>{euro(first.wage.value, "bg")}</b> преди данъци и
-          осигуровки{#if first.medianNet}, а човекът по средата взима на ръка около
-            <b>{euro(first.medianNet.value, "bg")}</b>{/if}.{/if}
+        {#if ten}Средната заплата е <b>{euro(ten.average.net, "bg")}</b> на ръка на месец ({euro(
+            ten.average.gross,
+            "bg"
+          )} бруто), а около половината хора на заплата взимат под
+          <b>{euro(ten.middleNet, "bg")}</b>.{:else if first.wage}Средната заплата е
+          <b>{euro(first.wage.value, "bg")}</b> на месец преди данъци и осигуровки.{/if}
       </span>
       <span class="l-en">
         In the year to {periodLong(first.inflation.refPeriod, "en")} prices {#if prices === "up"}rose
           <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell
           <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
-        {#if first.wage}The average wage is <b>{euro(first.wage.value, "en")}</b> a month before tax
-          and contributions{#if first.medianNet}, and the person in the middle takes home about
-            <b>{euro(first.medianNet.value, "en")}</b>{/if}.{/if}
+        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home ({euro(
+            ten.average.gross,
+            "en"
+          )} gross), and about half the people on a salary take home less than
+          <b>{euro(ten.middleNet, "en")}</b>.{:else if first.wage}The average wage is
+          <b>{euro(first.wage.value, "en")}</b> a month before tax and contributions.{/if}
       </span>
     </p>
   {/if}
@@ -788,7 +786,7 @@
             </a>, последният месец спрямо {periodLong(first.sinceEuro.from, "bg")}
           {/if}
           {#if first.medianNet}
-            Човекът по средата е от
+            Заплатата по средата е от
             <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
               изследването на Евростат за заплатите
             </a>
@@ -800,7 +798,7 @@
           <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
         </span>
         <span class="l-en">
-          Each figure says who published it and for when. “Our arithmetic” means we worked it out
+          Each figure says who published it and for when. “Our calculation” means we worked it out
           from the published ones.
           {#if first.sinceEuro}
             Prices since the euro come from
@@ -809,7 +807,7 @@
             </a>, the latest month against {periodLong(first.sinceEuro.from, "en")}.
           {/if}
           {#if first.medianNet}
-            The person in the middle comes from
+            The pay in the middle comes from
             <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
               Eurostat's pay survey
             </a>
@@ -1027,7 +1025,7 @@
                 `${fmt(calc.off)}%`,
                 COPY.howKBasket,
                 COPY.howSrcOurSum,
-                calc.data.hicpCategories.source_url,
+                calc.basketSumUrl || calc.data.hicpCategories.source_url,
                 when(calc.basketRefPeriod)
               )}
             {/if}
@@ -1046,9 +1044,9 @@
                     headline: periodLong(calc.headlineRefPeriod, "bg"),
                     basket: periodLong(calc.basketRefPeriod, "bg"),
                   })
-                : COPY.explainSameMonth.bg} Остава малка разлика, защото
-              <b>всеки януари Евростат обновява теглата в кошницата</b>: числото за 12 месеца хваща
-              и старите, и новите, а нашият сбор само днешните.
+                : COPY.explainSameMonth.bg} Понякога се различават с една-две десети, защото
+              <b>всеки януари Евростат обновява дяловете (теглата) на групите</b>: числото за 12
+              месеца хваща и старите, и новите, а нашият сбор само днешните.
             </span>
             <span class="l-en">
               The first figure is Eurostat's. The second is the 13 groups added up, each by the
@@ -1057,9 +1055,9 @@
                     headline: periodLong(calc.headlineRefPeriod, "en"),
                     basket: periodLong(calc.basketRefPeriod, "en"),
                   })
-                : COPY.explainSameMonth.en} A small gap is left, because
-              <b>every January Eurostat refreshes the basket's weights</b>: the 12-month figure
-              catches the old ones and the new, our sum only today's.
+                : COPY.explainSameMonth.en} Sometimes they differ by a tenth or two, because
+              <b>every January Eurostat refreshes the groups' shares (weights)</b>: the 12-month
+              figure catches the old ones and the new, our sum only today's.
             </span>
           </p>
         </div>
@@ -1090,17 +1088,21 @@
         {@const moved = divisionRateState(heaviest.annual_rate_pct)}
         <p>
           <span class="l-bg">
-            Най-много пари отиват за „{heaviest.bg_name}“: около {money(heaviest.weight_pct)} от всеки
-            100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха с {abs1(
+            Най-много домакинствата харчат за „{heaviest.bg_name}“: около {money(
+              heaviest.weight_pct
+            )} от всеки 100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха с {abs1(
                 heaviest.annual_rate_pct
               )}%{:else if moved === "down"}, а цените там паднаха с {abs1(
                 heaviest.annual_rate_pct
               )}%{/if}.
           </span>
           <span class="l-en">
-            Most money goes on “{heaviest.en_name}”: about {money(heaviest.weight_pct)} of every €100{#if moved === "up"},
-              and prices there rose {abs1(heaviest.annual_rate_pct)}%{:else if moved === "down"},
-              and prices there fell {abs1(heaviest.annual_rate_pct)}%{/if}.
+            Households spend most on “{heaviest.en_name}”: about {money(heaviest.weight_pct)} of every
+            €100{#if moved === "up"}, and prices there rose {abs1(
+                heaviest.annual_rate_pct
+              )}%{:else if moved === "down"}, and prices there fell {abs1(
+                heaviest.annual_rate_pct
+              )}%{/if}.
           </span>
         </p>
       {/if}
@@ -1187,10 +1189,9 @@
         </div>
         <!-- **The caption is the share column's citation and nothing else is.**
              The rises are `prc_hicp_minr` and every row carries its own link into
-             it; the shares are `prc_hicp_iw`, which no row links because no row
-             is a query for it. -->
+             it; the shares are another cube, which no row links. -->
         <p class="cap">
-          {@render cited(COPY.srcEurostat, ESTAT_WEIGHTS_URL, when(calc.basketRefPeriod))}
+          {@render cited(COPY.srcEurostat, basketSharesQuery(calc.data.hicpCategories), sharesWhen)}
           <TakeAway file={fileBasket.file} csv={fileBasket.csv} cite={fileBasket.cite} />
         </p>
       {/if}
@@ -1240,12 +1241,12 @@
         <p class="answer">
           <span class="l-bg">
             Средната заплата е <b>{money(ten.average.gross)}</b> преди данъци и осигуровки, или
-            {money(ten.average.net)} на ръка. Човекът по средата взима около
+            {money(ten.average.net)} на ръка. Около половината хора взимат на ръка под
             <b>{money(ten.middleNet)}</b>.
           </span>
           <span class="l-en">
             The average wage is <b>{money(ten.average.gross)}</b> before tax and contributions, or
-            {money(ten.average.net)} take-home. The person in the middle gets about
+            {money(ten.average.net)} take-home. About half of people take home less than
             <b>{money(ten.middleNet)}</b>.
           </span>
         </p>
@@ -1309,7 +1310,7 @@
         </figure>
         <p class="cap">
           <span class="l-bg">наша сметка:</span>
-          <span class="l-en">our arithmetic:</span>
+          <span class="l-en">our calculation:</span>
           {@render cited(
             COPY.srcEurostat,
             calc.payLadderRows.shapeUrl || ESTAT_SES_URL,
@@ -1323,8 +1324,13 @@
             when(calc.payLadderRows.anchorPeriod, wagesArePreliminary)
           )}
         </p>
-        <!-- The row is after tax and its first person is on the minimum wage. -->
-        <PayrollNote note={calc.payrollNote} />
+        <!-- Whom the survey never asked changes who the ten are, so it is said
+             in the open. The first day of the shown rules is not: `#pay` says it. -->
+        <p class="cap note">
+          <span class="l-bg">{COPY.howTenCovers.bg}</span>
+          <span class="l-en">{COPY.howTenCovers.en}</span>
+        </p>
+        <PayrollNote note={{ ...calc.payrollNote, ahead: null }} />
       {/if}
     </div>
 
@@ -1363,7 +1369,7 @@
                 The survey gives three figures for Bulgaria: for the lowest-paid 10%, for the person
                 in the middle and for the highest-paid 10%. We work the rest out between them, so
                 the picture is approximate. Both are the whole country's: nobody publishes how wages
-                are spread inside one oblast.
+                are spread inside one region.
               </span>
             </p>
             <!-- Only where the floor actually binds, read off the rungs rather
@@ -1586,7 +1592,7 @@
         </figure>
         <p class="cap">
           <span class="l-bg">наша сметка:</span>
-          <span class="l-en">our arithmetic:</span>
+          <span class="l-en">our calculation:</span>
           {@render payActs()}
         </p>
       {/if}
@@ -1606,16 +1612,14 @@
             Осигуровките са по Кодекса за социално осигуряване (КСО) и Закона за здравното
             осигуряване (ЗЗО), данъкът е по Закона за данъците върху доходите. Осигуровки се плащат
             само до една граница, затова над нея държавата взима все по-малка част от заплатата.
-            Сметката е наша, от числата в закона: никоя институция не я публикува, защото никой не е
-            длъжен да я направи.
+            Сметката е наша, от числата в закона.
           </span>
           <span class="l-en">
             The employee's contributions come out first, and the tax is worked out on the rest. The
             contributions are set in the Social Insurance Code and the Health Insurance Act, the tax
-            in the Income Taxes on Natural Persons Act. Contributions are paid only up to a line, so
-            above it the state takes a smaller and smaller share of the pay. The arithmetic is ours,
-            from the figures in the law: no agency publishes it, because nobody is obliged to put it
-            together.
+            in the Personal Income Tax Act. Contributions are paid only up to a line, so above it
+            the state takes a smaller and smaller share of the pay. The calculation is ours, from
+            the figures in the law.
           </span>
         </p>
         <div class="stats">
@@ -1774,7 +1778,8 @@
                       target="_blank"
                       rel="noopener"
                     >
-                      Държавен вестник · ЗБДОО 2026, {calc.systemLabourCost.appendix}
+                      Държавен вестник · ЗБДОО {calc.payrollNow.effective_year}, {calc
+                        .systemLabourCost.appendix}
                     </a>
                     · {tzpbWhen.bg}
                   </span>
@@ -1784,8 +1789,8 @@
                       target="_blank"
                       rel="noopener"
                     >
-                      State Gazette · State Social Insurance Budget Act 2026 (ЗБДОО), {calc
-                        .systemLabourCost.appendix}
+                      State Gazette · State Social Insurance Budget Act {calc.payrollNow
+                        .effective_year}
                     </a>
                     · {tzpbWhen.en}
                   </span>
@@ -1972,8 +1977,7 @@
               {@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}
               <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
             </p>
-            <!-- Newest first: the month a reader opens this for is the latest. The
-               key is there only when a flag is, `Market.svelte`'s rule. -->
+            <!-- Newest first: the month a reader opens this for is the latest. -->
             {@render numbers(
               countLabel(COPY.howOpenMonths, n),
               COPY.howTblUnemp,
@@ -1982,9 +1986,11 @@
               [...unemployment.points].reverse().map((p) => ({
                 key: p.period,
                 head: periodLong(p.period, $lang),
-                cells: [`${number(p.value, 1, $lang)}%`, p.flag],
-              })),
-              unemployment.breaks.length > 0 ? COPY.mktFlagB : null
+                cells: [
+                  `${number(p.value, 1, $lang)}%`,
+                  p.flag === "b" ? t(COPY.mktKeyBreak, $lang) : p.flag,
+                ],
+              }))
             )}
           </div>
         </div>
@@ -2217,26 +2223,6 @@
     max-height: 22rem;
     overflow-y: auto;
     margin-top: 6px;
-  }
-  .numbers > summary,
-  .method > summary {
-    font-size: var(--fs-meta);
-    color: var(--real-ink);
-    cursor: pointer;
-    padding: 2px 0;
-    width: fit-content;
-  }
-  .numbers > summary:hover,
-  .method > summary:hover {
-    color: var(--ink);
-  }
-  @media (pointer: coarse) {
-    .numbers > summary,
-    .method > summary {
-      min-height: 44px;
-      padding: 12px 0;
-      box-sizing: border-box;
-    }
   }
   .method p:not(.cap, .ours) {
     font-size: var(--fs-meta);
