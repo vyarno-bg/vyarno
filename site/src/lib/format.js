@@ -212,7 +212,7 @@ export function number(x, digits = 1, lang = "bg") {
     () =>
       new Intl.NumberFormat(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   );
-  return unsignedZero(shape.format(x));
+  return minus(shape.format(x));
 }
 
 /** `x` rounded to whole units — every € amount on the page. */
@@ -223,12 +223,15 @@ export function integer(x, lang = "bg") {
     `integer ${loc}`,
     () => new Intl.NumberFormat(loc, { maximumFractionDigits: 0 })
   );
-  return unsignedZero(shape.format(x));
+  return minus(shape.format(x));
 }
 
-/** «-0,0» claims a direction no digit shows, the call `signed` makes too. */
-function unsignedZero(text) {
-  return /[1-9]/.test(text) ? text : text.replace(/^[-−]/, "");
+/**
+ * The locale's own hyphen becomes the minus `signed` writes, U+2212, and goes
+ * where no digit shows the direction it claims: «-0,0».
+ */
+function minus(text) {
+  return text.replace(/^-/, /[1-9]/.test(text) ? "−" : "");
 }
 
 /**
@@ -242,6 +245,11 @@ export function euro(x, lang = "bg", digits = 0) {
   const magnitude = digits ? number(Math.abs(x), digits, lang) : integer(Math.abs(x), lang);
   const sign = x < 0 && /[1-9]/.test(magnitude) ? "−" : "";
   return lang === "bg" ? `${sign}${magnitude}\u00a0€` : `${sign}€${magnitude}`;
+}
+
+/** An amount as its own digits have it: cents where there are some, else none. */
+export function moneyExact(x, lang = "bg") {
+  return euro(x, lang, Math.round(x * 100) % 100 === 0 ? 0 : 2);
 }
 
 /**
@@ -334,19 +342,23 @@ export function percentSigned(x, digits = 1, lang = "bg") {
 /**
  * A percentage that is a SHARE of something rather than a change.
  *
- * Neither of the two above fits one. `percentSigned` writes «+55,7%» over a
- * share of the money paid for homes and invents a movement nobody measured.
- * `number` writes the negative half with `toLocaleString`'s
- * U+002D, the narrow hyphen that reads as a dash beside a figure and is the
- * character `signed` exists to keep off the page.
- *
- * A share CAN be negative: net new mortgage debt over a year's purchases is
- * below zero in a year households repaid more than they borrowed, and that
- * reading needs a minus a reader can see.
+ * `percentSigned` writes «+55,7%» over a share of the money paid for homes and
+ * invents a movement nobody measured. A share can still be negative: net new
+ * mortgage debt over a year's purchases is below zero in a year households
+ * repaid more than they borrowed.
  */
 export function percentShare(x, digits = 1, lang = "bg") {
   const magnitude = number(x, digits, lang);
-  return magnitude === "—" ? magnitude : magnitude.replace("-", "−") + "%";
+  return magnitude === "—" ? magnitude : magnitude + "%";
+}
+
+/**
+ * A rate a law sets, as the percentage it is known by: 0,1 → «10», 0,125 →
+ * «12,5». As many decimals as the act has, because a tax rounded to a whole
+ * percent stands over sums worked at the real one.
+ */
+export function rateText(rate, lang = "bg") {
+  return decimalText(Math.round(rate * 1e4) / 100, lang);
 }
 
 /**
