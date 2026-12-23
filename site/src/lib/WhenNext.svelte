@@ -24,8 +24,8 @@
 <style>
   .when-next {
     color: inherit;
-    font-weight: 600;
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 </style>

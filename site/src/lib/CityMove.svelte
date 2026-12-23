@@ -82,7 +82,10 @@
 <nav class="move" class:stuck aria-label={label} bind:this={nav}>
   {#if pick}
     <details class="switch">
-      <summary class="tap">{pick}</summary>
+      <summary class="disclose">
+        <span class="dc-caret" aria-hidden="true">›</span>
+        {pick}
+      </summary>
       <!-- Said once over the list and not on each row, which at 200% text has
            no room for a unit: a bare «1993 €» beside a city reads as the
            price of a home there. -->
@@ -96,7 +99,7 @@
               class:here={row.code === current}
             >
               <span>{$lang === "en" ? row.enName : row.bgName}</span>
-              <span class="mono">{euro(row.eurPerM2, $lang)}</span>
+              <span>{euro(row.eurPerM2, $lang)}</span>
             </a>
           </li>
         {/each}
@@ -158,23 +161,15 @@
   }
   /* Small enough that ten of them take three rows on a phone, under the
      sentence and above the first tiles. */
-  .switch > summary,
   .move > a {
     display: inline-block;
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    padding: 4px 11px;
+    font-size: var(--fs-meta);
+    padding: 5px 11px;
     border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
     color: var(--ink);
     text-decoration: none;
     cursor: pointer;
-  }
-  .switch > summary {
-    font-weight: 600;
-  }
-  .switch[open] > summary {
-    background: var(--real-soft);
   }
   .all {
     list-style: none;
@@ -210,10 +205,11 @@
     font-weight: 600;
     color: var(--real-ink);
   }
-  .all .mono {
+  .all span + span {
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
   }
-  /* A chip is 28px tall and its hit area 44px, so rows of chips 8px apart
+  /* A chip is 34px tall and its hit area 44px, so rows of chips 8px apart
      would hand part of each one's area to the row under it; and a city in the
      list is a 30px row in a column of them. Both are pitched apart for a
      finger, and a desk keeps the density. */

@@ -99,8 +99,6 @@
 <SiteHeader page="/kvadrati/" tagline={COPY.taglineSquares} />
 
 <main id="main" class="wrap squares">
-  <div class="desk front">
-    <div class="say">
       <h1>
         {t(
           {
@@ -111,6 +109,10 @@
         )}
       </h1>
 
+  <DataLate {notice} inset />
+
+  <div class="ask-grid front">
+    <div class="m-card ask">
       <div class="field money" use:typing>
         <label for="sqrSum">
           {t({ bg: "Колко можеш да дадеш", en: "How much you can spend" }, $lang)}
@@ -140,6 +142,7 @@
         {#each QUICK_SUMS as each (each)}
           <button
             type="button"
+            class="chip"
             aria-pressed={sum === each}
             aria-label={t({ bg: "Сума {v}", en: "A sum of {v}" }, $lang, { v: eur(each) })}
             onclick={() => (sumText = integer(each, $lang))}
@@ -148,6 +151,9 @@
           </button>
         {/each}
       </div>
+    </div>
+
+    <div class="show">
       <p class="nojs">
         {t(
           {
@@ -160,9 +166,15 @@
 
       {#if page.least && page.most}
         <p class="said" aria-live="polite">
-          {page.example
-            ? t({ bg: "Пример за", en: "An example for" }, $lang)
-            : t({ bg: "За", en: "For" }, $lang)}
+          {#if page.example}
+            {@const [word, rest] = t({ bg: "Пример за", en: "An example for" }, $lang).split(
+              / (?=\S+$)/
+            )}
+            <b>{word}</b>
+            {rest}
+          {:else}
+            {t({ bg: "За", en: "For" }, $lang)}
+          {/if}
           {eur(page.amount)}:
           {t({ bg: "от", en: "from" }, $lang)}
           <b>{size(page.least.value)}</b>
@@ -175,10 +187,7 @@
           {/if}
         </p>
       {/if}
-      <DataLate {notice} inset />
-    </div>
 
-    <div class="show">
       <BulgariaMap
         rows={page.rows}
         towns
@@ -209,15 +218,15 @@
         short={(row) => figure(row.value)}
         none={(row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang)}
       />
-      <p class="ss">
+      <p class="src">
         <a href={httpUrl(data.cityPrice?.source_url)} target="_blank" rel="noopener">
           {t(COPY.howSrcImot, $lang)} · {dateShort(page.asOf, $lang)}
         </a>
-        <span class="ours">{t(COPY.mktOurs, $lang)}</span>
+        · {t(COPY.mktOurs, $lang)}
       </p>
     </div>
 
-    <div class="more">
+    <div class="m-card more">
       {#if page.list.length}
         <div class="field town">
           <label for="sqrTown">{t({ bg: "Твоят град", en: "Your city" }, $lang)}</label>
@@ -283,14 +292,14 @@
               <span class="bar" aria-hidden="true">
                 <i style="width:{(row.width * 100).toFixed(1)}%"></i>
               </span>
-              <span class="mono m2">{size(row.value)}</span>
+              <span class="m2">{size(row.value)}</span>
             </a>
           </li>
         {/each}
       </ol>
       <button
         type="button"
-        class="every"
+        class="btn wide every"
         aria-expanded={everyTown}
         onclick={() => (everyTown = !everyTown)}
       >
@@ -351,81 +360,52 @@
 <SiteFooter page="squares" />
 
 <style>
-  main.squares {
-    padding-block: 20px 10px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
-  }
   h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
     line-height: 1.2;
+    letter-spacing: -0.012em;
     margin: 0;
   }
   section {
-    margin-top: 34px;
-    padding-top: 22px;
-    border-top: 1px solid var(--line);
+    margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  p {
+  p:where(:not(.src)) {
     margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
     line-height: 1.5;
     color: var(--ink-2);
   }
-  p a {
-    color: var(--ink);
+  p:where(:not(.src)) a {
+    color: var(--real-ink);
   }
 
   /* The one box, at the size of the thing the page is for. */
-  .money {
-    margin-top: 16px;
+  /* No sentence under this title: the box is under it. */
+  .front {
+    margin-top: 14px;
   }
-  .money label {
-    font-size: var(--fs-body);
-  }
+  /* Four abreast on a phone, two and two on the smallest and in a desk's card. */
   .quick {
     display: grid;
-    /* In rem, so enlarged text drops to two abreast before it is cut. */
-    grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
-    gap: 8px;
-    margin-top: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
   }
-  /* Two and two on the smallest phones, where three fit and leave one over. */
-  @media (max-width: 21.99rem) {
+  .quick .chip {
+    padding: 0 2px;
+    white-space: nowrap;
+  }
+  @media (max-width: 21.99rem), (min-width: 64em) {
     .quick {
       grid-template-columns: 1fr 1fr;
-    }
-  }
-  .quick button {
-    min-height: 40px;
-    padding: 0 4px;
-    font-family: inherit;
-    font-size: var(--fs-small);
-    white-space: nowrap;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius-pill);
-    cursor: pointer;
-  }
-  .quick button[aria-pressed="true"] {
-    color: var(--paper);
-    background: var(--ink);
-    border-color: var(--ink);
-  }
-  @media (pointer: coarse) {
-    .quick button {
-      min-height: 44px;
+      gap: 8px;
     }
   }
   .said {
-    margin-top: 14px;
-    font-size: var(--fs-strong);
+    margin: 0 0 10px;
     line-height: 1.45;
     color: var(--ink);
   }
@@ -433,12 +413,6 @@
   .mine b {
     font-weight: 600;
     white-space: nowrap;
-  }
-  .show {
-    margin-top: 14px;
-  }
-  .more {
-    margin-top: 18px;
   }
   .mine {
     margin-top: 8px;
@@ -449,23 +423,6 @@
     margin-top: 14px;
     font-size: var(--fs-meta);
   }
-  .ss {
-    margin-top: 8px;
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
-  .ss a {
-    color: inherit;
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
-  .ss a:hover {
-    color: var(--real-ink);
-  }
-  .ss .ours {
-    margin-left: 14px;
-    color: var(--ink);
-  }
   /* A box that cannot answer is worse than none: without a script the page is
      its example, and says why. */
   .nojs {
@@ -475,8 +432,7 @@
     .nojs {
       display: block;
     }
-    .money,
-    .quick,
+    .ask,
     .town {
       display: none;
     }
@@ -499,16 +455,7 @@
       display: none;
     }
     .every {
-      display: block;
-      width: 100%;
-      min-height: 44px;
-      margin-top: 12px;
-      font: 600 var(--fs-small) / 1.3 var(--sans);
-      color: var(--ink);
-      background: none;
-      border: 1px solid var(--control-line);
-      border-radius: var(--radius);
-      cursor: pointer;
+      display: flex;
     }
   }
   @media (min-width: 40em) {
@@ -551,7 +498,7 @@
     min-width: 5rem;
     text-align: right;
     font-weight: 600;
-    word-spacing: -0.3em;
+    font-variant-numeric: tabular-nums;
   }
   /* 200% text on a phone: the name and its figure, and the bar under both. */
   @container (max-width: 15rem) {
@@ -581,14 +528,5 @@
   }
   .method p {
     font-size: var(--fs-body);
-  }
-  @media screen and (min-width: 64em) {
-    .show,
-    .more {
-      margin-top: 0;
-    }
-    .more {
-      padding-top: 18px;
-    }
   }
 </style>
