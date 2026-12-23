@@ -126,8 +126,8 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
       );
       assert.equal(cells.length, 2);
       const [ask, buy] = cells;
-      assert.match(ask.name, /продавачите/);
-      assert.match(buy.name, /купувачите/);
+      assert.match(ask.name, /в обявите/);
+      assert.match(buy.name, /платените/);
       const { history } = cityPage({ cityPrice: PRICES }, "varna");
       assert.equal(ask.value, percentSigned(history.move.pct, 1, "bg"));
       assert.equal(buy.value, percentSigned(paid, 1, "bg"));

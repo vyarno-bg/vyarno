@@ -32,7 +32,9 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import CityMove from "./lib/CityMove.svelte";
   import WedgeChart from "./lib/WedgeChart.svelte";
@@ -698,6 +700,7 @@
               ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
               : when(first.inflation.refPeriod)
           )}
+          <WhenNext lang={$lang} />
         </p>
         <!-- Whoever kept cash or lent money years ago comes to this page first,
              and one year's rate is no answer to them. -->
@@ -1966,31 +1969,7 @@
     </section>
   </div>
 
-  <!-- Where a reader who has read the country's figures goes next. Not in the
-       section row: `verify_render_country.mjs` holds that row to one entry per
-       section on THIS page, which is what catches it drifting from the page. -->
-  <nav class="onward pair" aria-label={t(COPY.howTitle, $lang)}>
-    <p>
-      <a class="tap" href={langHref("/", $lang)}>
-        <span class="l-bg">{COPY.howToCalculatorK.bg} →</span>
-        <span class="l-en">{COPY.howToCalculatorK.en} →</span>
-      </a>
-      <span class="sub">
-        <span class="l-bg">{COPY.howToCalculatorSub.bg}</span>
-        <span class="l-en">{COPY.howToCalculatorSub.en}</span>
-      </span>
-    </p>
-    <p>
-      <a class="tap" href={langHref("/market/", $lang)}>
-        <span class="l-bg">{COPY.howToMarketK.bg} →</span>
-        <span class="l-en">{COPY.howToMarketK.en} →</span>
-      </a>
-      <span class="sub">
-        <span class="l-bg">{COPY.howToMarketSub.bg}</span>
-        <span class="l-en">{COPY.howToMarketSub.en}</span>
-      </span>
-    </p>
-  </nav>
+  <NextQuestions from="how" />
 </main>
 
 <!-- The chart's two axes, drawn as HTML in a gutter beside the box rather than
@@ -2460,42 +2439,20 @@
 
   .cap a,
   .ours a,
-  .tool a,
-  .onward a {
+  .tool a {
     color: var(--real-ink);
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
   }
   .cap a:hover,
   .ours a:hover,
-  .tool a:hover,
-  .onward a:hover {
+  .tool a:hover {
     border-bottom-color: var(--real);
   }
   /* The one line from the explanation to the page that computes it. */
   p.tool {
     margin-top: 14px;
     font-size: var(--fs-body);
-  }
-  .onward {
-    margin: 34px 0 0;
-    font-size: var(--fs-body);
-  }
-  /* A box of its own for the hit area to centre on: an inline link's area is
-     measured from wherever the line breaks it. */
-  .onward a {
-    display: inline-block;
-  }
-  .onward p {
-    margin: 0 0 12px;
-    font-size: inherit;
-  }
-  .onward .sub {
-    display: block;
-    margin-top: 2px;
-    color: var(--muted);
-    font-size: var(--fs-small);
-    line-height: 1.45;
   }
 
   /* The stat blocks. A wrapping flex row because the count per section is 1, 2

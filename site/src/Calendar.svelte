@@ -11,6 +11,7 @@
    */
   import { onMount } from "svelte";
   import { rows } from "virtual:release-rows";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -185,6 +186,8 @@
       {/each}
     </p>
   </section>
+
+  <NextQuestions from="calendar" />
 </main>
 
 <SiteFooter page="calendar" />

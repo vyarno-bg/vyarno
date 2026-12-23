@@ -65,8 +65,7 @@ export const TOOLS = Object.freeze(
       label: COPY.navInflation,
       asks: COPY.navInflationAsks,
       figure: "inflation",
-      // Somebody with cash at home or an old debt looks for it under this word.
-      next: ["oldmoney", "calendar"],
+      next: ["calc", "market"],
     },
     {
       id: "oldmoney",

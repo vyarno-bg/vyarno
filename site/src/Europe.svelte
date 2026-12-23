@@ -11,7 +11,9 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
+  import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
+  import WhenNext from "./lib/WhenNext.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -608,6 +610,7 @@
           </li>
         {/each}
       </ul>
+      <p class="cap note"><WhenNext lang={$lang} /></p>
     </div>
   {/if}
 
@@ -774,35 +777,7 @@
     {/each}
   </div>
 
-  <nav class="onward" aria-label={t(COPY.euOnwardK, $lang)}>
-    <p>
-      <a class="tap" href={langHref("/how/", $lang)}>
-        <span class="l-bg">Инфлация, заплати и данъци в България →</span>
-        <span class="l-en">Inflation, pay and tax in Bulgaria →</span>
-      </a>
-      <span class="sub">
-        <span class="l-bg">колко са сега и как са се променяли</span>
-        <span class="l-en">what they are now and how they have changed</span>
-      </span>
-    </p>
-    <p>
-      <a class="tap" href="{langHref('/market/', $lang)}#eu">
-        <span class="l-bg">Цените на жилищата в ЕС →</span>
-        <span class="l-en">House prices across the EU →</span>
-      </a>
-      <span class="sub">
-        <span class="l-bg">как се променят у нас и в другите 26 държави</span>
-        <span class="l-en">how they move here and in the other 26</span>
-      </span>
-    </p>
-    <!-- Once for the six: each of them says its own period above. -->
-    <p>
-      <a class="tap" href={langHref("/kalendar/", $lang)}>
-        <span class="l-bg">{COPY.navCalendarAsks.bg} →</span>
-        <span class="l-en">{COPY.navCalendarAsks.en} →</span>
-      </a>
-    </p>
-  </nav>
+  <NextQuestions from="europe" />
 </main>
 
 <SiteFooter page="europe" />
@@ -998,15 +973,13 @@
     font-size: var(--fs-small);
   }
   .cap a,
-  .method a,
-  .onward a {
+  .method a {
     color: var(--real-ink);
     text-decoration: none;
     border-bottom: 1px solid var(--real-soft);
   }
   .cap a:hover,
-  .method a:hover,
-  .onward a:hover {
+  .method a:hover {
     border-bottom-color: var(--real);
   }
 
@@ -1205,27 +1178,5 @@
   .fig-table tr.avg td {
     color: var(--muted);
     font-style: italic;
-  }
-
-  .onward {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 12px 3rem;
-    margin: 34px 0 0;
-    font-size: var(--fs-body);
-  }
-  .onward a {
-    display: inline-block;
-  }
-  .onward p {
-    margin: 0;
-    font-size: inherit;
-  }
-  .onward .sub {
-    display: block;
-    margin-top: 2px;
-    color: var(--muted);
-    font-size: var(--fs-small);
-    line-height: 1.45;
   }
 </style>
