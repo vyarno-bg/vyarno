@@ -1424,7 +1424,8 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
   const nsi = payload("nsi_housing");
   const cityPrice = payload("city_price");
   const pay = payload("region_salary");
-  if (!nsi || !cityPrice || !pay) return; // no refresh in this checkout
+  const house = payload("house_market");
+  if (!nsi || !cityPrice || !pay || !house) return; // no refresh in this checkout
   const [year, month, day] = imotDay(cityPrice).split("-").map(Number);
   const block = nsi.city_deals_yoy;
   const [behind, ...others] = block.cities;
@@ -1461,10 +1462,13 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
         /януари–март 2019/,
         "a cell of an older quarter reads as the table's own"
       );
+      // The three rows above the cities hold Eurostat's sales, a week or so
+      // behind НСИ's prices each quarter and dated for as long as they are.
+      const country = house.ref_period === nsi.national_price_index_yoy.ref_period ? 0 : 3;
       assert.equal(
         await six.locator("small.q").count(),
-        1,
-        "a cell of the table's quarter is dated"
+        1 + country,
+        "a cell of the table's quarter is dated, or one of another is not"
       );
 
       const changes = [...cells, ...(await six.locator("tbody td").allInnerTexts())];
