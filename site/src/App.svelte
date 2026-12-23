@@ -294,6 +294,7 @@
         rateForDivision={calc.rateForDivision}
         downPayPct={calc.downPayPct}
         cashEroded={calc.cashEroded}
+        limitsUrl={calc.limits.sourceUrl}
         estatCatUrl={calc.estatCatUrl}
       />
       <ShareCard share={calc.share} />

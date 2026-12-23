@@ -838,9 +838,14 @@ test("the source line credits the non-Eurostat upstreams too", () => {
   // they were.
   const block = /<div class="srcline">([\s\S]*?)<\/div>/.exec(LIVE);
   assert.ok(block, "the .srcline source list is gone");
-  for (const needle of ["nsi.bg", "imot.bg", "data-api.ecb.europa.eu", "bnb.bg"]) {
+  for (const needle of ["nsi.bg", "imot.bg", "data-api.ecb.europa.eu"]) {
     assert.ok(block[1].includes(needle), `the source line does not link ${needle}`);
   }
+  // БНБ's address is the release of the limits in force, so it comes with them
+  // and changes on their day.
+  assert.match(block[1], /href=\{httpUrl\(bnbRelease\(limitsUrl, \$lang\)\)\}/);
+  assert.match(LIVE, /limitsUrl=\{limits\.sourceUrl\}/);
+  assert.match(published("mortgage").lending_limits.source_url, /^https:\/\/www\.bnb\.bg\//);
 });
 
 test("the ranked column draws the remainder its sentence promises", () => {

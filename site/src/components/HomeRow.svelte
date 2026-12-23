@@ -403,7 +403,7 @@
         </details>
         <!-- The 30% is ours and the law allows more, said together so neither
            is read as the other. The observation is new loans in one quarter
-           years back (`howKObserved`); without its period a reader takes it
+           years back; without its period a reader takes it
            for today's mortgage holders. -->
         <div class="rr-note" style="margin-top:6px">
           <span class="l-bg">

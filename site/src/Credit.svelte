@@ -73,6 +73,8 @@
     dateShort,
     decimalText,
     euro,
+    bnbRelease,
+    ecbPage,
     httpUrl,
     integer,
     number,
@@ -170,7 +172,7 @@
     )
   );
 
-  const basis = $derived(creditLoanBasis(mortgage, today));
+  const basis = $derived(creditLoanBasis(mortgage, today, data.credit ?? null));
   $effect(() => {
     if (!rateOwn) rateText = basis.rate ? decimalText(basis.rate.value, $lang) : "";
   });
@@ -204,7 +206,9 @@
       p: whole(y.principal, $lang),
     });
   // The box each sentence waits on, for `JumpTo`, and the sentence.
-  const WAITS_ON = { amount: "crAmount", payment: "crPayment", term: "crYears", rate: "crRate" };
+  // Asked how much, that is the pay: somebody who does not know the payment
+  // they can carry knows it, and typed into a payment box it is three loans.
+  const WAITS_ON = { amount: "crAmount", payment: "crNet", term: "crYears", rate: "crRate" };
   const WAIT_COPY = {
     amount: COPY.crdWaitAmount,
     payment: COPY.crdWaitPayment,
@@ -221,13 +225,11 @@
           ])
         )
   );
-  // The published average is an annual rate and a contract states a nominal
-  // one: a line under the row, or its two figures read as a mistake.
-  const rateRowAside = $derived(
-    rate.own || !basis.rate
-      ? ""
-      : t(COPY.crdRowRateNom, $lang, { nom: pct(rate.contractPct, $lang) })
-  );
+  // The button goes with the rate it undoes, so the focus goes to the box.
+  const backToAverage = () => {
+    rateOwn = false;
+    document.getElementById("crRate").focus();
+  };
 
   const rateNote = $derived(
     rateOwn && unreadable(rateText, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
@@ -362,7 +364,7 @@
   const A_MONTH = { bg: "на месец", en: "a month" };
 </script>
 
-{#snippet amountField(id, label, hint, value, onInput)}
+{#snippet amountField(id, label, hint, value, onInput, first = false)}
   {@const note = amountNote(value, id === "crAmount")}
   <div class="field">
     <label for={id}>
@@ -375,7 +377,7 @@
         </span>
       {/if}
     </label>
-    <span class="unit" class:first={id === "crAmount"} data-u="€">
+    <span class="unit" class:first data-u="€">
       <input
         {id}
         type="text"
@@ -391,19 +393,18 @@
   </div>
 {/snippet}
 
-<!-- One box, asked where it answers: beside the payment when the question is how
-     much to borrow, among the optional figures when it is what to pay. -->
-{#snippet netField()}
-  {@render amountField("crNet", COPY.crdNetK, A_MONTH, netText, (v) => (netText = v))}
+<!-- One box, asked where it answers: first when the question is how much to
+     borrow, among the optional figures when it is what to pay. -->
+{#snippet netField(first = false)}
+  {@render amountField("crNet", COPY.crdNetK, A_MONTH, netText, (v) => (netText = v), first)}
   <KeptIncome text={netText} fill={(v) => (netText = v)} />
 {/snippet}
 
-{#snippet row(label, amount, cls = "", aside = "")}
+{#snippet row(label, amount, cls = "")}
   <tr class={cls}>
     <th scope="row">
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
-      {#if aside}<small>{aside}</small>{/if}
     </th>
     <td class="num mono">{amount}</td>
   </tr>
@@ -426,11 +427,11 @@
     <strong>{value}</strong>
     <span class="lbl">{label}</span>
     {#if soon}
-      <a class="soon" href={httpUrl(limitsAhead.sourceUrl)} rel="noopener">
+      <a class="soon" href={httpUrl(bnbRelease(limitsAhead.sourceUrl, $lang))} rel="noopener">
         {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
       </a>
     {/if}
-    <a class="src" href={httpUrl(href)} rel="noopener">
+    <a class="src" href={httpUrl(ecbPage(href))} rel="noopener">
       {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
         ? periodLong(period, $lang)
         : ""}
@@ -446,12 +447,12 @@
   </h1>
   <p class="lede">
     <span class="l-bg">
-      Ипотечен калкулатор: колко ще плащаш на месец, колко можеш да вземеш и какво става, ако
+      Колко ще плащаш на месец по ипотека или друг кредит, колко можеш да вземеш и какво става, ако
       лихвата се качи.
     </span>
     <span class="l-en">
-      A mortgage calculator: what you will pay a month, how much you can borrow, and what happens if
-      the rate goes up.
+      What you will pay a month on a mortgage or another loan, how much you can borrow, and what
+      happens if the rate goes up.
     </span>
   </p>
 
@@ -463,7 +464,7 @@
          bundle mounts. -->
     <div class="loan-grid wait" id="rise">
       <div class="m-card">
-        <span class="shape seg-shape" aria-hidden="true"></span>
+        <span class="shape seg-shape" id="capacity" aria-hidden="true"></span>
         <span class="shape label" aria-hidden="true"></span>
         <span class="shape box" aria-hidden="true"></span>
         <noscript>
@@ -499,6 +500,7 @@
             <button
               type="button"
               class="segbtn"
+              id="capacity"
               aria-pressed={ask === "borrow"}
               onclick={() => (ask = "borrow")}
             >
@@ -513,9 +515,14 @@
               COPY.crdAmountK,
               null,
               amountText,
-              (v) => (amountText = v)
+              (v) => (amountText = v),
+              true
             )}
           {:else}
+            {@render netField(true)}
+            <p class="rate-src instead">
+              {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
+            </p>
             {@render amountField(
               "crPayment",
               COPY.crdPaymentK,
@@ -523,12 +530,6 @@
               paymentText,
               (v) => (paymentText = v)
             )}
-            <!-- Pay is what somebody asking how much they can borrow knows;
-                 the payment is what the loan is worked back from. -->
-            <p class="rate-src instead">
-              {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
-            </p>
-            {@render netField()}
           {/if}
 
           <div class="two">
@@ -572,8 +573,8 @@
                   aria-invalid={rateNote ? "true" : undefined}
                   aria-describedby={rateNote
                     ? "crRate-note"
-                    : rate.pct === null
-                      ? "crRate-src"
+                    : rate.own
+                      ? "crRate-kind"
                       : "crRate-src crRate-kind"}
                 />
               </span>
@@ -584,40 +585,44 @@
               />
             </div>
           </div>
-          <!-- Whose rate the sums are at, beside the box that holds it: the
-               published one with its month and its table, or the reader's own,
-               one tap from the published one again. -->
-          <p class="rate-src" id="crRate-src">
-            {#if rate.own}
-              {t(COPY.crdRateOwn, $lang)}
-            {:else if basis.rate}
-              {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
-              <a
-                class="src"
-                href={httpUrl(basis.rate.sourceUrl)}
-                rel="noopener"
-                aria-label={t(COPY.dealRateSrcK, $lang)}
-              >
-                <span class="src-mark"></span>
-              </a>
-            {:else}
-              {t(COPY.crdRateNone, $lang)}
-            {/if}
-          </p>
-          <!-- Which of an offer's two numbers goes in the box, and how the one
-               in it is worked (`view/loan.js#loanRate`). -->
-          {#if rate.pct !== null}
-            <p class="rate-src" id="crRate-kind">
-              {rate.basis === "nominal"
-                ? t(COPY.crdRateNominal, $lang)
-                : t(COPY.crdRateOffer, $lang)}
+          <!-- Whose rate is in the box, and that a consumer loan has another; the
+               reader's own needs neither, only the way back. -->
+          {#if !rate.own}
+            <p class="rate-src" id="crRate-src">
+              {#if basis.rate}
+                {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
+                <a
+                  class="src"
+                  href={httpUrl(ecbPage(basis.rate.sourceUrl))}
+                  rel="noopener"
+                  aria-label={t(COPY.dealRateSrcK, $lang)}
+                >
+                  <span class="src-mark"></span>
+                </a>
+                {#if basis.consumer}
+                  {t(COPY.crdRateConsumer, $lang)}
+                  <a href="#other">
+                    {t(COPY.crdRateConsumerIs, $lang, { pct: pct(basis.consumer.value, $lang) })}
+                  </a>.
+                {/if}
+              {:else}
+                {t(COPY.crdRateNone, $lang)}
+              {/if}
             </p>
           {/if}
           {#if rateOwn && basis.rate}
-            <button type="button" class="back" onclick={() => (rateOwn = false)}>
+            <button type="button" class="back" onclick={backToAverage}>
               {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
             </button>
           {/if}
+          <!-- Which of an offer's two numbers goes in the box, and how the one
+               in it is worked (`view/loan.js#loanRate`). -->
+          <details class="which">
+            {@render foldHead(COPY.crdRateWhich)}
+            <p id="crRate-kind">
+              {t(rate.basis === "nominal" ? COPY.crdRateNominal : COPY.crdRateOffer, $lang)}
+            </p>
+          </details>
         </div>
 
         <!-- MORE: figures that do not change the loan, only what it is measured
@@ -655,7 +660,7 @@
         {:else}
           {@const top = loan.steps.at(-1).payment}
           {@const n = loan.years.length}
-          {@const yearAxis = niceTicks(0, loan.payment * 12, 4)}
+          {@const yearAxis = niceTicks(0, loan.aYear, 4)}
           <div class="col">
             <div class="part sum">
               <!-- Whose loan this is, before its figure: nobody has typed one. -->
@@ -665,7 +670,7 @@
                   {ask === "pay"
                     ? t(COPY.crdEgPay, $lang, { loan: whole(loan.loan, $lang) })
                     : t(COPY.crdEgBorrow, $lang, { pay: money(loan.payment, $lang) })}
-                  <JumpTo to={ask === "pay" ? "crAmount" : "crPayment"}>
+                  <JumpTo to={ask === "pay" ? "crAmount" : "crNet"}>
                     {t(COPY.crdEgYours, $lang)}
                   </JumpTo>
                 </p>
@@ -705,12 +710,16 @@
                     }),
                     "term"
                   )}
-                  {@render row(rateRowLabel, `${pct(loan.ratePct, $lang)}%`, "", rateRowAside)}
+                  {@render row(rateRowLabel, `${pct(loan.ratePct, $lang)}%`)}
                   {@render row(COPY.crdRowPayment, money(loan.payment, $lang), "sum")}
                   {@render row(COPY.crdRowInterest, money(loan.interest, $lang))}
                   {@render row(COPY.crdRowTotal, money(loan.totalPaid, $lang), "sum grand")}
                 </tbody>
               </table>
+              <button type="button" class="print" onclick={() => window.print()}>
+                <span class="l-bg">Отпечатай сметката</span>
+                <span class="l-en">Print the sums</span>
+              </button>
               <p class="note bank">{t(COPY.crdBankMore, $lang)}</p>
               {#if example}
                 <p class="note">
@@ -742,7 +751,7 @@
                 {#if loan.share}
                   {@const share = loan.share}
                   {@const gap = Math.abs(loan.payment - share.lineEur)}
-                  <p class="said">
+                  <p class="said" aria-live="polite">
                     {t(COPY.dealBuyShare, $lang, {
                       s: integer(share.shown, $lang),
                       cap: integer(share.linePct, $lang),
@@ -766,6 +775,7 @@
                     {#if share.overCeiling}
                       {t(COPY.crdOverCeiling, $lang, { dsti: integer(share.ceilingPct, $lang) })}
                     {/if}
+                    {t(COPY.crdOtherLoans, $lang)}
                   </p>
                   <!-- The share against both lines on one scale: ours, and БНБ's
                  ceiling. The scale is the view's, so both lines are always on
@@ -819,13 +829,21 @@
                 {/if}
                 {#if loan.price}
                   {@const p = loan.price}
-                  <p class="said">
-                    {t(COPY.crdLtv, $lang, {
-                      ltv: number(p.ltvPct, p.ltvDigits, $lang),
-                      down: whole(Math.max(0, p.downPayment), $lang),
-                      max: integer(p.maxLtvPct, $lang),
-                      min: whole(p.minDown, $lang),
-                    })}
+                  <p class="said" aria-live="polite">
+                    {#if p.side === "past"}
+                      {t(COPY.crdLoanOverPrice, $lang, {
+                        price: whole(p.price, $lang),
+                        most: whole(p.maxLoan, $lang),
+                        min: whole(p.minDown, $lang),
+                      })}
+                    {:else}
+                      {t(COPY.crdLtv, $lang, {
+                        ltv: number(p.ltvPct, p.ltvDigits, $lang),
+                        down: whole(p.downPayment, $lang),
+                        max: integer(p.maxLtvPct, $lang),
+                        min: whole(p.minDown, $lang),
+                      })}
+                    {/if}
                     {#if p.side === "over"}
                       <b class="over">
                         {t(COPY.crdLtvOver, $lang, { gap: whole(p.short, $lang) })}
@@ -851,7 +869,7 @@
             {:else if asked.netIncome > 0 || asked.price > 0}
               <!-- Pay and a price say nothing of a loan nobody has asked for. -->
               <p class="empty">
-                <JumpTo to={ask === "pay" ? "crAmount" : "crPayment"}>
+                <JumpTo to={ask === "pay" ? "crAmount" : "crNet"}>
                   {t(COPY.crdEgNeeds, $lang)}
                 </JumpTo>
               </p>
@@ -997,18 +1015,10 @@
               </figure>
             </div>
           </div>
-          <div class="part ends">
-            <button type="button" class="print" onclick={() => window.print()}>
-              <span class="l-bg">Отпечатай сметката</span>
-              <span class="l-en">Print the sums</span>
-            </button>
-          </div>
         {/if}
       </section>
     </div>
   {/if}
-
-  <NextQuestions from="credit" />
 
   <!-- 1 · what a normal rate is ------------------------------------------- -->
   {#if glance.rows.length}
@@ -1020,13 +1030,19 @@
         </h2>
         <p>
           <span class="l-bg">
-            От лихвата излиза вноската, а по ГПР се сравняват две оферти: той е с таксите, без които
-            банката не дава кредита.
+            Вноската се смята с лихвата. Две оферти сравнявай по ГПР, годишния процент на разходите:
+            в него са и задължителните такси.
           </span>
           <span class="l-en">
-            The payment comes from the rate, and two offers are compared by the APRC, which has the
-            fees the bank will not lend without.
+            The payment is worked out from the interest rate. Compare two offers by the APRC, the
+            yearly cost with the compulsory fees in it.
           </span>
+        </p>
+        <p>
+          <a href="#rise">
+            <span class="l-bg">С колко се вдига вноската, ако лихвата се качи →</span>
+            <span class="l-en">How much the payment goes up if the rate does →</span>
+          </a>
         </p>
       </div>
       <div class="show">
@@ -1143,7 +1159,7 @@
               <thead>
                 <tr>
                   <th scope="col">{t(COPY.crdGlanceColWhat, $lang)}</th>
-                  <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
+                  <th scope="col" class="num">{t(COPY.crdGlanceColRate, $lang)}</th>
                   <th scope="col">{t(COPY.crdGlanceColSource, $lang)}</th>
                 </tr>
               </thead>
@@ -1176,6 +1192,8 @@
         <span class="l-bg">Може ли лихвата да се промени</span>
         <span class="l-en">Can the rate change</span>
       </h2>
+    </div>
+    <div class="show">
       <div class="stats">
         {@render stat(
           fixation.floating.value === null ? "—" : `${number(fixation.floating.value, 1, $lang)}%`,
@@ -1192,93 +1210,107 @@
           <span class="l-en">What that would cost you →</span>
         </a>
       </p>
-    </div>
-    <div class="show pair">
-      <div>
-        <div
-          class="scroll"
-          use:scrollCue
-          role="region"
-          tabindex="0"
-          aria-label={t(COPY.crdTblFixation, $lang)}
-        >
-          <table class="fig-table">
-            <thead>
-              <tr>
-                <th scope="col">{t(COPY.crdColFixation, $lang)}</th>
-                <th scope="col" class="num">{t(COPY.crdColShare, $lang)}</th>
-                <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each fixation.buckets as bucket (bucket.bucket)}
-                <tr>
-                  <th scope="row">{t(BUCKET_LABEL[bucket.bucket] ?? COPY.crdFixUpTo1y, $lang)}</th>
-                  <td class="num">
-                    {bucket.sharePct === null ? "—" : `${number(bucket.sharePct, 2, $lang)}%`}
-                  </td>
-                  <td class="num">
-                    {bucket.ratePct === null
-                      ? t(COPY.crdNoLending, $lang)
-                      : `${number(bucket.ratePct, 2, $lang)}%`}
-                  </td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {#if fixationHistory}
-        {@const line = fixationHistory.series}
-        {@const axis = niceTicks(0, line.max, 4)}
-        <div>
-          <p class="point">
-            <span class="l-bg">
-              От {periodLong(line.from, "bg")} насам делът на тези кредити не е падал под {number(
-                fixationHistory.trough.value,
-                1,
-                "bg"
-              )}%.
-            </span>
-            <span class="l-en">
-              Since {periodLong(line.from, "en")} the share of these loans has not fallen below {number(
-                fixationHistory.trough.value,
-                1,
-                "en"
-              )}%.
-            </span>
-          </p>
-          <figure class="chart">
-            <div class="plot" use:readout={readAt(line.points, [[null, null, pct2]])}>
-              {@render yAxis(
-                axis.values.map((v) => ({ at: tickAt(v, axis), label: `${number(v, 0, $lang)}%` }))
-              )}
-              <svg
-                class="pane"
-                viewBox="0 0 {CH_W} {CH_H}"
-                role="img"
-                aria-label={t(COPY.crdChartFixation, $lang, {
-                  from: periodLong(line.from, $lang),
-                  to: periodLong(line.to, $lang),
-                  troughPct: number(fixationHistory.trough.value, 1, $lang),
-                  troughAt: periodLong(fixationHistory.trough.period, $lang),
-                  toPct: number(fixationHistory.latest.value, 1, $lang),
-                })}
-              >
-                {#each axis.values as v (v)}
-                  <line class="plot-grid" x1="0" y1={yOf(v, axis)} x2={CH_W} y2={yOf(v, axis)} />
-                {/each}
-                {#each xTicks(line) as tick (tick.year)}
-                  <line
-                    class="plot-year"
-                    x1={yearX(tick.at)}
-                    y1="0"
-                    x2={yearX(tick.at)}
-                    y2={CH_H}
-                  />
-                {/each}
-                <path class="plot-line" d={path(line, axis)} />
-                <!-- **The one quarter «Как се чете» under this chart names.** A
+      <!-- One figure answers the heading, so the table and nineteen years of the
+         same figure open on a press. -->
+      <details class="read">
+        {@render foldHead(CHART_AND)}
+        <div class="pair">
+          <div>
+            <div
+              class="scroll"
+              use:scrollCue
+              role="region"
+              tabindex="0"
+              aria-label={t(COPY.crdTblFixation, $lang)}
+            >
+              <table class="fig-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t(COPY.crdColFixation, $lang)}</th>
+                    <th scope="col" class="num">{t(COPY.crdColShare, $lang)}</th>
+                    <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each fixation.buckets as bucket (bucket.bucket)}
+                    <tr>
+                      <th scope="row">
+                        {t(BUCKET_LABEL[bucket.bucket] ?? COPY.crdFixUpTo1y, $lang)}
+                      </th>
+                      <td class="num">
+                        {bucket.sharePct === null ? "—" : `${number(bucket.sharePct, 2, $lang)}%`}
+                      </td>
+                      <td class="num">
+                        {bucket.ratePct === null
+                          ? t(bucket.thin ? COPY.crdFixThin : COPY.crdNoLending, $lang)
+                          : `${number(bucket.ratePct, 2, $lang)}%`}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          {#if fixationHistory}
+            {@const line = fixationHistory.series}
+            {@const axis = niceTicks(0, line.max, 4)}
+            <div>
+              <p class="point">
+                <span class="l-bg">
+                  От {periodLong(line.from, "bg")} насам делът на тези кредити не е падал под {number(
+                    fixationHistory.trough.value,
+                    1,
+                    "bg"
+                  )}%.
+                </span>
+                <span class="l-en">
+                  Since {periodLong(line.from, "en")} the share of these loans has not fallen below {number(
+                    fixationHistory.trough.value,
+                    1,
+                    "en"
+                  )}%.
+                </span>
+              </p>
+              <figure class="chart">
+                <div class="plot" use:readout={readAt(line.points, [[null, null, pct2]])}>
+                  {@render yAxis(
+                    axis.values.map((v) => ({
+                      at: tickAt(v, axis),
+                      label: `${number(v, 0, $lang)}%`,
+                    }))
+                  )}
+                  <svg
+                    class="pane"
+                    viewBox="0 0 {CH_W} {CH_H}"
+                    role="img"
+                    aria-label={t(COPY.crdChartFixation, $lang, {
+                      from: periodLong(line.from, $lang),
+                      to: periodLong(line.to, $lang),
+                      troughPct: number(fixationHistory.trough.value, 1, $lang),
+                      troughAt: periodLong(fixationHistory.trough.period, $lang),
+                      toPct: number(fixationHistory.latest.value, 1, $lang),
+                    })}
+                  >
+                    {#each axis.values as v (v)}
+                      <line
+                        class="plot-grid"
+                        x1="0"
+                        y1={yOf(v, axis)}
+                        x2={CH_W}
+                        y2={yOf(v, axis)}
+                      />
+                    {/each}
+                    {#each xTicks(line) as tick (tick.year)}
+                      <line
+                        class="plot-year"
+                        x1={yearX(tick.at)}
+                        y1="0"
+                        x2={yearX(tick.at)}
+                        y2={CH_H}
+                      />
+                    {/each}
+                    <path class="plot-line" d={path(line, axis)} />
+                    <!-- **The one quarter «Как се чете» under this chart names.** A
                  share that never leaves 84-100% on an axis that has to contain
                  zero is a flat line with a notch in it, and «най-ниската му
                  стойност е през декември 2022 г.» sends a reader to find that
@@ -1286,55 +1318,54 @@
                  that — it may not be — so the mark is what carries the reading
                  instead. Guarded on the trough not being the last point, which
                  is the case where `.plot-last` already marks it. -->
-                {#if fixationHistory.trough && fixationHistory.trough !== line.points.at(-1)}
-                  {@const i = line.points.findIndex(
-                    (p) => p.period === fixationHistory.trough.period
-                  )}
-                  {#if i >= 0}
-                    <circle
-                      class="plot-peak"
-                      cx={xOf(i, line.points.length)}
-                      cy={yOf(fixationHistory.trough.value, axis)}
-                      aria-hidden="true"
-                    />
-                  {/if}
-                {/if}
-                {@render lastPoint(line, axis)}
-                <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
-                {#each line.points as p, i (p.period)}
-                  <rect
-                    class="plot-hit"
-                    x={xOf(i, line.points.length) - 2}
-                    y="0"
-                    width="4"
-                    height={CH_H}
-                  >
-                    <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
-                  </rect>
-                {/each}
-              </svg>
-              {@render xYears(xTicks(line))}
-            </div>
-            <figcaption>
-              <span class="key peak">
-                <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
-                  {COPY.crdKeyTrough.en}
+                    {#if fixationHistory.trough && fixationHistory.trough !== line.points.at(-1)}
+                      {@const i = line.points.findIndex(
+                        (p) => p.period === fixationHistory.trough.period
+                      )}
+                      {#if i >= 0}
+                        <circle
+                          class="plot-peak"
+                          cx={xOf(i, line.points.length)}
+                          cy={yOf(fixationHistory.trough.value, axis)}
+                          aria-hidden="true"
+                        />
+                      {/if}
+                    {/if}
+                    {@render lastPoint(line, axis)}
+                    <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
+                    {#each line.points as p, i (p.period)}
+                      <rect
+                        class="plot-hit"
+                        x={xOf(i, line.points.length) - 2}
+                        y="0"
+                        width="4"
+                        height={CH_H}
+                      >
+                        <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+                      </rect>
+                    {/each}
+                  </svg>
+                  {@render xYears(xTicks(line))}
+                </div>
+                <figcaption>
+                  <span class="key peak">
+                    <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
+                      {COPY.crdKeyTrough.en}
+                    </span>
+                  </span>
+                </figcaption>
+              </figure>
+              <p class="note">
+                <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
+                · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
+                <span class="l-bg">дял от сумите, а не от броя договори</span>
+                <span class="l-en">
+                  a share of the amounts lent, not of the number of agreements
                 </span>
-              </span>
-            </figcaption>
-          </figure>
-          <p class="note">
-            <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
-            · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
-            <span class="l-bg">дял от сумите, а не от броя договори</span>
-            <span class="l-en">a share of the amounts lent, not of the number of agreements</span>
-          </p>
+              </p>
+            </div>
+          {/if}
         </div>
-      {/if}
-    </div>
-    <div class="more">
-      <details class="read">
-        {@render foldHead(HOW_READ)}
         <div class="read-body">
           <p>
             <span class="l-bg">
@@ -1343,7 +1374,7 @@
               промени в рамките на година.
             </span>
             <span class="l-en">
-              BNB count variable-rate loans and loans fixed for up to a year together. So the first
+              BNB counts variable-rate loans and loans fixed for up to a year together. So the first
               row does not mean the rate holds for a year, but that the bank may change it within
               one.
             </span>
@@ -1382,12 +1413,13 @@
         </h2>
         <p>
           <span class="l-bg">
-            Първите три са правила на БНБ, в сила от {dateShort(limits.effectiveFrom, "bg")} Важат за
-            всяка банка.
+            Това са правила на БНБ, в сила от {dateShort(limits.effectiveFrom, "bg")} Важат за всяка банка.
           </span>
           <span class="l-en">
-            The first three are BNB rules, in force since {dateShort(limits.effectiveFrom, "en")}.
-            They bind every bank.
+            These are rules of the central bank (BNB), in force since {dateShort(
+              limits.effectiveFrom,
+              "en"
+            )}. They bind every bank.
           </span>
         </p>
       </div>
@@ -1398,7 +1430,7 @@
             t(COPY.crdKDown, $lang, { on100k: euro(limits.minDownOn100k, $lang) }),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl,
+            bnbRelease(limits.sourceUrl, $lang),
             "",
             soonOf("down", (v) =>
               t(COPY.crdSoonDown, $lang, {
@@ -1412,7 +1444,7 @@
             t(COPY.crdKDsti, $lang),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl,
+            bnbRelease(limits.sourceUrl, $lang),
             "",
             soonOf("dsti", (v) => `${integer(v, $lang)}%`)
           )}
@@ -1421,21 +1453,12 @@
             t(COPY.crdKTerm, $lang),
             COPY.crdWhoseBnb,
             null,
-            limits.sourceUrl,
+            bnbRelease(limits.sourceUrl, $lang),
             "",
             soonOf("term", (v) => t(COPY.crdYears, $lang, { n: integer(v, $lang) }))
           )}
-          <!-- The one measurement among three legal limits, so it carries a
-               period and a source of its own: БНБ's macroprudential review,
-               years behind every ЕЦБ figure beside it (P4). -->
-          {@render stat(
-            `${number(limits.observedDstiPct, 1, $lang)}%`,
-            t(COPY.howKObserved, $lang),
-            COPY.crdWhoseBnb,
-            limits.observedDstiPeriod,
-            limits.observedSourceUrl
-          )}
         </div>
+        <p>{t(COPY.limitsValuation, $lang)}</p>
       </div>
       <div class="more">
         <p>
@@ -1451,15 +1474,23 @@
           <div class="read-body">
             <p>
               <span class="l-bg">
-                Сметката горе гледа по-строго от БНБ: над {integer(limits.prudentDstiPct, "bg")}% от
-                дохода на ръка вноската вече е над границата. Това е и под последното число,
-                средното при хората, които вече са взели кредит. Тази граница е наша и не се мести.
+                БНБ допуска вноските да стигнат {integer(limits.dstiMaxPct, "bg")}% от дохода на
+                ръка: от 1000&nbsp;€ остават {euro(limits.leftOn1000.ceiling, "bg")} за всичко друго.
+                При нашите {integer(limits.prudentDstiPct, "bg")}% остават {euro(
+                  limits.leftOn1000.line,
+                  "bg"
+                )}, а и има място, ако лихвата се качи. Нашата граница е сложена по-строго от тази
+                на БНБ и не се мести.
               </span>
               <span class="l-en">
-                The sums above are stricter than BNB: over {integer(limits.prudentDstiPct, "en")}%
-                of take-home income they say the payment is past the line. That is under the last
-                figure too, the average for people who have already borrowed. The line is ours and
-                it does not move.
+                BNB lets payments reach {integer(limits.dstiMaxPct, "en")}% of take-home income: out
+                of €1,000 that leaves {euro(limits.leftOn1000.ceiling, "en")} for everything else. At
+                our
+                {integer(limits.prudentDstiPct, "en")}% it leaves {euro(
+                  limits.leftOn1000.line,
+                  "en"
+                )}, with room if the rate goes up. Our line is stricter than BNB's and does not
+                move.
               </span>
             </p>
           </div>
@@ -1500,7 +1531,7 @@
                 {t(COPY.crdYearOn1000, $lang, { x: euro(product.yearOn1000Eur, $lang) })}
               </span>
             {/if}
-            <a class="src" href={httpUrl(product.rate.sourceUrl)} rel="noopener">
+            <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
               {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}
             </a>
           </div>
@@ -1613,7 +1644,7 @@
             <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
             · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
             <span class="l-bg">до 2026 г. кредитите в лева, оттогава в евро</span>
-            <span class="l-en">loans in lev until 2026, in euro since</span>
+            <span class="l-en">loans in leva until 2026, in euro since</span>
           </p>
         </div>
       {/if}
@@ -1650,318 +1681,500 @@
               </a>
             </p>
           {/each}
-          <p>
-            <span class="l-bg">
-              Овърдрафтът не е на графиката: движи се като жилищния кредит.
-            </span>
-            <span class="l-en">
-              The overdraft is not on the chart: it moves with the home loan.
-            </span>
-          </p>
         </div>
       </details>
     </div>
   </section>
 
-  <!-- 5 · the country, for the curious --------------------------------------
-       Each opens on its figure, its source beside it, and keeps its chart and
-       its working a tap down. -->
-  <section id="country">
-    <h2>
-      <span class="l-bg">Още числа за кредитите в България</span>
-      <span class="l-en">More figures on borrowing in Bulgaria</span>
-    </h2>
-    <div class="bits">
-      <section id="renegotiation">
-        <h3>
-          <span class="l-bg">Колко от новите са всъщност стари</span>
-          <span class="l-en">How many new loans are really old</span>
-        </h3>
-        {@render stat(
-          renegotiation.share.value === null
-            ? "—"
-            : `${number(renegotiation.share.value, 1, $lang)}%`,
-          t(COPY.crdKReneg, $lang),
-          COPY.crdWhoseEcb,
-          renegotiation.share.refPeriod,
-          renegotiation.share.sourceUrl,
-          "wide"
-        )}
-        <details class="read">
-          {@render foldHead(HOW_READ)}
-          <div class="read-body">
-            <p>
-              <span class="l-bg">
-                Когато човек договори нова лихва по стар кредит, статистиката го брои за нов. Затова
-                „рекорден месец за жилищните кредити“ в новините събира и двете.
-              </span>
-              <span class="l-en">
-                When somebody agrees a new rate on an old loan, the statistics count it as a new
-                one. So a record month for home loans in the news adds both together.
-              </span>
-            </p>
-          </div>
-        </details>
-      </section>
-
-      {#if owed}
-        {@const stock = owed.series}
-        <section id="owed">
+  <!-- 5 · the country, for the curious: closed under one heading, since none of
+       it answers somebody asking for a loan. Each opens on its figure, its
+       source beside it, and keeps its chart and its working a tap down. -->
+  <section class="folded">
+    <details class="fold" id="country">
+      <summary>
+        <span class="dc-caret" aria-hidden="true">›</span>
+        <h2>
+          <span class="l-bg">Още числа за кредитите в България</span>
+          <span class="l-en">More figures on borrowing in Bulgaria</span>
+        </h2>
+        <span class="in">
+          <span class="l-bg">дълг, спестявания, фирмени кредити, просрочени плащания</span>
+          <span class="l-en">debt, savings, company loans, late payments</span>
+        </span>
+      </summary>
+      <div class="bits">
+        <section id="renegotiation">
           <h3>
-            <span class="l-bg">Колко дължат домакинствата</span>
-            <span class="l-en">How much households owe</span>
+            <span class="l-bg">Колко от новите са всъщност стари</span>
+            <span class="l-en">How many new loans are really old</span>
           </h3>
           {@render stat(
-            owed.totalEurM === null ? "—" : `${bn(owed.totalEurM)} ${t(COPY.crdBn, $lang)}`,
-            t(COPY.crdKOwed, $lang),
-            COPY.crdWhoseBnb,
-            owed.refPeriod,
-            owed.sourceUrl,
+            renegotiation.share.value === null
+              ? "—"
+              : `${number(renegotiation.share.value, 1, $lang)}%`,
+            t(COPY.crdKReneg, $lang),
+            COPY.crdWhoseEcb,
+            renegotiation.share.refPeriod,
+            renegotiation.share.sourceUrl,
             "wide"
           )}
           <details class="read">
-            {@render foldHead(CHART_AND)}
-            {#if stock.total?.points.length > 1}
-              {@const axis = niceTicks(0, stock.total.max, 4)}
-              <figure class="chart">
-                <div
-                  class="plot"
-                  use:readout={readAt(stock.total.points, [
-                    [COPY.crdKeyTotal, null, eurM],
-                    [COPY.crdKeyHousing, stock.housing, eurM],
-                    [COPY.crdKeyConsumer, stock.consumer, eurM],
-                  ])}
-                >
-                  {@render yAxis(
-                    axis.values.map((v) => ({
-                      at: tickAt(v, axis),
-                      label: v === 0 ? "0" : bn(v, 0),
-                    }))
-                  )}
-                  <svg
-                    class="pane"
-                    viewBox="0 0 {CH_W} {CH_TALL}"
-                    role="img"
-                    aria-label={t(COPY.crdChartStock, $lang, {
-                      from: periodLong(stock.total.from, $lang),
-                      to: periodLong(stock.total.to, $lang),
-                      hFrom: integer(stock.housing?.first?.value, $lang),
-                      hTo: integer(stock.housing?.latest?.value, $lang),
-                      cFrom: integer(stock.consumer?.first?.value, $lang),
-                      cTo: integer(stock.consumer?.latest?.value, $lang),
-                    })}
+            {@render foldHead(HOW_READ)}
+            <div class="read-body">
+              <p>
+                <span class="l-bg">
+                  Когато човек договори нова лихва по стар кредит, статистиката го брои за нов.
+                  Затова „рекорден месец за жилищните кредити“ в новините събира и двете.
+                </span>
+                <span class="l-en">
+                  When somebody agrees a new rate on an old loan, the statistics count it as a new
+                  one. So a record month for home loans in the news adds both together.
+                </span>
+              </p>
+            </div>
+          </details>
+        </section>
+
+        {#if owed}
+          {@const stock = owed.series}
+          <section id="owed">
+            <h3>
+              <span class="l-bg">Колко дължат домакинствата</span>
+              <span class="l-en">How much households owe</span>
+            </h3>
+            {@render stat(
+              owed.totalEurM === null ? "—" : `${bn(owed.totalEurM)} ${t(COPY.crdBn, $lang)}`,
+              t(COPY.crdKOwed, $lang),
+              COPY.crdWhoseBnb,
+              owed.refPeriod,
+              owed.sourceUrl,
+              "wide"
+            )}
+            <details class="read">
+              {@render foldHead(CHART_AND)}
+              {#if stock.total?.points.length > 1}
+                {@const axis = niceTicks(0, stock.total.max, 4)}
+                <figure class="chart">
+                  <div
+                    class="plot"
+                    use:readout={readAt(stock.total.points, [
+                      [COPY.crdKeyTotal, null, eurM],
+                      [COPY.crdKeyHousing, stock.housing, eurM],
+                      [COPY.crdKeyConsumer, stock.consumer, eurM],
+                    ])}
                   >
-                    {#each axis.values as v (v)}
-                      <line
-                        class="plot-grid"
-                        x1="0"
-                        y1={yOf(v, axis, CH_TALL)}
-                        x2={CH_W}
-                        y2={yOf(v, axis, CH_TALL)}
-                      />
-                    {/each}
-                    {#each xTicks(stock.total) as tick (tick.year)}
-                      <line
-                        class="plot-year"
-                        x1={yearX(tick.at)}
-                        y1="0"
-                        x2={yearX(tick.at)}
-                        y2={CH_TALL}
-                      />
-                    {/each}
-                    <!-- The total is the quiet line and the two components are the
+                    {@render yAxis(
+                      axis.values.map((v) => ({
+                        at: tickAt(v, axis),
+                        label: v === 0 ? "0" : bn(v, 0),
+                      }))
+                    )}
+                    <svg
+                      class="pane"
+                      viewBox="0 0 {CH_W} {CH_TALL}"
+                      role="img"
+                      aria-label={t(COPY.crdChartStock, $lang, {
+                        from: periodLong(stock.total.from, $lang),
+                        to: periodLong(stock.total.to, $lang),
+                        hFrom: integer(stock.housing?.first?.value, $lang),
+                        hTo: integer(stock.housing?.latest?.value, $lang),
+                        cFrom: integer(stock.consumer?.first?.value, $lang),
+                        cTo: integer(stock.consumer?.latest?.value, $lang),
+                      })}
+                    >
+                      {#each axis.values as v (v)}
+                        <line
+                          class="plot-grid"
+                          x1="0"
+                          y1={yOf(v, axis, CH_TALL)}
+                          x2={CH_W}
+                          y2={yOf(v, axis, CH_TALL)}
+                        />
+                      {/each}
+                      {#each xTicks(stock.total) as tick (tick.year)}
+                        <line
+                          class="plot-year"
+                          x1={yearX(tick.at)}
+                          y1="0"
+                          x2={yearX(tick.at)}
+                          y2={CH_TALL}
+                        />
+                      {/each}
+                      <!-- The total is the quiet line and the two components are the
                    story: housing overtook consumer credit and kept going. Drawn
                    total-first so the components sit on top of it. -->
-                    <path class="plot-line total" d={path(stock.total, axis, CH_TALL)} />
-                    <path class="plot-line" d={path(stock.housing, axis, CH_TALL)} />
-                    <path class="plot-line second" d={path(stock.consumer, axis, CH_TALL)} />
-                    {@render lastPoint(stock.total, axis, CH_TALL, "total")}
-                    {@render lastPoint(stock.consumer, axis, CH_TALL, "second")}
-                    {@render lastPoint(stock.housing, axis, CH_TALL)}
-                    <line
-                      class="plot-axis"
-                      x1="0"
-                      y1={yOf(0, axis, CH_TALL)}
-                      x2={CH_W}
-                      y2={yOf(0, axis, CH_TALL)}
-                    />
-                    {#each stock.total.points as p, i (p.period)}
-                      <rect
-                        class="plot-hit"
-                        x={xOf(i, stock.total.points.length) - 2}
-                        y="0"
-                        width="4"
-                        height={CH_TALL}
-                      >
-                        <title>
-                          {periodLong(p.period, $lang)}: {integer(p.value, $lang)}
-                          {t(COPY.crdStockUnit, $lang)}
-                        </title>
-                      </rect>
-                    {/each}
-                  </svg>
-                  {@render xYears(xTicks(stock.total))}
-                </div>
-                <figcaption>
-                  <span class="key total">{t(COPY.crdKeyTotal, $lang)}</span>
-                  <span class="key housing">{t(COPY.crdKeyHousing, $lang)}</span>
-                  <span class="key consumer">{t(COPY.crdKeyConsumer, $lang)}</span>
-                  <span>{t(COPY.crdAxisBn, $lang)}</span>
-                </figcaption>
-              </figure>
-            {/if}
+                      <path class="plot-line total" d={path(stock.total, axis, CH_TALL)} />
+                      <path class="plot-line" d={path(stock.housing, axis, CH_TALL)} />
+                      <path class="plot-line second" d={path(stock.consumer, axis, CH_TALL)} />
+                      {@render lastPoint(stock.total, axis, CH_TALL, "total")}
+                      {@render lastPoint(stock.consumer, axis, CH_TALL, "second")}
+                      {@render lastPoint(stock.housing, axis, CH_TALL)}
+                      <line
+                        class="plot-axis"
+                        x1="0"
+                        y1={yOf(0, axis, CH_TALL)}
+                        x2={CH_W}
+                        y2={yOf(0, axis, CH_TALL)}
+                      />
+                      {#each stock.total.points as p, i (p.period)}
+                        <rect
+                          class="plot-hit"
+                          x={xOf(i, stock.total.points.length) - 2}
+                          y="0"
+                          width="4"
+                          height={CH_TALL}
+                        >
+                          <title>
+                            {periodLong(p.period, $lang)}: {integer(p.value, $lang)}
+                            {t(COPY.crdStockUnit, $lang)}
+                          </title>
+                        </rect>
+                      {/each}
+                    </svg>
+                    {@render xYears(xTicks(stock.total))}
+                  </div>
+                  <figcaption>
+                    <span class="key total">{t(COPY.crdKeyTotal, $lang)}</span>
+                    <span class="key housing">{t(COPY.crdKeyHousing, $lang)}</span>
+                    <span class="key consumer">{t(COPY.crdKeyConsumer, $lang)}</span>
+                    <span>{t(COPY.crdAxisBn, $lang)}</span>
+                  </figcaption>
+                </figure>
+              {/if}
 
-            <div
-              class="scroll"
-              use:scrollCue
-              role="region"
-              tabindex="0"
-              aria-label={t(COPY.crdTblOwed, $lang)}
-            >
-              <table class="fig-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t(COPY.crdColBlock, $lang)}</th>
-                    <th scope="col" class="num">{t(COPY.crdColOwed, $lang)}</th>
-                    <th scope="col" class="num">{t(COPY.crdColOwedShare, $lang)}</th>
-                    <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each owed.blocks as row (row.block)}
+              <div
+                class="scroll"
+                use:scrollCue
+                role="region"
+                tabindex="0"
+                aria-label={t(COPY.crdTblOwed, $lang)}
+              >
+                <table class="fig-table">
+                  <thead>
                     <tr>
-                      <th scope="row">{t(BLOCK_LABEL[row.block] ?? COPY.crdBlockOther, $lang)}</th>
-                      <td class="num">
-                        {row.volumeEurM === null ? "—" : `${integer(row.volumeEurM, $lang)}`}
-                      </td>
-                      <td class="num">
-                        {row.sharePct === null ? "—" : `${number(row.sharePct, 1, $lang)}%`}
-                      </td>
-                      <td class="num">
-                        {row.ratePct === null ? "—" : `${number(row.ratePct, 2, $lang)}%`}
-                      </td>
+                      <th scope="col">{t(COPY.crdColBlock, $lang)}</th>
+                      <th scope="col" class="num">{t(COPY.crdColOwed, $lang)}</th>
+                      <th scope="col" class="num">{t(COPY.crdColOwedShare, $lang)}</th>
+                      <th scope="col" class="num">{t(COPY.crdColRate, $lang)}</th>
                     </tr>
-                  {/each}
-                </tbody>
-              </table>
-            </div>
-            {@render stat(
-              owed.rate.value === null ? "—" : `${number(owed.rate.value, 2, $lang)}%`,
-              t(COPY.crdKOwedRate, $lang),
-              COPY.crdWhoseEcb,
-              owed.rate.refPeriod,
-              owed.rate.sourceUrl
-            )}
-            <div class="read-body">
-              <p>
-                <span class="l-bg">
-                  Сумите са от БНБ, а лихвата върху тях от ЕЦБ, която не публикува колко се дължи.
-                  Картите са вътре в овърдрафта, така че нищо не е броено два пъти.
-                </span>
-                <span class="l-en">
-                  The amounts are BNB's and the rate on them the ECB's, who do not publish how much
-                  is owed. Cards are inside the overdraft row, so nothing is counted twice.
-                </span>
-              </p>
-              <p>
-                <span class="l-bg">{COPY.crdBeforeEuro.bg}</span>
-                <span class="l-en">{COPY.crdBeforeEuro.en}</span>
-              </p>
-            </div>
-          </details>
-        </section>
-      {/if}
+                  </thead>
+                  <tbody>
+                    {#each owed.blocks as row (row.block)}
+                      <tr>
+                        <th scope="row">
+                          {t(BLOCK_LABEL[row.block] ?? COPY.crdBlockOther, $lang)}
+                        </th>
+                        <td class="num">
+                          {row.volumeEurM === null ? "—" : `${integer(row.volumeEurM, $lang)}`}
+                        </td>
+                        <td class="num">
+                          {row.sharePct === null ? "—" : `${number(row.sharePct, 1, $lang)}%`}
+                        </td>
+                        <td class="num">
+                          {row.ratePct === null ? "—" : `${number(row.ratePct, 2, $lang)}%`}
+                        </td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+              <div class="read-body">
+                {#if owed.ratePct !== null}
+                  <p>{t(COPY.crdKOwedRate, $lang, { pct: number(owed.ratePct, 2, $lang) })}</p>
+                {/if}
+                <p>
+                  <span class="l-bg">
+                    Сумите и лихвите са от БНБ. Картите са вътре в овърдрафта, така че нищо не е
+                    броено два пъти.
+                  </span>
+                  <span class="l-en">
+                    The amounts and the rates are BNB's. Cards are inside the overdraft row, so
+                    nothing is counted twice.
+                  </span>
+                </p>
+                <p>
+                  <span class="l-bg">{COPY.crdBeforeEuro.bg}</span>
+                  <span class="l-en">{COPY.crdBeforeEuro.en}</span>
+                </p>
+              </div>
+            </details>
+          </section>
+        {/if}
 
-      {#if savings}
-        {@const held = savings.series}
-        <section id="savings">
-          <h3>
-            <span class="l-bg">Колко имат срещу колкото дължат</span>
-            <span class="l-en">What they have against what they owe</span>
-          </h3>
-          <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
+        {#if savings}
+          {@const held = savings.series}
+          <section id="savings">
+            <h3>
+              <span class="l-bg">Колко имат срещу колкото дължат</span>
+              <span class="l-en">What they have against what they owe</span>
+            </h3>
+            <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
                publisher's figure with a link out to it. Both sides of the
                division are linked where it is stated. -->
-          <p class="ours">
-            <strong>{savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}</strong>
-            <span class="l-bg">
-              имат домакинствата в банките на всяко евро дълг. През {periodLong(savings.from, "bg")} са
-              били {euro(savings.ratioFirst, "bg", 2)}.
-            </span>
-            <span class="l-en">
-              is what households have in the banks for every euro they owe. In {periodLong(
-                savings.from,
-                "en"
-              )} it was {euro(savings.ratioFirst, "en", 2)}.
-            </span>
-            <span class="src">
+            <p class="ours">
+              <strong>{savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}</strong>
               <span class="l-bg">
-                наша сметка: <a href={savings.depositsSourceUrl} rel="noopener">парите</a> делено на
-                <a href={savings.loansSourceUrl} rel="noopener">дълга</a>, ЕЦБ · {periodLong(
-                  savings.refPeriod,
+                имат домакинствата в банките на всяко евро дълг. През {periodLong(
+                  savings.from,
                   "bg"
-                )}
+                )} са били {euro(savings.ratioFirst, "bg", 2)}.
               </span>
               <span class="l-en">
-                ours: <a href={savings.depositsSourceUrl} rel="noopener">the money</a> divided by
-                <a href={savings.loansSourceUrl} rel="noopener">the debt</a>, ECB · {periodLong(
-                  savings.refPeriod,
+                is what households have in the banks for every euro they owe. In {periodLong(
+                  savings.from,
                   "en"
-                )}
+                )} it was {euro(savings.ratioFirst, "en", 2)}.
               </span>
-            </span>
-          </p>
-          <details class="read">
-            {@render foldHead(CHART_AND)}
-            <div class="stats">
-              {@render stat(
-                savings.depositsEurM === null
-                  ? "—"
-                  : `${bn(savings.depositsEurM)} ${t(COPY.crdBn, $lang)}`,
-                t(COPY.crdKHeld, $lang),
-                COPY.crdWhoseEcb,
-                savings.refPeriod,
-                savings.depositsSourceUrl
-              )}
-              {@render stat(
-                savings.loansEurM === null
-                  ? "—"
-                  : `${bn(savings.loansEurM)} ${t(COPY.crdBn, $lang)}`,
-                t(COPY.crdKHeldOwed, $lang),
-                COPY.crdWhoseEcb,
-                savings.refPeriod,
-                savings.loansSourceUrl
-              )}
+              <span class="src">
+                <span class="l-bg">
+                  наша сметка: <a href={httpUrl(ecbPage(savings.depositsSourceUrl))} rel="noopener">
+                    парите
+                  </a>
+                  делено на
+                  <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">дълга</a>, ЕЦБ · {periodLong(
+                    savings.refPeriod,
+                    "bg"
+                  )}
+                </span>
+                <span class="l-en">
+                  ours: <a href={httpUrl(ecbPage(savings.depositsSourceUrl))} rel="noopener">
+                    the money
+                  </a>
+                  divided by
+                  <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">the debt</a>,
+                  ECB · {periodLong(savings.refPeriod, "en")}
+                </span>
+              </span>
+            </p>
+            <details class="read">
+              {@render foldHead(CHART_AND)}
+              <div class="stats">
+                {@render stat(
+                  savings.depositsEurM === null
+                    ? "—"
+                    : `${bn(savings.depositsEurM)} ${t(COPY.crdBn, $lang)}`,
+                  t(COPY.crdKHeld, $lang),
+                  COPY.crdWhoseEcb,
+                  savings.refPeriod,
+                  savings.depositsSourceUrl
+                )}
+                {@render stat(
+                  savings.loansEurM === null
+                    ? "—"
+                    : `${bn(savings.loansEurM)} ${t(COPY.crdBn, $lang)}`,
+                  t(COPY.crdKHeldOwed, $lang),
+                  COPY.crdWhoseEcb,
+                  savings.refPeriod,
+                  savings.loansSourceUrl
+                )}
+              </div>
+              {#if held.deposits?.points.length > 1 && held.loans?.points.length > 1}
+                {@const axis = niceTicks(0, savings.scaleMax, 4)}
+                <figure class="chart">
+                  <div
+                    class="plot"
+                    use:readout={readAt(held.deposits.points, [
+                      [COPY.crdKeyHeld, null, eurM],
+                      [COPY.crdKeyOwedBsi, held.loans, eurM],
+                    ])}
+                  >
+                    {@render yAxis(
+                      axis.values.map((v) => ({
+                        at: tickAt(v, axis),
+                        label: v === 0 ? "0" : bn(v, 0),
+                      }))
+                    )}
+                    <svg
+                      class="pane"
+                      viewBox="0 0 {CH_W} {CH_H}"
+                      role="img"
+                      aria-label={t(COPY.crdChartSavings, $lang, {
+                        from: periodLong(savings.from, $lang),
+                        to: periodLong(savings.to, $lang),
+                        dFrom: integer(held.deposits.first?.value, $lang),
+                        dTo: integer(held.deposits.latest?.value, $lang),
+                        lFrom: integer(held.loans.first?.value, $lang),
+                        lTo: integer(held.loans.latest?.value, $lang),
+                        rFrom: number(savings.ratioFirst, 2, $lang),
+                        rTo: number(savings.ratioLatest, 2, $lang),
+                      })}
+                    >
+                      {#each axis.values as v (v)}
+                        <line
+                          class="plot-grid"
+                          x1="0"
+                          y1={yOf(v, axis)}
+                          x2={CH_W}
+                          y2={yOf(v, axis)}
+                        />
+                      {/each}
+                      {#each xTicks(held.deposits) as tick (tick.year)}
+                        <line
+                          class="plot-year"
+                          x1={yearX(tick.at)}
+                          y1="0"
+                          x2={yearX(tick.at)}
+                          y2={CH_H}
+                        />
+                      {/each}
+                      <path class="plot-line" d={path(held.deposits, axis)} />
+                      <path class="plot-line second" d={path(held.loans, axis)} />
+                      {@render lastPoint(held.loans, axis, CH_H, "second")}
+                      {@render lastPoint(held.deposits, axis)}
+                      <line
+                        class="plot-axis"
+                        x1="0"
+                        y1={yOf(0, axis)}
+                        x2={CH_W}
+                        y2={yOf(0, axis)}
+                      />
+                      <!-- One hit box per month carrying both readings, because the
+                   question a reader has at a given month is the gap rather than
+                   either line, and two overlapping targets answer half of it. -->
+                      {#each held.deposits.points as p, i (p.period)}
+                        <rect
+                          class="plot-hit"
+                          x={xOf(i, held.deposits.points.length) - 2}
+                          y="0"
+                          width="4"
+                          height={CH_H}
+                        >
+                          <title>
+                            {periodLong(p.period, $lang)}: {integer(p.value, $lang)} / {integer(
+                              held.loans.points[i]?.value,
+                              $lang
+                            )}
+                            {t(COPY.crdStockUnit, $lang)}
+                          </title>
+                        </rect>
+                      {/each}
+                    </svg>
+                    {@render xYears(xTicks(held.deposits))}
+                  </div>
+                  <figcaption>
+                    <span class="key">{t(COPY.crdKeyHeld, $lang)}</span>
+                    <span class="key consumer">{t(COPY.crdKeyOwedBsi, $lang)}</span>
+                    <span>{t(COPY.crdAxisBn, $lang)}</span>
+                  </figcaption>
+                </figure>
+              {/if}
+              <div class="read-body">
+                <p>
+                  <span class="l-bg">
+                    Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото
+                    брои БНБ, защото ЕЦБ слага при домакинствата и читалища, църкви и синдикати. И
+                    двете суми са нейни, за да се дели едно и също. За България ги има от {periodLong(
+                      savings.startsAt,
+                      "bg"
+                    )}
+                  </span>
+                  <span class="l-en">
+                    The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
+                    counts it, because the ECB puts community centres, churches and trade unions in
+                    with households. Both amounts are the ECB's, so like is divided by like. It has
+                    them for Bulgaria from {periodLong(savings.startsAt, "en")}.
+                  </span>
+                </p>
+              </div>
+            </details>
+          </section>
+        {/if}
+
+        <!-- What the bank pays the reader, in one place: a new deposit, against
+           what the money already in one and in a current account earns. -->
+        {#if termDeposit}
+          <section id="deposits">
+            <h3>
+              <span class="l-bg">Какво плаща банката на теб</span>
+              <span class="l-en">What the bank pays you</span>
+            </h3>
+            {@render stat(
+              `${number(termDeposit.rate.value, 2, $lang)}%`,
+              t(COPY.crdDepositNew, $lang),
+              COPY.crdWhoseEcb,
+              termDeposit.rate.refPeriod,
+              termDeposit.rate.sourceUrl,
+              "wide pays"
+            )}
+            <div class="stats rows">
+              {#if termDeposit.stockRatePct !== null}
+                {@render stat(
+                  `${number(termDeposit.stockRatePct, 2, $lang)}%`,
+                  t(COPY.crdDepositStock, $lang),
+                  COPY.crdWhoseEcb,
+                  termDeposit.stockRefPeriod,
+                  termDeposit.stockSourceUrl
+                )}
+              {/if}
+              {#if overnight}
+                {@render stat(
+                  `${number(overnight.value, 2, $lang)}%`,
+                  t(COPY.crdDepositCurrent, $lang),
+                  COPY.crdWhoseEcb,
+                  overnight.refPeriod,
+                  overnight.sourceUrl
+                )}
+              {/if}
             </div>
-            {#if held.deposits?.points.length > 1 && held.loans?.points.length > 1}
-              {@const axis = niceTicks(0, savings.scaleMax, 4)}
+          </section>
+        {/if}
+
+        {#if spread}
+          {@const axis = niceTicks(0, spread.scaleMax, 5)}
+          {@const business = spread.series.business}
+          {@const home = spread.series.home}
+          <section id="business">
+            <h3>
+              <span class="l-bg">Какво плащат фирмите</span>
+              <span class="l-en">What companies pay</span>
+            </h3>
+            {@render stat(
+              spread.business.value === null ? "—" : `${number(spread.business.value, 2, $lang)}%`,
+              t(COPY.crdKBusiness, $lang),
+              COPY.crdWhoseEcb,
+              spread.business.refPeriod,
+              spread.business.sourceUrl,
+              "wide"
+            )}
+            <details class="read">
+              {@render foldHead(CHART_AND)}
+              {@render stat(
+                spread.home.value === null ? "—" : `${number(spread.home.value, 2, $lang)}%`,
+                t(COPY.crdKHomeBuyer, $lang),
+                COPY.crdWhoseEcb,
+                spread.home.refPeriod,
+                spread.home.sourceUrl
+              )}
               <figure class="chart">
                 <div
                   class="plot"
-                  use:readout={readAt(held.deposits.points, [
-                    [COPY.crdKeyHeld, null, eurM],
-                    [COPY.crdKeyOwedBsi, held.loans, eurM],
+                  use:readout={readAt(spread.gap.points, [
+                    [COPY.crdKeyBusiness, business, pct2],
+                    [COPY.crdKeyHomeBuyer, home, pct2],
+                    [null, null, (v) => `${signed(v, 2, $lang)} ${t(COPY.rankPp, $lang)}`],
                   ])}
                 >
                   {@render yAxis(
                     axis.values.map((v) => ({
                       at: tickAt(v, axis),
-                      label: v === 0 ? "0" : bn(v, 0),
+                      label: v === 0 ? "0" : `${number(v, Number.isInteger(v) ? 0 : 1, $lang)}%`,
                     }))
                   )}
                   <svg
                     class="pane"
                     viewBox="0 0 {CH_W} {CH_H}"
                     role="img"
-                    aria-label={t(COPY.crdChartSavings, $lang, {
-                      from: periodLong(savings.from, $lang),
-                      to: periodLong(savings.to, $lang),
-                      dFrom: integer(held.deposits.first?.value, $lang),
-                      dTo: integer(held.deposits.latest?.value, $lang),
-                      lFrom: integer(held.loans.first?.value, $lang),
-                      lTo: integer(held.loans.latest?.value, $lang),
-                      rFrom: number(savings.ratioFirst, 2, $lang),
-                      rTo: number(savings.ratioLatest, 2, $lang),
+                    aria-label={t(COPY.crdChartSpread, $lang, {
+                      from: periodLong(spread.from, $lang),
+                      to: periodLong(spread.to, $lang),
+                      bFrom: number(business.first?.value, 2, $lang),
+                      bTo: number(business.latest?.value, 2, $lang),
+                      hFrom: number(home.first?.value, 2, $lang),
+                      hTo: number(home.latest?.value, 2, $lang),
+                      min: signed(spread.gap.narrowest.value, 2, $lang),
+                      minAt: periodLong(spread.gap.narrowest.period, $lang),
+                      max: signed(spread.gap.widest.value, 2, $lang),
+                      maxAt: periodLong(spread.gap.widest.period, $lang),
                     })}
                   >
                     {#each axis.values as v (v)}
@@ -1973,7 +2186,7 @@
                         y2={yOf(v, axis)}
                       />
                     {/each}
-                    {#each xTicks(held.deposits) as tick (tick.year)}
+                    {#each xTicks(home) as tick (tick.year)}
                       <line
                         class="plot-year"
                         x1={yearX(tick.at)}
@@ -1982,382 +2195,227 @@
                         y2={CH_H}
                       />
                     {/each}
-                    <path class="plot-line" d={path(held.deposits, axis)} />
-                    <path class="plot-line second" d={path(held.loans, axis)} />
-                    {@render lastPoint(held.loans, axis, CH_H, "second")}
-                    {@render lastPoint(held.deposits, axis)}
+                    <path class="plot-line second" d={path(business, axis)} />
+                    <path class="plot-line" d={path(home, axis)} />
+                    {@render lastPoint(business, axis, CH_H, "second")}
+                    {@render lastPoint(home, axis)}
                     <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
-                    <!-- One hit box per month carrying both readings, because the
-                   question a reader has at a given month is the gap rather than
-                   either line, and two overlapping targets answer half of it. -->
-                    {#each held.deposits.points as p, i (p.period)}
+                    {#each spread.gap.points as p, i (p.period)}
                       <rect
                         class="plot-hit"
-                        x={xOf(i, held.deposits.points.length) - 2}
+                        x={xOf(i, spread.gap.points.length) - 2}
                         y="0"
                         width="4"
                         height={CH_H}
                       >
                         <title>
-                          {periodLong(p.period, $lang)}: {integer(p.value, $lang)} / {integer(
-                            held.loans.points[i]?.value,
+                          {periodLong(p.period, $lang)}: {number(
+                            business.points[i]?.value,
+                            2,
                             $lang
-                          )}
-                          {t(COPY.crdStockUnit, $lang)}
+                          )}% ·
+                          {number(home.points[i]?.value, 2, $lang)}% ·
+                          {signed(p.value, 2, $lang)}
                         </title>
                       </rect>
                     {/each}
                   </svg>
-                  {@render xYears(xTicks(held.deposits))}
+                  {@render xYears(xTicks(home))}
                 </div>
                 <figcaption>
-                  <span class="key">{t(COPY.crdKeyHeld, $lang)}</span>
-                  <span class="key consumer">{t(COPY.crdKeyOwedBsi, $lang)}</span>
-                  <span>{t(COPY.crdAxisBn, $lang)}</span>
+                  <span class="key">{t(COPY.crdKeyHomeBuyer, $lang)}</span>
+                  <span class="key consumer">{t(COPY.crdKeyBusiness, $lang)}</span>
                 </figcaption>
               </figure>
-            {/if}
-            <div class="read-body">
-              <p>
-                <span class="l-bg">
-                  Дългът тук е с {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото брои
-                  БНБ, защото ЕЦБ слага при домакинствата и читалища, църкви и синдикати. И двете
-                  суми са нейни, за да се дели едно и също. За България ги има от {periodLong(
-                    savings.startsAt,
-                    "bg"
-                  )}
-                </span>
-                <span class="l-en">
-                  The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB count
-                  it, because the ECB put community centres, churches and trade unions in with
-                  households. Both amounts are theirs, so like is divided by like. They have them
-                  for Bulgaria from {periodLong(savings.startsAt, "en")}.
-                </span>
-              </p>
-            </div>
-          </details>
-        </section>
-      {/if}
-
-      <!-- What the bank pays the reader, in one place: a new deposit, against
-           what the money already in one and in a current account earns. -->
-      {#if termDeposit}
-        <section id="deposits">
-          <h3>
-            <span class="l-bg">Какво плаща банката на теб</span>
-            <span class="l-en">What the bank pays you</span>
-          </h3>
-          {@render stat(
-            `${number(termDeposit.rate.value, 2, $lang)}%`,
-            t(COPY.crdDepositNew, $lang),
-            COPY.crdWhoseEcb,
-            termDeposit.rate.refPeriod,
-            termDeposit.rate.sourceUrl,
-            "wide pays"
-          )}
-          <div class="stats rows">
-            {#if termDeposit.stockRatePct !== null}
-              {@render stat(
-                `${number(termDeposit.stockRatePct, 2, $lang)}%`,
-                t(COPY.crdDepositStock, $lang),
-                COPY.crdWhoseEcb,
-                termDeposit.stockRefPeriod,
-                termDeposit.stockSourceUrl
-              )}
-            {/if}
-            {#if overnight}
-              {@render stat(
-                `${number(overnight.value, 2, $lang)}%`,
-                t(COPY.crdDepositCurrent, $lang),
-                COPY.crdWhoseEcb,
-                overnight.refPeriod,
-                overnight.sourceUrl
-              )}
-            {/if}
-          </div>
-        </section>
-      {/if}
-
-      {#if spread}
-        {@const axis = niceTicks(0, spread.scaleMax, 5)}
-        {@const business = spread.series.business}
-        {@const home = spread.series.home}
-        <section id="business">
-          <h3>
-            <span class="l-bg">Какво плащат фирмите</span>
-            <span class="l-en">What companies pay</span>
-          </h3>
-          {@render stat(
-            spread.business.value === null ? "—" : `${number(spread.business.value, 2, $lang)}%`,
-            t(COPY.crdKBusiness, $lang),
-            COPY.crdWhoseEcb,
-            spread.business.refPeriod,
-            spread.business.sourceUrl,
-            "wide"
-          )}
-          <details class="read">
-            {@render foldHead(CHART_AND)}
-            {@render stat(
-              spread.home.value === null ? "—" : `${number(spread.home.value, 2, $lang)}%`,
-              t(COPY.crdKHomeBuyer, $lang),
-              COPY.crdWhoseEcb,
-              spread.home.refPeriod,
-              spread.home.sourceUrl
-            )}
-            <figure class="chart">
-              <div
-                class="plot"
-                use:readout={readAt(spread.gap.points, [
-                  [COPY.crdKeyBusiness, business, pct2],
-                  [COPY.crdKeyHomeBuyer, home, pct2],
-                  [null, null, (v) => `${signed(v, 2, $lang)} ${t(COPY.rankPp, $lang)}`],
-                ])}
-              >
-                {@render yAxis(
-                  axis.values.map((v) => ({
-                    at: tickAt(v, axis),
-                    label: v === 0 ? "0" : `${number(v, Number.isInteger(v) ? 0 : 1, $lang)}%`,
-                  }))
-                )}
-                <svg
-                  class="pane"
-                  viewBox="0 0 {CH_W} {CH_H}"
-                  role="img"
-                  aria-label={t(COPY.crdChartSpread, $lang, {
-                    from: periodLong(spread.from, $lang),
-                    to: periodLong(spread.to, $lang),
-                    bFrom: number(business.first?.value, 2, $lang),
-                    bTo: number(business.latest?.value, 2, $lang),
-                    hFrom: number(home.first?.value, 2, $lang),
-                    hTo: number(home.latest?.value, 2, $lang),
-                    min: signed(spread.gap.narrowest.value, 2, $lang),
-                    minAt: periodLong(spread.gap.narrowest.period, $lang),
-                    max: signed(spread.gap.widest.value, 2, $lang),
-                    maxAt: periodLong(spread.gap.widest.period, $lang),
-                  })}
-                >
-                  {#each axis.values as v (v)}
-                    <line class="plot-grid" x1="0" y1={yOf(v, axis)} x2={CH_W} y2={yOf(v, axis)} />
-                  {/each}
-                  {#each xTicks(home) as tick (tick.year)}
-                    <line
-                      class="plot-year"
-                      x1={yearX(tick.at)}
-                      y1="0"
-                      x2={yearX(tick.at)}
-                      y2={CH_H}
-                    />
-                  {/each}
-                  <path class="plot-line second" d={path(business, axis)} />
-                  <path class="plot-line" d={path(home, axis)} />
-                  {@render lastPoint(business, axis, CH_H, "second")}
-                  {@render lastPoint(home, axis)}
-                  <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
-                  {#each spread.gap.points as p, i (p.period)}
-                    <rect
-                      class="plot-hit"
-                      x={xOf(i, spread.gap.points.length) - 2}
-                      y="0"
-                      width="4"
-                      height={CH_H}
-                    >
-                      <title>
-                        {periodLong(p.period, $lang)}: {number(
-                          business.points[i]?.value,
-                          2,
-                          $lang
-                        )}% ·
-                        {number(home.points[i]?.value, 2, $lang)}% ·
-                        {signed(p.value, 2, $lang)}
-                      </title>
-                    </rect>
-                  {/each}
-                </svg>
-                {@render xYears(xTicks(home))}
-              </div>
-              <figcaption>
-                <span class="key">{t(COPY.crdKeyHomeBuyer, $lang)}</span>
-                <span class="key consumer">{t(COPY.crdKeyBusiness, $lang)}</span>
-              </figcaption>
-            </figure>
-            <div class="read-body">
-              <!-- WHY they can come apart, never which is dearer today: the
+              <div class="read-body">
+                <!-- WHY they can come apart, never which is dearer today: the
                    ordering is this month's payload, the funding is structural.
                    The deposit claim is `#savings`'s own. -->
-              <p>
-                <span class="l-bg">
-                  Разликата е {number(Math.abs(spread.gap.latest.value), 2, "bg")} пункта (наша сметка:
-                  едната лихва минус другата, за {periodLong(spread.gap.latest.period, "bg")}).
-                  Най-малка е била {signed(spread.gap.narrowest.value, 2, "bg")} през {periodLong(
-                    spread.gap.narrowest.period,
-                    "bg"
-                  )}, най-голяма {signed(spread.gap.widest.value, 2, "bg")} през {periodLong(
-                    spread.gap.widest.period,
-                    "bg"
-                  )}
-                </span>
-                <span class="l-en">
-                  They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (ours: one
-                  rate minus the other, for {periodLong(spread.gap.latest.period, "en")}). The gap
-                  was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
-                    spread.gap.narrowest.period,
-                    "en"
-                  )} and widest at {signed(spread.gap.widest.value, 2, "en")} in {periodLong(
-                    spread.gap.widest.period,
-                    "en"
-                  )}.
-                </span>
-              </p>
-              <p>
-                <span class="l-bg">
-                  Двете лихви не са длъжни да вървят заедно. Кредитът за фирма следва лихвата на ЕЦБ
-                  по-бързо, а жилищният се плаща с парите на домакинствата в банките, които по
-                  разплащателна сметка получават {overnight
-                    ? number(overnight.value, 2, "bg")
-                    : "—"}%.
-                </span>
-                <span class="l-en">
-                  The two rates are under no obligation to move together. A company loan follows the
-                  ECB's rate sooner, while home loans are paid for with the money households keep in
-                  the banks, which in a current account earns {overnight
-                    ? number(overnight.value, 2, "en")
-                    : "—"}%.
-                </span>
-              </p>
-            </div>
-          </details>
-        </section>
-      {/if}
+                <p>
+                  <span class="l-bg">
+                    Разликата е {number(Math.abs(spread.gap.latest.value), 2, "bg")} пункта (наша сметка:
+                    едната лихва минус другата, за {periodLong(spread.gap.latest.period, "bg")}).
+                    Най-малка е била {signed(spread.gap.narrowest.value, 2, "bg")} през {periodLong(
+                      spread.gap.narrowest.period,
+                      "bg"
+                    )}, най-голяма {signed(spread.gap.widest.value, 2, "bg")} през {periodLong(
+                      spread.gap.widest.period,
+                      "bg"
+                    )}
+                  </span>
+                  <span class="l-en">
+                    They are {number(Math.abs(spread.gap.latest.value), 2, "en")} points apart (ours:
+                    one rate minus the other, for {periodLong(spread.gap.latest.period, "en")}). The
+                    gap was narrowest at {signed(spread.gap.narrowest.value, 2, "en")} in {periodLong(
+                      spread.gap.narrowest.period,
+                      "en"
+                    )} and widest at {signed(spread.gap.widest.value, 2, "en")} in {periodLong(
+                      spread.gap.widest.period,
+                      "en"
+                    )}.
+                  </span>
+                </p>
+                <p>
+                  <span class="l-bg">
+                    Двете лихви не са длъжни да вървят заедно. Кредитът за фирма следва лихвата на
+                    ЕЦБ по-бързо, а жилищният се плаща с парите на домакинствата в банките, които по
+                    разплащателна сметка получават {overnight
+                      ? number(overnight.value, 2, "bg")
+                      : "—"}%.
+                  </span>
+                  <span class="l-en">
+                    The two rates are under no obligation to move together. A company loan follows
+                    the ECB's rate sooner, while home loans are paid for with the money households
+                    keep in the banks, which in a current account earns {overnight
+                      ? number(overnight.value, 2, "en")
+                      : "—"}%.
+                  </span>
+                </p>
+              </div>
+            </details>
+          </section>
+        {/if}
 
-      {#if arrears}
-        <section id="arrears">
-          <h3>
-            <span class="l-bg">Колко не се плаща навреме</span>
-            <span class="l-en">How much is not paid on time</span>
-          </h3>
-          {@render stat(
-            arrears.households === null ? "—" : `${number(arrears.households, 2, $lang)}%`,
-            t(COPY.crdKArrears, $lang),
-            COPY.crdWhoseEcb,
-            arrears.refPeriod,
-            arrears.scopeSourceUrls.households,
-            "wide"
-          )}
-          <details class="read">
-            {@render foldHead(CHART_AND)}
-            <div class="stats">
-              {@render stat(
-                arrears.corporations === null ? "—" : `${number(arrears.corporations, 2, $lang)}%`,
-                t(COPY.crdKArrearsFirms, $lang),
-                COPY.crdWhoseEcb,
-                arrears.refPeriod,
-                arrears.scopeSourceUrls.corporations
-              )}
-              {@render stat(
-                arrears.allCounterparties === null
-                  ? "—"
-                  : `${number(arrears.allCounterparties, 2, $lang)}%`,
-                t(COPY.crdKArrearsAll, $lang),
-                COPY.crdWhoseEcb,
-                arrears.refPeriod,
-                arrears.scopeSourceUrls.all
-              )}
-            </div>
-            {#if arrears.series.households.points.length > 1}
-              {@const axis = niceTicks(
-                0,
-                Math.max(arrears.series.corporations.max, arrears.series.households.max),
-                4
-              )}
-              <figure class="chart">
-                <div
-                  class="plot"
-                  use:readout={readAt(arrears.series.households.points, [
-                    [COPY.crdKeyHouseholds, null, pct2],
-                    [COPY.crdKeyFirms, arrears.series.corporations, pct2],
-                  ])}
-                >
-                  {@render yAxis(
-                    axis.values.map((v) => ({
-                      at: tickAt(v, axis),
-                      label: v === 0 ? "0" : `${number(v, 0, $lang)}%`,
-                    }))
-                  )}
-                  <svg
-                    class="pane"
-                    viewBox="0 0 {CH_W} {CH_H}"
-                    role="img"
-                    aria-label={t(COPY.crdChartArrears, $lang, {
-                      from: periodLong(arrears.series.households.from, $lang),
-                      to: periodLong(arrears.series.households.to, $lang),
-                      hFrom: number(arrears.series.households.first?.value, 2, $lang),
-                      hTo: number(arrears.series.households.latest?.value, 2, $lang),
-                      cFrom: number(arrears.series.corporations.first?.value, 2, $lang),
-                      cTo: number(arrears.series.corporations.latest?.value, 2, $lang),
-                    })}
+        {#if arrears}
+          <section id="arrears">
+            <h3>
+              <span class="l-bg">Колко не се плаща навреме</span>
+              <span class="l-en">How much is not paid on time</span>
+            </h3>
+            {@render stat(
+              arrears.households === null ? "—" : `${number(arrears.households, 2, $lang)}%`,
+              t(COPY.crdKArrears, $lang),
+              COPY.crdWhoseEcb,
+              arrears.refPeriod,
+              arrears.scopeSourceUrls.households,
+              "wide"
+            )}
+            <details class="read">
+              {@render foldHead(CHART_AND)}
+              <div class="stats">
+                {@render stat(
+                  arrears.corporations === null
+                    ? "—"
+                    : `${number(arrears.corporations, 2, $lang)}%`,
+                  t(COPY.crdKArrearsFirms, $lang),
+                  COPY.crdWhoseEcb,
+                  arrears.refPeriod,
+                  arrears.scopeSourceUrls.corporations
+                )}
+                {@render stat(
+                  arrears.allCounterparties === null
+                    ? "—"
+                    : `${number(arrears.allCounterparties, 2, $lang)}%`,
+                  t(COPY.crdKArrearsAll, $lang),
+                  COPY.crdWhoseEcb,
+                  arrears.refPeriod,
+                  arrears.scopeSourceUrls.all
+                )}
+              </div>
+              {#if arrears.series.households.points.length > 1}
+                {@const axis = niceTicks(
+                  0,
+                  Math.max(arrears.series.corporations.max, arrears.series.households.max),
+                  4
+                )}
+                <figure class="chart">
+                  <div
+                    class="plot"
+                    use:readout={readAt(arrears.series.households.points, [
+                      [COPY.crdKeyHouseholds, null, pct2],
+                      [COPY.crdKeyFirms, arrears.series.corporations, pct2],
+                    ])}
                   >
-                    {#each axis.values as v (v)}
+                    {@render yAxis(
+                      axis.values.map((v) => ({
+                        at: tickAt(v, axis),
+                        label: v === 0 ? "0" : `${number(v, 0, $lang)}%`,
+                      }))
+                    )}
+                    <svg
+                      class="pane"
+                      viewBox="0 0 {CH_W} {CH_H}"
+                      role="img"
+                      aria-label={t(COPY.crdChartArrears, $lang, {
+                        from: periodLong(arrears.series.households.from, $lang),
+                        to: periodLong(arrears.series.households.to, $lang),
+                        hFrom: number(arrears.series.households.first?.value, 2, $lang),
+                        hTo: number(arrears.series.households.latest?.value, 2, $lang),
+                        cFrom: number(arrears.series.corporations.first?.value, 2, $lang),
+                        cTo: number(arrears.series.corporations.latest?.value, 2, $lang),
+                      })}
+                    >
+                      {#each axis.values as v (v)}
+                        <line
+                          class="plot-grid"
+                          x1="0"
+                          y1={yOf(v, axis)}
+                          x2={CH_W}
+                          y2={yOf(v, axis)}
+                        />
+                      {/each}
+                      {#each xTicks(arrears.series.households) as tick (tick.year)}
+                        <line
+                          class="plot-year"
+                          x1={yearX(tick.at)}
+                          y1="0"
+                          x2={yearX(tick.at)}
+                          y2={CH_H}
+                        />
+                      {/each}
+                      <path class="plot-line second" d={path(arrears.series.corporations, axis)} />
+                      <path class="plot-line" d={path(arrears.series.households, axis)} />
+                      {@render lastPoint(arrears.series.corporations, axis, CH_H, "second")}
+                      {@render lastPoint(arrears.series.households, axis)}
                       <line
-                        class="plot-grid"
+                        class="plot-axis"
                         x1="0"
-                        y1={yOf(v, axis)}
+                        y1={yOf(0, axis)}
                         x2={CH_W}
-                        y2={yOf(v, axis)}
+                        y2={yOf(0, axis)}
                       />
-                    {/each}
-                    {#each xTicks(arrears.series.households) as tick (tick.year)}
-                      <line
-                        class="plot-year"
-                        x1={yearX(tick.at)}
-                        y1="0"
-                        x2={yearX(tick.at)}
-                        y2={CH_H}
-                      />
-                    {/each}
-                    <path class="plot-line second" d={path(arrears.series.corporations, axis)} />
-                    <path class="plot-line" d={path(arrears.series.households, axis)} />
-                    {@render lastPoint(arrears.series.corporations, axis, CH_H, "second")}
-                    {@render lastPoint(arrears.series.households, axis)}
-                    <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
-                    {#each arrears.series.households.points as p, i (p.period)}
-                      <rect
-                        class="plot-hit"
-                        x={xOf(i, arrears.series.households.points.length) - 4}
-                        y="0"
-                        width="8"
-                        height={CH_H}
-                      >
-                        <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
-                      </rect>
-                    {/each}
-                  </svg>
-                  {@render xYears(xTicks(arrears.series.households))}
-                </div>
-                <figcaption>
-                  <span class="key housing">{t(COPY.crdKeyHouseholds, $lang)}</span>
-                  <span class="key consumer">{t(COPY.crdKeyFirms, $lang)}</span>
-                </figcaption>
-              </figure>
-            {/if}
-            <div class="read-body">
-              <p>
-                <span class="l-bg">
-                  В новините обикновено излиза числото за всички кредити заедно. Тези излизат около
-                  пет месеца след тримесечието, затова са по-стари от лихвите горе. БНБ има и свое
-                  число, смятано по друг начин.
-                </span>
-                <span class="l-en">
-                  The news usually quotes the figure for every loan together. These land about five
-                  months after the quarter, so they are older than the rates above. BNB have a
-                  figure of their own, worked out another way.
-                </span>
-              </p>
-            </div>
-          </details>
-        </section>
-      {/if}
-    </div>
+                      {#each arrears.series.households.points as p, i (p.period)}
+                        <rect
+                          class="plot-hit"
+                          x={xOf(i, arrears.series.households.points.length) - 4}
+                          y="0"
+                          width="8"
+                          height={CH_H}
+                        >
+                          <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+                        </rect>
+                      {/each}
+                    </svg>
+                    {@render xYears(xTicks(arrears.series.households))}
+                  </div>
+                  <figcaption>
+                    <span class="key housing">{t(COPY.crdKeyHouseholds, $lang)}</span>
+                    <span class="key consumer">{t(COPY.crdKeyFirms, $lang)}</span>
+                  </figcaption>
+                </figure>
+              {/if}
+              <div class="read-body">
+                <p>
+                  <span class="l-bg">
+                    В новините обикновено излиза числото за всички кредити заедно. Тези излизат
+                    около пет месеца след тримесечието, затова са по-стари от лихвите горе. БНБ има
+                    и свое число, смятано по друг начин.
+                  </span>
+                  <span class="l-en">
+                    The news usually quotes the figure for every loan together. These land about
+                    five months after the quarter, so they are older than the rates above. BNB has a
+                    figure of its own, worked out another way.
+                  </span>
+                </p>
+              </div>
+            </details>
+          </section>
+        {/if}
+      </div>
+    </details>
   </section>
+
+  <NextQuestions from="credit" />
 </main>
 
 <!-- The two snippets both charts share. The tick VALUES come out of `plot.js`
@@ -2423,7 +2481,7 @@
     /* A link to a section lands it under the stuck masthead, not behind it. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  main > section > h2,
+  .fold h2,
   .say > h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
@@ -2696,6 +2754,10 @@
   .chart figcaption .key.floor::before {
     border-top-color: var(--ink-2);
   }
+  /* The four rows and their chart stand abreast, which a measure has no room for. */
+  #fixation .read {
+    max-width: none;
+  }
   /* Three columns do not want the whole measure, for the reason
      `.fig-table.afford` gives on /market/. The provenance cell is set in the
      cards' own source register, so the table and the card agree. */
@@ -2751,8 +2813,7 @@
       column-gap: 2.5rem;
       align-items: start;
     }
-    .answer > .empty,
-    .ends {
+    .answer > .empty {
       grid-column: 1 / -1;
     }
   }
@@ -2905,8 +2966,7 @@
     margin: 0 0 8px;
   }
   .part + .part,
-  .col + .col,
-  .col + .ends {
+  .col + .col {
     margin-top: 26px;
   }
   @media screen and (min-width: 72em) {
@@ -2924,6 +2984,17 @@
   }
   .eg > a {
     color: inherit;
+  }
+  .which {
+    margin-top: 10px;
+  }
+  .which > p {
+    margin: 10px 0 0;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .sum > .print {
+    margin: 14px 0 4px;
   }
   .bank,
   .bank + .note {
@@ -2971,11 +3042,6 @@
     font-weight: 400;
     text-align: left;
     padding-right: 12px;
-  }
-  .receipt th small {
-    display: block;
-    font-size: var(--fs-small);
-    color: var(--ink-2);
   }
   .receipt .num {
     text-align: right;
@@ -3172,7 +3238,7 @@
     print-color-adjust: exact;
   }
   .rise .base {
-    background: var(--series-2);
+    background: var(--muted);
   }
   .rise .plus {
     background: var(--erode);
@@ -3181,13 +3247,6 @@
     grid-column: 1 / -1;
     font-size: var(--fs-small);
     color: var(--ink-2);
-  }
-  .ends {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
   }
   .print {
     font: inherit;

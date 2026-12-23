@@ -11,7 +11,7 @@
 -->
 <script>
   import { COPY, t } from "$lib/content.js";
-  import { dateLong, euro, httpUrl, integer } from "$lib/format.js";
+  import { bnbRelease, dateLong, euro, httpUrl, integer } from "$lib/format.js";
   import { downPaymentAhead } from "$lib/view/home.js";
 
   const {
@@ -51,7 +51,7 @@
   {/each}
   {t(COPY.limitsAheadCap, lang)}
   {#if ahead.sourceUrl}
-    <a href={httpUrl(ahead.sourceUrl)} target="_blank" rel="noopener noreferrer">
+    <a href={httpUrl(bnbRelease(ahead.sourceUrl, lang))} target="_blank" rel="noopener noreferrer">
       {t(COPY.crdWhoseBnb, lang)} ↗
     </a>
   {/if}

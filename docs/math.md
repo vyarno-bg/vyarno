@@ -472,12 +472,17 @@ repayment plan charges a twelfth of it a month. So `view/loan.js#loanRate` marks
 a typed rate nominal and the published one effective, and
 `mirror.js#monthlyRate` takes r/12 for the first and the twelfth root for the
 second. Compounded as if it were published, a typed 2.43% on €100 000 over 25
-years would quote €443.76 against the €445.10 the bank's plan shows. The
-receipt gives the published average as the contract rate it comes to,
-12 × ((1 + x)^(1/12) − 1): 2.40% for 2.43%, and the line under the box says
-which of an offer's two numbers goes in it. A bank that counts interest on the
-days in each month can still differ a little, and the page says so. Everywhere else the rate is the published one and stays
-compounded: `/sdelka/`, the calculator and the tiles.
+years would quote €443.76 against the €445.10 the bank's plan shows. A contract
+writes the published average as 12 × ((1 + x)^(1/12) − 1), 2.40% for 2.43%, which
+the page does not print: beside an offer it is a third number to choose from.
+The note under the box says which of an offer's two goes in it. A bank that
+counts interest on the days in each month can still differ a little, and the
+page says so. Wherever no rate is typed it is the published one and stays
+compounded.
+
+**A monthly payment on `/credit/` is rounded to the cent before anything is
+added up from it**, as the bank's plan rounds it, so what is repaid in all is
+the printed payment times the printed number of payments.
 
 **What the calculator on `/credit/` does with one annuity** (`view/loan.js`).
 «Ако лихвата се качи» is the same loan, term and kind of rate priced at 1, 2 and
@@ -752,11 +757,12 @@ subtraction happened is that the rate it leaves is the one the ЕЦБ publish** 
 €205 m at 6.46% looks no more right than €695 m at 13.2%, so the gate is the
 evidence and not the arithmetic.
 
-**The blend never reaches the page.** `outstanding.rate_pct` is the ЕЦБ's own
-`A20`, so the amount is БНБ's and the rate beside it is a publisher's. The blend
-is a gate's working: four amounts and four rates must reproduce a figure the ЕЦБ
-publish independently, which is the only check here that can catch a wrong euro
-amount — transposing two volumes leaves eight believable numbers and moves the
+**The blend is the average `/credit/` prints under the four blocks**, as ours:
+a reader who weighs the table's own rates by its own amounts gets that number.
+`outstanding.rate_pct` is the ЕЦБ's `A20`, a few hundredths away and from the
+other publisher, and under this table it reads as a mistake in it. The two held
+together are also the gate, the only check here that can catch a wrong euro
+amount: transposing two volumes leaves eight believable numbers and moves the
 blend by almost a full point.
 
 **A ratio is not a rate, and the NPL figures are ratios of two stocks the ЕЦБ

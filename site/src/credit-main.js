@@ -14,6 +14,7 @@ import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/chart.css";
 import "./lib/desk.css";
+import "./lib/fold.css";
 import "./lib/print.js";
 import Credit from "./Credit.svelte";
 import { loadAll } from "./lib/data.js";
