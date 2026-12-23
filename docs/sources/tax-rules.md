@@ -198,7 +198,9 @@ Contributions stop at the ceiling on all three and tax does not.
 - **Somebody insured elsewhere the same month**, a salary beside the fee most often:
   the threshold falls away and the ceiling is shared.
 - **40% expenses**: authors' fees, crafts, lawyers and notaries. The page counts a
-  quarter, which is everybody else.
+  quarter, which is everybody else, and says under the three that these keep more.
+- **The minimum insurable income by occupation**, on the salary: said in words, as
+  on `/salary/` ([`legislative.md`](./legislative.md) §"What the table leaves out").
 - **ДДС**, and an uneven year: the self-employed settle on the year's average month.
 
 ## The year turns

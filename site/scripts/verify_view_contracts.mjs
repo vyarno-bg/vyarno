@@ -12,6 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contractAnswers, contractReceipt, contractRules } from "../src/lib/view/contracts.js";
 import { bgLabourCost } from "../src/lib/mirror.js";
+import { SHOWN_AHEAD_DAYS } from "../src/lib/view/payroll.js";
 import { published } from "./published-payload.mjs";
 
 const RULES = published("payroll_tax_rules");
@@ -19,19 +20,27 @@ const PAYROLL = published("payroll");
 const on = (today) => contractRules({ rules: RULES, payroll: PAYROLL, today });
 
 test("the pay rules and the fee rules are never of two years", () => {
-  if (!RULES.next || !PAYROLL.next) return;
-  const from = RULES.next.effective_from;
+  // Two sets of our own, because the published files carry a second for a few
+  // weeks of the year and this has to hold in the others.
+  const from = "2032-01-01";
+  const two = ({ next: _next, ...now }, field) => ({
+    ...now,
+    ...{ as_of: "2031-11-20", effective_year: 2031, effective_from: "2031-01-01", [field]: 700 },
+    next: { ...now, effective_year: 2032, effective_from: from, [field]: 800 },
+  });
+  const rules = two(RULES, "self_employed_min_eur");
+  const payroll = two(PAYROLL, "min_wage_gross_eur");
+  const at = (today) => {
+    const { year, ahead, minWage, fee } = contractRules({ rules, payroll, today });
+    return [year, ahead, minWage, fee.selfMin];
+  };
   const eve = (n) => new Date(Date.parse(from) - n * 86400000).toISOString().slice(0, 10);
-  // Two weeks ahead the printed set is shown and dated; before that it is not.
-  assert.equal(on(eve(15)).minWage, PAYROLL.min_wage_gross_eur);
-  assert.equal(on(eve(15)).fee.selfMin, RULES.self_employed_min_eur);
-  assert.equal(on(eve(15)).ahead, null);
-  assert.equal(on(eve(14)).minWage, PAYROLL.next.min_wage_gross_eur);
-  assert.equal(on(eve(14)).fee.selfMin, RULES.next.self_employed_min_eur);
-  assert.deepEqual(on(eve(14)).ahead, { from });
-  assert.equal(on(from).ahead, null);
-  assert.equal(on(from).year, RULES.next.effective_year);
-  assert.equal(contractRules({ rules: null, payroll: PAYROLL }), null);
+  // Days ahead the printed set is shown and dated; before that it is not.
+  assert.deepEqual(at(eve(SHOWN_AHEAD_DAYS + 1)), [2031, null, 700, 700]);
+  assert.deepEqual(at(eve(SHOWN_AHEAD_DAYS)), [2032, { from }, 800, 800]);
+  assert.deepEqual(at(from), [2032, null, 800, 800]);
+  assert.equal(contractRules({ rules: null, payroll }), null);
+  assert.equal(contractRules({ rules, payroll: null }), null);
 });
 
 test("three answers come from one cost, and the salary is a span", () => {
