@@ -94,10 +94,8 @@ jobs:
   # A renamed job produces a check nobody is waiting for and leaves the one
   # they are waiting for permanently absent, so the pull request does not go
   # red — it waits forever, which is the worse failure because nothing on the
-  # page says why. Refresh pull requests meet it first: they are opened by an
-  # automatic token whose events raise no workflow runs, so `refresh.yml`
-  # dispatches this file explicitly and that step is `continue-on-error`.
-  # Nothing downstream notices a context that never arrives.
+  # page says why. A refresh pull request stops there too, and
+  # `freshness-check.yml` names it the next day.
   #
   # **Nothing in this repository enforces the match.** Branch protection lives
   # in the repository's settings, not in the tree, and no job here can read it

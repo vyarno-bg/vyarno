@@ -26,7 +26,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      actions: write
     uses: ./.github/workflows/refresh.yml
     with:
       source: eu-compare

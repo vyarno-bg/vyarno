@@ -42,7 +42,7 @@ happens to a data pull request" is what makes that merge and what stops it.
 | `data/release_calendar.json` | The windows in `release_calendar.py`, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
 | `site/` | The Vite + Svelte SPA, five layers | [`site.md`](./site.md) §Layout, whose file tree `verify_docs_map.mjs` holds to the directory in both directions |
 | `docs/` | Everything else | [`README.md`](./README.md) |
-| `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
+| `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `rerun-data-ci.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
 
 Root carries the licence pair that the rest of this repository keeps true:
 `LICENSE` is Apache-2.0 over the code, `NOTICE` is the carve-out saying the
@@ -382,7 +382,9 @@ and a skipped run does not count as a green one. **A merge made
 by the automatic token raises no workflow run**, so `ci.yml` does not re-check
 `main` after it: the head was checked, and if `main` moved in between, the
 rebased combination was not. `ci.yml`'s weekly cron is what bounds that, at a
-week. And a PR that CI fails waits for a person.
+week. And a PR that CI fails is run once more by itself (`rerun-data-ci.yml`),
+because a layout suite fails now and then with nothing wrong; a second failure
+waits for a person.
 
 **Nor does a merge prove a deploy.** The host builds `main` outside this
 repository, so a build it failed leaves `main` on the new figures and readers on
@@ -424,8 +426,7 @@ something about a person it does not know.
 does not refresh data it holds no upstream credential, and that is what lets a
 pull request from a stranger run the full suite. Keep it that way — the refresh
 workflows write, and this one must not: they take `contents: write` to push a
-`data/<source>` branch and `actions: write` to start this workflow against it,
-which is a token a fork's code must never run under.
+`data/<source>` branch, which is a token a fork's code must never run under.
 
 That property is also what makes the `pull_request` trigger safe to have. It
 runs **this** repository's copy of the workflow against the merge ref with a
