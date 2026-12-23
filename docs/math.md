@@ -185,8 +185,9 @@ rounding on a chain-linked index looks like rather than a defect.
 **not** an identity: a 12-month window straddles December's chain link and the
 official aggregate re-weights mid-flight, so it sits a fraction of a point from
 the headline — a real methodological gap. `validate_reconciliation` allows
-**0.5 pp**. Tightening it would fail on correct data; the precise check is gate
-2, which catches strictly more.
+**0.5 pp**, and tightening it would fail on correct data. What is precise is on
+either side of it: gate 2 holds the weights and the indices together, and
+`validate_rates_from_index` holds each rate to its own index over the year.
 
 **The calculator never prints it.** What stands beside a reader's basket as «средно за
 България» is Eurostat's own all-items figure (`view/results.js#averageRate`), the

@@ -90,7 +90,8 @@ with no inputs at that month do not run. The printed order is the order
 2. **chain reconciliation** — the divisions reproduce the all-items index
    through HICP's chain-linking identity, ±0.02 pp. The real check.
 3. **basket sum** — `Σ(w·r)` within ±0.5 pp of the headline. A sanity band, not
-   an identity; it cannot be tightened.
+   an identity; it cannot be tightened. `validate_rates_from_index` is the exact
+   half: every published rate is its own index's change over the year, ±0.15 pp.
 4. **group consistency** — a division's groups agree with the division.
 5. **coverage** — every code we intend to publish is present, and on a full
    release at the payload's own month, rate and index both.
@@ -132,9 +133,9 @@ and an outage is 5, which the workflow ends green on
 ## Dated tables
 
 Legislative constants have no machine-readable feed, so they live as dated
-tables: `payroll.py#BG_PAYROLL_TABLE` (BG payroll law) and
-`mortgage.py#BNB_LENDING_LIMITS` (БНБ borrower-based measures). Both are
-resolved by `effective_from` against the run date.
+tables: `payroll.py#BG_PAYROLL_TABLE` (BG payroll law), those of `benefits.py`
+and `tax_rules.py`, and `mortgage.py#BNB_LENDING_LIMITS` (БНБ borrower-based
+measures). The entry in force is the one `effective_from` and the run date pick.
 
 **Append a new effective-dated entry. Never mutate an existing one** — a
 mutated row silently rewrites what the calculator said about a past period, and
