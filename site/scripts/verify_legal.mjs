@@ -45,6 +45,7 @@ import {
 import { BUILD_ID } from "../src/lib/build.js";
 import { LEGAL_LASTMOD } from "./gen-sitemap.mjs";
 import { blankComments } from "./live-copy.mjs";
+import { published } from "./published-payload.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const read = (...p) => readFileSync(join(HERE, "..", ...p), "utf-8");
@@ -632,7 +633,8 @@ test("the terms prohibit — in both languages — the things the licence relies
   // which is the one clause protecting a third party rather than us.
   const required = {
     bg: {
-      scraping: /обхождане с бот|скриптово изтегляне/,
+      scraping: /скрипт, който тегли в цикъл/,
+      "welcome robots.txt gives crawlers": /роботи са добре дошли[^.]*robots\.txt/,
       "server-load limit": /натоварваш сайта/,
       "repository route for bulk access": /хранилището/,
       "open code licence, scoped to the code": /Кодът е отворен \(Apache-2\.0\)/,
@@ -646,8 +648,9 @@ test("the terms prohibit — in both languages — the things the licence relies
       "no figure depends on who is paying": /не зависи от това кой плаща/,
     },
     en: {
-      scraping: /crawling with a bot|scripted downloading/,
-      "server-load limit": /ordinary use by a person with a browser/,
+      scraping: /script that downloads in a loop/,
+      "welcome robots.txt gives crawlers": /crawlers are welcome[^.]*robots\.txt/,
+      "server-load limit": /more heavily than a person with a browser/,
       "repository route for bulk access": /take it from the repository/,
       "open code licence, scoped to the code": /The code is open \(Apache-2\.0\)/,
       "the figures are not ours to license": /they are not ours/,
@@ -708,6 +711,42 @@ test("the sources page covers every upstream the footer credits", () => {
     assert.match(u.url, /^https:\/\//, `${u.id}'s data URL is not https`);
     assert.match(u.termsUrl, /^https:\/\//, `${u.id}'s terms URL is not https`);
   }
+});
+
+test("the sources page says every kind of figure taken from the ЕЦБ and БНБ", () => {
+  // The two banks' figures arrive as named blocks, and each block is a kind of
+  // figure the site shows. One the list leaves out is a licence disclosure that
+  // stops short of what is used, and nothing about the page looks wrong.
+  const said = {
+    new_business: [/новите договори за жилищни кредити/, /home-loan agreements/],
+    new_business_split: [/стари кредити с нова лихва/, /old loans given a new rate/],
+    consumer: [/потребителски кредити/, /consumer loans/],
+    overdraft: [/овърдрафт/, /overdrafts/],
+    card: [/кредитни карти/, /credit cards/],
+    deposit_overnight: [/депозити/, /deposits/],
+    deposit_term: [/депозити/, /deposits/],
+    business_lending: [/кредити за фирми/, /loans to companies/],
+    savings: [/имат домакинствата в банките и колко дължат/, /have in the banks and how much/],
+    non_performing: [/не се връща редовно/, /not being paid back on time/],
+    outstanding_stock: [/вече се изплащат/, /already being repaid/],
+    fixation: [/е фиксирана лихвата/, /rate on new ones is fixed/],
+    outstanding: [/колко дължат домакинствата/, /how much households owe/],
+    lending_limits: [/границите/, /limits on mortgages/],
+  };
+  let read = 0;
+  for (const file of ["credit", "mortgage"]) {
+    for (const [block, value] of Object.entries(published(file))) {
+      const upstream = UPSTREAMS.find((u) => u.id === value?.source);
+      if (!upstream) continue;
+      read += 1;
+      assert.ok(
+        said[block],
+        `${file}.json took on ${block}, and nothing says so on /legal/#sources`
+      );
+      LANGS.forEach((lang, i) => assert.match(upstream.provides[lang], said[block][i], block));
+    }
+  }
+  assert.ok(read > 10, `only ${read} blocks carry a publisher, so this read the wrong shape`);
 });
 
 // ---------------------------------------------------------------------------
