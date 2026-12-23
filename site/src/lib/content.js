@@ -5327,7 +5327,7 @@ export const COPY = {
   // The words people search with. No year: the page answers for two of them.
   tbkTitle: {
     bg: "Данъчно облекчение за деца: колко ти се връща и докога | Вярно",
-    en: "Child tax relief in Bulgaria: how much you get back and by when | Vyarno",
+    en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
   },
   tbkTagline: { bg: "парите за децата", en: "money for children" },
   tbkH: {
@@ -5498,8 +5498,8 @@ export const COPY = {
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {
-    bg: "Калкулатор за граждански договор, заплата и свободна практика | Вярно",
-    en: "Bulgaria calculator: civil contract, salary or self-employed | Vyarno",
+    bg: "Калкулатор за граждански договор: хонорар или заплата | Вярно",
+    en: "Civil contract or salary in Bulgaria: calculator | Vyarno",
   },
   ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
   ctrH: {

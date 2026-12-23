@@ -27,8 +27,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   housing costs did against the official series. The arithmetic runs in the
   reader's browser and nothing they type is sent anywhere.
 - https://vyarno.bg/how/ — the country's figures, explained and dated:
-  inflation by the 13 COICOP divisions, tax and social contributions, the pay
-  distribution, mortgage rates, Sofia €/m² and unemployment. The pay
+  inflation now, by year and by the 13 COICOP divisions, the pay distribution,
+  tax and social contributions, unemployment, mortgage rates and Sofia €/m². The pay
   distribution and the wages there are the country's; the €/m² is Sofia's,
   because имот.bg publish by city and no national level exists.
 - https://vyarno.bg/market/ — the residential property market, from the
@@ -45,14 +45,15 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   codes in city_price.json): the asking price per m² and its history, the
   city's rank, НСИ's sale prices where НСИ publish the city, years of the
   oblast's pay for a home, and a mortgage payment on it. Each city is listed
-  with its page under the figures below.
-- https://vyarno.bg/credit/ — what borrowing costs in Bulgaria: the rate on a
-  new home loan, the same loans' APRC, what the book already being repaid
+  with its page under Latest figures above.
+- https://vyarno.bg/credit/ — a loan calculator: the monthly payment, how much
+  an income can borrow and what is repaid in all, worked out in the reader's
+  browser. Under it, what borrowing costs in Bulgaria: the rate on a new home loan, the same loans' APRC, what the book already being repaid
   averages, and how long the rate on new lending is fixed for, including the
   share of it that carries a rate the bank may change within a year. Also how much of what is
   reported as new lending is an existing loan repriced, and the БНБ limits
-  every mortgage is bound by. No input on the page, and no lender named on it:
-  БНБ's registers are linked so a reader can check their own.
+  every mortgage is bound by. No lender is named on it: БНБ's registers are
+  linked so a reader can check their own.
 - https://vyarno.bg/salary/ — net pay from gross and gross from net under the
   law in force, the payslip line by line with each rate's issue of the State
   Gazette, what the employer pays on top, and НСИ's average gross wage by
@@ -91,8 +92,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   basket split in two three ways: goods and services, energy and the rest,
   prices the state sets or steers and all others.
 - https://vyarno.bg/evropa/ — Bulgaria among the 27 EU members on six of
-  Eurostat's measures: the price level, take-home pay on the average wage, the
-  minimum wage, inflation, unemployment and GDP per head. Each is Bulgaria's
+  Eurostat's measures: take-home pay on the average wage, GDP per person, the
+  minimum wage, the price level, inflation and unemployment. Each is Bulgaria's
   figure beside Eurostat's own EU figure, with every member ranked from highest
   to lowest and the ones with no figure named. The ranks are ours.
 - https://vyarno.bg/inflacia/ — an inflation calculator for a sum of money: what
@@ -103,18 +104,18 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   cereals or of car fuel has become. Past prices only, never a forecast.
 - https://vyarno.bg/za-decata/ — the child tax relief: how much tax a working
   parent gets back for one, two, three or more children and for a child with a
-  disability, by the year the income was earned in, with the days it is claimed
-  on through an employer and by a yearly return, and what comes back of money
-  paid for a child's health, lessons, culture and sport from 2027. Every sum and
-  rule links its act in the State Gazette. A reader whose year's tax is less
+  disability, with the days it is claimed on through an employer and by a
+  yearly return, and what comes back of money paid for a child's health,
+  lessons, culture and sport. Every sum and rule links its act in the State
+  Gazette. A reader whose year's tax is less
   sees the smaller sum; that part runs in their browser.
 - https://vyarno.bg/honorar/ — one monthly amount as a salary, under a civil
-  contract and as a self-employed person's fee: what is left in hand of each
+  contract and as a self-employed person's fee: what they take home of each
   after contributions and tax, and which of pension, sick pay, unemployment and
   paid leave each one brings. It names no better choice.
 - https://vyarno.bg/legal/ — terms of use, privacy, the provider's identity
   under ЗЕТ чл. 4, and each upstream's own licence wording.
-- https://vyarno.bg/support/ — who pays for the project. It is free for
+- https://vyarno.bg/support/ — who pays for Vyarno. It is free for
   everyone, has no paid tier, and donations buy nothing.
 - https://vyarno.bg/vsichko/ — every page above on one page, by group, each
   tool with its latest figure and that figure's source, and every city's page
@@ -138,11 +139,12 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/kvadrati/ — what a sum buys in each city, in English
 - https://vyarno.bg/en/ceni/ — every item's price change, in English
 - https://vyarno.bg/en/evropa/ — Bulgaria among the 27, in English
-- https://vyarno.bg/en/inflacia/ — what past money is worth today, in English
+- https://vyarno.bg/en/inflacia/ — what money from years ago is worth today, in
+  English
 - https://vyarno.bg/en/za-decata/ — the child tax relief, in English
 - https://vyarno.bg/en/honorar/ — salary or fee, in English
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
-- https://vyarno.bg/en/support/ — who pays for the project, in English
+- https://vyarno.bg/en/support/ — who pays for Vyarno, in English
 - https://vyarno.bg/en/vsichko/ — every page on one page, in English
 - https://vyarno.bg/en/kalendar/ — when the figures come out, in English
 - https://vyarno.bg/en/posetiteli/ — how many people use the site, in English
@@ -217,7 +219,7 @@ own table.
 - unemployment — the monthly seasonally adjusted rate
 - eu_compare — Bulgaria and every other EU member on six of Eurostat's
   measures: inflation, the price level, take-home pay on the average wage, the
-  minimum wage, unemployment and GDP per head, each with Eurostat's own EU27
+  minimum wage, unemployment and GDP per person, each with Eurostat's own EU27
   figure and the period it describes. A member with no figure is listed as
   missing, never as zero. The places are OURS, counted on the printed figure,
   so two members that print the same share a place
