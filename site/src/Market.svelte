@@ -880,8 +880,7 @@
           p: s.when[lang],
         }))
       : s.what}
-    {#if i}&nbsp;·
-    {/if}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
+    {i ? "\u00a0· " : ""}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
       {@render both(text)}
     </a>
   {/each}
@@ -904,7 +903,7 @@
           target="_blank"
           rel="noopener"
         >
-          таблица {i + 1}
+          {urls.length > 1 ? `таблица ${i + 1}` : "таблицата в Евростат"}
         </a>{/each}.
     </span>
     <span class="l-en">
@@ -914,7 +913,7 @@
           target="_blank"
           rel="noopener"
         >
-          data {i + 1}
+          {urls.length > 1 ? `table ${i + 1}` : "the table at Eurostat"}
         </a>{/each}.
     </span>
   </p>
@@ -936,7 +935,7 @@
 {#snippet tables(items)}
   <p class="cap">
     <span class="l-bg">
-      Цели таблици: {#each items as s, i (i)}{i ? ", " : ""}<a
+      Целите таблици: {#each items as s, i (i)}{i ? ", " : ""}<a
           href={httpUrl(s.href)}
           target="_blank"
           rel="noopener"
@@ -1690,6 +1689,12 @@
               href: exact(general),
             },
           ])}
+          <p class="onward">
+            <span class="l-bg"><a href="/how/">С колко поскъпна животът →</a></span>
+            <span class="l-en">
+              <a href={langHref("/how/", "en")}>How much the cost of living has risen →</a>
+            </span>
+          </p>
         {/if}
       {/if}
     </div>
