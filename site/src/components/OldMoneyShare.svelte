@@ -81,15 +81,17 @@
     </div>
     <div>
       <p class="msg">{message}</p>
-      <div class="acts">
+      <div class="acts btns">
         {#if !prerender}
           {#if canSend}
-            <button type="button" class="go" onclick={send}>{t(COPY.shareSend, $lang)}</button>
+            <button type="button" class="btn go" onclick={send}>{t(COPY.shareSend, $lang)}</button>
           {/if}
-          <button type="button" onclick={copy}>
+          <button type="button" class="btn" onclick={copy}>
             {t(copied === message ? COPY.shareCopied : COPY.shareCopy, $lang)}
           </button>
-          <button type="button" onclick={download}>{t(COPY.shareDownload, $lang)}</button>
+          <button type="button" class="btn" onclick={download}>
+            {t(COPY.shareDownload, $lang)}
+          </button>
         {/if}
       </div>
       <p class="note">{t(COPY.omShareNote, $lang)}</p>
@@ -140,34 +142,11 @@
     color: var(--ink);
   }
   .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     min-height: 34px;
     margin: 14px 0 12px;
   }
-  button {
-    font: inherit;
-    font-size: var(--fs-meta);
-    min-height: 34px;
-    padding: 6px 14px;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  button:hover {
-    border-color: var(--ink);
-  }
-  .go {
-    color: var(--surface);
-    background: var(--real-ink);
-    border-color: var(--real-ink);
-  }
   @media (pointer: coarse) {
-    .acts,
-    button {
+    .acts {
       min-height: 44px;
     }
   }

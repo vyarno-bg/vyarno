@@ -62,7 +62,7 @@
           <span class="l-bg">{COPY.explainK.bg}</span>
           <span class="l-en">{COPY.explainK.en}</span>
         </span>
-        <span class="plus mono">+</span>
+        <span class="plus">+</span>
       </summary>
 
       <p class="ex-lead">
@@ -103,8 +103,8 @@
              them on it. One place, because a second link to the same page from
              a page this size is navigation noise rather than a route. -->
         <p class="onward">
-          <a class="how-more l-bg" href="/how/">{COPY.howMoreK.bg} →</a>
-          <a class="how-more l-en" href={langHref("/how/", "en")}>{COPY.howMoreK.en} →</a>
+          <a class="l-bg" href="/how/">{COPY.howMoreK.bg} →</a>
+          <a class="l-en" href={langHref("/how/", "en")}>{COPY.howMoreK.en} →</a>
         </p>
 
         <!-- The figures stay recognisable against the published payload: a reader
@@ -214,11 +214,11 @@
         <p>
           <span class="l-bg">
             {SUPPORT_COPY.explainBody.bg}
-            <a class="support-more" href="/support/">{SUPPORT_COPY.moreK.bg} →</a>
+            <a class="act" href="/support/">{SUPPORT_COPY.moreK.bg} →</a>
           </span>
           <span class="l-en">
             {SUPPORT_COPY.explainBody.en}
-            <a class="support-more" href={langHref("/support/", "en")}>{SUPPORT_COPY.moreK.en} →</a>
+            <a class="act" href={langHref("/support/", "en")}>{SUPPORT_COPY.moreK.en} →</a>
           </span>
         </p>
 
@@ -354,7 +354,7 @@
   .ex-body h3 {
     margin: 16px 0 4px;
     font-size: var(--fs-meta);
-    font-weight: 700;
+    font-weight: 600;
     color: var(--ink);
   }
   .ex-body h3:first-child {
@@ -369,15 +369,6 @@
   /* An underline and the link colour, at the size of the prose it ends. No
      fill, no padding box, no arrow button — the same specification the
      footer's donate link keeps, for the same reason (support.js rule 1). */
-  .support-more {
-    color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-    white-space: nowrap;
-  }
-  .support-more:hover {
-    border-bottom-color: var(--real);
-  }
   /* The route to `/how/`, drawn exactly like the support link beside it: an
      underline and the link colour at the size of the prose it ends. No fill
      and no padding box — a button here would read as a call to action inside
@@ -385,13 +376,5 @@
   .ex-body .onward {
     margin-top: 8px;
     font-size: var(--fs-small);
-  }
-  .how-more {
-    color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .how-more:hover {
-    border-bottom-color: var(--real);
   }
 </style>

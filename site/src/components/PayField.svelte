@@ -171,7 +171,7 @@
          showing only the other half leaves the reader working out which basis
          the page is in. A pension has no gross to show. -->
     {#if calc.earnersDirty && calc.payslip && !calc.onPension}
-      <p class="pair mono">
+      <p class="pair">
         <span class="l-bg">
           {t(calc.hasHousehold ? COPY.payBothHousehold : COPY.payBothNet, "bg", {
             n: fmt0(calc.payslip.net),
@@ -191,7 +191,12 @@
     <!-- Gone at the limit, rather than the next income being accepted and
          dropped (Calculator#MAX_EARNERS). -->
     {#if calc.canAddEarner}
-      <button type="button" class="earner-add tap" bind:this={addButton} onclick={calc.addEarner}>
+      <button
+        type="button"
+        class="earner-add act tap"
+        bind:this={addButton}
+        onclick={calc.addEarner}
+      >
         <span class="l-bg">{COPY.earnerAdd.bg}</span>
         <span class="l-en">{COPY.earnerAdd.en}</span>
       </button>
@@ -239,20 +244,11 @@
     color: var(--erode);
     border-color: var(--erode);
   }
-  .earner-add {
-    font-family: var(--sans);
-    color: var(--real-ink);
-    background: none;
-    cursor: pointer;
-  }
-  .earner-add:hover {
-    color: var(--ink);
-    border-bottom-color: var(--ink);
-  }
   .pair {
     margin: 8px 0 0;
     font-size: var(--fs-body);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     text-align: right;
     color: var(--ink);
   }

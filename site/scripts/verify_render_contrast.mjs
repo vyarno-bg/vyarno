@@ -51,7 +51,7 @@
  * 1.08:1, so the 1px border is the entire boundary. The rule asserted is
  * **where a control draws a border, that border clears 3:1** against the fill
  * inside it or the surface behind it — not that every control must have one.
- * `.rank-more` is identified by its text and its underline, and a native
+ * `.act` is identified by its text and its underline, and a native
  * checkbox is drawn by the user agent, which 1.4.11 leaves alone.
  *
  * That leaves one way to make this test green wrongly: delete the border. The

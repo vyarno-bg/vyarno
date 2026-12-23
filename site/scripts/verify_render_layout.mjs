@@ -605,7 +605,7 @@ const TYPED = [
   ["/salary/", { "#salPay": "1800" }, ["main.salary .says"]],
   ["/obezshteteniya/", { "#benPay": "1800" }, ["main.benefits .answer .figures"]],
   ["/honorar/", { "#ctrCost": "2000" }, ["main.contracts .lead", "main.contracts [data-answer]"]],
-  ["/inflacia/", { "#omSum": "500" }, ["#omSaid", "main.old .big"]],
+  ["/inflacia/", { "#omSum": "500" }, ["#omSaid", "main.old .figure strong"]],
   ["/kvadrati/", { "#sqrSum": "150000" }, ["main.squares .said"]],
   ["/sdelka/", { "#dealPrice": "150000" }, ["main.deal .answer .head"], "several"],
   [

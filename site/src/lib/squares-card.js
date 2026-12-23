@@ -44,7 +44,6 @@ export function squaresPalette(el) {
     onShade: [1, 2, 3, 4, 5].map((i) => read(i < 4 ? "--ink" : "--paper")),
     serif: read("--serif"),
     sans: read("--sans"),
-    mono: read("--mono"),
   };
 }
 
@@ -134,7 +133,7 @@ export function drawSquaresCard(canvas, { picture, lang, palette }) {
   ctx.restore();
 
   ctx.textAlign = "center";
-  ctx.font = `600 34px ${palette.mono}`;
+  ctx.font = `600 34px ${palette.sans}`;
   for (const { code, shade, text: figure } of text.figures) {
     ctx.fillStyle = palette.onShade[shade];
     ctx.fillText(figure, PAD + LABEL_AT[code].x * SCALE, MAP_TOP + LABEL_AT[code].y * SCALE + 12);
@@ -150,7 +149,7 @@ export function drawSquaresCard(canvas, { picture, lang, palette }) {
   ctx.font = `400 24px ${palette.sans}`;
   ctx.fillText(text.source, PAD, 1150);
   ctx.textAlign = "right";
-  ctx.font = `600 24px ${palette.mono}`;
+  ctx.font = `600 24px ${palette.sans}`;
   ctx.fillStyle = palette.ink;
   ctx.fillText(text.way, right, 1150);
 }

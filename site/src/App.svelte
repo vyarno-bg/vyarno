@@ -272,11 +272,11 @@
           <span class="l-bg">{COPY.errBody.bg}</span>
           <span class="l-en">{COPY.errBody.en}</span>
         </p>
-        <button class="retry" onclick={calc.reload} disabled={calc.reloading}>
+        <button class="btn go retry" onclick={calc.reload} disabled={calc.reloading}>
           <span class="l-bg">{COPY.errRetry.bg}</span>
           <span class="l-en">{COPY.errRetry.en}</span>
         </button>
-        <p class="mono small">
+        <p class="small">
           <span class="l-bg">{t(COPY.errContact, "bg", { email: CONTACT.general })}</span>
           <span class="l-en">{t(COPY.errContact, "en", { email: CONTACT.general })}</span>
         </p>
@@ -428,45 +428,27 @@
   }
   .load-fail .retry {
     margin-top: 14px;
-    padding: 9px 16px;
-    font-family: var(--sans);
-    font-size: var(--fs-lead);
-    font-weight: 600;
-    color: var(--surface);
-    background: var(--real);
-    border: 0;
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .load-fail .retry:hover:not(:disabled) {
-    background: var(--real-ink);
   }
   .load-fail .retry:disabled {
     opacity: 0.55;
     cursor: default;
   }
 
-  /* Calculator */
+  /* The other pages' title stands 20px under a row of links this page has not;
+     below a desk the strip over it is the room (`tokens.css`'s `main.wrap`). */
   .calc {
     padding-top: 26px;
   }
-  .calc h1 {
-    margin: 0 0 6px;
+  @media screen and (min-width: 960px) {
+    .calc {
+      padding-top: 45px;
+    }
   }
-  /* The measure: one sentence across the whole frame is a line a reader loses
-     their place in. */
   .lede {
     max-width: var(--measure);
     margin: 0 0 16px;
-    font-size: var(--fs-lead);
     line-height: 1.45;
     color: var(--ink-2);
-  }
-  /* Two short sentences here, and the measure broke the second in half. */
-  @media (min-width: 1024px) {
-    .lede {
-      max-width: none;
-    }
   }
   /* A 360x740 phone has to reach the salary field AND the first answer under
      it without a scroll, so the gap above the title is the one to give up. */

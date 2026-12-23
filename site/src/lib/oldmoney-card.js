@@ -69,7 +69,7 @@ export function drawOldMoneyCard(canvas, { share, lang, palette }) {
     if (!mine && i !== 0 && i !== n - 1) return;
     ctx.textAlign = "center";
     ctx.fillStyle = mine ? palette.ink : palette.muted;
-    ctx.font = `${mine ? 600 : 400} 26px ${palette.mono}`;
+    ctx.font = `${mine ? 600 : 400} 26px ${palette.sans}`;
     // A chosen year next to an end takes the end's place.
     if (mine || Math.abs(share.path.findIndex((q) => q.year === share.year) - i) > 1) {
       ctx.fillText(yearText(p.year), x + columnW(n, WIDTH) / 2, BARS.years);

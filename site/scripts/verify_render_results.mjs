@@ -436,7 +436,7 @@ test("the answer is worked out before anybody types, and says on whose pay", { s
   await withApp(async (page, errors) => {
     assert.equal(await page.locator("#inSalary").inputValue(), "", "the pay box opens filled in");
     const gross = published("sector_salary").sectors.find((s) => s.en_name === "Total").value_eur;
-    const example = page.locator(".r-pay.example");
+    const example = page.locator(".src.example");
     const before = await said(example);
     assert.match(before, /средната заплата в България/, `whose pay is it? ${before}`);
     assert.match(before, /НСИ/, `the example names no publisher: ${before}`);
@@ -984,9 +984,9 @@ test("nothing that makes a figure checkable is folded out of view", { skip }, as
 
     const buried = await page.evaluate(() => {
       const out = [];
-      for (const el of document.querySelectorAll(".rr-note.ss, .ss, .vlink")) {
+      for (const el of document.querySelectorAll(".src, .vlink")) {
         for (let n = el.parentElement; n; n = n.parentElement) {
-          if (n.classList?.contains("explain-band")) break;
+          if (n.matches(".explain-band, details.how")) break;
           if (n.tagName === "DETAILS" && !n.open) {
             out.push(`${el.className} — «${(el.textContent || "").trim().slice(0, 60)}»`);
             break;

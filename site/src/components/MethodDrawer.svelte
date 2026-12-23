@@ -48,7 +48,7 @@
       <span class="l-bg">{COPY.drawer.bg}</span>
       <span class="l-en">{COPY.drawer.en}</span>
     </span>
-    <span class="plus mono">+</span>
+    <span class="plus">+</span>
   </summary>
   <!-- Each item is a plain sentence and a worked example in round numbers. The
        algebra is `COPY.explainMath`, at the end of the explainer band. -->
@@ -280,7 +280,7 @@
        traces somewhere real, and it is checked one line at a time.
        `test_the_sources_line_names_only_upstreams_this_page_uses`
        holds it. -->
-  <div class="srcline">
+  <div class="src">
     <span class="l-bg">източници:</span>
     <span class="l-en">sources:</span>
     <a
@@ -346,6 +346,9 @@
 </details>
 
 <style>
+  .src {
+    margin: 0 14px 12px;
+  }
   .how table tr.subrow td {
     color: var(--muted);
   }

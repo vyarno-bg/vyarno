@@ -134,17 +134,10 @@
 :where(details).how th {
   color: var(--muted);
 }
-:where(details).how td a,
-.how .srcline a {
+:where(details).how td a {
   color: var(--real);
   text-decoration: none;
   border-bottom: 1px solid var(--real-soft);
-}
-.how .srcline {
-  font-size: var(--fs-fine);
-  color: var(--muted);
-  margin: 0 14px 12px;
-  line-height: 1.5;
 }
 
 /* ---------- The pill ---------- */
@@ -177,7 +170,6 @@ summary.disclose {
      invisible on another. The border works on all three. */
   background: transparent;
   font-size: var(--fs-meta);
-  font-weight: 500;
   color: var(--ink-2);
   transition:
     background-color 0.12s ease,

@@ -84,13 +84,13 @@
       { e: sum }
     )}
   ></canvas>
-  <div class="acts">
+  <div class="acts btns">
     {#if canSend}
-      <button type="button" class="go" onclick={send}>
+      <button type="button" class="btn go" onclick={send}>
         {t({ bg: "Изпрати картата", en: "Send the map" }, $lang)}
       </button>
     {/if}
-    <button type="button" class:go={!canSend} onclick={download}>
+    <button type="button" class="btn" class:go={!canSend} onclick={download}>
       {t({ bg: "Свали картинката", en: "Download the picture" }, $lang)}
     </button>
   </div>
@@ -109,26 +109,6 @@
     border-radius: var(--radius);
   }
   .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     margin-top: 12px;
-  }
-  button {
-    font-family: inherit;
-    font-size: var(--fs-body);
-    font-weight: 600;
-    min-height: 44px;
-    padding: 9px 18px;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .go {
-    color: var(--surface);
-    background: var(--real);
-    border-color: var(--real);
   }
 </style>

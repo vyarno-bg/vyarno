@@ -5,7 +5,7 @@
  * still in the served page. The caret stands right before the words, at the far
  * end of a desk's row nobody joins the two. `.in` is the line that says what is
  * inside. The id goes on the `<details>`, so a link to it, or to a section in
- * it, opens it (`fragment.js`); the heading's type is the page's own.
+ * it, opens it (`fragment.js`).
  */
 .fold {
   margin-top: 40px;
@@ -34,6 +34,11 @@
   flex: 0 1 auto;
   max-width: calc(100% - 1.75rem);
   margin: 0;
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  color: var(--ink);
 }
 .fold > summary:hover h2 {
   color: var(--real-ink);

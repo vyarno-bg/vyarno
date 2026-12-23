@@ -61,7 +61,7 @@
       {@render body()}
     {/if}
     {#each links as { href, says } (href)}
-      <p class="on">
+      <p class="onward">
         <a class="l-bg" href={langHref(href, "bg")}>{says.bg} →</a>
         <a class="l-en" href={langHref(href, "en")}>{says.en} →</a>
       </p>
@@ -199,12 +199,23 @@
   h3 {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 33px);
   }
-  .on {
+  .onward {
     margin: 12px 0 0;
-    font-size: var(--fs-small);
   }
-  .on + .on {
+  .onward + .onward {
     margin-top: 6px;
+  }
+  /* Under a thumb each link brings 11px of its own above and below. */
+  @media (pointer: coarse) {
+    .onward {
+      margin-top: 4px;
+    }
+    .onward + .onward {
+      margin-top: 0;
+    }
+    .onward:last-child {
+      margin-bottom: -10px;
+    }
   }
   .outline {
     display: grid;

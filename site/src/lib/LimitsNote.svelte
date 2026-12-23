@@ -52,7 +52,7 @@
   {t(COPY.limitsAheadCap, lang)}
   {#if ahead.sourceUrl}
     <a href={httpUrl(bnbRelease(ahead.sourceUrl, lang))} target="_blank" rel="noopener noreferrer">
-      {t(COPY.crdWhoseBnb, lang)} ↗
+      {t(COPY.crdWhoseBnb, lang)}
     </a>
   {/if}
 {/snippet}

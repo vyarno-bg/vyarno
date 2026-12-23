@@ -119,7 +119,7 @@
           <span class="l-bg">{COPY.pocket.bg}</span><span class="l-en">{COPY.pocket.en}</span>
         </span>
         <span
-          class="rr-v mono"
+          class="rr-v"
           style="color: {calc.pocket >= 1
             ? 'var(--real-ink)'
             : calc.pocket <= -1

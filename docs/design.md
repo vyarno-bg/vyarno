@@ -282,7 +282,7 @@ they identify no control and carry no state, and darkening them buys nothing
 The second test in `verify_render_contrast.mjs` holds the split — **where a
 control draws a border, that border clears 3:1**, measured in the browser
 against the fill inside it and the surface behind it. It does not require a
-control to have one: `.rank-more` is identified by its text and underline, and
+control to have one: `.act` is identified by its text and underline, and
 a native checkbox is the user agent's to draw. Sliders are outside both — their
 track edge is an inset `box-shadow` on a pseudo-element no `getComputedStyle`
 call reaches, and what identifies them is the thumb's `2px solid var(--real)`.
@@ -336,10 +336,11 @@ A new size is a new token or an existing one — never a fresh `px` value.
 ### Which face a figure takes
 
 A figure a reader is meant to read is in the sans face with tabular numerals:
-the answer, a tile, a field, the value on a bar, a switch. Mono is for figures
-read against each other down a column or along an axis: a table's numeric column,
-an axis tick, a map's label. In mono a space is a whole digit wide, so
-«175 350 €» at the size of an answer reads as three numbers.
+the answer, a tile, a field, a table's column, the value on a bar, a switch.
+Tabular digits line up down a column as well as mono's do, and in mono a space is
+a whole digit wide, so «175 350 €» reads as two numbers. Mono is left for the
+scale round a picture, an axis tick or a map's label, and for the addresses paper
+prints: what is read for its place and not for its amount.
 
 An answer is `--fs-hero` on every page and a tile's figure is `--fs-figure`.
 
@@ -357,23 +358,18 @@ the font's own cmap decides, which is what a font that was never subsetted is
 entitled to.
 
 **A digit is Latin, so Latin1 is not an English-only concern.** Without those
-eight faces `0-9`, `€`, `%` and every ASCII fragment fall to the system stack in
+faces `0-9`, `€`, `%` and every ASCII fragment fall to the system stack in
 both languages, which put the ledger's own numerals in Consolas, Menlo or DejaVu
 depending on the reader's operating system — three designs of the headline
-figure, none of them chosen, beside Cyrillic set in Plex. The four weights mirror
-the Cyrillic set exactly, because «≈ €46 повече» is one line with both scripts in
-it and a weight present on one side only renders that line in two fonts.
+figure, none of them chosen, beside Cyrillic set in Plex. Every weight is
+declared in both, because «≈ €46 повече» is one line with both scripts in it and a
+weight present on one side only renders that line in two fonts.
 
-| Page        | webfont before | after  |
-| ----------- | -------------- | ------ |
-| `/`         | 191 kB         | 344 kB |
-| `/en/`      | 119 kB         | 272 kB |
-| `/support/` | 151 kB         | 209 kB |
-
-Worst case is +153 kB against a page that already transfers ~930 kB, behind
-`font-display: swap` and cached after the first visit. `✓`, `≈` and `№` live in
-IBM's `Pi` split and stay on the system stack: another ~73 kB across eight faces
-for three glyphs, where `⚠` is in no Plex build at all. A symbol drawn by the
+**Sans has three weights, 400, 600 and 700, and Mono two, 400 and 600.** Each is
+two files a reader waits for, so a fourth has to say what the three cannot: a rule
+asking for 500 draws 400. `✓`, `≈` and `№` live in IBM's `Pi` split and stay on
+the system stack, a file a weight for three glyphs, where `⚠` is in no Plex build
+at all. A symbol drawn by the
 system is still that symbol; a letterform drawn by the system is a different
 typeface.
 
@@ -429,39 +425,27 @@ it.
 reading measure wraps a reference period away from the publisher it belongs to.
 It takes the width of the figure it dates.
 
-### The segmented control lives in `card.css`, and why that matters
+### What is chosen is pale green, and black is where the reader is
 
-Two cards draw one: `.m-pay` asks whether the figure you typed is net or gross,
-`.m-inputs` asks whether the basket is entered in per cent or in euro. The rules
-had lived in `BasketEditor`'s scoped `<style>`, so Svelte gave them to that
-component's markup and to nothing else — and `PayField`, which writes the same
-class names, rendered the **browser default**: two 2px-outset Arial boxes,
-`rgb(239,239,239)` on black, identical whichever was pressed, in a fill that
-ignored the theme.
+A page asks for a choice in two shapes, both in `pick.css`: `.seg` for two or
+three answers to one question, joined, and `.chip` for one of several ready
+values. The chosen one is a green tint, a heavier word and an edge at 3:1, in
+every page and in both. A pale fill is never the only sign, and a filled black
+one is never on a control: black is the current page in the menu, and on a switch
+it was the darkest thing on the screen, over the answer it was there to refine.
+`/ceni/`'s list of groups and `/naem-ili-pokupka/`'s four prices take the same
+state on their own boxes.
 
-**What that cost is the selected state on the most consequential control in the
-calculator.** Net and gross are about a third apart and every figure on the page
-is derived from that one number, and nothing on screen said which reading was in
-force. It is the failure `.vlink` in the same file already records: a class name
-copied into a second component keeps the first copy correct, so nothing looks
-wrong in the file anybody opens.
-
+The rules are in a file of their own because a scoped copy reaches one
+component. `PayField` wrote `BasketEditor`'s class names and rendered the browser
+default, two outset Arial boxes alike whichever was pressed, on the switch that
+says whether a pay is net or gross.
 `every_segmented_control_on_the_calculator_shows_which_half_is_pressed` in
-`verify_render_layout.mjs` is the guard, and it is a rule over ALL of them rather
-than a case for this one. The font-family half is what generalises: two different
-backgrounds could be arranged by accident, but a control drawn in the UA's font
-is one no stylesheet reached at all.
+`verify_render_layout.mjs` holds the state and the typeface over all of them.
 
-`.seg.side`, the card-wide pair `/sdelka/` and `/credit/` ask a side with, is in
-the same file for the same reason. Its labels are single words that cannot
-break, so it stacks once the two no longer fit side by side, and a page that
-copies the markup gets that without copying a rule. The 200% text case in
-`verify_render_nav.mjs` walks every page at 320px for it.
-
-**One dark switch a page.** The pressed half is a tint, a heavier word and an
-edge at 3:1. Full ink is for the switch that says what the page works out
-(`.seg.side`, `.seg.cases`): on every pair it was the darkest thing on the
-screen, up to four times over, beside the answer it was there to refine.
+`.seg.side` is a card-wide pair (`/sdelka/`, `/credit/`). Its labels are single
+words that cannot break, so it stacks once the two no longer fit side by side;
+the 200% text case in `verify_render_nav.mjs` walks every page at 320px for it.
 
 ### One box asks and one figure answers
 

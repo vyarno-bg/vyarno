@@ -25,7 +25,7 @@
       <span class="rr-k">
         <span class="l-bg">{COPY.cashK.bg}</span><span class="l-en">{COPY.cashK.en}</span>
       </span>
-      <span class="rr-v mono" style="color: var(--erode)">{money(eroded.eaten)}</span>
+      <span class="rr-v" style="color: var(--erode)">{money(eroded.eaten)}</span>
     </div>
   {/if}
   <div class="rr-t" aria-live="polite">

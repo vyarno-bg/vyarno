@@ -613,7 +613,7 @@ test("the basket's pinned strip states the headline's two rates and computes not
     ["average.pct", "pi", "pi"],
     "the strip prints a figure other than the headline's π and the average bar's rate"
   );
-  assert.match(markup, /class="fig average mono">\{fmt\(average\.pct\)\}%/);
+  assert.match(markup, /class="fig average">\{fmt\(average\.pct\)\}%/);
   for (const [, expression] of markup.matchAll(/\{([^{}]+)\}/g)) {
     const code = expression.replace(/(["'])(?:(?!\1).)*\1/g, "");
     assert.doesNotMatch(
@@ -768,8 +768,8 @@ test("the source line names every Eurostat dataset the page uses, and no others"
   // Naming a source that produced nothing on the page breaks that claim from
   // the other side: the first reader who follows the link finds a dataset with
   // no figure of ours in it.
-  const block = /<div class="srcline">([\s\S]*?)<\/div>/.exec(LIVE);
-  assert.ok(block, "the .srcline source list is gone");
+  const block = /<div class="src">([\s\S]*?)<\/div>/.exec(LIVE);
+  assert.ok(block, "the .src list of sources is gone");
   const cited = new Set(
     [...block[1].matchAll(/databrowser\/view\/([a-z0-9_]+)\/default/g)].map((m) => m[1])
   );
@@ -799,8 +799,8 @@ test("the source line credits the non-Eurostat upstreams too", () => {
   // The Sofia wage level, the €/m², the mortgage rate and the lending caps are
   // not Eurostat figures, and a source list that stops at Eurostat reads as if
   // they were.
-  const block = /<div class="srcline">([\s\S]*?)<\/div>/.exec(LIVE);
-  assert.ok(block, "the .srcline source list is gone");
+  const block = /<div class="src">([\s\S]*?)<\/div>/.exec(LIVE);
+  assert.ok(block, "the .src list of sources is gone");
   for (const needle of ["nsi.bg", "imot.bg", "data.ecb.europa.eu"]) {
     assert.ok(block[1].includes(needle), `the source line does not link ${needle}`);
   }
