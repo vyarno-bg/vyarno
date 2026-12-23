@@ -1153,7 +1153,7 @@ test("a page waits for its own words, and for no other page's", { skip: needsBui
   // (`copy-per-module.mjs`). One long string off each page stands for the rest.
   const OWN = {
     "/salary/": COPY.salEmployerK.en,
-    "/obezshteteniya/": COPY.benOutWhy.en,
+    "/obezshteteniya/": COPY.benOutEmployer.en,
     "/za-decata/": COPY.tbkSpendKinds.en,
     "/market/": COPY.mktTblTenure.en,
     "/sdelka/": COPY.dealCiteNotary.en,
