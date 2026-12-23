@@ -62,7 +62,7 @@
 {#snippet share(row, name)}
   <li>
     <span class="name">{@render name()}</span>
-    <span class="of mono">
+    <span class="of">
       {#each LANGS as l (l)}<span class="l-{l}">{outOf100(row.share, l)}</span>{/each}
     </span>
     <span class="track" aria-hidden="true"><i style="width: {row.share}%"></i></span>
@@ -83,14 +83,14 @@
 
   {#if view.last || view.today}
     <section class="numbers desk">
-      <div class="say">
+      <div class="say answer">
         {#if view.last}
-          <p class="big">
+          <p class="figure">
             {#each LANGS as l (l)}
               <span class="l-{l}">
                 {#if view.last.short}<span class="least">{t(COPY.visitsAtLeast, l)}</span>{/if}
-                <b>{integer(view.last.people, l)}</b>
-                <span class="when">
+                <strong>{integer(view.last.people, l)}</strong>
+                <span class="k">
                   {personWord(view.last.people, l)}
                   {t(view.lastIsYesterday ? COPY.visitsYesterday : COPY.visitsOn, l, {
                     d: dayInWords(view.last.day, l),
@@ -211,11 +211,11 @@
                     {#if day.people === null}
                       <td class="num" colspan="2">{@render say(COPY.visitsGap)}</td>
                     {:else}
-                      <td class="num mono">
+                      <td class="num">
                         {#if day.short}{@render say(COPY.visitsAtLeast)}{/if}
                         {integer(day.people, $lang)}
                       </td>
-                      <td class="num mono">{integer(day.opened, $lang)}</td>
+                      <td class="num">{integer(day.opened, $lang)}</td>
                     {/if}
                   </tr>
                 {/each}
@@ -341,32 +341,12 @@
 <SiteFooter page="visits" />
 
 <style>
-  .visits {
-    max-width: var(--maxw);
-    padding-block: 20px 10px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0 0 10px;
-  }
-  .lede {
-    max-width: var(--measure);
-    margin: 0;
-    font-size: var(--fs-lead);
-    color: var(--ink-2);
-  }
   h2 {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: var(--fs-h3);
-    line-height: 1.25;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   .lead {
-    margin: 28px 0 0;
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.3;
+    margin: 24px 0 0;
+    font-size: var(--fs-strong);
   }
   /* The room the number and its chart take, so what is under them starts where
      it will stay. */
@@ -377,29 +357,16 @@
   .numbers {
     margin-top: 28px;
   }
-  .big,
   .with,
   .now {
     margin: 0;
   }
-  .big b {
+  .figure :is(strong, .k) {
     display: block;
-    font-family: var(--serif);
-    font-size: calc(var(--fs-hero) * 1.6);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.02em;
-    color: var(--real-ink);
   }
   .least {
     font-size: var(--fs-lead);
     color: var(--ink-2);
-  }
-  .when {
-    display: block;
-    margin-top: 6px;
-    font-size: var(--fs-h3);
-    font-weight: 600;
   }
   .with {
     margin-top: 4px;
@@ -503,6 +470,7 @@
     font-size: var(--fs-small);
   }
   .of {
+    font-variant-numeric: tabular-nums;
     font-weight: 600;
   }
   .track {

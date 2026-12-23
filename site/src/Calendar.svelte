@@ -161,7 +161,7 @@
           {t(COPY.calNote, l)}
           {#each calendars as official (official.href.bg)}
             <a class="ext" href={official.href[l]} target="_blank" rel="noopener noreferrer">
-              {official.name[l]}&nbsp;↗
+              {official.name[l]}
             </a>
           {/each}
         </span>
@@ -173,7 +173,7 @@
         <span class="l-bg">{COPY.calHowH.bg}</span>
         <span class="l-en">{COPY.calHowH.en}</span>
       </summary>
-      <p>
+      <p class="opened">
         <span class="l-bg">{COPY.calHowBody.bg}</span>
         <span class="l-en">{COPY.calHowBody.en}</span>
       </p>
@@ -193,30 +193,11 @@
 <SiteFooter page="calendar" />
 
 <style>
-  .cal {
-    padding-block: 20px 10px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h1 {
-    margin: 0;
-  }
-  .lede {
-    max-width: var(--measure);
-    margin: 10px 0 0;
-    font-size: var(--fs-strong);
-    line-height: 1.4;
-    color: var(--ink);
-  }
   section {
-    margin-top: 28px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+    margin-top: 24px;
   }
+  /* A link to #cal-next lands here, clear of the stuck masthead. */
   h2 {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    /* A link to #cal-next lands here, clear of the stuck masthead. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   h3 {
@@ -287,13 +268,13 @@
   }
   .what b {
     display: block;
-    font-weight: 500;
+    font-weight: 400;
   }
   .what b + b {
     margin-top: 6px;
   }
   .lead b {
-    font-weight: 500;
+    font-weight: 400;
   }
   .v {
     font-size: var(--fs-h3);
@@ -336,10 +317,9 @@
     color: var(--erode-ink);
   }
   .end {
-    margin-top: 32px;
+    margin-top: 40px;
   }
-  .note,
-  .method p {
+  .note {
     max-width: var(--measure);
     margin: 10px 0 0;
     font-size: var(--fs-body);
@@ -348,7 +328,9 @@
   }
   .note a {
     margin-right: 14px;
-    color: var(--ink);
+    color: var(--real-ink);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
   .method {
     margin-top: 10px;

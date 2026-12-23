@@ -14,6 +14,7 @@
    * the shared `lang` store, so the toggle carries across pages.
    */
   import SiteFooter from "./lib/SiteFooter.svelte";
+  import CityMove from "./lib/CityMove.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import { COPY, t } from "./lib/content.js";
   import { lang } from "./lib/stores.js";
@@ -57,16 +58,12 @@
     <span class="l-en">Legal information</span>
   </h1>
 
-  <nav class="toc mono" aria-label={t(COPY.tocNavK, $lang)}>
-    {#each DOCS as doc (doc.id)}
-      <a class="tap" href="#{doc.id}">
-        <span class="l-bg">{doc.nav.bg}</span>
-        <span class="l-en">{doc.nav.en}</span>
-      </a>
-    {/each}
-  </nav>
+  <CityMove
+    label={t(COPY.tocNavK, $lang)}
+    links={DOCS.map((doc) => ({ href: `#${doc.id}`, label: t(doc.nav, $lang) }))}
+  />
 
-  <p class="version mono">
+  <p class="version">
     <span class="l-bg">Версия {LEGAL_VERSION} · в сила от {LEGAL_EFFECTIVE.bg}</span>
     <span class="l-en">Version {LEGAL_VERSION} · effective {LEGAL_EFFECTIVE.en}</span>
   </p>
@@ -125,7 +122,7 @@
           {#if section.render === "supervisors"}
             <ul class="cards">
               {#each SUPERVISORS as s (s.id)}
-                <li>
+                <li class="m-card">
                   <b>
                     <span class="l-bg">{s.name.bg}</span>
                     <span class="l-en">{s.name.en}</span>
@@ -143,7 +140,7 @@
           {#if section.render === "upstreams"}
             <ul class="cards">
               {#each UPSTREAMS as u (u.id)}
-                <li>
+                <li class="m-card">
                   <b>
                     <span class="l-bg">{u.name.bg}</span>
                     <span class="l-en">{u.name.en}</span>
@@ -156,14 +153,14 @@
                     <span class="l-bg"><b>Условия:</b> {u.requires.bg}</span>
                     <span class="l-en"><b>Terms:</b> {u.requires.en}</span>
                   </p>
-                  <span class="links mono">
+                  <span class="links">
                     <a href={u.url} target="_blank" rel="noopener">
-                      <span class="l-bg">данните ↗</span>
-                      <span class="l-en">the data ↗</span>
+                      <span class="l-bg">данните</span>
+                      <span class="l-en">the data</span>
                     </a>
                     <a href={u.termsUrl} target="_blank" rel="noopener">
-                      <span class="l-bg">условията ↗</span>
-                      <span class="l-en">their terms ↗</span>
+                      <span class="l-bg">условията</span>
+                      <span class="l-en">their terms</span>
                     </a>
                   </span>
                 </li>
@@ -175,7 +172,7 @@
     </article>
   {/each}
 
-  <p class="reach mono">
+  <p class="reach">
     <span class="l-bg">
       Въпрос за нещо на тази страница: <a href="mailto:{CONTACT.general}">{CONTACT.general}</a>
     </span>
@@ -190,44 +187,9 @@
 <SiteFooter page="legal" />
 
 <style>
-  /* The skip link's target, offset by the height of the sticky header plus a
-     little: a bare `#main` jump parks the first heading underneath it, and a
-     reader who is told they arrived somewhere has to arrive there. The deep
-     links in this page's own contents list carry the same offset. */
-  /* The column a definition list and an identity table get; prose below is held
-     to `--measure` and is narrower. Four legal documents read end to end is the
-     longest continuous reading on the site, so the line length matters here more
-     than anywhere. */
-  .legal {
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    /* Block axis only: `How.svelte`'s `main.national` carries why. */
-    padding-block: 26px 10px;
-    max-width: var(--col-box);
-  }
-  .toc {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    font-size: var(--fs-small);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--line-2);
-  }
-  /* Rows a thumb apart, so each link's 44px area has its own. */
-  @media (pointer: coarse) {
-    .toc {
-      row-gap: 23px;
-    }
-  }
-  .toc a {
-    color: var(--ink-2);
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
-  }
-  .toc a:hover {
-    color: var(--real-ink);
-    border-bottom-color: var(--real);
+  main {
+    --under: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
+    scroll-margin-top: var(--under);
   }
 
   .version {
@@ -237,35 +199,24 @@
   }
 
   article {
-    padding-top: 30px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 14px);
+    padding-top: 24px;
+    scroll-margin-top: var(--under);
   }
   article + article {
-    border-top: 1px solid var(--line-2);
+    margin-top: 40px;
+    border-top: 1px solid var(--line);
   }
   section {
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 14px);
+    scroll-margin-top: var(--under);
   }
 
   /* Three levels, and the sizes are what make the nesting legible: the page,
      the four documents under it, and the sections inside each. A document title
      drawn at the section size reads as a section, and a reader scanning for
      «Поверителност» goes past it. */
-  h1 {
-    margin: 0 0 16px;
-  }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0 0 4px;
-  }
-  /* The third level, and it was `--fs-lead` — body size, told apart from the
-     paragraph under it by weight alone. Four documents run end to end here and
-     the h3 is what a reader scanning for «Какво може да правиш» is scanning
-     for; at the body's own size it reads as a bold sentence. 20 / 24 / 38 over
-     16px body, with the family carrying the h2/h3 split as well as the size. */
+  /* What a reader scanning for «Какво може да правиш» is scanning for: a step
+     over the body's size, or it reads as a bold sentence. The family tells it
+     from a document's own title. */
   h3 {
     font-size: var(--fs-h3);
     line-height: 1.25;
@@ -273,7 +224,7 @@
     color: var(--ink);
   }
   p {
-    margin: 9px 0 0;
+    margin: 10px 0 0;
     max-width: var(--measure);
     font-size: var(--fs-lead);
     line-height: 1.62;
@@ -290,6 +241,10 @@
   main :global(a) {
     overflow-wrap: anywhere;
   }
+  .rows,
+  .cards {
+    max-width: var(--col);
+  }
   .rows {
     margin: 14px 0 0;
   }
@@ -304,13 +259,10 @@
     grid-template-columns: minmax(150px, 34%) minmax(0, 1fr);
     gap: 4px 16px;
     padding: 9px 0;
-    border-top: 1px solid var(--line-2);
+    border-top: 1px solid var(--rule);
   }
   .row dt {
-    font-family: var(--mono);
-    font-size: var(--fs-fine);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: var(--fs-small);
     color: var(--muted);
     padding-top: 2px;
   }
@@ -337,12 +289,7 @@
     padding: 0;
   }
   .cards li {
-    padding: 13px 15px;
     margin-top: 10px;
-    background: var(--surface);
-    border: 1px solid var(--line-2);
-    border-left: 2px solid var(--real);
-    border-radius: 0 var(--radius) var(--radius) 0;
   }
   .cards b {
     font-size: var(--fs-lead);
@@ -364,11 +311,6 @@
   .cards .links a {
     margin-top: calc(-1 * var(--over-link));
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .cards .links a:hover {
-    border-bottom-color: var(--real);
   }
   .cards li > a {
     display: inline-block;
@@ -376,17 +318,10 @@
     font-family: var(--mono);
     font-size: var(--fs-small);
     color: var(--real-ink);
-    text-decoration: none;
-    border-bottom: 1px solid var(--real-soft);
-  }
-  .cards li > a:hover {
-    border-bottom-color: var(--real);
   }
 
   .reach {
-    margin: 34px 0 0;
-    padding-top: 14px;
-    border-top: 1px solid var(--line-2);
+    margin: 40px 0 0;
     font-size: var(--fs-meta);
     color: var(--muted);
   }
