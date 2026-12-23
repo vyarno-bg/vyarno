@@ -21,12 +21,11 @@ import {
   benefitsRules,
   caseDay,
   maternityPanel,
-  provisionText,
   serviceBands,
   sickPanel,
   unemploymentPanel,
 } from "../src/lib/view/benefits.js";
-import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
+import { bgNetSalary, bgPayrollBreakdown, payrollParams } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
 
 // Written out rather than read from data/published/, because every literal
@@ -152,38 +151,31 @@ test("next year's law waits for its own first day in Sofia", () => {
 });
 
 test("a printed law is shown two weeks early, and marked until its day", () => {
-  const at = (today, start) => caseDay({ benefits: LAW, today, start });
-  const year = (today, start) => benefitsPay(ask(gross(1000), { today, start })).law.effective_year;
+  const at = (today) => caseDay({ benefits: LAW, today });
+  const year = (today) => benefitsPay(ask(gross(1000), { today })).law.effective_year;
   assert.deepEqual([at("2026-12-17").ahead, year("2026-12-17")], [null, 2026]);
   assert.deepEqual([at("2026-12-18").ahead, year("2026-12-18")], [{ from: "2027-01-01" }, 2027]);
-  assert.equal(benefitsPay(ask(gross(1000), { today: "2026-12-18" })).from, "2027-01-01");
+  // The case is one that begins on that day, so its month is the new year's.
+  assert.equal(benefitsPay(ask(gross(1000), { today: "2026-12-18" })).month, "2027-01");
   // On the day itself the mark goes and the sum stays.
   assert.deepEqual([at("2027-01-01").ahead, year("2027-01-01")], [null, 2027]);
-  assert.equal(benefitsPay(ask(gross(1000), { today: "2027-01-01" })).from, null);
   // The build stands on the day the payload was written.
   assert.deepEqual([at("").day, at("").ahead], ["2027-01-01", { from: "2027-01-01" }]);
   assert.equal(caseDay({ benefits: null, today: "" }).ahead, null);
 });
 
-test("a case that begins before the new law is paid under the old one", () => {
-  const eve = { today: "2026-12-31", ...jobLost };
-  const top = (over) => unemploymentPanel(ask(gross(4000), { ...eve, ...over }));
-  assert.deepEqual([top({}).daily, top({}).month], [60.76, "2027-01"]);
-  assert.deepEqual([top({ start: "now" }).daily, top({ start: "now" }).month], [54.78, "2026-12"]);
-  assert.equal(benefitsPay(ask(gross(1000), { today: "2026-12-31", start: "now" })).from, null);
-  // Once the law is in force there is nothing to choose between.
-  const after = benefitsPay(ask(gross(1000), { today: "2027-01-01", start: "now" }));
-  assert.equal(after.law.effective_year, 2027);
-});
-
 test("a minimum-wage pay of December is worked out for a case in January", () => {
   const now = { today: "2026-12-22" };
   const paid = benefitsPay(ask(gross(620.2), now));
-  assert.deepEqual([paid.low, paid.minWage, paid.minWageNow], [false, 660, 620.2]);
+  assert.deepEqual([paid.low, paid.minWage], [false, 660]);
   assert.equal(maternityPanel(ask(gross(620.2), now)).benefit, 660);
   // The employer's two days are of January's pay, over its 20 working days.
   near(sickPanel(ask(gross(620.2), { ...now, daysOff: 5 })).employerGross, (2 * 0.7 * 660) / 20);
-  assert.equal(benefitsPay(ask(gross(500), now)).low, true);
+  // Turned away, a part-time pay is told the minimum of the case and the net a
+  // payslip prints for it, on the eve as after it.
+  const turned = benefitsPay(ask(gross(500), now));
+  const { net } = bgPayrollBreakdown(660, payrollParams(PAYROLL));
+  assert.deepEqual([turned.low, turned.minWage, turned.minWageNet], [true, 660, net]);
 });
 
 test("amounts whose year has ended say so, and the ones that moved over do not", () => {
@@ -260,22 +252,15 @@ test("maternity comes to the usual take-home pay and is never under the minimum 
   assert.equal(maternityPanel(ask(gross(660), { today: "2027-01-01" })).benefit, 660);
 });
 
-test("the amounts beside the maternity benefit are the year in force's", () => {
+test("the amounts beside the maternity benefit are the shown year's", () => {
   const amounts = (today) => {
     const m = maternityPanel(ask(gross(1000), { today }));
-    return [m.later.childCare, m.later.returnPct, m.later.year];
+    return [m.childCare, m.returnPct, m.amountsYear];
   };
   assert.deepEqual(amounts(DAY), [398.81, 50, 2026]);
-  assert.deepEqual(amounts("2027-01-01"), [450, 75, 2027]);
-});
-
-test("a leave that starts in December reaches the later amounts under the new law", () => {
-  const m = maternityPanel(ask(gross(1000), { today: "2026-12-31", start: "now" }));
-  const { before, ...later } = m.later;
-  assert.deepEqual(later, { childCare: 450, returnPct: 75, year: 2027 });
-  assert.deepEqual(before, { childCare: 398.81, returnPct: 50, year: 2026, from: "2027-01-01" });
-  assert.equal(maternityPanel(ask(gross(1000))).later.before, null);
-  assert.equal(maternityPanel(ask(gross(1000), { today: "2027-01-01" })).later.before, null);
+  for (const today of ["2026-12-18", "2027-01-01"]) {
+    assert.deepEqual(amounts(today), [450, 75, 2027], today);
+  }
 });
 
 test("unemployment is 60% of the average day, over the 24 months before", () => {
@@ -344,31 +329,17 @@ test("nothing typed and nothing loaded give no answer", () => {
   assert.deepEqual(serviceBands({ benefits: null, today: DAY }), []);
 });
 
-test("every citation the payload carries reads in English on the English page", () => {
-  const { sources, amounts_source, next } = published("payroll_benefits");
-  const cited = [...Object.values(sources).flat(), amounts_source, next?.amounts_source];
-  for (const { provision } of cited.filter(Boolean)) {
-    assert.equal(provisionText(provision, "bg"), provision);
-    assert.doesNotMatch(provisionText(provision, "en"), /[а-яА-Я]/, provision);
-  }
-  assert.equal(
-    provisionText("КСО чл. 48а, чл. 49, ал. 1 и чл. 50", "en"),
-    "Social Insurance Code art. 48a, art. 49, para. 1 and art. 50"
-  );
-});
-
 test("the method's rates are the law in force's, with the month's ceiling", () => {
-  const rulesOn = (today, start) => benefitsRules({ benefits: LAW, today, start });
-  const rules = rulesOn("2026-07-31");
-  assert.equal(rules.ceiling, 2111.64);
+  const rulesOn = (today) => benefitsRules({ benefits: LAW, today });
+  assert.equal(rulesOn("2026-07-31").ceiling, 2111.64);
+  near(rulesOn("2026-07-31").netSharePct, 77.598);
   assert.equal(rulesOn(DAY).ceiling, 2300);
-  near(rules.netSharePct, 77.598);
-  assert.equal(rulesOn("2027-01-01").ceiling, 2400);
-  // Beside the later amounts goes the act that prints them.
-  const eve = rulesOn("2026-12-31", "now");
-  assert.deepEqual([eve.unemployment.day_max_eur, eve.later.childCare], [54.78, 450]);
-  assert.match(eve.laterSource.provision, /2027/);
-  assert.equal(rulesOn("2027-01-01").unemployment.day_max_eur, 60.76);
+  const eve = rulesOn("2026-12-31");
+  assert.deepEqual([eve.unemployment.day_max_eur, eve.ceiling], [60.76, 2400]);
+  assert.match(eve.amounts_source.provision, /2027/);
+  // A year after the law's own, its ceiling is still named by a month it covers.
+  assert.equal(eve.ceilingMonth, "2027-01");
+  assert.equal(rulesOn("2028-01-10").ceilingMonth, "2027-12");
 });
 
 test("the shipped payloads answer all three cases, today and through next January", () => {

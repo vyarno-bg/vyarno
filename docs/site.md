@@ -180,8 +180,8 @@ site/
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
 │   ├── verify_render_city.mjs     # a city's page in a browser: it draws, fits a phone, compares
 │   ├── verify_render_salary.mjs   # /salary/: every printed figure against mirror.js
-│   ├── verify_render_benefits.mjs # /obezshteteniya/ typed into: each case, both laws, the first screen
-│   ├── verify_render_taxback.mjs  # /za-decata/: the sum, the road open on the day, next year's mark
+│   ├── verify_render_benefits.mjs # /obezshteteniya/ typed into: each case, the eve of a law, the first screen
+│   ├── verify_render_taxback.mjs  # /za-decata/: the sum, the road open on the day, the year before's line
 │   ├── verify_render_contracts.mjs # /honorar/: three figures, what each insures, the receipt
 │   ├── verify_render_deal.mjs     # /sdelka/ typed into: the receipt sums, prints on a sheet
 │   ├── verify_render_rentbuy.mjs  # /naem-ili-pokupka/ typed into: both sums, the chart, the first screen
