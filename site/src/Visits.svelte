@@ -189,7 +189,9 @@
             </figcaption>
           </figure>
           <details class="days">
-            <summary>{@render say(COPY.visitsTable)}</summary>
+            <summary class="disclose">
+              <span class="dc-caret" aria-hidden="true">›</span>{@render say(COPY.visitsTable)}
+            </summary>
             <table class="fig-table">
               <thead>
                 <tr>
@@ -275,8 +277,8 @@
     </section>
   {/if}
 
-  <div class="lists" class:pair={view.last}>
-    {#if view.last}
+  <div class="lists" class:pair={view.pages?.length}>
+    {#if view.pages?.length}
       <section aria-labelledby="pages">
         <h2 id="pages">{@render say(COPY.visitsPagesH)}</h2>
         <p class="per">{@render say(COPY.visitsPer100)}</p>
@@ -293,7 +295,7 @@
       </section>
     {/if}
     <div>
-      {#if view.last}
+      {#if view.arrivals?.length}
         <section aria-labelledby="from">
           <h2 id="from">{@render say(COPY.visitsFromH)}</h2>
           <p class="per">{@render say(COPY.visitsPer100)}</p>
@@ -310,7 +312,7 @@
           </ol>
         </section>
       {/if}
-      <section class="how" aria-labelledby="how">
+      <section class="why" aria-labelledby="how">
         <h2 id="how">{@render say(COPY.visitsHowH)}</h2>
         <p>{@render say(COPY.visitsHow)}</p>
         <p>{@render say(COPY.visitsRough)}</p>
@@ -487,13 +489,13 @@
     padding: 9px 0;
   }
   .shares a,
-  .how a {
+  .why a {
     color: var(--ink);
     text-decoration-color: var(--control-line);
     text-underline-offset: 0.2em;
   }
   .shares a:hover,
-  .how a:hover {
+  .why a:hover {
     color: var(--real-ink);
   }
   .shares small {
@@ -516,24 +518,17 @@
   .days {
     margin-top: 22px;
   }
-  .days > summary {
-    width: fit-content;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--real-ink);
-    cursor: pointer;
-  }
   .days table {
     max-width: 30rem;
     margin-top: 8px;
   }
-  .how {
+  .why {
     max-width: var(--measure);
   }
-  section + .how {
+  section + .why {
     margin-top: 36px;
   }
-  .how p {
+  .why p {
     margin: 10px 0 0;
     color: var(--ink-2);
   }
@@ -552,19 +547,14 @@
     accent-color: var(--real);
     cursor: pointer;
   }
-  .how .says {
+  .why .says {
     margin-top: 2px;
     font-size: var(--fs-small);
     color: var(--muted);
   }
   @media (pointer: coarse) {
-    .tog,
-    .days > summary {
+    .tog {
       min-height: 44px;
-    }
-    .days > summary {
-      padding-block: 10px;
-      box-sizing: border-box;
     }
   }
   @media screen and (min-width: 64em) {

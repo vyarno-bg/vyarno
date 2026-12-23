@@ -576,7 +576,7 @@ export const COPY = {
   },
   visitsFailed: {
     bg: "Числата не се отвориха. Опитай пак след малко.",
-    en: "The numbers did not open. Try again in a moment.",
+    en: "The numbers did not load. Try again in a moment.",
   },
   visitsPerson: { bg: "човек", en: "person" },
   visitsPeople: { bg: "души", en: "people" },
@@ -623,8 +623,8 @@ export const COPY = {
   },
   visitsHowH: { bg: "Защо няма число за месеца", en: "Why there is no number for the month" },
   visitsHow: {
-    bg: "След полунощ изтриваме всичко освен сборовете, затова броячът не познава вчерашния човек, когато дойде пак. Ако съберем дните, който влиза всеки ден, ще излезе трийсет души.",
-    en: "After midnight we delete everything but the totals, so the counter does not recognise yesterday's person when they come back. If we added the days up, somebody who comes every day would turn into thirty people.",
+    bg: "След полунощ изтриваме всичко освен сборовете, затова броячът не познава вчерашния човек, когато дойде пак. Ако съберем дните, човек, който влиза всеки ден, ще се преброи трийсет пъти.",
+    en: "After midnight we delete everything but the totals, so the counter does not recognise yesterday's person when they come back. If we added the days up, somebody who comes every day would be counted thirty times.",
   },
   visitsRough: {
     bg: "Числото е приблизително. Телефонът и компютърът на един човек се броят за двама, а хора с еднакви телефони в една мрежа може да се броят за един.",
