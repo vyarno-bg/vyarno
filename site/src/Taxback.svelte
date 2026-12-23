@@ -215,8 +215,8 @@
 
   <DataLate {notice} inset />
 
-  <section class="desk ask" aria-labelledby="tbk-h">
-    <div class="say" class:hold={prerender}>
+  <section class="ask-grid" aria-labelledby="tbk-h">
+    <div class="m-card ask" class:hold={prerender}>
       {#if prerender}
         <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
       {:else}
@@ -229,7 +229,7 @@
             {#each KIDS as k (k.n)}
               <button
                 type="button"
-                class="kid"
+                class="chip kid"
                 data-prints={children === k.n || undefined}
                 aria-pressed={children === k.n}
                 onclick={() => (children = k.n)}
@@ -264,14 +264,14 @@
       {/if}
     </div>
 
-    <div class="show">
+    <div class="m-card answer">
       {#if now}
         <div class="result">
-          <p class="lead" aria-live="polite">
-            <span>{says(lead, { year: yearText(now.year) })}</span>
+          <p class="figure" aria-live="polite">
+            <span class="k">{says(lead, { year: yearText(now.year) })}</span>
             <strong data-answer>{sum(now.back)}</strong>
             {#if now.back > 0 && roads.monthly.state !== "closed"}
-              <span data-month>
+              <span class="k" data-month>
                 {says(now.told ? COPY.tbkMonthGets : COPY.tbkMonthUpTo, { month: sum(now.month) })}
               </span>
             {/if}
@@ -286,9 +286,10 @@
 
     {#if !prerender}
       <div class="more">
-        <details class="fold" bind:open={exact}>
+        <details bind:open={exact}>
           <summary class="disclose">
-            {says(COPY.tbkExactK)}<span class="dc-caret" aria-hidden="true">›</span>
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {says(COPY.tbkExactK)}
           </summary>
           <PrivacyLine />
           <div class="field">
@@ -352,7 +353,7 @@
       <ol class="roads" class:late={roads.employer.state === "closed"}>
         <!-- A year that is over has no more pays to take its relief with. -->
         {#if roads.monthly.state !== "closed"}
-          <li class="road monthly" data-state={roads.monthly.state}>
+          <li class="m-card road monthly" data-state={roads.monthly.state}>
             <p class="when">
               {says(COPY.tbkMonthlyWhen, { year: yearText(now.year) })}
               {#if roads.monthly.state === "open"}{@render open()}{/if}
@@ -362,10 +363,10 @@
               <li>{says(COPY.tbkMonthly1)}</li>
               <li>{says(COPY.tbkMonthly2, { month: sum(now.month) })}</li>
             </ul>
-            <p class="cites">{@render cite(shown.year.source, "paper")}</p>
+            <p class="src">{@render cite(shown.year.source, "paper")}</p>
           </li>
         {/if}
-        <li class="road employer" data-state={roads.employer.state}>
+        <li class="m-card road employer" data-state={roads.employer.state}>
           <p class="when">
             {#if roads.employer.state === "open"}
               {says(COPY.tbkBy, { until: dateLong(roads.employer.until, $lang) })}
@@ -394,12 +395,12 @@
               {says(COPY.tbkEmployerWho, { until: dateLong(roads.employer.until, $lang) })}
             </p>
           {/if}
-          <p class="cites">
-            {@render cite(rules.child_relief.rules.employer)}
+          <p class="src">
+            {@render cite(rules.child_relief.rules.employer)} ·
             {@render cite(rules.child_relief.rules.employer_pays)}
           </p>
         </li>
-        <li class="road filing" data-state={roads.filing.state}>
+        <li class="m-card road filing" data-state={roads.filing.state}>
           <p class="when">
             {span(roads.filing.from, roads.filing.until)}
             {#if roads.filing.state === "open"}{@render open()}{/if}
@@ -411,19 +412,25 @@
               <li>{says(COPY.tbkFiling2)}</li>
             {/if}
           </ul>
-          <p class="cites">{@render cite(rules.child_relief.rules.return)}</p>
+          <p class="src">{@render cite(rules.child_relief.rules.return)}</p>
         </li>
       </ol>
 
-      <details class="fold">
+      <details>
         <summary class="disclose">
-          {says(COPY.tbkRulesK)}<span class="dc-caret" aria-hidden="true">›</span>
+          <span class="dc-caret" aria-hidden="true">›</span>
+          {says(COPY.tbkRulesK)}
         </summary>
         <ul class="rules">
           {#each RULES as [key, copy] (key)}
-            <li>{says(copy)} {@render cite(rules.child_relief.rules[key])}</li>
+            <li>
+              {says(copy)} <span class="src">{@render cite(rules.child_relief.rules[key])}</span>
+            </li>
           {/each}
-          <li>{says(COPY.tbkRuleMonthly)} {@render cite(shown.year.source, "paper")}</li>
+          <li>
+            {says(COPY.tbkRuleMonthly)}
+            <span class="src">{@render cite(shown.year.source, "paper")}</span>
+          </li>
         </ul>
       </details>
     </section>
@@ -440,7 +447,7 @@
           })}
           use:scrollCue
         >
-          <table class="fig-table sums">
+          <table class="fig-table">
             <thead>
               <tr>
                 <td></td>
@@ -451,7 +458,7 @@
             <tbody>
               {#each table as row (row.key)}
                 <tr
-                  class:mine={!prerender &&
+                  class:mark={!prerender &&
                     (row.key === `c${children}` || (row.key === "disability" && disability))}
                 >
                   <th scope="row">{says(ROW[row.key])}</th>
@@ -462,9 +469,10 @@
             </tbody>
           </table>
         </div>
-        <details class="fold">
+        <details>
           <summary class="disclose">
-            {says(COPY.tbkWorkK)}<span class="dc-caret" aria-hidden="true">›</span>
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {says(COPY.tbkWorkK)}
           </summary>
           <p>
             {says(COPY.tbkWork1, {
@@ -477,7 +485,7 @@
           <p>{says(COPY.tbkWork2)}</p>
           <p>{says(COPY.tbkActs)}:</p>
           <ul class="rules">
-            {#each acts as c (c.provision)}<li>{@render cite(c, "both")}</li>{/each}
+            {#each acts as c (c.provision)}<li class="src">{@render cite(c, "both")}</li>{/each}
           </ul>
         </details>
       </section>
@@ -508,7 +516,7 @@
               })}
             </li>
           </ul>
-          <p class="cites">{@render cite(spending.source)}</p>
+          <p class="src">{@render cite(spending.source)}</p>
         </section>
       {/if}
     </div>
@@ -532,37 +540,20 @@
   {@const said = { act, paper, both: `${act} · ${paper}` }[show]}
   {@const title = `${paper}, ${dateShort(c.gazette_date, $lang)}`}
   {#if httpUrl(c.source_url)}
-    <a class="cite" href={httpUrl(c.source_url)} {title} rel="noopener">{said} ↗</a>
+    <a href={httpUrl(c.source_url)} {title} rel="noopener">{said}</a>
   {:else}
-    <span class="cite" {title}>{said}</span>
+    <span {title}>{said}</span>
   {/if}
 {/snippet}
 
 <style>
-  .taxback {
-    padding-bottom: 64px;
-    /* The skip link's target, held clear of the stuck masthead. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
   section {
-    margin-top: 48px;
+    margin-top: 40px;
   }
-  .ask {
+  .ask-grid {
     margin-top: 0;
   }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0 0 12px;
-  }
-  h3 {
-    font-size: var(--fs-h3);
-    line-height: 1.25;
-    margin: 2px 0 8px;
-  }
-  p {
+  p:where(:not(.src, .figure)) {
     max-width: var(--measure);
     margin: 0 0 12px;
     line-height: 1.5;
@@ -574,19 +565,26 @@
   /* What the two questions come to, so the served answer does not move when
      they arrive. */
   .hold {
-    min-height: 12.3rem;
-    margin-bottom: 20px;
+    min-height: 14.6rem;
+  }
+  @media screen and (max-width: 24em) {
+    .hold {
+      min-height: 15.9rem;
+    }
   }
   @media screen and (min-width: 64em) {
     .hold {
-      min-height: 12.9rem;
+      min-height: 15.6rem;
     }
   }
   fieldset {
     border: 0;
     padding: 0;
-    margin: 0 0 20px;
+    margin: 0;
     min-width: 0;
+  }
+  fieldset + fieldset {
+    margin-top: 18px;
   }
   legend {
     padding: 0;
@@ -604,64 +602,31 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
-    max-width: 26rem;
   }
   .kid {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-height: 72px;
+    gap: 4px;
+    min-height: 68px;
     padding: 8px 4px;
-    font: inherit;
-    color: var(--ink);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
   }
   .kid b {
-    font-family: var(--serif);
     font-size: var(--fs-figure);
+    font-weight: 700;
     line-height: 1;
   }
   .kid span {
-    font-size: var(--fs-small);
     line-height: 1.2;
     text-align: center;
   }
-  /* `screen`: paper drops the ground and would keep the pale words on it. */
-  @media screen {
-    .kid[aria-pressed="true"] {
-      color: var(--paper);
-      background: var(--ink);
-      border-color: var(--ink);
-    }
-  }
-  .result {
-    border-top: 2px solid var(--ink);
-    padding-top: 12px;
-  }
-  .lead {
+  /* The figure ends one sentence and starts the next. */
+  .figure {
     margin: 0;
-    font-size: var(--fs-h3);
-    line-height: 1.3;
   }
-  .lead > span {
-    display: block;
-  }
-  .lead strong {
-    display: block;
-    /* Held to a phone's width at 200% text. */
-    font-size: min(var(--fs-hero), 14vw);
-    line-height: 1.1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-  }
-  .why {
+  .result .why {
     margin: 10px 0 0;
-    text-wrap: pretty;
   }
   .last {
     color: var(--ink-2);
@@ -681,13 +646,10 @@
   .road {
     display: flex;
     flex-direction: column;
-    padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper-2);
+    padding: 16px 20px;
   }
   .road[data-state="open"] {
-    border-color: var(--ink);
+    border-color: var(--real);
   }
   .road ul {
     margin: 0 0 10px;
@@ -703,8 +665,11 @@
   .road li + li {
     margin-top: 6px;
   }
-  .road .cites {
+  .road .src {
     margin: auto 0 0;
+  }
+  .road h3 {
+    margin: 2px 0 8px;
   }
   .when {
     margin: 0;
@@ -718,29 +683,21 @@
     font-size: var(--fs-fine);
     color: var(--paper);
     background: var(--real-ink);
-    border-radius: 999px;
+    border-radius: var(--radius);
   }
-  .cites {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 14px;
-    font-size: var(--fs-fine);
-  }
-  .cite {
-    color: var(--muted);
-  }
-  a.cite:hover {
-    color: var(--ink);
-  }
-  .fold {
+  details {
     max-width: var(--measure);
-    margin: 0 0 12px;
   }
-  .more,
-  .scroll + .fold {
+  .scroll + details {
     margin-top: 12px;
   }
-  .fold .field {
+  details[open] > summary {
+    margin-bottom: 12px;
+  }
+  .more > details > :global(:last-child) {
+    margin-bottom: 0;
+  }
+  .more .field {
     margin-bottom: 14px;
   }
   .top {
@@ -762,27 +719,8 @@
   .rules li + li {
     margin-top: 8px;
   }
-  .rules .cite {
-    font-size: var(--fs-fine);
-  }
   .scroll {
     max-width: 40rem;
     overflow-x: auto;
-  }
-  .sums tbody th {
-    font-weight: 400;
-    text-align: left;
-  }
-  .sums .mine th,
-  .sums .mine td {
-    font-weight: 700;
-    background: var(--paper-2);
-  }
-  /* A finger's width between the act links, which are one line each. */
-  @media (pointer: coarse) {
-    .cites a {
-      min-height: 24px;
-      padding: 0;
-    }
   }
 </style>

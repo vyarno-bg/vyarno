@@ -1223,6 +1223,7 @@ code it constrains.
 | `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                                |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
+| `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                              |
 | `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack              |
 

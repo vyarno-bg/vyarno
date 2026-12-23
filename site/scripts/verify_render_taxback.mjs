@@ -32,7 +32,7 @@ const kid = (page, n) =>
     .nth(n - 1)
     .click();
 const disabled = (page) => page.locator("fieldset .segbtn").nth(1).click();
-const open = (page) => page.locator(".ask .more summary").click();
+const open = (page) => page.locator(".more summary").click();
 
 /** What `view/taxback.js` works out for the year the page answers first. */
 const expected = (family, pay = null, day = today()) =>

@@ -33,7 +33,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
-  import JumpTo from "./components/JumpTo.svelte";
+  import ExampleLine from "./components/ExampleLine.svelte";
   import DataLate from "./components/DataLate.svelte";
   import WageMap from "./components/WageMap.svelte";
   import FieldNote from "./components/FieldNote.svelte";
@@ -269,6 +269,8 @@
     employee: COPY.salPartEmployee,
     employer: COPY.salPartEmployer,
   };
+  // The class each part is painted by (`tokens.css#.pay-bar`).
+  const PAINT = { net: "pay-net", employee: "pay-ins", tax: "pay-tax", employer: "pay-boss" };
 </script>
 
 <svelte:head>
@@ -302,8 +304,8 @@
     <!-- The tool is the first screen: the box and the published figures that
          fill it, then the answer, beside them on a desk. The served page holds
          the box's height, so the bundle does not push the answer down. -->
-    <section id="calc" class="desk" aria-labelledby="salary-h">
-      <div class="say" class:hold={prerender} use:typing>
+    <section id="calc" class="ask-grid" aria-labelledby="salary-h">
+      <div class="m-card ask" class:hold={prerender} use:typing>
         {#if prerender}
           <noscript>
             <p class="nojs">
@@ -313,7 +315,7 @@
           </noscript>
         {:else}
           <div class="field">
-            <div class="ask">
+            <div class="over">
               <label for="salPay">
                 <span class="l-bg">{COPY.salField.bg}</span>
                 <span class="l-en">{COPY.salField.en}</span>
@@ -354,8 +356,8 @@
                 <li>
                   <button
                     type="button"
-                    class="preset"
-                    class:on
+                    class="chip preset"
+                    aria-pressed={on}
                     data-prints={on || undefined}
                     onclick={() => usePreset(p)}
                   >
@@ -371,22 +373,24 @@
 
       <!-- Always drawn. Until there is an amount it is НСИ's average, and says
            so over the figure, so nobody takes the example's net for their own. -->
-      <div class="show">
+      <div class="m-card answer">
         {#if split}
-          <div class="result" class:answer={!example} class:example>
+          <div class="result" class:example>
             {#if example}
-              <p class="whose">
-                {t(COPY.salExample, $lang, {
+              <ExampleLine
+                said={t(COPY.salExample, $lang, {
                   source: t(COPY.salPresetNsi, $lang, {
                     period: periodMonths(example.refPeriod, $lang),
                   }),
                 })}
-                {#if !prerender}<JumpTo to="salPay">{t(COPY.salEgYours, $lang)}</JumpTo>{/if}
-              </p>
+                to="salPay"
+                yours={t(COPY.salEgYours, $lang)}
+                served={prerender}
+              />
             {/if}
-            <div class="head">
+            <div class="figure head">
               <p class="says" aria-live="polite">
-                <span class="ask-line">
+                <span class="k">
                   {t(slip.basis === "net" ? COPY.salSaysGross : COPY.salSaysNet, $lang, {
                     gross: sum(split.gross),
                     net: sum(split.net),
@@ -421,7 +425,7 @@
       </div>
 
       <!-- What moves the answer for a few, and what becomes of what was typed. -->
-      <div class="more" class:hold={prerender}>
+      <div class="m-card more" class:hold={prerender}>
         {#if reliefRows.length}
           <div class="telk">
             <label>
@@ -558,7 +562,7 @@
             </p>
           </div>
         </details>
-        <p class="see">
+        <p class="onward see">
           <a href={langHref("/how/", $lang) + "#pay"}>
             <span class="l-bg">{COPY.salToHowK.bg} →</span>
             <span class="l-en">{COPY.salToHowK.en} →</span>
@@ -668,7 +672,7 @@
       <span class="l-bg">{COPY.salAveragesIntro.bg}</span>
       <span class="l-en">{COPY.salAveragesIntro.en}</span>
     </p>
-    <p class="see">
+    <p class="onward see">
       <a href={langHref("/", $lang) + "#q-place-h"}>
         <span class="l-bg">{COPY.salToPlaceK.bg} →</span>
         <span class="l-en">{COPY.salToPlaceK.en} →</span>
@@ -710,7 +714,7 @@
           allSectors || prerender ? 0 : FIRST_ROWS
         )}
         {#if !prerender && !allSectors && averages.sectors.rows.length > FIRST_ROWS}
-          <button type="button" class="all" onclick={showAll}>
+          <button type="button" class="btn wide all" onclick={showAll}>
             {t(COPY.salShowAll, $lang, { n: averages.sectors.rows.filter((r) => !r.total).length })}
           </button>
         {/if}
@@ -793,7 +797,7 @@
     <p class="src">
       {t(COPY.salSource, $lang)}
       {#each cited as { of, acts } (of)}
-        <span class="act" data-of={of}>
+        <span class="cited" data-of={of}>
           {#if of}{t(CITED_FOR[of], $lang, { cap: euro(rates.maxInsurable, $lang) })}:{/if}
           {#each acts as c, i (i)}{i ? "; " : ""}{@render cite(c)}{/each}
         </span>
@@ -821,11 +825,11 @@
         .filter(Boolean)
         .join(" · ")}
   {#if httpUrl(c.url)}
-    <a class="cite" href={httpUrl(c.url)} {title} target="_blank" rel="noopener noreferrer">
-      {label} ↗
+    <a href={httpUrl(c.url)} {title} target="_blank" rel="noopener noreferrer">
+      {label}
     </a>
   {:else}
-    <span class="cite" {title}>{label}</span>
+    <span {title}>{label}</span>
   {/if}
 {/snippet}
 
@@ -853,7 +857,7 @@
       })}
     </figcaption>
     <div
-      class="bar"
+      class="pay-bar"
       role="img"
       aria-label={t(COPY.salCostAlt, l, {
         cost: cents(sp.labourCost, l),
@@ -869,21 +873,19 @@
       })}
     >
       {#each sp.parts as x (x.key)}
-        <span class="part p-{x.key}" style="flex-grow: {x.sharePct}"></span>
+        <span class={PAINT[x.key]} style="flex-grow: {x.sharePct}"></span>
       {/each}
     </div>
-    <ul class="key">
+    <ul class="pay-key">
       {#each sp.parts as x (x.key)}
-        <li class="p-{x.key}">
-          <span class="kv">{cents(x.amount, l)}</span>
-          <span class="kl">
-            {t(PART_LABEL[x.key], l)}
-          </span>
+        <li class={PAINT[x.key]}>
+          <b>{cents(x.amount, l)}</b>
+          <span>{t(PART_LABEL[x.key], l)}</span>
         </li>
       {/each}
-      <li class="whole">
-        <span class="kv">{cents(sp.labourCost, l)}</span>
-        <span class="kl">
+      <li class="sum">
+        <b>{cents(sp.labourCost, l)}</b>
+        <span>
           {t(COPY.salPartTotal, l)}
           {@render upTo(sp.labourCost, sp.labourCostHigh, "upto")}
         </span>
@@ -967,11 +969,11 @@
   <p class="src">
     {t(COPY.salSource, $lang)}
     {#if href}
-      <a class="cite" {href} rel="noopener">
-        {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })} ↗
+      <a {href} rel="noopener">
+        {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })}
       </a>
     {:else}
-      <span class="cite">
+      <span>
         {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })}
       </span>
     {/if}
@@ -982,12 +984,6 @@
 <SiteFooter page="salary" />
 
 <style>
-  .salary {
-    padding-bottom: 64px;
-    /* The skip link's target: a bare `#main` jump parks the h1 under what
-       `--masthead-h` says is stuck. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
   section {
     margin-top: 40px;
     /* A link to a section lands it under the stuck masthead, not behind it. */
@@ -996,20 +992,12 @@
   #calc {
     margin-top: 0;
   }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0 0 10px;
-    color: var(--ink);
-  }
   h3 {
     font-size: var(--fs-h3);
     line-height: 1.3;
     margin: 16px 0 0;
   }
-  p {
+  p:where(:not(.src)) {
     max-width: var(--measure);
     margin: 0 0 12px;
   }
@@ -1023,27 +1011,29 @@
   }
   /* What the box and its buttons come to, and the tick with the privacy line, so
      what is under each is served where the bundle leaves it. */
-  .say.hold {
-    min-height: 10.4rem;
+  .ask.hold {
+    min-height: 12.875rem;
   }
   .more.hold {
-    min-height: 5.75rem;
+    min-height: 8.375rem;
   }
-  @media screen and (min-width: 64em) {
-    .say.hold {
-      min-height: 9.8rem;
+  @media screen and (min-width: 48em) {
+    .more.hold {
+      min-height: 7.1rem;
     }
   }
-  /* The box at the calculator's own width rather than the page's: a box 760px
-     wide puts the digits a desk away from their label. */
+  @media screen and (min-width: 64em) {
+    .ask.hold {
+      min-height: 12.25rem;
+    }
+  }
   .field {
-    max-width: 30rem;
     margin: 0;
   }
   /* The label and the switch that says which pay, on one row while both fit
      it. The switch clips what overflows it, so squeezed it would hide «на
      ръка» rather than wrap: at 200% text it goes under the label instead. */
-  .ask {
+  .over {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1051,11 +1041,11 @@
     gap: 8px;
     margin-bottom: 6px;
   }
-  .ask label {
+  .over label {
     flex: 1 1 0;
     margin: 0;
   }
-  .ask .seg {
+  .over .seg {
     flex: none;
   }
   .telk {
@@ -1100,58 +1090,27 @@
     padding: 0;
     margin: 8px 0 0;
   }
+  /* Narrow enough at the sides for the two to stand abreast on a small phone,
+     where a second row of them puts the answer under the bar. */
   .preset {
-    min-height: 34px;
-    padding: 5px 10px;
-    font: inherit;
-    font-size: var(--fs-small);
+    padding-inline: 8px;
     text-align: left;
-    color: var(--ink-2);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
   }
   .preset b {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--ink);
     white-space: nowrap;
   }
   .preset small {
     display: block;
     margin-top: 2px;
     font-size: var(--fs-fine);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
   }
-  .preset:hover {
-    border-color: var(--ink);
-  }
-  .preset.on {
-    border-color: var(--ink);
-    box-shadow: inset 0 0 0 1px var(--ink);
-  }
-  @media (pointer: coarse) {
-    .preset {
-      min-height: 44px;
-    }
-  }
-  .more {
-    margin-top: 14px;
-  }
-  .src {
-    margin: 0 0 12px;
-    font-size: var(--fs-fine);
-    line-height: 1.5;
-    color: var(--muted);
-  }
-  /* The answer: whose pay it is, the sentence, and the figure that ends it. */
-  .result {
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
-  }
-  .example {
-    border-top-color: var(--line);
+  .more > :global(.keeps) {
+    margin-bottom: 0;
   }
   .floor {
     margin: 4px 0 0;
@@ -1159,38 +1118,19 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  .whose {
-    max-width: none;
-    margin: 0 0 6px;
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
+  /* The switch stands beside the figure it turns, under the same rule. */
   .head {
-    display: flex;
-    flex-wrap: wrap;
+    flex-flow: row wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 6px 16px;
+    gap: 8px 16px;
   }
   .says {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 14rem;
+    gap: 4px;
     margin: 0;
-  }
-  .ask-line {
-    display: block;
-    font-size: var(--fs-lead);
-    line-height: 1.35;
-    color: var(--ink-2);
-  }
-  .says strong {
-    display: block;
-    /* Held to the phone's width at 200% text, where a year's pay in one word
-       would leave its card. Nothing at 100% is wide enough to reach it. */
-    font-size: min(var(--fs-hero), 14vw);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
   }
   .period {
     flex: 0 1 auto;
@@ -1200,14 +1140,6 @@
   .period.waits {
     visibility: hidden;
   }
-  @media screen and (max-width: 63.99em) {
-    .result {
-      margin-top: 14px;
-    }
-  }
-  /* The cost of the job as one bar. Green is what stays with the worker and
-     red what leaves, as on every figure on the site; the employer's share is
-     told from the worker's by its hatch, as `LabourCostChart` tells it. */
   .cost {
     margin: 12px 0 8px;
   }
@@ -1216,94 +1148,16 @@
     line-height: 1.4;
     margin-bottom: 8px;
   }
-  .bar {
-    display: flex;
-    gap: 2px;
-    height: 28px;
-  }
-  /* The colours are the figure, so a sheet carries them. */
-  .part,
-  .key li::before {
-    print-color-adjust: exact;
-  }
-  .part {
-    flex-basis: 0;
-    min-width: 2px;
-    border-radius: 1px;
-  }
-  .p-net.part,
-  .key .p-net::before {
-    background: var(--real);
-  }
-  .p-tax.part,
-  .key .p-tax::before {
-    background: var(--erode);
-  }
-  .p-employee.part,
-  .key .p-employee::before {
-    background: var(--erode-soft);
-    box-shadow: inset 0 0 0 1px var(--erode);
-  }
-  .p-employer.part,
-  .key .p-employer::before {
-    background:
-      repeating-linear-gradient(45deg, var(--erode) 0 1px, transparent 1px 5px), var(--erode-soft);
-    box-shadow: inset 0 0 0 1px var(--erode);
-  }
-  /* The key is the bar's sum: an amount and what it is, one to a line, down to
-     the total they add up to. */
-  .key {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 0;
-    font-size: var(--fs-meta);
-  }
-  /* The words go under their amount where 200% text leaves them no line. */
-  .key li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 10px;
-    padding: 6px 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .key li::before {
-    content: "";
-    flex: none;
-    width: 12px;
-    height: 10px;
-    border-radius: 1px;
-  }
-  .key .kl {
-    flex: 1 1 9rem;
-    color: var(--ink-2);
-    line-height: 1.35;
-  }
-  .key .kv {
-    min-width: 6.25rem;
-    font-family: var(--mono);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-    white-space: nowrap;
-  }
-  .key .upto {
+  .upto {
     display: block;
     font-size: var(--fs-fine);
     color: var(--muted);
-  }
-  .key .whole {
-    border-top: 1px solid var(--line);
-    border-bottom: 0;
-  }
-  .key .whole .kl {
-    color: var(--ink);
   }
   .intro {
     color: var(--ink-2);
   }
   .method {
-    margin: 0 0 10px;
+    margin: 12px 0 10px;
     max-width: var(--measure);
   }
   .table {
@@ -1342,7 +1196,6 @@
   }
   .fig-table thead th {
     white-space: normal;
-    vertical-align: bottom;
   }
   /* Beside an activity's name a phone has room for all four columns only so. */
   @media (max-width: 40em) {
@@ -1390,7 +1243,6 @@
     justify-content: flex-end;
   }
   .sort .dir {
-    font-family: var(--mono);
     color: var(--muted);
   }
   .avg th[aria-sort] .dir {
@@ -1407,44 +1259,18 @@
       display: none;
     }
   }
-  .all {
-    display: block;
-    width: 100%;
-    min-height: 44px;
-    margin: 0 0 10px;
-    font: inherit;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--real-ink);
-    background: none;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  .cite {
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
   /* Each source on a line of its own where two do not fit one, and broken over
      two only where one does not. */
-  .cite,
-  .act {
+  .cited {
     display: inline-block;
-  }
-  .act {
     margin-right: 8px;
   }
-  a.cite {
-    margin-top: calc(-1 * var(--over-link));
-    text-decoration: none;
-    border-bottom: 1px dotted var(--muted);
-  }
   @media (pointer: coarse) {
-    .src:has(.act ~ :is(.act, .cite)) {
+    .src:has(.cited ~ .cited) {
       line-height: 2;
     }
   }
-  section p a:not(.cite) {
+  section p:where(:not(.src)) a {
     color: var(--real-ink);
   }
   .see {
@@ -1457,17 +1283,10 @@
   .ours {
     margin-top: 14px;
     padding-left: 10px;
-    border-left: 2px solid var(--erode);
+    border-left: 2px solid var(--line);
     font-size: var(--fs-meta);
     line-height: 1.55;
     color: var(--muted);
-  }
-  /* A target a thumb can hit: `docs/design.md` §"A thumb gets 44px". */
-  .see a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0;
   }
   .sr {
     position: absolute;

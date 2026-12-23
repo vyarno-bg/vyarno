@@ -8,7 +8,6 @@ import "./lib/tokens.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/desk.css";
-import "./lib/disclosure.css";
 import "./lib/print.js";
 import Taxback from "./Taxback.svelte";
 import { loadAll } from "./lib/data.js";
