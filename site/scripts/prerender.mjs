@@ -634,13 +634,20 @@ export async function renderPages(payloads) {
  * the ones Svelte leaves for a hydration this site does not do.
  *
  * One alone on its line goes with the line. Any other leaves the space around
- * it, which may be all that parts two words.
+ * it, which may be all that parts two words. Gone over until nothing changes,
+ * because taking one out can join the ends of another.
  *
  * @param {string} html
  * @returns {string}
  */
-export const withoutComments = (html) =>
-  html.replace(/^[ \t]*<!--[\s\S]*?-->\n/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+export function withoutComments(html) {
+  let before;
+  do {
+    before = html;
+    html = html.replace(/^[ \t]*<!--[\s\S]*?-->\n/gm, "").replace(/<!--[\s\S]*?-->/g, "");
+  } while (html !== before);
+  return html;
+}
 
 /** The component every city page renders; `city-pages.mjs` is the rest. */
 export const CITY_SOURCE = "src/City.svelte";
