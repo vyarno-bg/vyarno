@@ -229,12 +229,12 @@ test("«в ЕС» is claimed only while every member has a figure", () => {
   const short = placed("unemployment", { above: 24, below: 1, missing: ["MT"] });
   assert.equal(
     euStandingText(short, "bg"),
-    "Втората най-ниска безработица от 26-те държави с данни"
+    "Втората най-ниска безработица сред 26-те държави, за които има данни"
   );
   const paid = placed("minimum_wage", { above: 21, not_applicable: { AT: "no wage" } });
   assert.equal(
     euStandingText(paid, "bg"),
-    "Най-ниската минимална заплата от 22-те държави, които имат такава"
+    "Най-ниската минимална заплата сред 22-те държави, които имат такава"
   );
   assert.equal(euStandingText(null, "bg"), "");
 });

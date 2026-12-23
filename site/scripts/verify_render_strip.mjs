@@ -45,7 +45,7 @@ test("the housing card says which of its figures are ours", { skip }, async () =
     const text = (await card.innerText()).replace(/\s+/g, " ");
     assert.match(
       text,
-      /Това число е наше/,
+      /Това число сме го сметнали ние/,
       `the housing card credits имот.bg for figures we computed: ${text}`
     );
     assert.ok(
@@ -296,7 +296,7 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
   // **Both slots, and the period.** A caption with three placeholders has three
   // ways to carry the wrong figure, and asserting one of them proves the other
   // two nothing: feeding the NET slot the gross renders «1 915 € бруто …
-  // по наша сметка 1 915 € на ръка», which still shows НСИ's own cell and still attributes
+  // по наши сметки 1 915 € на ръка», which still shows НСИ's own cell and still attributes
   // the conversion, so a check on those two alone passes a card claiming their
   // Sofia average takes home every lev of it. The period is the same shape —
   // blanked to an em dash it leaves an undated wage under a dated credit.
@@ -359,7 +359,7 @@ test("the Sofia card carries НСИ's own gross, not only our net", { skip }, as
     );
     assert.match(
       caption,
-      /(по наша сметка|our conversion)/,
+      /(по наши сметки|our conversion)/,
       `the gross-to-net step on the wage card is not attributed to us:\n${caption}`
     );
     // The quarter the two figures describe, written the way a reader says it.

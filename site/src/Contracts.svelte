@@ -190,7 +190,7 @@
         <p class="lead" aria-live="polite">
           {says(example ? COPY.ctrExample : COPY.ctrYours, { cost: sum(cost) })}
           {#if example && !prerender}
-            <JumpTo to="ctrCost">{says(COPY.salEgYours)}</JumpTo>
+            <JumpTo to="ctrCost">{says(COPY.ctrEgYours)}</JumpTo>
           {/if}
         </p>
         <PayrollNote note={{ ahead: law.ahead }} />

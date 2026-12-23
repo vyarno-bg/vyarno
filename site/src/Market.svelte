@@ -1914,7 +1914,7 @@
     <section id="afford" class="desk">
       <div class="say">
         <h2>
-          <span class="l-bg">Колко години заплата струва едно жилище</span>
+          <span class="l-bg">Колко годишни заплати струва едно жилище</span>
           <span class="l-en">How many years of pay a home costs</span>
         </h2>
         <p class="answer">
@@ -3210,7 +3210,7 @@
         {#if structure.owner.value != null}
           <p class="answer">
             <span class="l-bg">
-              <b>{of100(structure.owner.value)} от 100</b> души живеят в свое жилище, {of100(
+              <b>{of100(structure.owner.value)} от 100</b> души живеят в собствено жилище, {of100(
                 structure.ownerWithMortgage.value
               )} от тях с кредит за него.
             </span>

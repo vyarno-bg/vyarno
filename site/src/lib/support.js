@@ -158,7 +158,7 @@ export const SUPPORT_COPY = Object.freeze({
    * places below that state it.
    */
   line: {
-    bg: "Вярно е безплатно за всички и няма платена версия. Даренията отиват само за адреса vyarno.bg.",
+    bg: "Вярно е безплатно за всички и няма платена версия. С даренията плащаме само адреса vyarno.bg.",
     en: "Vyarno is free for everyone and has no paid version. Donations pay for one thing, the address vyarno.bg.",
   },
 
@@ -189,7 +189,7 @@ export const SUPPORT_COPY = Object.freeze({
    */
   explainK: { bg: "Кой плаща за това?", en: "Who pays for this?" },
   explainBody: {
-    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Никое число не зависи от това кой е дарил: взимаме го от официалните данни, а как го смятаме, пише до него. Даренията отиват само за адреса vyarno.bg.",
+    bg: "Няма платена версия и нищо не е запазено за тези, които плащат. Никое число не зависи от това кой е дарил: взимаме го от официалните данни, а как го смятаме, пише до него. С даренията плащаме само адреса vyarno.bg.",
     en: "There is no paid version, and nothing is held back for whoever pays. No figure depends on who gave: we take it from the official data, and how we work it out is written beside it. Donations pay for one thing, the address vyarno.bg.",
   },
 
@@ -212,7 +212,7 @@ export const SUPPORT_COPY = Object.freeze({
 
   /** What the money is for: the answer to the heading, and the whole list. */
   body: {
-    bg: "Даренията отиват само за адреса vyarno.bg. Сървърът е безплатен. Никой не взима заплата от това, няма фирма и няма инвеститори.",
+    bg: "С даренията плащаме само адреса vyarno.bg. Сървърът е безплатен. Никой не взима заплата от това, няма фирма и няма инвеститори.",
     en: "Donations pay for one thing, the address vyarno.bg. The server is free, and there are no salaries, no company and no investors.",
   },
 
@@ -248,7 +248,7 @@ export const SUPPORT_COPY = Object.freeze({
    * there rather than restating the retention period, so the two cannot drift.
    */
   offsite: {
-    bg: "Плащането става на техния сайт и номерът на картата ти не стига до нас. Платформата ни изпраща име или псевдоним, имейл, съобщение, сума и дата.",
+    bg: "Плащаш на техния сайт и номерът на картата ти не стига до нас. Оттам получаваме име или псевдоним, имейл, съобщение, сума и дата.",
     en: "You pay there and not on this site. Your card number never reaches us. The platform sends us a name or alias, an e-mail address, a message, the amount and the date.",
   },
   privacyK: { bg: "Какво правим с тези данни", en: "What we do with those details" },
@@ -267,5 +267,5 @@ export const SUPPORT_COPY = Object.freeze({
     bg: "Пиши ни, ако видиш сгрешено число. Кажи и на други за сайта. Ако се занимаваш с програмиране, кодът е отворен и можеш да го поправиш.",
     en: "Write to us when you see a wrong figure. Tell someone the site exists. If you write software, the code is open and you can fix it.",
   },
-  issuesK: { bg: "Съобщи за грешка в GitHub", en: "Report an error on GitHub" },
+  issuesK: { bg: "Съобщи за грешка през GitHub", en: "Report an error on GitHub" },
 });
