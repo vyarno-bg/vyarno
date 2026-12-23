@@ -2071,12 +2071,6 @@
     white-space: nowrap;
   }
 
-  @media (pointer: coarse) {
-    /* Two sources on two lines are two taps. */
-    .src {
-      line-height: 1.6875rem;
-    }
-  }
   /* What a reader needs in order to read the figure beside it. */
   .note {
     font-size: var(--fs-meta);
@@ -2375,7 +2369,7 @@
   /* A finger's link brings 11px of its own. */
   @media (pointer: coarse) {
     .onward {
-      margin-top: 5px;
+      margin-top: 0;
     }
   }
 

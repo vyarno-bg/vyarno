@@ -2782,6 +2782,12 @@
   .back {
     margin-top: 10px;
   }
+  /* Its 44px stand clear of the box over it and of the pill under it. */
+  @media (pointer: coarse) {
+    .back {
+      margin-block: 14px 10px;
+    }
+  }
   .more > :global(.field:last-child) {
     margin-bottom: 0;
   }

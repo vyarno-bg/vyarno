@@ -134,3 +134,10 @@
     min-height: 44px;
   }
 }
+/* The source under it opens with a link, whose thumb's room goes over its words
+   and over the button's last pixels. */
+@media (pointer: coarse) {
+  .btn.wide + .src {
+    margin-top: 14px;
+  }
+}
