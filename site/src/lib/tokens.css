@@ -730,6 +730,12 @@ summary.disclose::after {
 .src a {
   color: inherit;
 }
+/* Two sources on two lines are two taps. */
+@media (pointer: coarse) {
+  .src:has(a ~ a) {
+    line-height: 1.6875rem;
+  }
+}
 .src a,
 a.src {
   text-decoration: underline dotted;

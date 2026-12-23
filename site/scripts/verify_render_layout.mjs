@@ -985,7 +985,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
         } else if (benefits) {
           await page.locator("#benPay").fill("5850");
         } else if (route.includes("za-decata")) {
-          await page.evaluate(() => (document.querySelector(".ask details").open = true));
+          await page.evaluate(() => (document.querySelector(".more details").open = true));
           await page.locator("#tbkPay").fill("600");
         } else if (route.includes("honorar")) {
           await page.locator("#ctrCost").fill("5850");
