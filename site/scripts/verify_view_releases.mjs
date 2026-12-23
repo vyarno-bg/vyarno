@@ -91,8 +91,11 @@ test("every watched payload is dated by the one release its source names", () =>
       assert.ok(release.days.includes(Number(day.slice(8))), `${row.key}: ${day}`);
       const months = release.months.length ? release.months : [Number(day.slice(5, 7))];
       assert.ok(months.includes(Number(day.slice(5, 7))), `${row.key}: ${day}`);
-      assert.ok(day >= row.asOf, `${row.key}: ${day} was over when the row was last read`);
     }
+    // The last day alone: a row read again inside its stretch, for a file that
+    // moved before the one its period is read from, still waits for that one.
+    for (const { to } of row.next.days)
+      assert.ok(to >= row.asOf, `${row.key}: ${to} was over when the row was last read`);
     assert.equal(row.next.why, null, `${row.key} is watched and still says why it is not`);
   }
 });
