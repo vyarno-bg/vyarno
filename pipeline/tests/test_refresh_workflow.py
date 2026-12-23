@@ -164,6 +164,8 @@ def test_an_audit_nobody_answered_is_green_and_one_that_found_a_figure_is_red(
         "contents: read"
     )
     assert "id-token" not in text and ": write" not in text
+    links = steps["Open every link printed beside a figure"]
+    assert "verify-citations" in links and "if: always()" in links, "a red audit hides the links"
 
     step = steps["Ask every publisher for the figures the site serves"]
     assert "audit --site https://vyarno.bg" in step and "id: run" in step
@@ -191,16 +193,15 @@ def test_a_bank_that_does_not_answer_is_not_a_certificate_that_fails(tmp_path: P
         "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
         "GITHUB_ENV": str(tmp_path / "env"),
     }
-    for name in ("refresh.yml", "citation-check.yml"):
-        steps = dict(_split_steps((WORKFLOW.parent / name).read_text("utf-8")))
-        step = steps["Trust the БНБ intermediate"]
-        script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
-        for exits, ends in ((0, 0), (6, 0), (28, 0), (60, 1)):
-            for path, does in {**stubs, tmp_path / "curl": f"exit {exits}"}.items():
-                path.write_text(f"#!/bin/sh\n{does}\n", "utf-8")
-                path.chmod(0o755)
-            done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
-            assert done.returncode == ends, f"{name}, curl exit {exits}"
+    steps = dict(_split_steps(WORKFLOW.read_text("utf-8")))
+    step = steps["Trust the БНБ intermediate"]
+    script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
+    for exits, ends in ((0, 0), (6, 0), (28, 0), (60, 1)):
+        for path, does in {**stubs, tmp_path / "curl": f"exit {exits}"}.items():
+            path.write_text(f"#!/bin/sh\n{does}\n", "utf-8")
+            path.chmod(0o755)
+        done = subprocess.run(["bash", "-c", script], cwd=tmp_path, env=env, check=False)
+        assert done.returncode == ends, f"curl exit {exits}"
 
 
 def test_a_deploy_is_announced_from_the_one_announced_last(tmp_path: Path) -> None:

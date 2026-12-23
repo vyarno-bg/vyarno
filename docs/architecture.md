@@ -42,7 +42,7 @@ happens to a data pull request" is what makes that merge and what stops it.
 | `data/release_calendar.json` | The windows in `release_calendar.py`, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
 | `site/` | The Vite + Svelte SPA, five layers | [`site.md`](./site.md) §Layout, whose file tree `verify_docs_map.mjs` holds to the directory in both directions |
 | `docs/` | Everything else | [`README.md`](./README.md) |
-| `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `freshness-check.yml`, `citation-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
+| `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
 
 Root carries the licence pair that the rest of this repository keeps true:
 `LICENSE` is Apache-2.0 over the code, `NOTICE` is the carve-out saying the
