@@ -46,6 +46,8 @@ const KINDS = ORDER.filter((w) => WINDOWS[w]);
 const DAILY = ROWS.filter((r) => inGroup(r, EVERYDAY)).map((r) => r.code.toLowerCase());
 /** One of them, for a test that needs a row and not a price of its own. */
 const ITEM = DAILY.at(-3);
+/** A row in neither that list nor the divisions a test opens the page on. */
+const FAR = ROWS.find((r) => r.division === "CP05" && r.section === "movers")?.code.toLowerCase();
 const noData = skip || (!ITEMS && "no hicp_items.json");
 
 /** The ids of the item rows a reader can see, in the order they stand. */
@@ -739,20 +741,21 @@ test(
           await live(page);
           // A short list has no search to be hidden by, and is one itself.
           if (await page.locator("#prc-q").isVisible()) await page.fill("#prc-q", "zzzz");
-          await page.evaluate(() => (location.hash = "#cp05312"));
+          await page.evaluate((id) => (location.hash = `#${id}`), FAR);
           await page.waitForTimeout(250);
           const top = await page.evaluate(
-            () => document.getElementById("cp05312")?.getBoundingClientRect().top ?? null
+            (id) => document.getElementById(id)?.getBoundingClientRect().top ?? null,
+            FAR
           );
           assert.ok(top !== null && top >= 0 && top < 400, `${route}: the row is at ${top}px`);
-          assert.deepEqual(await tinted(page), ["cp05312"], "the row is not the one tinted");
+          assert.deepEqual(await tinted(page), [FAR], "the row is not the one tinted");
           assert.equal(await page.inputValue("#prc-q"), "", "the search that hid the row stayed");
           assert.equal(
             await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
             "Всички",
             "the menu's entry that hid the row stayed"
           );
-          assert.equal(new URL(page.url()).hash, "#cp05312");
+          assert.equal(new URL(page.url()).hash, `#${FAR}`);
           assert.doesNotMatch(new URL(page.url()).search, /cp/, "the address names the division");
           assert.deepEqual(errors, [], errors.join(" | "));
         },

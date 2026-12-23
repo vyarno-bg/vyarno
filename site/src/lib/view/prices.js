@@ -580,9 +580,13 @@ export function startGroup(rows, param, fragment = "") {
   return id === WHOLE || (row && rows.some((r) => r.ids.includes(row))) ? null : EVERYDAY;
 }
 
-/** Whether a row stands in the menu's entry; every row does in the whole list. */
+/**
+ * Whether a row stands in the menu's entry; every row does in the whole list.
+ * By any code the row answers to, since an item folded into the one class under
+ * it (`priceRows`) is that row now, and still bought every day.
+ */
 export function inGroup(row, group) {
-  if (group === EVERYDAY) return EVERYDAY_ITEMS.includes(row.code);
+  if (group === EVERYDAY) return row.codes.some((code) => EVERYDAY_ITEMS.includes(code));
   return !group || row.division === group;
 }
 

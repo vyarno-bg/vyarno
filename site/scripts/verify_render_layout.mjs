@@ -762,7 +762,7 @@ for (const [route, typed, answer, several] of TYPED) {
 
 /** The first answer of every calculator, before anything is typed or pressed. */
 const OPENS_WITH = {
-  "/": ".r-eur",
+  "/": ".r-cost > :first-child",
   "/salary/": "main.salary .says strong",
   "/obezshteteniya/": "main.benefits .answer .figures strong",
   "/za-decata/": "main.taxback .answer [data-answer]",
