@@ -356,12 +356,12 @@ export const COPY = {
     en: "on average for everything, since the euro",
   },
   navFigSalary: {
-    bg: "на ръка от минималната заплата {gross} бруто",
+    bg: "на ръка при минимална заплата {gross} бруто",
     en: "take-home from the {gross} gross minimum wage",
   },
   // While that minimum wage's first day has not come (`payrollNotice`).
   navFigSalaryFrom: {
-    bg: "на ръка при минималната заплата от {from}, {gross} бруто",
+    bg: "на ръка от {from} при минимална заплата {gross} бруто",
     en: "take-home at the minimum wage from {from}, {gross} gross",
   },
   navFigBenefits: {
@@ -378,8 +378,8 @@ export const COPY = {
     en: "Social Insurance Code, art. 40 and 41",
   },
   navFigTaxback: {
-    bg: "данък обратно за едно дете, за доходите от {year} г.",
-    en: "tax back for one child, for income of {year}",
+    bg: "по-малко данък за едно дете, за доходите от {year} г.",
+    en: "less tax for one child, on income of {year}",
   },
   navFigMarket: {
     bg: "цените на жилищата в страната за година",
@@ -527,7 +527,7 @@ export const COPY = {
     bg: "на месец за гледане на дете до 2 години",
     en: "a month for raising a child to 2",
   },
-  calFigOneChild: { bg: "данък обратно за едно дете", en: "tax back for one child" },
+  calFigOneChild: { bg: "по-малко данък за едно дете", en: "less tax for one child" },
   calFigIncomeOf: { bg: "за доходите от {year} г.", en: "for income of {year}" },
   // What the masthead's wordmark is subtitled with, page by page. A tagline is
   // a prop rather than markup inside the header because the header is shared
@@ -788,16 +788,16 @@ export const COPY = {
   // `payrollLag` names the year the sums use and not a reason: whether the new
   // act is unprinted or only unentered is not something the payload knows.
   payrollLag: {
-    bg: "Сметнато е по ставките и границите за {year} г. Тези за {now} г. още не са въведени тук, затова числата може да се различават от фиша за заплата.",
+    bg: "Сметнато е още по правилата за {year} г. Новите, за {now} г., ги няма тук, затова на фиша ти може да пише друго.",
     en: "Worked out with the {year} rates and thresholds. The {now} ones have not been entered here yet, so the figures may differ from a payslip.",
   },
   // Under each result row: the same fact at a length three rows can carry.
   payrollLagShort: {
-    bg: "Сметнато е по ставките за {year} г. Тези за {now} г. още не са въведени тук.",
+    bg: "Сметнато е още по правилата за {year} г. Новите, за {now} г., ги няма тук.",
     en: "Worked out with the {year} rates. The {now} ones have not been entered here yet.",
   },
   payrollLagMinWage: {
-    bg: "Минималната заплата вече е тази за {now} г.",
+    bg: "Само минималната заплата е новата, за {now} г.",
     en: "The minimum wage is already the {now} one.",
   },
   // Once a page, beside its answer, while the day of a printed law has not
@@ -3842,8 +3842,8 @@ export const COPY = {
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
   salLede: {
-    bg: "Бруто е заплатата преди удръжките, заедно с класа и бонусите. Виж колко от нея остава на ръка.",
-    en: "Gross is your pay before deductions, with seniority pay and bonuses in it. See how much of it you take home.",
+    bg: "Бруто е заплатата преди удръжките, заедно с класа и бонусите.",
+    en: "Gross is your pay before anything is taken, with the seniority supplement and the bonuses.",
   },
   // The switch beside it says which: gross or take-home.
   salField: { bg: "Заплата на месец", en: "Monthly pay" },
@@ -3853,7 +3853,7 @@ export const COPY = {
   // Two published figures that fill the box on a tap
   // (`view/salary.js#salaryPresets`). Both are gross, and a tap turns the box
   // to gross, where the sentence under it says so.
-  salPresetsK: { bg: "Попълни с публикувана сума", en: "Fill in a published figure" },
+  salPresetsK: { bg: "Избери готова сума", en: "Pick a published amount" },
   salPresetMinWage: { bg: "Минимална", en: "Minimum wage" },
   salPresetAverage: { bg: "Средна", en: "Average wage" },
   salPresetNet: { bg: "{net} на ръка", en: "{net} take-home" },
@@ -3865,11 +3865,11 @@ export const COPY = {
   },
   salEgYours: { bg: "Напиши своята", en: "Type your own" },
   salTelk: {
-    bg: "Имам решение от ТЕЛК с 50% или повече",
+    bg: "Имам ТЕЛК с 50% или повече",
     en: "I have a medical board (TELK) decision for a disability of 50% or more",
   },
   salTelkTax: {
-    bg: "Решението от ТЕЛК сваля данъка с {less} {per}. Ако работодателят още не го смята така, дай му копие.",
+    bg: "С ТЕЛК данъкът ти е с {less} по-малко {per}. Ако работодателят още не го смята така, занеси му копие от решението.",
     en: "The TELK decision takes {less} off your tax {per}. If your employer does not work it out this way yet, give them a copy.",
   },
   salPeriodK: { bg: "Сумите са за", en: "Amounts for" },
@@ -3888,7 +3888,7 @@ export const COPY = {
   // Beside the answer while a floor could still be over the pay: no floor is over
   // the ceiling. The sums by occupation change every year, so none is named.
   salFloor: {
-    bg: "За всяка професия законът определя най-малка сума, върху която се плащат осигуровки. Ако брутото ти е под нея, на ръка получаваш малко по-малко.",
+    bg: "За всяка професия има най-ниска сума, върху която се плащат осигуровки. Ако брутото ти е под нея, взимаш малко по-малко на ръка.",
     en: "For each occupation the law sets the smallest sum contributions are paid on. If your gross pay is below it, you take home a little less.",
   },
   // The bar's caption. «Около», because the firm's own work-accident rate
@@ -3919,11 +3919,11 @@ export const COPY = {
   // «първите {cap}» is the ceiling in words. The tax is on the money after the
   // contributions: «остатъка» here would read as the pay above the ceiling.
   salPayslipIntro: {
-    bg: "Първо се удържат осигуровките: {rate} от брутото, но само от първите {cap} на месец. После от парите след осигуровките се взима {tax}% данък.",
+    bg: "Първо ти удържат осигуровките: {rate} от брутото, но само от първите {cap} на месец. От останалото взимат {tax}% данък.",
     en: "Contributions come out first: {rate} of the gross, but only on the first {cap} a month. Then {tax}% tax is paid on the money left after them.",
   },
   salEmployerIntro: {
-    bg: "Работодателят плаща тези осигуровки отделно от брутото. Не се вадят от заплатата ти.",
+    bg: "Тези осигуровки работодателят плаща над брутото и не ги вади от заплатата ти.",
     en: "The employer pays these contributions on top of the gross. They are not taken out of your pay.",
   },
   // The caveat before the tables rather than in the fold under them: a reader
@@ -3931,27 +3931,30 @@ export const COPY = {
   // average does not say. No share in it: this page loads no distribution to
   // back one (`averageCaveat` is the sentence that does, on `/`).
   salAveragesK: {
-    bg: "Средните заплати по области и по дейност",
-    en: "Average pay by region and by what the employer does",
+    bg: "Колко взимат другите в твоя край и в твоя бранш",
+    en: "What others earn where you live and in your line of work",
   },
   salAveragesIntro: {
-    bg: "Средната не е обичайната заплата: малко на брой високи заплати я вдигат. Брутото е на НСИ, а сумата на ръка е наша сметка. На военните и полицаите остава повече, защото държавата плаща осигуровките им.",
-    en: "An average is not the usual pay: a small number of high wages pull it up. The gross is NSI's, and the take-home figure is our own calculation. Soldiers and police keep more, because the state pays their contributions.",
+    bg: "Това са средните заплати. Високите заплати на малко хора вдигат средната, затова повечето взимат по-малко от нея. Брутото е от НСИ, а сумата на ръка я смятаме ние. На военните и полицаите остава повече, защото държавата плаща осигуровките им.",
+    en: "These are the average wages. The high pay of a few people lifts the average, so most earn less than it. The gross is NSI's, and the take-home figure is our own calculation. Soldiers and police keep more, because the state pays their contributions.",
   },
-  salToPlaceK: { bg: "Къде си по заплата?", en: "Where does your pay stand?" },
-  salToEuropeK: { bg: "Как сме спрямо Европа?", en: "How do we compare with Europe?" },
+  salToPlaceK: {
+    bg: "Колко хора взимат повече от теб?",
+    en: "How many people earn more than you?",
+  },
+  salToEuropeK: { bg: "Къде сме спрямо Европа?", en: "Where do we stand in Europe?" },
   // «Минимална работна заплата» and «МРЗ» are the law's name and what people
   // type into a search; the button over the answer keeps the short one.
   salMinWageK: {
-    bg: "Минимална работна заплата (МРЗ) {year}",
-    en: "Minimum wage in Bulgaria, {year}",
+    bg: "Колко е минималната заплата през {year} г.",
+    en: "The minimum wage in {year}",
   },
   salMinWageSays: {
-    bg: "Минималната работна заплата е {gross} бруто на месец при пълно работно време. На ръка от нея остават {net}, а при част от професиите малко по-малко.",
+    bg: "Минималната работна заплата (МРЗ) е {gross} бруто на месец за пълен работен ден. На ръка остават {net}, а в някои професии малко по-малко.",
     en: "The minimum wage is {gross} gross a month for full-time work. Take-home pay on it is {net}, and a little less in some occupations.",
   },
   salMinWageNoTelk: {
-    bg: "Без облекчението при решение от ТЕЛК.",
+    bg: "Облекчението за ТЕЛК не е сметнато тук.",
     en: "Without the relief for a TELK decision.",
   },
   salTagline: { bg: "заплатата", en: "pay" },
@@ -3965,7 +3968,7 @@ export const COPY = {
   // `/how/#pay` explains the wedge and `/salary/` computes it; one line each
   // way, each saying what the other page answers, so the two stop competing.
   salToHowK: {
-    bg: "Защо удръжките са толкова и защо от високите заплати се взима по-малка част",
+    bg: "Защо ти удържат толкова и защо от високите заплати взимат по-малка част",
     en: "Why the deductions are what they are, and why a smaller part is taken from high pay",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
@@ -3985,7 +3988,7 @@ export const COPY = {
     en: "Unemployment in the other EU countries",
   },
   salPayslipK: { bg: "Какво ти удържат и за какво", en: "What is taken out, and what for" },
-  salEmployerK: { bg: "Какво плаща работодателят отгоре", en: "What the employer pays on top" },
+  salEmployerK: { bg: "Колко плаща работодателят отгоре", en: "What the employer pays on top" },
   // What a screen reader hears of the box a table scrolls in, inside the section
   // that already has the name.
   salTableOf: { bg: "{what}, таблица", en: "{what}, table" },
@@ -4048,7 +4051,7 @@ export const COPY = {
     bg: "трудова злополука и професионална болест (ТЗПБ)",
     en: "work accident and occupational disease (TZPB)",
   },
-  salLabourCost: { bg: "Плаща работодателят общо", en: "Paid by the employer in all" },
+  salLabourCost: { bg: "Общо плаща работодателят", en: "Paid by the employer in all" },
   salNetShare: { bg: "От тях остават на ръка", en: "Of that, taken home" },
   salRegionK: { bg: "По области", en: "By region" },
   salRegionAll: { bg: "Всички {n} области в таблица", en: "All {n} regions in a table" },
@@ -4060,17 +4063,17 @@ export const COPY = {
   // НСИ publish the gross. The net is our conversion and the header says so,
   // because a column of nets under НСИ's name is a figure they never printed.
   salColGross: { bg: "Бруто, НСИ", en: "Gross, NSI" },
-  salColNet: { bg: "На ръка, наша сметка", en: "Take-home, ours" },
+  salColNet: { bg: "На ръка, по наша сметка", en: "Take-home, our calculation" },
   salColYou: { bg: "Твоята е", en: "Yours is" },
-  salGapAbove: { bg: "{n}% над", en: "{n}% above" },
-  salGapBelow: { bg: "{n}% под", en: "{n}% below" },
-  salGapEqual: { bg: "колкото", en: "about the same" },
+  salGapAbove: { bg: "с {n}% над нея", en: "{n}% above" },
+  salGapBelow: { bg: "с {n}% под нея", en: "{n}% below" },
+  salGapEqual: { bg: "колкото нея", en: "about the same" },
   // НСИ's «Общо», which on its own reads as a sum of the rows under it.
   salRowCountry: { bg: "Средно за страната", en: "The whole country" },
   // A phone opens each table on its first rows, and this is the rest of them.
   salShowAll: { bg: "Покажи всички {n}", en: "Show all {n}" },
   salPrelim: {
-    bg: "Това са първи данни и НСИ още може да ги поправи.",
+    bg: "Това са първи данни и НСИ може да ги промени.",
     en: "These are first figures, and NSI may still revise them.",
   },
   // ---- /obezshteteniya/ ---------------------------------------------------
@@ -4096,7 +4099,7 @@ export const COPY = {
     en: "How many working days is the sick note?",
   },
   benDaysHint: {
-    bg: "10 календарни дни обикновено са 6 до 8 работни.",
+    bg: "10 календарни дни обикновено са 6–8 работни.",
     en: "10 calendar days are usually 6 to 8 working days.",
   },
   benDaysLess: { bg: "Един ден по-малко", en: "One day fewer" },
@@ -4146,7 +4149,7 @@ export const COPY = {
     en: "Working days: the employer pays {e}, the state (NOI) pays {n}.",
   },
   benSickMonth: {
-    bg: "За първите {e} дни взимаш по-малко от обичайното. След тях НОИ плаща по {day} на работен ден, около {month} за цял месец.",
+    bg: "За първите {e} дни взимаш по-малко, отколкото ако си на работа. После НОИ плаща по {day} на работен ден, около {month} за цял месец.",
     en: "The first {e} days pay less than your usual day. After them NOI pays {day} a working day, about {month} for a whole month.",
   },
   benSame: { bg: "Толкова взимаш на ръка и сега.", en: "That is what you take home now." },
@@ -4178,7 +4181,7 @@ export const COPY = {
     en: "It cannot be less than the minimum wage, {min}.",
   },
   benMatEverybody: {
-    bg: "След първите {days} дни сумата е еднаква за всички. {sum} е за {year} г. и всяка година законът я определя наново. Ако детето тръгне на ясла, докато си в отпуск, тези пари спират.",
+    bg: "След първите {days} дни всички взимат еднакво. За {year} г. са {sum}, а всяка година законът ги определя наново. Ако детето тръгне на ясла, докато си в отпуск, тези пари спират.",
     en: "After the first {days} days the amount is the same for everybody. {sum} is for {year}, and the law sets it again every year. If the child starts nursery while you are on leave, this money stops.",
   },
   benMatReturn: {
@@ -4186,7 +4189,7 @@ export const COPY = {
     en: "If you go back to work early, you get your pay and {pct}% of the money you would have got at home for that month.",
   },
   benMatFather: {
-    bg: "Бащата има до {n} дни отпуск при раждането. Плаща ги НОИ, според неговата заплата.",
+    bg: "При раждането бащата има до {n} дни отпуск. НОИ му ги плаща според неговата заплата.",
     en: "The father has up to {n} days of leave at the birth. NOI pays for them, based on his wage.",
   },
   benOutMonth: {
@@ -4195,9 +4198,9 @@ export const COPY = {
   },
   benOutMonths: { bg: "{n} месеца", en: "{n} months" },
   benOutRange: { bg: "{min} до {max} месеца", en: "{min} to {max} months" },
-  benOutLong: { bg: "толкова време се плаща", en: "is how long it is paid" },
+  benOutLong: { bg: "ще ги взимаш", en: "is how long it is paid" },
   benOutLongRange: {
-    bg: "се плаща, според годините с осигуровки",
+    bg: "ще ги взимаш, според годините ти с осигуровки",
     en: "is how long it is paid, by the years insured",
   },
   benOutStrip: {
@@ -4205,7 +4208,7 @@ export const COPY = {
     en: "Paid for {months} out of a possible {most}.",
   },
   benOutIfLeft: {
-    bg: "Толкова е, ако те съкратят или договорът ти изтече. Ако напуснеш с предизвестие или по взаимно съгласие, са {sum} на месец за {n} месеца.",
+    bg: "Толкова взимаш, ако те съкратят или договорът ти изтече. Ако напуснеш с предизвестие или по взаимно съгласие, взимаш {sum} на месец за {n} месеца.",
     en: "This is for a layoff or a contract that ran out. If you give notice or agree to end it, it is {sum} a month for {n} months.",
   },
   benOutMax: {
@@ -4217,7 +4220,7 @@ export const COPY = {
     en: "This is the lowest benefit for {year}: {day} a working day.",
   },
   benOutReduced: {
-    bg: "В този случай се плаща най-ниското обезщетение за {year} г., {day} на работен ден, каквато и да е била заплатата.",
+    bg: "В този случай взимаш най-ниското обезщетение за {year} г., {day} на работен ден, каквато и да е била заплатата ти.",
     en: "In this case the lowest benefit for {year} is paid, {day} a working day, whatever the pay was.",
   },
   benNeed: {
@@ -4226,7 +4229,7 @@ export const COPY = {
   },
   benNeedYoung: { bg: "Ако нямаш 18 години, това не важи.", en: "Under 18, this does not apply." },
   benNeedOut: {
-    bg: "Трябва да имаш поне {n} месеца работа с осигуровки през последните {within} месеца. Регистрирай се в бюрото по труда до {days} работни дни след края на договора и подай заявление за НОИ до {months} месеца. Закъснееш ли, пак се плаща, но за по-малко време.",
+    bg: "Трябва да имаш поне {n} месеца работа с осигуровки през последните {within} месеца. Запиши се в бюрото по труда до {days} работни дни след края на договора и в срок до {months} месеца подай заявление до НОИ. Ако закъснееш, пак ти плащат, но за по-малко време.",
     en: "You need at least {n} months of social insurance contributions in the last {within} months. Register at the Labour Office (Byuro po truda) within {days} working days of the end of the contract and apply to NOI within {months} months. If you are late it is still paid, for a shorter time.",
   },
   benOutEmployer: {
@@ -4248,15 +4251,15 @@ export const COPY = {
     en: "Worked out for a contract that ends in {month}",
   },
   benAssume: {
-    bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца. Ако е растяла, парите са по-малко.",
+    bg: "{start}, за човек на пълен работен ден без смени, с една и съща заплата през последните {n} месеца. Ако заплатата ти е растяла, парите ще са по-малко.",
     en: "{start}, for somebody working full time and not on shifts, on the same pay for the last {n} months. If it has gone up, the money is less.",
   },
   benLow: {
-    bg: "Тази сметка е само за пълен работен ден. За него заплатата е поне {gross} бруто, {net} на ръка.",
+    bg: "Смятаме само за пълен работен ден, а за него заплатата е поне {gross} бруто, {net} на ръка.",
     en: "This is for full-time pay only. That is at least {gross} gross, {net} take-home.",
   },
   benLag: {
-    bg: "Сумите по закон са за {year} г. Тези за {now} г. още не са въведени тук.",
+    bg: "Сумите по закон са още тези за {year} г. Новите, за {now} г., ги няма тук.",
     en: "The amounts set by law are the {year} ones. The {now} ones have not been entered here yet.",
   },
   // ---- /naem-ili-pokupka/ --------------------------------------------------
@@ -5286,52 +5289,52 @@ export const COPY = {
     bg: "Данъчно облекчение за деца: колко е и докога се подава | Вярно",
     en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
   },
-  tbkTagline: { bg: "парите за децата", en: "money for children" },
+  tbkTagline: { bg: "облекчение за деца", en: "relief for children" },
   tbkH: {
-    bg: "Данъчно облекчение за деца: колко ти се връща",
-    en: "Child tax relief: how much you get back",
+    bg: "Колко данък ще ти върнат за децата?",
+    en: "How much tax do you get back for your children?",
   },
   tbkLede: {
-    bg: "Всеки месец със заплатата или наведнъж след края на годината.",
-    en: "Every month with your pay, or all at once after the year ends.",
+    bg: "Данъчното облекчение за деца, всеки месец или наведнъж.",
+    en: "The tax relief for children, every month or all at once.",
   },
   tbkKidsK: { bg: "Колко деца под 18 години имаш?", en: "How many children under 18 do you have?" },
   tbkKid1: { bg: "дете", en: "child" },
   tbkKid2: { bg: "деца", en: "children" },
   tbkKid3: { bg: "или повече", en: "or more" },
   tbkDisK: {
-    bg: "Има ли сред тях дете с увреждане 50% или повече?",
+    bg: "Има ли дете с ТЕЛК от 50% нагоре?",
     en: "Does one of them have a disability of 50% or more?",
   },
   tbkNo: { bg: "Не", en: "No" },
   tbkYes: { bg: "Да", en: "Yes" },
-  tbkUpTo: { bg: "За {year} г. ще си върнеш до", en: "For {year} you get back up to" },
-  tbkGets: { bg: "За {year} г. ще си върнеш", en: "For {year} you get back" },
-  tbkAbout: { bg: "За {year} г. ще си върнеш около", en: "For {year} you get back about" },
+  tbkUpTo: { bg: "За {year} г. ще ти върнат до", en: "For {year} you get back up to" },
+  tbkGets: { bg: "За {year} г. ще ти върнат", en: "For {year} you get back" },
+  tbkAbout: { bg: "За {year} г. ще ти върнат около", en: "For {year} you get back about" },
   tbkMonthUpTo: {
-    bg: "или до {month} повече на ръка всеки месец",
+    bg: "или до {month} към заплатата всеки месец",
     en: "or up to {month} more in hand every month",
   },
   tbkMonthGets: {
-    bg: "или {month} повече на ръка всеки месец",
+    bg: "или {month} към заплатата всеки месец",
     en: "or {month} more in hand every month",
   },
   // The year before, while its return can still be filed: named with no amount, so
   // that nobody files in April for the sums above it.
   tbkLastLess: {
-    bg: "За доходите от {year} г. сумите са по-ниски.",
+    bg: "За доходите от {year} г. връщат по-малко.",
     en: "For income of {year} the sums are lower.",
   },
   tbkLastSame: {
-    bg: "Има време и за доходите от {year} г.",
+    bg: "Още можеш да поискаш и парите за {year} г.",
     en: "There is still time for income of {year} too.",
   },
   tbkLastBoth: {
-    bg: "До {until} ги искаш от работодателя си, а {span} с годишна данъчна декларация.",
+    bg: "До {until} можеш да поискаш парите от работодателя си, а {span} с годишна данъчна декларация.",
     en: "Claim them through your employer until {until}, or with a yearly tax return {span}.",
   },
   tbkLastFiling: {
-    bg: "Искаш ги с годишна данъчна декларация {span}",
+    bg: "Можеш да поискаш парите с годишна данъчна декларация {span}",
     en: "Claim them with a yearly tax return {span}.",
   },
   tbkPaying: {
@@ -5339,15 +5342,15 @@ export const COPY = {
     en: "If your employer already has your declaration, the money arrives by {paidBy}.",
   },
   tbkFullFrom: {
-    bg: "За цялата сума трябва да си на заплата поне {net} на ръка през цялата година. С по-малко ти се връща колкото е данъкът ти. Парите от държавата за майчинство и болнични не се броят: от тях не се взима данък.",
-    en: "The full sum needs a salary of at least {net} take-home, all year. On less you get back as much as your tax was. State money for maternity and sick leave does not count: no tax is taken from it.",
+    bg: "За цялата сума ти трябва заплата поне {net} на ръка през цялата година. При по-ниска ти връщат толкова, колкото данък са ти удържали. Парите от държавата за майчинство и болнични не се броят, защото върху тях няма данък.",
+    en: "The full sum needs a salary of at least {net} take-home, all year. On less you get back the tax that was taken from you. State money for maternity and sick leave does not count: no tax is taken from it.",
   },
   tbkFullTold: {
     bg: "Данъкът ти за годината е около {tax} и стига за цялата сума.",
     en: "Your tax for the year is about {tax}, which covers the full sum.",
   },
   tbkLimited: {
-    bg: "Толкова е данъкът ти за годината, а повече от него не се връща.",
+    bg: "Толкова е данъкът ти за годината, а повече от него не връщат.",
     en: "That is all your tax for the year, and no more than your tax comes back.",
   },
   tbkLeft: {
@@ -5355,23 +5358,23 @@ export const COPY = {
     en: "The other parent can claim the remaining {left}.",
   },
   tbkNone: {
-    bg: "Без заплата няма данък, който да ти се върне. Другият родител може да поиска {most}.",
+    bg: "Без заплата няма данък, който да ти върнат. Другият родител може да поиска {most}.",
     en: "With no pay there is no tax to give back. The other parent can claim {most}.",
   },
   tbkDisMore: {
-    bg: "Сметнато е за едно дете с увреждане. Законът не казва как се събират сумите за второ, затова питай НАП.",
+    bg: "Сметнато е за едно дете с ТЕЛК. Законът не казва как се събират сумите за второ, затова питай НАП.",
     en: "This is for one child with a disability. The act does not say how the sums add up for a second, so ask the tax office (NRA).",
   },
-  tbkExactK: { bg: "Ниска заплата или непълна година?", en: "Low pay, or not all year?" },
+  tbkExactK: { bg: "Сметни с твоята заплата", en: "Work it out on your own pay" },
   tbkPay: { bg: "Заплатата ти на месец", en: "Your monthly pay" },
   tbkMonths: {
-    bg: "Месеци на заплата през {year} г., без майчинството",
+    bg: "Колко месеца ще си на заплата през {year} г., без майчинството",
     en: "Months on a salary in {year}, maternity leave not counted",
   },
   tbkHowK: { bg: "Как да си вземеш парите", en: "How to claim the money" },
   tbkBy: { bg: "до {until}", en: "by {until}" },
   tbkSpan: { bg: "от {from} до {until}", en: "from {from} to {until}" },
-  tbkOpen: { bg: "сега", en: "now" },
+  tbkOpen: { bg: "тече сега", en: "now" },
   tbkMonthlyK: { bg: "Всеки месец, със заплатата", en: "Every month, with your pay" },
   tbkMonthlyWhen: { bg: "през {year} г.", en: "during {year}" },
   tbkMonthly1: {
@@ -5392,14 +5395,14 @@ export const COPY = {
     en: "Give them a declaration for your children and another for the child with a disability, with a copy of the medical board's decision.",
   },
   tbkEmployer2: {
-    bg: "Напиши и че нямаш просрочени данъци, осигуровки или глоби.",
+    bg: "Напиши в нея, че нямаш просрочени данъци, осигуровки или глоби.",
     en: "Add in writing that you have no overdue taxes, contributions or fines.",
   },
   // A Bulgarian date closes on «г.», which is the full stop of a sentence that
   // ends in one: here, in `tbkEmployerWho` and in `tbkClosed`.
   tbkEmployer3: { bg: "Парите идват до {paidBy}", en: "The money arrives by {paidBy}." },
   tbkEmployerWho: {
-    bg: "Това е работодателят, при когото е основният ти договор на {until} Ако през годината е имало и друг, вземи от него служебна бележка и я занеси на този.",
+    bg: "Дава се на работодателя, при когото е основният ти договор на {until} Ако през годината е имало и друг, вземи от него служебна бележка и я занеси на този.",
     en: "This is the employer on your main contract on {until}. If there was another one that year, get a certificate of what they paid you and take it to this one.",
   },
   tbkFilingK: { bg: "Наведнъж, през НАП", en: "All at once, through the tax office (NRA)" },
@@ -5408,7 +5411,7 @@ export const COPY = {
     en: "File a yearly tax return for {year} and add your children to it.",
   },
   tbkFiling2: {
-    bg: "Това е пътят и когато срокът при работодателя е минал.",
+    bg: "Така става и когато срокът при работодателя е минал.",
     en: "This is also the way once the employer's deadline has passed.",
   },
   tbkClosed: {
@@ -5417,11 +5420,11 @@ export const COPY = {
   },
   tbkRulesK: { bg: "Кой може да ги поиска", en: "Who can claim it" },
   tbkRuleLimit: {
-    bg: "Единият от двамата родители. Ако данъкът му не стига, другият иска остатъка с годишна декларация.",
+    bg: "Единият от двамата родители. Ако данъкът му не стига, другият може да поиска остатъка с годишна декларация.",
     en: "One of the two parents. If their tax is not enough, the other claims the rest with a yearly return.",
   },
   tbkRuleApart: {
-    bg: "Важи и след развод или без брак: родителят без родителски права може да ги поиска, ако другият не ги ползва.",
+    bg: "Може и след развод, може и без брак: родителят без родителски права ги иска, ако другият не ги ползва.",
     en: "The same goes after a divorce or if you are not married: the parent without custody can claim it if the other one does not.",
   },
   tbkRuleAges: {
@@ -5433,15 +5436,15 @@ export const COPY = {
     en: "When you file a yearly return you must have no overdue taxes, contributions or fines that can be collected by force.",
   },
   tbkRuleMonthly: {
-    bg: "Ако вече ползваш облекчението всеки месец през работодателя, то е част от тази сума и не идва втори път.",
+    bg: "Ако взимаш парите всеки месец със заплатата, няма да ти ги върнат втори път в края на годината.",
     en: "If you already use the relief every month through your employer, it is part of this sum and does not come twice.",
   },
   tbkSpendK: {
-    bg: "Още {rate}% от платеното за спорт, уроци и лекар, до {sum}",
-    en: "Also {rate}% of what you pay for sport, lessons and doctors, up to {sum}",
+    bg: "Връщат ти и {rate}% от парите за спорт, уроци и лекар, до {sum}",
+    en: "You also get back {rate}% of what sport, lessons and doctors cost, up to {sum}",
   },
   tbkSpendWhat: {
-    bg: "Брои се това, което плащаш за детето през {year} г., най-много {off}. От {spent} за уроци получаваш {back}.",
+    bg: "Броят се парите, които плащаш за детето през {year} г., най-много {off}. От {spent} за уроци ти връщат {back}.",
     en: "What you pay for your child in {year} counts, up to {off}. Lessons for {spent} bring you {back}.",
   },
   tbkSpendKinds: {
@@ -5453,7 +5456,7 @@ export const COPY = {
     en: "Ask for an invoice with your child's name on it, and keep the proof that you paid.",
   },
   tbkSpendMixed: {
-    bg: "Ако в цената има и друго, например нощувка, уроците или спортът трябва да са на отделен ред. Иначе нищо от нея не се брои.",
+    bg: "Ако в цената влиза и друго, например нощувка, уроците или спортът трябва да са на отделен ред. Иначе нищо не се брои.",
     en: "If the price includes something else, an overnight stay for example, the lessons or the sport must be on a line of their own. Otherwise none of it counts.",
   },
   tbkSpendClaim: {
@@ -5465,17 +5468,17 @@ export const COPY = {
     en: "What somebody else paid or gave back does not count: a health fund, an employer, the state or a municipality.",
   },
   tbkSpendLimit: {
-    bg: "Заедно с облекчението за децата са до {both}. За цялата сума трябва да си на заплата поне {net} на ръка през цялата година.",
+    bg: "Заедно с облекчението за самите деца стават до {both}. За цялата сума ти трябва заплата поне {net} на ръка през цялата година.",
     en: "With the relief for your children that is up to {both}. The full sum needs a salary of at least {net} take-home, all year.",
   },
-  tbkTableK: { bg: "Колко се връща за {year} г.", en: "What comes back for {year}" },
+  tbkTableK: { bg: "Колко връщат за {year} г.", en: "What comes back for {year}" },
   tbkColMonth: { bg: "на месец", en: "a month" },
   tbkColYear: { bg: "за годината", en: "for the year" },
   tbkRow1: { bg: "1 дете", en: "1 child" },
   tbkRow2: { bg: "2 деца", en: "2 children" },
   tbkRow3: { bg: "3 или повече деца", en: "3 or more children" },
   tbkRowDis: {
-    bg: "и още за дете с увреждане 50% или повече",
+    bg: "и още за дете с ТЕЛК от 50% нагоре",
     en: "and on top for a child with a disability of 50% or more",
   },
   tbkWorkK: {
@@ -5483,11 +5486,11 @@ export const COPY = {
     en: "How it is worked out, and under which law",
   },
   tbkWork1: {
-    bg: "За {year} г. законът вади {off} от дохода ти, преди да се сметне данъкът. Данъкът е {rate}%, затова се връщат най-много {back}.",
+    bg: "За {year} г. законът вади {off} от дохода ти, преди да се сметне данъкът. Данъкът е {rate}%, затова връщат най-много {back}.",
     en: "For {year} the law takes {off} off your income before the tax is worked out. The tax is {rate}%, so at most {back} comes back.",
   },
   tbkWork2: {
-    bg: "Сумата по твоята заплата е наша сметка: взима една и съща заплата всеки месец, без други доходи и облекчения.",
+    bg: "Сумата по твоята заплата я смятаме ние: при една и съща заплата всеки месец, без други доходи и облекчения.",
     en: "The amount from your pay is our own calculation. It takes the same pay every month and no other income or relief.",
   },
   tbkActs: { bg: "Закони", en: "The acts (each link opens in Bulgarian)" },
@@ -5499,20 +5502,20 @@ export const COPY = {
   },
   ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
   ctrH: {
-    bg: "Граждански договор, заплата или свободна практика",
-    en: "Civil contract, salary or self-employed in Bulgaria",
+    bg: "Как ти остава повече: на трудов, на граждански или с фактура?",
+    en: "What leaves you more: a salary, a civil contract or an invoice?",
   },
   ctrLede: {
-    bg: "Колко остава на ръка от едни и същи пари за един месец работа.",
-    en: "What you take home from the same money for a month's work.",
+    bg: "Сравни колко остава на ръка от едни и същи пари.",
+    en: "Compare what you take home from the same money.",
   },
   ctrField: {
     bg: "Колко плащат общо за теб на месец, с всички осигуровки",
     en: "The total they pay for you a month, contributions included",
   },
   ctrHint: {
-    bg: "Не пиши сумата от договора. При трудов и граждански договор фирмата плаща и осигуровки над нея.",
-    en: "Do not type the sum in the contract. On a salary or a civil contract the company pays contributions on top of it.",
+    bg: "Пиши всичко, което дава фирмата. На трудов и граждански в договора пише по-малко, защото осигуровките са отгоре.",
+    en: "Type all that the company spends. A salary or a civil contract states less, because the company pays contributions on top of it.",
   },
   ctrToEmployerK: {
     bg: "Колко плаща фирмата при твоята заплата →",
@@ -5524,59 +5527,65 @@ export const COPY = {
   ctrCivilK: { bg: "Граждански договор", en: "Civil contract" },
   ctrSelfK: { bg: "Свободна практика", en: "Self-employed" },
   ctrSalaryFrom: {
-    bg: "С толкова не може да се плати пълен работен ден: минималната заплата струва на работодателя {from} на месец.",
+    bg: "Това е под минималната заплата: за нея работодателят плаща общо {from} на месец.",
     en: "This does not pay for a full working day: the minimum wage costs the employer {from} a month.",
   },
   ctrCivilFrom: {
-    bg: "Смятаме от {from} нагоре. При по-малко не ти внасят за пенсия, а здравната осигуровка плащаш ти.",
+    bg: "Смятаме от {from} нагоре. Под тях не ти внасят за пенсия, а здравната осигуровка си я плащаш ти.",
     en: "We work it out from {from} up. On less, nothing is paid in for your pension and you pay the health contribution.",
   },
   ctrSelfOwed: {
-    bg: "Не стига за най-малките осигуровки, {owed} на месец.",
+    bg: "Не стигат и за най-ниските осигуровки, които са {owed} на месец.",
     en: "It does not cover the smallest contributions, {owed} a month.",
   },
   ctrLeaveK: { bg: "Платен отпуск", en: "Paid leave" },
   ctrStatesK: { bg: "В договора пише", en: "The contract says" },
-  ctrFeeK: { bg: "Хонорар", en: "Your fee" },
+  ctrFeeK: { bg: "Пишеш фактура за", en: "You invoice" },
   ctrLeaveYes: { bg: "поне 20 работни дни в годината", en: "at least 20 working days a year" },
   ctrLeaveNo: { bg: "няма", en: "none" },
   ctrSickK: { bg: "Болнични и майчинство", en: "Sick pay and maternity" },
-  ctrPensionK: { bg: "Доход, който се брои за пенсия", en: "Income that counts for a pension" },
+  ctrPensionK: { bg: "За пенсия ти се броят", en: "Income that counts for a pension" },
   ctrPensionOn: { bg: "{base} на месец", en: "{base} a month" },
-  ctrJoblessK: { bg: "Ако останеш без работа", en: "If you lose the work" },
-  ctrInsured: { bg: "има осигуровка", en: "covered" },
-  ctrNotInsured: { bg: "няма осигуровка", en: "not covered" },
-  ctrSickChoice: { bg: "по избор, тогава остават {net}", en: "optional; with it you keep {net}" },
+  ctrJoblessK: { bg: "Пари, ако останеш без работа", en: "If you lose the work" },
+  ctrInsured: { bg: "имаш право", en: "covered" },
+  ctrNotInsured: { bg: "нямаш право", en: "not covered" },
+  ctrSickChoice: {
+    bg: "ако плащаш и за тях, остават {net}",
+    en: "optional; with it you keep {net}",
+  },
   ctrAuthors: {
-    bg: "При авторски хонорари, занаяти, адвокати и нотариуси остава повече: законът им признава повече разходи.",
+    bg: "На автори, занаятчии, адвокати и нотариуси им остава повече, защото законът им признава повече разходи.",
     en: "On authors' fees, crafts, lawyers and notaries more is left: the law allows them more for expenses.",
   },
   ctrWorkK: { bg: "Къде отиват парите", en: "Where the money goes" },
   ctrRowPaid: { bg: "Плащат за теб", en: "They pay for you" },
-  ctrRowPayer: { bg: "осигуровки от тях", en: "contributions they pay" },
+  ctrRowPayer: { bg: "осигуровки от фирмата", en: "contributions from the company" },
   ctrRowGross: { bg: "Брутна заплата или хонорар", en: "Gross salary or fee" },
   ctrRowOwn: { bg: "твоите осигуровки", en: "your contributions" },
   ctrRowTax: { bg: "данък {rate}%", en: "tax at {rate}%" },
   ctrRowKeep: { bg: "Остава на ръка", en: "You take home" },
-  ctrAssumeK: { bg: "Какво приемаме и по кой закон", en: "What we assume, and under which law" },
+  ctrAssumeK: {
+    bg: "Как е сметнато и по кой закон",
+    en: "How it is worked out, and under which law",
+  },
   ctrAssumeSpan: {
-    bg: "Заплатата е от–до, защото работодателят плаща и осигуровка за трудова злополука, а тя зависи от дейността му. В таблицата е с най-ниската, {rate}%.",
+    bg: "На трудов договор сумите са две, защото работодателят плаща и осигуровка за злополука, а тя е различна за всяка дейност. В таблицата е най-ниската, {rate}%.",
     en: "The salary is a range because the employer also pays accident insurance, which depends on what they do. The table takes the lowest, {rate}%.",
   },
   ctrAssumeOnly: {
-    bg: "Нямаш друга осигуровка през месеца. С втори договор сметката е различна.",
+    bg: "Това е единственият ти договор през месеца. С втори договор сметката е друга.",
     en: "You have no other insurance that month. With a second contract the sum is different.",
   },
   ctrAssumeSteady: {
-    bg: "Сумата е една и съща всеки месец. На свободна практика осигуровките се изравняват веднъж в годината според истинския доход, но не под {min} на месец.",
+    bg: "Взимаш едно и също всеки месец. С фактура осигуровките се смятат наново веднъж в годината по истинския доход, но на не по-малко от {min} на месец.",
     en: "The amount is the same every month. The self-employed settle their contributions once a year on the real income, but on no less than {min} a month.",
   },
   ctrAssumeExpenses: {
-    bg: "Законът приема {rate}% от хонорара за разходи, без документи.",
+    bg: "Законът приема, че {rate}% от хонорара са разходи, и не иска документи за тях.",
     en: "The law counts {rate}% of a fee as expenses, with no papers needed.",
   },
   ctrAssumeChoice: {
-    bg: "Осигуровката за болнични на свободна практика се избира до 7 дни след началото или през януари.",
+    bg: "На свободна практика решаваш дали да плащаш за болнични до 7 дни след началото, а после само през януари.",
     en: "The self-employed choose sick pay cover within 7 days of starting, or in January.",
   },
   ctrAssumeCosts: {
