@@ -413,7 +413,7 @@
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
     </th>
-    <td class="num mono">{amount}</td>
+    <td class="num">{amount}</td>
   </tr>
 {/snippet}
 
@@ -431,8 +431,8 @@
      came from. Never one of ours, which has no such page. -->
 {#snippet stat(value, label, publisher, period, href, cls = "", soon = "")}
   <div class="stat {cls}">
-    <strong>{value}</strong>
-    <span class="lbl">{label}</span>
+    <strong class="sv">{value}</strong>
+    <span class="sl">{label}</span>
     {#if soon}
       <a class="soon" href={httpUrl(bnbRelease(limitsAhead.sourceUrl, $lang))} rel="noopener">
         {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
@@ -469,7 +469,7 @@
     <!-- The calculator's place, held by the build (the module comment says
          why). A window tall, so nothing a reader is looking at moves when the
          bundle mounts. -->
-    <div class="loan-grid wait" id="rise">
+    <div class="ask-grid wait" id="rise">
       <div class="m-card">
         <span class="shape seg-shape" id="capacity" aria-hidden="true"></span>
         <span class="shape label" aria-hidden="true"></span>
@@ -489,8 +489,7 @@
       </div>
     </div>
   {:else}
-    <div class="loan-grid" id="loan" use:typing={".answer"}>
-      <div class="loan-col">
+    <div class="ask-grid" id="loan" use:typing={".answer"}>
         <!-- ASK: which way round, the one figure that decides it, and the two
              that price it. -->
         <div class="m-card ask">
@@ -527,7 +526,7 @@
             )}
           {:else}
             {@render netField(true)}
-            <p class="rate-src instead">
+          <p class="note">
               {t(COPY.crdNetInstead, $lang, { cap: integer(basis.limits.prudentDstiPct, $lang) })}
             </p>
             {@render amountField(
@@ -595,7 +594,7 @@
           <!-- Whose rate is in the box, and that a consumer loan has another; the
                reader's own needs neither, only the way back. -->
           {#if !rate.own}
-            <p class="rate-src" id="crRate-src">
+          <p class="note" id="crRate-src">
               {#if basis.rate}
                 {t(COPY.crdRateSrc, $lang, { p: periodLong(basis.rate.refPeriod, $lang) })}
                 <a
@@ -618,7 +617,7 @@
             </p>
           {/if}
           {#if rateOwn && basis.rate}
-            <button type="button" class="back" onclick={backToAverage}>
+          <button type="button" class="act tap back" onclick={backToAverage}>
               {t(COPY.crdRateBack, $lang, { pct: pct(basis.rate.value, $lang) })}
             </button>
           {/if}
@@ -631,24 +630,6 @@
             </p>
           </details>
         </div>
-
-        <!-- MORE: figures that do not change the loan, only what it is measured
-             against. -->
-        <div class="m-card more">
-          <h2>
-            <span class="l-bg">Какво значи това за теб</span>
-            <span class="l-en">What that means for you</span>
-          </h2>
-          <p class="rate-src why">
-            {t(ask === "pay" ? COPY.crdMorePay : COPY.crdMoreBorrow, $lang)}
-          </p>
-          {#if ask === "pay"}
-            {@render netField()}
-          {/if}
-          {@render amountField("crPrice", COPY.crdPriceK, null, priceText, (v) => (priceText = v))}
-          <PrivacyLine />
-        </div>
-      </div>
 
       <!-- ANSWER: one figure and its lines, what a higher rate does to it, and
            what it means against the reader's own pay and price. -->
@@ -699,7 +680,7 @@
               {#if loan.termCut}
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
               {/if}
-              <table class="receipt">
+              <table class="tally">
                 <caption>{t(COPY.crdReceipt, $lang)}</caption>
                 <thead class="sr">
                   <tr>
@@ -723,7 +704,7 @@
                   {@render row(COPY.crdRowTotal, money(loan.totalPaid, $lang), "sum grand")}
                 </tbody>
               </table>
-              <button type="button" class="print" onclick={() => window.print()}>
+              <button type="button" class="btn print" onclick={() => window.print()}>
                 <span class="l-bg">Отпечатай сметката</span>
                 <span class="l-en">Print the sums</span>
               </button>
@@ -909,7 +890,7 @@
                       {pct(step.ratePct, $lang)}%
                       {#if step.plus === 0}<i>{t(COPY.crdRiseNow, $lang)}</i>{/if}
                     </span>
-                    <b class="mono">{money(step.payment, $lang)}</b>
+                    <b>{money(step.payment, $lang)}</b>
                     <span class="bar" aria-hidden="true">
                       <span class="base" style="width:{((100 * loan.payment) / top).toFixed(2)}%"
                       ></span>
@@ -1025,6 +1006,23 @@
           </div>
         {/if}
       </section>
+
+      <!-- MORE: figures that do not change the loan, only what it is measured
+           against. -->
+      <div class="m-card more">
+        <h2>
+          <span class="l-bg">Какво значи това за теб</span>
+          <span class="l-en">What that means for you</span>
+        </h2>
+        <p class="note">
+          {t(ask === "pay" ? COPY.crdMorePay : COPY.crdMoreBorrow, $lang)}
+        </p>
+        {#if ask === "pay"}
+          {@render netField()}
+        {/if}
+        {@render amountField("crPrice", COPY.crdPriceK, null, priceText, (v) => (priceText = v))}
+        <PrivacyLine />
+      </div>
     </div>
   {/if}
 
@@ -1046,7 +1044,7 @@
             the APRC, the annual percentage rate of charge: it includes the compulsory fees too.
           </span>
         </p>
-        <p>
+        <p class="onward">
           <a href="#rise">
             <span class="l-bg">С колко се вдига вноската, ако лихвата се качи →</span>
             <span class="l-en">How much the payment goes up if the rate does →</span>
@@ -1134,7 +1132,7 @@
                 {@render xYears(xTicks(line))}
               </div>
             </figure>
-            <p class="note">
+            <p class="src">
               <a href={stockHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
               · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)}
             </p>
@@ -1175,7 +1173,7 @@
                 {#each glance.rows as row (row.key)}
                   <tr>
                     <th scope="row">{t(GLANCE_LABEL[row.key], $lang)}</th>
-                    <td class="num mono">{number(row.value, 2, $lang)}%</td>
+                    <td class="num">{number(row.value, 2, $lang)}%</td>
                     <td>
                       <a class="src" href={row.sourceUrl} rel="noopener">
                         {WHOSE[row.publisher]
@@ -1212,7 +1210,7 @@
           "wide"
         )}
       </div>
-      <p>
+      <p class="onward">
         <a href="#rise">
           <span class="l-bg">Колко повече ще плащаш, ако се качи →</span>
           <span class="l-en">What that would cost you →</span>
@@ -1360,7 +1358,7 @@
                   </span>
                 </figcaption>
               </figure>
-              <p class="note">
+              <p class="src">
                 <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
                 · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
                 <span class="l-bg">дял от сумите, а не от броя на договорите</span>
@@ -1466,7 +1464,7 @@
         <p>{t(COPY.limitsValuation, $lang)}</p>
       </div>
       <div class="more">
-        <p>
+        <p class="onward">
           <a href={langHref("/sdelka/", "bg")} class="l-bg">
             Колко пари трябват в деня на сделката →
           </a>
@@ -1528,12 +1526,12 @@
         </span>
       </p>
     </div>
-    <div class="show pair">
-      <div class="stats rows">
+    <div class="show">
+      <div class="stats">
         {#each products.filter((p) => !p.isDeposit) as product (product.key)}
           <div class="stat">
-            <strong>{number(product.rate.value, 2, $lang)}%</strong>
-            <span class="lbl">{t(PRODUCT_LABEL[product.key], $lang)}</span>
+            <strong class="sv">{number(product.rate.value, 2, $lang)}%</strong>
+            <span class="sl">{t(PRODUCT_LABEL[product.key], $lang)}</span>
             {#if product.yearOn1000Eur !== null}
               <span class="qty">
                 {t(COPY.crdYearOn1000, $lang, { x: euro(product.yearOn1000Eur, $lang) })}
@@ -1648,7 +1646,7 @@
               <span class="key floor">{t(COPY.crdKeyMortgage, $lang)}</span>
             </figcaption>
           </figure>
-          <p class="note">
+          <p class="src">
             <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
             · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
             <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
@@ -1918,11 +1916,13 @@
               <span class="l-bg">Колко имат домакинствата в банките и колко дължат</span>
               <span class="l-en">What households have in the bank and what they owe</span>
             </h3>
-            <!-- The ratio is ours, so it is not a `.stat`: every one of those is a
-               publisher's figure with a link out to it. Both sides of the
-               division are linked where it is stated. -->
-            <p class="ours">
-              <strong>{savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}</strong>
+            <!-- The ratio is ours, so its line says so and links both sides of
+               the division. -->
+            <div class="stat ours wide">
+              <strong class="sv">
+                {savings.ratio === null ? "—" : euro(savings.ratio, $lang, 2)}
+              </strong>
+              <span class="sl">
               <span class="l-bg">
                 имат домакинствата в банките срещу всяко евро, което дължат. През {periodLong(
                   savings.from,
@@ -1934,6 +1934,7 @@
                   savings.from,
                   "en"
                 )} it was {euro(savings.ratioFirst, "en", 2)}.
+              </span>
               </span>
               <span class="src">
                 <span class="l-bg">
@@ -1957,7 +1958,7 @@
                   ECB · {periodLong(savings.refPeriod, "en")}
                 </span>
               </span>
-            </p>
+            </div>
             <details class="read">
               {@render foldHead(CHART_AND)}
               <div class="stats">
@@ -2112,7 +2113,7 @@
               termDeposit.rate.sourceUrl,
               "wide pays"
             )}
-            <div class="stats rows">
+            <div class="stats">
               {#if termDeposit.stockRatePct !== null}
                 {@render stat(
                   `${number(termDeposit.stockRatePct, 2, $lang)}%`,
@@ -2502,7 +2503,6 @@
     /* A link to a section lands it under the stuck masthead, not behind it. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .fold h2,
   .say > h2 {
     font-family: var(--serif);
     font-size: var(--fs-h2);
@@ -2515,6 +2515,9 @@
     max-width: var(--measure);
     margin: 0 0 12px;
   }
+  p.src {
+    margin: 8px 0 12px;
+  }
   .note {
     font-size: var(--fs-small);
     color: var(--muted);
@@ -2522,117 +2525,68 @@
   .note a {
     color: inherit;
   }
-  .src {
-    font-size: var(--fs-fine);
-    color: var(--muted);
-  }
-  /* A figure on a phone is a line: what it is on the left, how much on the
-     right, so five of them read as a list and not as five screens. */
   .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 22px;
     margin: 4px 0 14px;
   }
-  .stat {
+  .stat .src {
+    margin-top: calc(5px - var(--over-link));
+  }
+  .stat .soon {
+    align-self: start;
+    margin-top: calc(6px - var(--over-link));
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .stat .qty {
+    margin-top: 2px;
+    font-size: var(--fs-small);
+    color: var(--muted);
+  }
+  /* What the bank pays the reader, in the colour of money coming to them. */
+  .stat.pays .sv {
+    color: var(--real-ink);
+  }
+  /* A phone has no room for them abreast, and one under the other each at its full
+     size is a screen a figure. So a line each, what it is on the left and how much
+     on the right; the one figure a section has keeps its size. */
+  @media (max-width: 47.99em) {
+    .stats {
+      display: block;
+    }
+    .stat:not(.wide),
+    .bits .stat {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 16px;
-    row-gap: 3px;
     padding: 11px 0;
     border-top: 1px solid var(--line);
   }
   .stats > .stat:last-child:not(.wide) {
     border-bottom: 1px solid var(--line);
   }
-  .stat strong {
-    grid-column: 2;
-    grid-row: 1 / span 4;
-    font-size: var(--fs-h2);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
-  .stat .lbl {
-    grid-column: 1;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    line-height: 1.35;
-  }
-  .stat :is(.qty, .src, .soon) {
-    grid-column: 1;
-  }
-  .stat :is(.src, .soon) {
-    margin-top: calc(-1 * var(--over-link));
-  }
-  .stat .soon {
-    justify-self: start;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--ink);
-  }
-  @media (pointer: coarse) {
-    .stat .soon {
-      margin-bottom: 4px;
-    }
-  }
-  .stat .qty {
-    font-size: var(--fs-small);
-    color: var(--muted);
-  }
-  /* Where one figure is the section, it is hung from a rule at its full size:
-     `docs/design.md` §"A figure is hung from a rule, not drawn in a box". */
-  .stat.wide {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    border: 0;
-    border-top: 2px solid var(--ink);
-    padding: 11px 0 0;
-  }
-  .stat.wide strong {
-    font-size: var(--fs-figure);
-    line-height: 1.02;
-    letter-spacing: -0.025em;
-  }
-  /* What the bank pays the reader, in the colour of money coming to them. */
-  .stat.pays strong {
-    color: var(--real-ink);
-  }
-  /* Six in a row on a phone are a list again, under their own rule. */
-  @media (max-width: 47.99em) {
-    .bits .stat.wide {
-      display: grid;
-      column-gap: 16px;
+    .bits > section > .stat {
       padding-bottom: 4px;
+      border-top: 2px solid var(--ink);
     }
-    .bits .stat.wide strong {
+    .stat:not(.wide) .sv,
+    .bits .sv {
+      grid-area: 1 / 2 / span 4;
       font-size: var(--fs-h2);
       line-height: 1.1;
     }
+    .stat:not(.wide) > :not(.sv),
+    .bits .stat > :not(.sv) {
+      grid-column: 1;
   }
-  @media screen and (min-width: 48em) {
-    /* Room for the figures of one section side by side, each hung like the
-       single one. A list beside a chart stays a list. */
-    .stats:not(.rows) {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-      gap: 22px;
+    .stat:not(.wide) .sl,
+    .bits .sl {
+      margin-top: 0;
     }
-    .stats:not(.rows) > .stat:not(.wide) {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      border: 0;
-      border-top: 2px solid var(--ink);
-      padding: 11px 0 0;
-    }
-    .stats:not(.rows) > .stat strong {
-      font-size: var(--fs-figure);
-      line-height: 1.02;
-      letter-spacing: -0.025em;
-    }
-  }
-  .chart + .note {
-    margin-top: 6px;
   }
   /* What a chart shows, over it and in words. */
   .point {
@@ -2641,50 +2595,6 @@
     font-size: var(--fs-meta);
     color: var(--ink);
   }
-  /* The one figure on this page nobody published, led by its number like the
-     published ones beside it and dated by both sides of the division. */
-  .ours {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-    border-top: 2px solid var(--ink);
-    padding-top: 11px;
-    margin-bottom: 0;
-    font-size: var(--fs-meta);
-    line-height: 1.35;
-    color: var(--ink-2);
-  }
-  .ours > * {
-    grid-column: 1;
-  }
-  .ours strong {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    font-size: var(--fs-h2);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-  @media screen and (min-width: 48em) {
-    .ours {
-      display: block;
-    }
-    .ours strong {
-      display: block;
-      font-size: var(--fs-figure);
-      line-height: 1.02;
-      letter-spacing: -0.025em;
-      margin-bottom: 4px;
-    }
-  }
-  .ours .src {
-    display: block;
-    margin-top: 4px;
-  }
-  .ours .src a {
-    color: inherit;
-  }
-
   /* The figures about the country: six of one weight, as many abreast as the
      screen holds, each with its chart folded under it. */
   .bits {
@@ -2783,9 +2693,7 @@
   #fixation td.words {
     white-space: normal;
   }
-  /* Three columns do not want the whole measure, for the reason
-     `.fig-table.afford` gives on /market/. The provenance cell is set in the
-     cards' own source register, so the table and the card agree. */
+  /* Three columns do not want the whole measure. */
   .fig-table.glance {
     max-width: 40rem;
   }
@@ -2809,29 +2717,12 @@
   }
 
   /* ---- the loan tool ------------------------------------------------------ */
-  /* Deal's grid, at this page's column: ask and its refinements on the left,
-     the answer on the right, and on a phone the answer between the two, since
-     the amount, the term and the rate decide it and the rest only measure it
-     (`card.css` §".m-col" is why `display: contents`). */
-  .loan-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 18px;
+  .ask-grid {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    align-items: start;
-    margin-top: 14px;
-  }
-  .loan-col {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
   }
   /* On a desk the answer is two columns of its own, so the receipt and what a
      higher rate does to it are on one screen with the boxes. */
   @media screen and (min-width: 72em) {
-    .loan-grid {
-      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-    }
     .answer {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2840,23 +2731,6 @@
     }
     .answer > .empty {
       grid-column: 1 / -1;
-    }
-  }
-  @media (max-width: 820px) {
-    .loan-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .loan-col {
-      display: contents;
-    }
-    .ask {
-      order: 1;
-    }
-    .answer {
-      order: 2;
-    }
-    .more {
-      order: 3;
     }
   }
   .wait {
@@ -2908,39 +2782,15 @@
     flex: 1 1 8rem;
     min-width: 0;
   }
-  .rate-src {
+  .two + .note {
     margin: 8px 0 0;
-    font-size: var(--fs-small);
-    color: var(--muted);
-  }
-  .rate-src .src {
-    margin-left: 4px;
-    color: var(--muted);
   }
   .back {
     margin-top: 10px;
-    font: inherit;
-    font-size: var(--fs-small);
-    color: var(--ink-2);
-    background: transparent;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    padding: 6px 12px;
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .back:hover {
-    border-color: var(--real);
-    color: var(--real-ink);
   }
   .more > :global(.field:last-child) {
     margin-bottom: 0;
   }
-  .why,
-  .instead {
-    margin-bottom: 14px;
-  }
-
   .answer {
     min-width: 0;
   }
@@ -2958,23 +2808,7 @@
     font-size: var(--fs-meta);
   }
   .figure {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
     margin-bottom: 14px;
-  }
-  .figure strong {
-    font-size: min(var(--fs-hero), 13vw);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .figure .k {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
   }
   .said {
     margin: 0 0 10px;
@@ -2998,17 +2832,6 @@
     .col + .col {
       margin-top: 0;
     }
-  }
-  .eg {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    margin-bottom: 14px;
-  }
-  .eg b {
-    color: var(--ink);
-  }
-  .eg > a {
-    color: inherit;
   }
   .which {
     margin-top: 10px;
@@ -3036,86 +2859,9 @@
     color: var(--ink);
   }
 
-  /* The receipt is `/sdelka/`'s, line for line, so a reader who goes on to
-     the deal page reads its sums the same way. */
-  .receipt {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--fs-meta);
-  }
-  .receipt caption {
-    text-align: left;
-    font-size: var(--fs-small);
-    color: var(--muted);
-    padding-bottom: 6px;
-  }
-  .receipt thead th {
-    font-size: var(--fs-fine);
-    font-weight: 600;
-    color: var(--muted);
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-    padding: 0 0 4px;
-  }
-  .receipt th,
-  .receipt td {
-    vertical-align: top;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .receipt tbody th {
-    font-weight: 400;
-    text-align: left;
-    padding-right: 12px;
-  }
-  .receipt .num {
-    text-align: right;
-    white-space: nowrap;
-  }
   /* Words rather than an amount, and at 200% text wider than a phone's card. */
-  .receipt .term .num {
+  .tally .term .num {
     white-space: normal;
-  }
-  .receipt .sum th,
-  .receipt .sum td {
-    font-weight: 600;
-  }
-  .receipt .grand th,
-  .receipt .grand td {
-    border-top: 2px solid var(--ink);
-    border-bottom: 0;
-  }
-  /* A line that wraps on screen, as the deal page's do: at 200% text on a
-     phone a label and its amount do not fit side by side. */
-  @media screen {
-    .receipt thead,
-    .receipt tbody {
-      display: block;
-    }
-    .receipt tr {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      column-gap: 12px;
-      border-bottom: 1px solid var(--line);
-    }
-    .receipt th,
-    .receipt td,
-    .receipt thead th,
-    .receipt .grand th,
-    .receipt .grand td {
-      border: 0;
-    }
-    .receipt th:first-child {
-      flex: 1 1 0;
-    }
-    .receipt .num {
-      margin-left: auto;
-    }
-    .receipt tr.grand {
-      border-top: 2px solid var(--ink);
-      border-bottom: 0;
-    }
   }
 
   /* The amortisation picture: interest in the second series' blue, the
@@ -3150,11 +2896,11 @@
     text-align: right;
   }
   .split-x b {
-    font-weight: 500;
+    font-weight: 600;
     color: var(--ink-2);
   }
   .split-fig {
-    margin-top: 0;
+    margin-top: 14px;
   }
   .chart.split-fig figcaption .key::before {
     width: 10px;
@@ -3215,7 +2961,6 @@
     left: 0;
     transform: translateX(-50%);
     white-space: nowrap;
-    font-family: var(--mono);
     color: var(--ink-2);
   }
   .meter .line .ml {
@@ -3244,7 +2989,7 @@
     border-top: 1px solid var(--line);
   }
   .rise .at {
-    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
     font-size: var(--fs-meta);
     color: var(--ink-2);
   }
@@ -3273,18 +3018,6 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .print {
-    font: inherit;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    padding: 8px 14px;
-    min-height: 44px;
-    cursor: pointer;
-  }
-
   /* A section's working, and in the country's figures its chart too. */
   .read {
     margin: 10px 0 0;
@@ -3319,7 +3052,7 @@
     .you:not(:has(.said)) > .sub {
       display: none !important;
     }
-    .loan-grid {
+    .ask-grid {
       display: block;
     }
     .m-card {

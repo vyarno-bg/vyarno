@@ -39,10 +39,10 @@ test(
   { skip },
   async () => {
     await withApp(async (page, errors) => {
-      const blocks = await page.locator("main.credit .stat").evaluateAll((els) =>
+      const blocks = await page.locator("main.credit .stat:not(.ours)").evaluateAll((els) =>
         els.map((el) => ({
           value: (el.querySelector("strong")?.textContent ?? "").trim(),
-          label: (el.querySelector(".lbl")?.textContent ?? "").trim(),
+          label: (el.querySelector(".sl")?.textContent ?? "").trim(),
           href: el.querySelector(".src")?.getAttribute("href") ?? "",
         }))
       );
@@ -217,7 +217,7 @@ test("the fixation curve is drawn against the whole 0-100%", { skip }, async () 
     const values = labels.map(figure);
     assert.equal(Math.min(...values), 0, `the fixation axis starts at ${Math.min(...values)}%`);
     assert.equal(Math.max(...values), 100, `the fixation axis ends at ${Math.max(...values)}%`);
-    const caption = await page.locator("main.credit #fixation .note").textContent();
+    const caption = await page.locator("main.credit #fixation p.src").textContent();
     assert.match(caption, /дял от сумите, а не от броя/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
@@ -499,7 +499,7 @@ const PUBLISHED_RATE = published("mortgage").new_business.value_pct;
 const answer = async (page) => figure(await page.locator(".answer .figure strong").innerText());
 const rateKind = async (page) => (await page.locator("#crRate-kind").textContent()).trim();
 const rateRow = async (page) =>
-  (await page.locator(".answer .receipt tbody tr").nth(2).locator("th").innerText()).trim();
+  (await page.locator(".answer .tally tbody tr").nth(2).locator("th").innerText()).trim();
 
 test("the loan calculator answers at the published rate, line by line", { skip }, async () => {
   await withApp(async (page, errors) => {
@@ -517,11 +517,11 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     );
     // The receipt adds up: three hundred payments, and the interest is what
     // they come to over the loan.
-    const total = figure(await page.locator(".answer .receipt tr.grand td").innerText());
+    const total = figure(await page.locator(".answer .tally tr.grand td").innerText());
     const paid = Math.round(expected * 100) / 100;
     assert.ok(Math.abs(total - paid * 300) < 0.001, `the total repaid is ${total}`);
     const interest = figure(
-      await page.locator(".answer .receipt tbody tr").nth(4).locator("td").innerText()
+      await page.locator(".answer .tally tbody tr").nth(4).locator("td").innerText()
     );
     assert.ok(Math.abs(interest - (total - 100000)) < 0.011, `the interest line is ${interest}`);
     // The receipt names the published rate as the average it is, and under the
@@ -672,7 +672,7 @@ test("at the edge of every box the answer is one loan, top to bottom", { skip },
   // first and its last, and drawn as two rows of one key it threw and left the
   // loan before it standing over the new receipt.
   await withApp(async (page, errors) => {
-    const cells = page.locator(".answer .receipt tbody td");
+    const cells = page.locator(".answer .tally tbody td");
     const agrees = async (years, where) => {
       const [loan, , , payment] = (await cells.allInnerTexts()).map(figure);
       const borrow = (await page.locator("#crPayment").count()) > 0;
