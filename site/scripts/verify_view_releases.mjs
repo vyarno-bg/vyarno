@@ -213,7 +213,7 @@ test("after a first count the row waits for the full figure for the same month",
       {
         ...SHIPPED,
         hicpHeadline: { ...SHIPPED.hicpHeadline, ref_period: month, as_of: asOf, is_flash: true },
-        hicpCategories: { ...SHIPPED.hicpCategories, ref_period: before },
+        hicpCategories: { ...SHIPPED.hicpCategories, ref_period: before, as_of: asOf },
       },
       WINDOWS
     );

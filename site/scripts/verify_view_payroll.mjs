@@ -1024,19 +1024,23 @@ test("the reader is told the sums are a year behind, and the note clears itself"
 });
 
 test("the kept pays come to one income on hand, under the rules of the reader's day", () => {
-  const payroll = read("payroll");
+  // Two years of our own making: the file carries the coming one only until the
+  // first refresh of January puts it in force.
+  const { effective_year: year } = NEXT;
+  const next = { ...NEXT, effective_year: year + 1, effective_from: `${year + 1}-01-01` };
+  const payroll = { ...NEXT, max_insurable_income_eur: 2300, scheduled_changes: [], next };
   const both = { basis: "net", amounts: [1500, null, 900.5] };
-  assert.equal(keptIncome(both, null, "2026-07-31"), 2400.5, "a net needs no table");
+  assert.equal(keptIncome(both, null, `${year}-07-31`), 2400.5, "a net needs no table");
   // A gross past the ceiling, which moves on 1 January, is where a day shows.
   const gross = { basis: "gross", amounts: [3000, 1000] };
   for (const [day, rules] of [
-    ["2026-12-01", payroll],
-    ["2027-01-10", payroll.next],
+    [`${year}-12-31`, payroll],
+    [`${year + 1}-01-01`, next],
   ]) {
     const params = payrollParams(rules);
     const nets = gross.amounts.map((g) => bgNetSalary(g, params).net);
     near(keptIncome(gross, payroll, day), nets[0] + nets[1], 0.005, day);
   }
-  assert.equal(keptIncome(gross, null, "2027-01-10"), null, "a gross was passed off as a net");
-  assert.equal(keptIncome(null, payroll, "2027-01-10"), null);
+  assert.equal(keptIncome(gross, null, `${year}-07-31`), null, "a gross was passed off as a net");
+  assert.equal(keptIncome(null, payroll, `${year}-07-31`), null);
 });
