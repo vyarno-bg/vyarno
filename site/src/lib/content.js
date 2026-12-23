@@ -4342,7 +4342,7 @@ export const COPY = {
     bg: "От {date} банка може да даде най-много {ltv}% от своята оценка на жилището, а ти трябва да имаш поне {m} свои.",
     en: "From {date} a bank may lend at most {ltv}% of its own valuation of the home, so at least {m} has to be your own money.",
   },
-  rbYearsK: { bg: "За колко години напред", en: "Years ahead" },
+  rbYearsK: { bg: "За колко години", en: "Years ahead" },
   rbRateK: { bg: "Годишна лихва", en: "Annual rate" },
   rbRateSrc: {
     bg: "Средната лихва за {p} по новите жилищни кредити. Ако имаш оферта от банка, напиши лихвата от нея. Другият процент в офертата, ГПР, е заедно с таксите по кредита.",
@@ -4378,12 +4378,12 @@ export const COPY = {
   // that on a phone the answer is still on the first screen.
   rbEgK: { bg: "Пример:", en: "Example:" },
   rbEg: {
-    bg: "жилище на средна цена, {price}, и наем колкото вноската по кредита, {rent} на месец.",
-    en: "the average home sold, {price}, and a rent equal to the loan payment, {rent} a month.",
+    bg: "жилище за {price} и наем колкото вноската, {rent}.",
+    en: "a home for {price} and a rent equal to the loan payment, {rent}.",
   },
   rbEgWhence: {
-    bg: "Цената в примера е от {p}, а твоите пари в нея са {own}: с по-малко банката не дава кредит.",
-    en: "In the example the price is for {p}, and your own money is {own}, the least a bank asks for.",
+    bg: "Цената в примера е средната за {p}, а твоите пари в нея са {own}: с по-малко банката не дава кредит.",
+    en: "In the example the price is the average for {p}, and your own money is {own}, the least a bank asks for.",
   },
   rbEgSoon: {
     bg: "От {date} ще трябват поне {own}.",
@@ -4402,12 +4402,13 @@ export const COPY = {
     en: "Type the rent, the price and your own money and the sums appear here.",
   },
 
-  // The answer, in pieces: what the reader assumed, then when the two are even.
+  // The answer, in pieces: when the two are even, which is what a phone's first
+  // screen has room for, then what the reader assumed.
   rbIfBoth: {
-    bg: "Ако цените на жилищата и наемите останат същите,",
-    en: "If home prices and rents stay the same,",
+    bg: "ако цените на жилищата и наемите останат същите.",
+    en: "if home prices and rents stay the same.",
   },
-  rbIfPrices: { bg: "Ако цените на жилищата", en: "If home prices" },
+  rbIfPrices: { bg: "ако цените на жилищата", en: "if home prices" },
   rbAndRents: { bg: "а наемите", en: "and rents" },
   rbStay: { bg: "останат същите", en: "stay the same" },
   rbStaying: { bg: "остават същите", en: "stay the same" },
@@ -4415,16 +4416,16 @@ export const COPY = {
   rbDown: { bg: "падат", en: "fall" },
   rbAYear: { bg: "на година", en: "a year" },
   rbEven: {
-    bg: "наемът и покупката излизат наравно след {n} години.",
-    en: "renting and buying come out even after {n} years.",
+    bg: "Наемът и покупката излизат наравно след {n} години,",
+    en: "Renting and buying come out even after {n} years",
   },
   rbEvenFirst: {
-    bg: "наемът и покупката излизат наравно още през първата година.",
-    en: "renting and buying come out even within the first year.",
+    bg: "Наемът и покупката излизат наравно още през първата година,",
+    en: "Renting and buying come out even within the first year",
   },
   rbEvenNever: {
-    bg: "наемът и покупката не излизат наравно и за {max} години.",
-    en: "renting and buying do not come out even within {max} years.",
+    bg: "Наемът и покупката не излизат наравно и за {max} години,",
+    en: "Renting and buying do not come out even within {max} years",
   },
   rbThen: {
     bg: "Дотогава имаш повече с наем, а след това с покупка.",
@@ -5398,7 +5399,7 @@ export const COPY = {
   tbkKid3: { bg: "или повече", en: "or more" },
   tbkDisK: {
     bg: "Има ли дете с ТЕЛК от 50% нагоре?",
-    en: "Does one of them have a medical board (TELK) decision for a disability of 50% or more?",
+    en: "Does one have a disability of 50% or more (a TELK decision)?",
   },
   tbkNo: { bg: "Не", en: "No" },
   tbkYes: { bg: "Да", en: "Yes" },
@@ -5601,7 +5602,7 @@ export const COPY = {
   },
   ctrLede: {
     bg: "Сравни колко остава на ръка.",
-    en: "Compare what you take home. A civil contract (grazhdanski dogovor) pays for one piece of work, not for employment.",
+    en: "Compare what you take home.",
   },
   ctrField: {
     bg: "Колко общо плаща фирмата за теб на месец, с всички осигуровки",
@@ -5649,7 +5650,7 @@ export const COPY = {
   },
   ctrAuthors: {
     bg: "На авторите, занаятчиите, адвокатите и нотариусите остава повече, защото законът им признава повече разходи.",
-    en: "Authors, craftspeople, lawyers and notaries keep more, because the law allows them higher expenses.",
+    en: "A civil contract (grazhdanski dogovor) pays for one piece of work, not for employment. Authors, craftspeople, lawyers and notaries keep more, because the law allows them higher expenses.",
   },
   ctrWorkK: { bg: "Къде отиват парите", en: "Where the money goes" },
   ctrRowPaid: { bg: "Плащат за теб", en: "Paid for you" },

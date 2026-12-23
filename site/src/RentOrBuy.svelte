@@ -219,7 +219,7 @@
     p.pricePct === 0 && p.rentPct === 0
       ? t(COPY.rbIfBoth, l)
       : `${t(COPY.rbIfPrices, l)} ${movesAYear(p.pricePct, l, COPY.rbStay)}, ` +
-        `${t(COPY.rbAndRents, l)} ${movesAYear(p.rentPct, l, COPY.rbStay)},`;
+        `${t(COPY.rbAndRents, l)} ${movesAYear(p.rentPct, l, COPY.rbStay)}.`;
   const evenAt = (p, l) => {
     const first = p.crossings[0];
     if (!first) return t(COPY.rbEvenNever, l, { max: YEARS_MAX });
@@ -440,10 +440,8 @@
     <span class="l-en">Renting or buying a home</span>
   </h1>
   <p class="lede">
-    <span class="l-bg"> Колко ще имаш след години, ако плащаш наем, и колко, ако купиш. </span>
-    <span class="l-en">
-      How much money you will have years from now if you rent, and how much if you buy.
-    </span>
+    <span class="l-bg">Кое ти оставя повече пари с годините.</span>
+    <span class="l-en">Which leaves you with more money over time.</span>
   </p>
 
   <DataLate {notice} inset />
@@ -572,7 +570,8 @@
           {/if}
           <div class="verdict" aria-live="polite" aria-atomic="true">
             <p class="head" id="rbAnswerLine">
-              {assumed(shown, $lang)} <strong>{evenAt(shown, $lang)}</strong>
+              <strong>{evenAt(shown, $lang)}</strong>
+              {assumed(shown, $lang)}
             </p>
             <p class="then">
               {t(shown.crossings.length ? COPY.rbThen : COPY.rbThenRent, $lang)}

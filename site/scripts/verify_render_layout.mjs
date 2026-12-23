@@ -566,20 +566,6 @@ test("a phone is asked before it is told", { skip }, async () => {
           y.pay < 664,
           `the salary field is ${Math.round(y.pay)}px down — off the first screen of a 664px phone`
         );
-        // The figure too, whole: cut by the tab bar it reads as a form, and
-        // nothing says that there is an answer under it.
-        const edge = async (sel, side) => {
-          const { y, height } = await page.locator(sel).boundingBox();
-          return Math.round(side === "top" ? y : y + height);
-        };
-        const [ends, bar] = [
-          await edge(".r-eur", "bottom"),
-          await edge("header.site .routes", "top"),
-        ];
-        assert.ok(
-          ends <= bar,
-          `${path}: the first answer ends at y=${ends}, under the tab bar at y=${bar}`
-        );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,
@@ -773,6 +759,50 @@ for (const [route, typed, answer, several] of TYPED) {
     });
   }
 }
+
+/** The first answer of every calculator, before anything is typed or pressed. */
+const OPENS_WITH = {
+  "/": ".r-eur",
+  "/salary/": "main.salary .says strong",
+  "/obezshteteniya/": "main.benefits .answer .figures strong",
+  "/za-decata/": "main.taxback .answer [data-answer]",
+  "/honorar/": "main.contracts .sums li",
+  "/inflacia/": "main.old .answer .figure strong",
+  "/kvadrati/": "main.squares .said",
+  "/sdelka/": "main.deal .answer .figure strong",
+  "/credit/": "main.credit .answer .figure strong",
+  "/naem-ili-pokupka/": "#rbAnswerLine strong",
+};
+
+test("the first answer is whole on a phone's first screen", { skip }, async () => {
+  // An iPhone with Safari's bars showing. Cut by the tab bar the page reads as
+  // a form, and nothing says that there is an answer under it. On /honorar/ the
+  // answer is three sums side by side, so there all three.
+  for (const [route] of TYPED) assert.ok(OPENS_WITH[route], `${route} names no answer here`);
+  const cut = [];
+  for (const [route, sel] of Object.entries(OPENS_WITH)) {
+    for (const path of [route, `/en${route}`]) {
+      await withApp(
+        async (page) => {
+          const { top } = await page
+            .locator("header.site .routes")
+            .evaluate((el) => el.getBoundingClientRect());
+          const shown = page.locator(sel).locator("visible=true");
+          const ends = await shown.evaluateAll((els) =>
+            els.map((el) => el.getBoundingClientRect().bottom)
+          );
+          const owed = route === "/honorar/" ? 3 : 1;
+          assert.ok(ends.length >= owed, `${path}: ${ends.length} answers drawn, not ${owed}`);
+          const last = Math.round(ends[owed - 1]);
+          if (last > top) cut.push(`${path}: ends at y=${last}, the tab bar starts at ${top}`);
+        },
+        path,
+        { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }
+      );
+    }
+  }
+  assert.deepEqual(cut, []);
+});
 
 /** Where the masthead is drawn in the window, once it has finished moving. */
 async function mastheadBox(page) {
