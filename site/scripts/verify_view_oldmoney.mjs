@@ -133,20 +133,12 @@ test("the page opens twenty years back, and on the first year when that is not h
   assert.equal(openingYear([]), null);
 });
 
-test("the answer runs both ways, and the lev stops with 2025", () => {
+test("the answer runs both ways", () => {
   const a = oldMoney(HEADLINE, 300, 2005);
   assert.ok(near(a.now, 600, 1e-9), a.now);
   assert.ok(near(a.then, 150, 1e-9), a.then);
   assert.ok(near(a.pct, 100, 1e-9), a.pct);
   assert.equal(a.month, "2026-11");
-  assert.ok(near(a.sumLeva, 586.749, 1e-9), a.sumLeva);
-  assert.ok(near(a.thenLeva, 293.3745, 1e-9), a.thenLeva);
-
-  assert.ok(oldMoney(HEADLINE, 300, 2025).sumLeva > 0, "December 2025 was still paid in leva");
-  const later = { ...HEADLINE, latest_index: { time: "2027-01", value: 100 } };
-  const euroYear = oldMoney(later, 300, 2026);
-  assert.equal(euroYear.sumLeva, null);
-  assert.equal(euroYear.thenLeva, null);
 });
 
 test("no sum, no year or no payload is no answer", () => {

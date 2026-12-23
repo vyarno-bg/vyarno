@@ -296,9 +296,9 @@ two months it compared in one sentence under the answer.
   would turn a wrong guess about it into an answer a thousand times off.
 - **The last year is the December before the newest month's year.** That year's
   own December is "now" when it exists, and a sum from now to now is no answer.
-- **Leva stand beside a sum from 2025 or earlier**, at the fixed 1.95583
-  (`mirror.js#eurToBgn`), as what a reader remembers the sum in. Nothing is
-  worked out in them, and a year paid in euro prints none.
+- **Everything on it is in euro**, a year paid in leva too, and the box says so
+  in its label: a sum remembered in leva and typed as euro comes out almost
+  twice what it was. The fixed 1.95583 is given once, in the method.
 - **Pay then is on two measures of Eurostat's before НСИ's.** `earn_gr_nace` to
   2007 and `earn_nt_net` to 2019, a year over twelve, then НСИ's own quarter
   from 2020, the same quarter as the newest so a season is not read as a raise.

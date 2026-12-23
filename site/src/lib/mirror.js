@@ -2073,16 +2073,6 @@ export function worthNow(sum, cumPct) {
 }
 
 /**
- * Euro as the leva they were at the fixed rate.
- *
- * @param {number} eur
- * @param {{bgn:number, eur:number}} rate  `deal-law.js#BGN_PER_EUR`
- */
-export function eurToBgn(eur, rate) {
-  return (eur * rate.bgn) / rate.eur;
-}
-
-/**
  * How many square metres one month's pay buys. НСИ's or Eurostat's pay over
  * имот.bg's price, so it is worked here and published nowhere (docs/legal.md).
  *
