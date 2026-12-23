@@ -172,7 +172,7 @@ month. The trailing digits are БНБ's footnote markers and part of the cell te
 |---|---|---|
 | `A2Z3` extended card credit | «в т.ч. извън безлихвен гратисен период» | 0.014 pp |
 | `A2Z1` revolving loans and overdrafts | «Овърдрафт» **less** «в т.ч. кредитни карти» | 0.021 pp |
-| `A20` all household loans, outstanding | the four purpose blocks blended by volume | 0.049 pp |
+| `A20` all household loans, outstanding | the four purpose blocks blended by volume | about 0.05 pp |
 
 The A2Z1 row is a **subtraction**, because the ЕЦБ's item excludes card credit
 and БНБ's block includes it. Nothing about €205 m at 6.46% looks wrong on its own;

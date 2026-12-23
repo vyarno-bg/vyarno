@@ -23,9 +23,18 @@ and how many of the series' other month-to-month moves are larger, from
 `ecb.py#splice_join`. A small step would not show the pair is right, and the
 steps are not all small: on the recorded months the mortgage APRC's 0.16 pp is
 the largest move in its series. `test_published_contracts.py` holds every
-committed `splice` to the function. The months through 2025-12 cover lev loans
-only, since the euro-denominated ones are in neither leg, and the mortgage
-block's `methodology_change` gives their share of that month's lending.
+committed `splice` to the function.
+
+**A rate is spliced and an amount is added up.** Before 2026-01 the `BGN` key
+carries the loans denominated in lev and the `EUR` key the ones denominated in
+euro, two separate populations: the euro one was 3% of the new housing lending
+of 2023, 6% of 2025's and 14% of December 2025's. An amount through 2025-12 is therefore both of them, the
+lev one divided by 1.95583 (`mortgage.py#all_loans_in_euro`), and that is how
+new lending, its pure part and its renegotiated part are published. БНБ's
+workbook prints the same total and the gate holds the two within 1%. The rates
+through 2025-12 are the lev loans' own, since neither key publishes an average
+over both, and the mortgage block's `methodology_change` gives the euro loans'
+share of the month before the changeover.
 
 The series key has 10 dimensions, all mandatory — a wildcard slot reopens the
 multi-series hole:
@@ -39,7 +48,7 @@ FREQ . REF_AREA . BS_REP_SECTOR . BS_ITEM . MATURITY_NOT_IRATE
 |---|---|
 | **Headline** — rate excluding charges, new business | `M.BG.B.A2C.A.R.A.2250.EUR.N` |
 | All-in cost — APRC (ГПР), fees included | `M.BG.B.A2C.A.C.A.2250.EUR.N` |
-| New-business volume, published in euro (the lev leg divided by 1.95583) | `M.BG.B.A2C.A.B.A.2250.EUR.N` |
+| New-business volume, published in euro (to 2025-12 the lev leg divided by 1.95583 plus the euro leg) | `M.BG.B.A2C.A.B.A.2250.EUR.N` |
 | Outstanding stock (cross-check gate only) | `M.BG.B.A22.A.R.A.2250.EUR.O` |
 | New lending to companies, the mortgage rate's comparator | `M.BG.B.A2A.A.R.A.2240.EUR.N` |
 | Pre-2026 legs of the four above | same keys with `BGN` |
@@ -183,6 +192,20 @@ countries», so the Bulgarian set cannot be enumerated here from anything either
 publisher has written. The boundary above is what can be stated, and it is what
 [`math.md`](../math.md) §"The payment is the annuity and nothing else" reasons
 from.
+
+## The address a reader opens, and the one we fetch
+
+A payload's `source_url` is the query itself, because `citations.py` re-reads
+every figure at it. The answer is SDMX-JSON, about 18 KB in which nobody can
+find a rate, so the site does not send a reader there beside a latest figure:
+`format.js#ecbPage` turns `…/service/data/<FLOW>/<KEY>?…` into
+`https://data.ecb.europa.eu/data/datasets/<FLOW>/<FLOW>.<KEY>`, the ЕЦБ's own
+page for the series, with its title, latest value, chart and table. No payload
+field carries it.
+
+That page holds one series, so `BGN+EUR` becomes `EUR` and `N+R` becomes `N`.
+**Never put it beside a figure from before 2026-01**: the euro series there is
+only the loans made in euro. A table by years keeps the query.
 
 ## CBD2 — the household NPL ratio, and why the headline one is not it
 

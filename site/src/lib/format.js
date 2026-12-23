@@ -494,6 +494,33 @@ export function httpUrl(value) {
 }
 
 /**
+ * A БНБ press release in the reader's language. The two editions of one release
+ * are one address ending `_BG` or `_EN`, and the payload carries the first.
+ *
+ * @param {string|null} url
+ * @param {"bg"|"en"} lang
+ */
+export const bnbRelease = (url, lang) =>
+  lang === "en" ? String(url ?? "").replace(/_BG$/, "_EN") : (url ?? "");
+
+/**
+ * The ЕЦБ's own page for a series, from the query a payload carries: a title,
+ * the latest value and a table, where the query answers with machine text.
+ * Only beside a figure from 2026 on. The page holds one series, the euro one,
+ * and a year before that is loans in lev as well, which the query alone
+ * serves (`docs/sources/ecb.md`). Any other address is returned as it came.
+ *
+ * @param {string|null} url
+ */
+export function ecbPage(url) {
+  const [, flow, key] =
+    /^https:\/\/data-api\.ecb\.europa\.eu\/service\/data\/(\w+)\/([^?]+)/.exec(url ?? "") ?? [];
+  if (!key) return url ?? "";
+  const one = key.replace(".BGN+EUR.", ".EUR.").replace(/\.N\+R$/, ".N");
+  return `https://data.ecb.europa.eu/data/datasets/${flow}/${flow}.${one}`;
+}
+
+/**
  * An ISO date as "17 юли 2026" / "17 Jul 2026".
  *
  * **Formatted in UTC, because every value here is a DAY and not a moment.**

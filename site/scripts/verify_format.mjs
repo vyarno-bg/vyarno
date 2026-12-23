@@ -8,6 +8,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 
 import {
   number,
@@ -30,12 +31,16 @@ import {
   parseDecimal,
   parsePercent,
   unreadable,
+  bnbRelease,
+  ecbPage,
   decimalText,
   amountText,
   bgIn,
   safeText,
   yearText,
 } from "../src/lib/format.js";
+
+const DATA = new URL("../../data/published/", import.meta.url);
 import { published } from "./published-payload.mjs";
 
 test("a missing or non-finite value formats as an em dash, never NaN", () => {
@@ -106,6 +111,37 @@ test("a mount's worth of figures builds each formatter once", () => {
 test("the decimal separator follows the language", () => {
   assert.match(number(1234.5, 1, "bg"), /1\s?234,5/);
   assert.match(number(1234.5, 1, "en"), /1,234\.5/);
+});
+
+test("a БНБ release opens in the reader's language, and a missing one in none", () => {
+  const url = "https://www.bnb.bg/AboutUs/PressOffice/POPressReleases/POPRDate/PR_20240911_1_BG";
+  assert.equal(bnbRelease(url, "bg"), url);
+  assert.equal(bnbRelease(url, "en"), url.replace(/_BG$/, "_EN"));
+  for (const lang of ["bg", "en"]) assert.equal(bnbRelease(null, lang), "");
+});
+
+test("every ЕЦБ series the payloads carry has a page to open, and nothing else is touched", () => {
+  const api = "https://data-api.ecb.europa.eu/service/data/";
+  const page = "https://data.ecb.europa.eu/data/datasets/";
+  assert.equal(
+    ecbPage(`${api}MIR/M.BG.B.A2C.A.B.A.2250.BGN+EUR.N+R?format=jsondata&startPeriod=2020-01`),
+    `${page}MIR/MIR.M.BG.B.A2C.A.B.A.2250.EUR.N`
+  );
+  let seen = 0;
+  for (const file of readdirSync(DATA)) {
+    const text = readFileSync(new URL(file, DATA), "utf8");
+    for (const [url] of text.matchAll(/https:\/\/data-api\.ecb\.[^"]+/g)) {
+      const opened = ecbPage(url);
+      const [, flow, key] = /datasets\/(\w+)\/(.+)$/.exec(opened) ?? [];
+      assert.ok(key?.startsWith(`${flow}.`), `${url} -> ${opened}`);
+      assert.ok(!/[+?]/.test(key), `${opened} names two series`);
+      seen++;
+    }
+  }
+  assert.ok(seen > 20, `${seen} ЕЦБ addresses in the payloads`);
+  const bnb = "https://www.bnb.bg/Statistics/index.htm";
+  assert.equal(ecbPage(bnb), bnb);
+  assert.equal(ecbPage(null), "");
 });
 
 test("integer() rounds rather than truncating", () => {

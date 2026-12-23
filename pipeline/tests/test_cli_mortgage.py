@@ -195,10 +195,9 @@ def test_the_bnb_legs_publish_the_month_the_ecb_also_carry(tmp_path):
 
 @respx.mock
 def test_the_committed_volume_is_what_the_arm_writes_from_the_recorded_months(tmp_path):
-    """`mortgage.json` was migrated to euro rather than refetched, since bnb.bg
-    refuses this environment, so it is held to the arm's own output: every
-    field saying what the series is, and every month the fixtures also carry.
-    The lev months are the ЕЦБ's whole millions divided by the fixed rate."""
+    """Every field saying what the series is, and every month the fixtures also
+    carry. A month before the changeover is the ЕЦБ's whole millions of lev at the
+    fixed rate plus the loans signed in euro."""
     _mock_all()
     assert _run(tmp_path).exit_code == 0
     fresh = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))
@@ -219,14 +218,15 @@ def test_the_committed_volume_is_what_the_arm_writes_from_the_recorded_months(tm
     assert {p: ours["series_by_period"][p] for p in shared} == {
         p: theirs["series_by_period"][p] for p in shared
     }
-    assert ours["series_by_period"]["2025-12"] == 710.18  # 1389 m lev / 1.95583
+    assert ours["series_by_period"]["2025-12"] == 829.82  # 1389 m lev / 1.95583 + 119.64
+    split = fresh["new_business_split"]["renegotiated_share_by_period"]
+    assert split["2025-12"] == 23.6  # (366 / 1.95583 + 8.69) of that
 
 
 @respx.mock
 def test_the_committed_splice_account_is_what_the_arm_writes_from_the_recorded_months(tmp_path):
-    """The joins reached `mortgage.json` by migration too. The words and each
-    join's two months are held to the arm's output here; the median and the
-    rank are taken over months the fixtures stop short of, and
+    """The words and each join's two months are held to the arm's output here; the
+    median and the rank are taken over months the fixtures stop short of, and
     `test_every_committed_splice_states_its_join` holds those instead."""
     _mock_all()
     assert _run(tmp_path).exit_code == 0

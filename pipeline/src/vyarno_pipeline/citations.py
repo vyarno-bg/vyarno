@@ -82,7 +82,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 
-from vyarno_pipeline.mortgage import in_euro
+from vyarno_pipeline.mortgage import all_loans_in_euro
 from vyarno_pipeline.payroll import BGN_PER_EUR
 from vyarno_pipeline.sources.bnb import is_firewall_page
 from vyarno_pipeline.sources.ecb import (
@@ -92,6 +92,7 @@ from vyarno_pipeline.sources.ecb import (
     EURO_SWITCH_PERIOD,
     SERIES_KEY_DIMS,
     _parse_sdmx_series,
+    splice_at_euro_changeover,
 )
 from vyarno_pipeline.sources.eurostat import EU_COMPARE_AGGREGATE, _cube_to_rows
 
@@ -250,25 +251,25 @@ def check_ecb(url: str, want: dict[str, float], client: httpx.Client) -> tuple[s
 def _both_legs(
     message: dict[str, Any], dims: tuple[str, ...], key: str, flow: str
 ) -> dict[str, float]:
-    """A link serving both currencies, read as the payload splices them.
+    """A link serving both currencies, read as the payload puts them together.
 
-    Each month comes from the currency of its day, and an amount in lev is
-    converted at the fixed rate, which is what the payload prints.
+    A rate comes from the currency of its day. An amount is the two added up,
+    the lev one at the fixed rate, because each currency's loans are half of it.
     """
     at = dims.index("CURRENCY_TRANS")
     currencies = message["structure"]["dimensions"]["series"][at]["values"]
-    months: dict[str, float] = {}
+    legs: dict[str, dict[str, float]] = {}
     for place, series in message["dataSets"][0]["series"].items():
         currency = currencies[int(place.split(":")[at])]["id"]
         one = {**message, "dataSets": [{"series": {place: series}}]}
         # A key asking for two kinds of loan as well has no one series to hold a
         # figure to, and the block that cites it publishes a share of the two.
         leg = key.replace(BOTH_CURRENCIES, currency)
-        served = _parse_sdmx_series(one, dims, None if "+" in leg else leg, flow)
-        lev = currency == "BGN"
-        months.update({p: v for p, v in served.items() if (p < EURO_SWITCH_PERIOD) == lev})
-    amount = key.split(".")[dims.index("DATA_TYPE_MIR")] == "B"
-    return in_euro(months, EURO_SWITCH_PERIOD, BGN_PER_EUR) if amount else months
+        legs[currency] = _parse_sdmx_series(one, dims, None if "+" in leg else leg, flow)
+    lev, euro = legs.get("BGN", {}), legs.get("EUR", {})
+    if key.split(".")[dims.index("DATA_TYPE_MIR")] == "B":
+        return all_loans_in_euro(lev, euro, EURO_SWITCH_PERIOD, BGN_PER_EUR)
+    return splice_at_euro_changeover(lev, euro)
 
 
 def check_eurostat(url: str, want: dict[str, float], client: httpx.Client) -> tuple[str, str, int]:

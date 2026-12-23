@@ -260,6 +260,14 @@ def lev_then_euro(key: str) -> Callable[[str], Cell]:
     return lambda period: RATES.at(period, key=key.format("BGN" if period < EURO_FROM else "EUR"))
 
 
+def each_currency(key: str) -> Callable[[str], tuple[Cell, ...]]:
+    """An amount as MIR count it: the lev loans and the euro ones apart to 2025-12."""
+    return lambda period: tuple(
+        RATES.at(period, key=key.format(currency))
+        for currency in (("BGN", "EUR") if period < EURO_FROM else ("EUR",))
+    )
+
+
 # --- the book: every published number, and what stands behind it ------------
 
 
@@ -695,16 +703,13 @@ def mortgage(p: dict[str, Any], book: Book) -> None:
     new = p["new_business"]
     _rate(book, "new_business", new, "M.BG.B.A2C.A.R.A.2250.{}.N")
     _rate(book, "new_business.aprc", new["aprc"], "M.BG.B.A2C.A.C.A.2250.{}.N")
-    lent, amount = new["monthly_volume"], lev_then_euro("M.BG.B.A2C.A.B.A.2250.{}.N")
-    path = "new_business.monthly_volume"
+    lent, key = new["monthly_volume"], "M.BG.B.A2C.A.B.A.2250.{}.N"
+    path, months = "new_business.monthly_volume", lent["series_by_period"]
     book.ours(f"{path}.bgn_per_eur", lent["bgn_per_eur"], BGN_PER_EUR)
-    lev = {t: v for t, v in lent["series_by_period"].items() if t < EURO_FROM}
-    euro = {t: v for t, v in lent["series_by_period"].items() if t >= EURO_FROM}
-    book.series(
-        f"{path}.series_by_period", lev, amount, lambda bgn_m: round(bgn_m / BGN_PER_EUR, 2)
-    )
-    book.series(f"{path}.series_by_period", euro, amount, newest="lent")
-    book.hold(f"{path}.value", lent["value"], amount(lent["ref_period"]))
+    for month, amount in months.items():
+        book.hold(f"{path}.series_by_period.{month}", amount, each_currency(key)(month), _all_loans)
+    book.runs.append(Run(f"{path}.series_by_period", tuple(months), lev_then_euro(key)))
+    book.hold(f"{path}.value", lent["value"], each_currency(key)(lent["ref_period"]), newest="lent")
     _splice(book, path, lent, 2)
 
     split, when = p["new_business_split"], p["new_business_split"]["ref_period"]
@@ -715,7 +720,7 @@ def mortgage(p: dict[str, Any], book: Book) -> None:
     amounts = ("M.BG.B.A2C.A.B.A.2250.{}.R", "M.BG.B.A2C.A.B.A.2250.{}.P")
     shares = {when: split["renegotiated_share_pct"], **split["renegotiated_share_by_period"]}
     for month, share in shares.items():
-        cells = tuple(lev_then_euro(key)(month) for key in amounts)
+        cells = tuple(cell for key in amounts for cell in each_currency(key)(month))
         book.hold(f"new_business_split.renegotiated_share_by_period.{month}", share, cells, _share)
     book.ours(
         "new_business_split.renegotiated_share_pct",
@@ -779,7 +784,18 @@ def mortgage(p: dict[str, Any], book: Book) -> None:
         book.hold(f"fixation.floating_share_by_period.{month}", share, cells, _percent)
 
 
-def _share(part: float, rest: float) -> float:
+def _all_loans(*amounts: float) -> float:
+    """A month's lending in euro: the lev loans at the fixed rate and the euro ones."""
+    if len(amounts) == 1:
+        return amounts[0]
+    lev, euro = amounts
+    return round(lev / BGN_PER_EUR + euro, 2)
+
+
+def _share(*amounts: float) -> float:
+    """The first half of the cells over both, each half one currency or two."""
+    middle = len(amounts) // 2
+    part, rest = _all_loans(*amounts[:middle]), _all_loans(*amounts[middle:])
     return _percent(part, part + rest)
 
 
