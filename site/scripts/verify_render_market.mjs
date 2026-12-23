@@ -1430,8 +1430,8 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
     async (page, errors) => {
       const m2 = page.locator("main.market #m2");
       const table = m2.locator("table.fig-table.m2");
-      const caption = await table.locator("caption").innerText();
-      const read = dateShort(imotDay(cityPrice), "bg");
+      const caption = (await table.locator("caption").innerText()).replace(/\s/g, " ");
+      const read = dateShort(imotDay(cityPrice), "bg").replace(/\s/g, " ");
       assert.ok(caption.includes(read), `the prices are not dated ${read}: ${caption}`);
       const line = await m2.locator(".show > .src").innerText();
       assert.ok(

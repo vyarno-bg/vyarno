@@ -26,6 +26,9 @@ const YEAR = {
   2026: RULES.child_relief.years.find((y) => y.income_year === 2026),
   2027: RULES.child_relief.years.find((y) => y.income_year === 2027),
 };
+/** The payroll set of one year, while the file still carries it, in force or as the next. */
+const payrollOf = (year) =>
+  [PAYROLL, PAYROLL.next].find((set) => set?.effective_year === year) ?? null;
 const ONE = { children: 1, disability: false };
 const answer = (year, family, pay = { basis: "net", amount: null, months: 12 }) =>
   reliefAnswer({ year, rules: RULES, payroll: PAYROLL, family, pay });
@@ -85,7 +88,7 @@ test("a year's answer is its own act's, whichever pay set is in force", () => {
   const pay = { basis: "gross", amount: 2000, months: 12 };
   assert.equal(answer(YEAR[2026], ONE, pay).back, 306.78);
   assert.equal(answer(YEAR[2027], ONE, pay).back, 500);
-  const { next, ...envelope } = PAYROLL;
+  const next = payrollOf(2027);
   if (!next) return;
   // Past the ceiling, which moved in January: the tax is that year's own.
   const most = answer(YEAR[2027], { children: 3, disability: true }, { ...pay, amount: 2500 });
@@ -95,7 +98,7 @@ test("a year's answer is its own act's, whichever pay set is in force", () => {
   const later = reliefAnswer({
     year: YEAR[2026],
     rules: RULES,
-    payroll: { ...envelope, ...next },
+    payroll: { ...PAYROLL, ...next, next: undefined },
     family: { children: 3, disability: false },
     pay: { basis: "gross", amount: 700, months: 12 },
   });
@@ -106,8 +109,8 @@ test("a year's answer is its own act's, whichever pay set is in force", () => {
 });
 
 test("the net and the gross of one pay give one answer", () => {
-  if (!YEAR[2027]) return;
-  const params = payrollParams(PAYROLL.next ?? PAYROLL);
+  if (!YEAR[2027] || !payrollOf(2027)) return;
+  const params = payrollParams(payrollOf(2027));
   const three = { children: 3, disability: false };
   const { net, tax } = bgNetSalary(1000, params);
   const gross = answer(YEAR[2027], three, { basis: "gross", amount: 1000, months: 12 });

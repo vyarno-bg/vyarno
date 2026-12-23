@@ -77,7 +77,7 @@ test(
             const name = lang === "en" ? row.enName : row.bgName;
             assert.ok(link.says.startsWith(`${name}: `), link.says);
             assert.ok(link.says.includes(integer(row.value, lang)), link.says);
-            if (row.change) assert.match(link.says, new RegExp(` ${row.change.since}( г\\.)?$`));
+            if (row.change) assert.match(link.says, new RegExp(` ${row.change.since}(\\sг\\.)?$`));
           }
           // The област with no figure says why under the map, once.
           const shape = page.locator(".country svg g[data-code]");

@@ -149,10 +149,13 @@ export const still = (payloads) =>
 const yearOn = (s) =>
   /^https?:/.test(s) ? s : s.replace(/(?<!\d)(?:19|20)\d\d(?!\d)/g, (y) => String(Number(y) + 1));
 
-/** The same figures a year on: every date in them, and the laws', has moved by one. */
+/**
+ * The same figures a year on: every date in them, and the laws', has moved by
+ * one. A wage of 2026 € is no year, and goes where nobody takes it for one.
+ */
 export function aYearOn(o, key = "") {
   if (typeof o === "string") return /code$/.test(key) ? o : yearOn(o);
-  if (num(o)) return /year(?!s)/.test(key) && o > 1900 && o < 2100 ? o + 1 : o;
+  if (num(o)) return o > 1900 && o < 2100 ? o + (/year(?!s)/.test(key) ? 1 : 200) : o;
   if (Array.isArray(o)) return o.map((v) => aYearOn(v, key));
   if (!isObject(o)) return o;
   return Object.fromEntries(

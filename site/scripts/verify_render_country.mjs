@@ -722,7 +722,7 @@ test("the way to /inflacia/ names the year that page will open on", { skip }, as
     async (page) => {
       const link = page.locator('#inflation a[href^="/inflacia/"]');
       const said = (await link.innerText()).replace(/\s+/g, " ");
-      assert.match(said, new RegExp(`100 € от ${opens} г\\.`));
+      assert.match(said, new RegExp(`100 € от ${opens}\\sг\\.`));
     },
     "/how/",
     {},

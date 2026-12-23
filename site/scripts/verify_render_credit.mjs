@@ -687,7 +687,7 @@ test("at the edge of every box the answer is one loan, top to bottom", { skip },
       const borrow = (await page.locator("#crPayment").count()) > 0;
       const head = await answer(page);
       assert.equal(head, borrow ? loan : payment, `${where}: the figure is another loan's`);
-      assert.match(await page.locator(".answer .figure").innerText(), new RegExp(`${years} г`));
+      assert.match(await page.locator(".answer .figure").innerText(), new RegExp(`${years}\\sг`));
       assert.equal(await page.locator(".split-fig .plot-bar").count(), years, where);
       const ends = await page.locator(".split-x > span").allInnerTexts();
       assert.equal(ends.length, Math.min(years, 2), `${where}: ${ends.join(" / ")}`);
