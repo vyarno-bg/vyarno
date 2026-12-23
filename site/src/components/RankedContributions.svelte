@@ -90,19 +90,21 @@
               {r.division.en_name}
             </span>
           </button>
-          <span class="rv mono">{amount(r.eurPerMonth)}</span>
-          <a
-            class="vlink tap"
-            href={estatCatUrl(r.division)}
-            target="_blank"
-            rel="noopener"
-            aria-label={t(COPY.detailEstatK, $lang, {
-              d: $lang === "bg" ? r.division.bg_name : r.division.en_name,
-            })}
-            title={r.division.eurostat_label ?? ""}
-          >
-            <span class="src-mark"></span>
-          </a>
+          <span class="rk-end">
+            <span class="rv mono">{amount(r.eurPerMonth)}</span>
+            <a
+              class="vlink tap"
+              href={estatCatUrl(r.division)}
+              target="_blank"
+              rel="noopener"
+              aria-label={t(COPY.detailEstatK, $lang, {
+                d: $lang === "bg" ? r.division.bg_name : r.division.en_name,
+              })}
+              title={r.division.eurostat_label ?? ""}
+            >
+              <span class="src-mark"></span>
+            </a>
+          </span>
         </div>
         <div class="track">
           <div
@@ -247,13 +249,13 @@
     }
   }
   /* The name, its figure, and the source link in a column of its own a thumb
-     wide (`.vlink`), so a long name wraps inside its own track and never
-     pushes the link onto a line of its own. */
+     wide (`.vlink`), so a long name wraps inside its own part. Below 7em of
+     it the figure takes the next line, or at 200% text it stands in the name. */
   .rankhead {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    column-gap: 8px;
+    column-gap: 0.5em;
     font-size: var(--fs-body);
     margin-bottom: 3px;
   }
@@ -262,7 +264,7 @@
      gives way and never the figure, so the column the rows are read down holds
      at 200% text. */
   .rk-to {
-    justify-self: start;
+    flex: 1 1 7em;
     min-width: 0;
     margin: 0;
     padding: 0;
@@ -282,6 +284,14 @@
   .rk-to:focus-visible {
     color: var(--ink);
     text-decoration-color: currentColor;
+  }
+  .rk-end {
+    display: flex;
+    align-items: baseline;
+  }
+  .rk-end,
+  .rankhead > .rv {
+    margin-left: auto;
   }
   .rankhead .rv {
     color: var(--ink);
@@ -317,6 +327,7 @@
     padding-right: 44px;
   }
   .rk-name {
+    flex: 1 1 7em;
     min-width: 0;
     color: var(--ink-2);
   }

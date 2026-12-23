@@ -3423,6 +3423,10 @@ export const COPY = {
     bg: "Картинка за споделяне: моята кошница {p}% срещу средната кошница за България {o}%.",
     en: "Share image: my basket {p}% against the average Bulgarian basket {o}%.",
   },
+  shareCardAltNoBasket: {
+    bg: "Картинка за споделяне: средната кошница за България, {o}%.",
+    en: "Share image: the average Bulgarian basket, {o}%.",
+  },
 
   // ---- /credit/ -----------------------------------------------------------
   // Labels, not sentences: the page writes its own prose and these are the

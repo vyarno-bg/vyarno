@@ -225,6 +225,11 @@ test("dataAge rows carry what the panel renders, including the period", () => {
   assert.equal(row.refPeriod, "2026-06");
   assert.equal(row.source, "eurostat");
   assert.equal(row.status, "fresh");
+  // The dataset's table opens on another unit, so the extract is what holds
+  // the figure the row is about.
+  const at = (file) => dataAge({ hicpHeadline: file }, [entry("hicpHeadline", 31)], NOW).rows[0];
+  assert.equal(at({ source_url: "table", api_url: "extract" }).sourceUrl, "extract");
+  assert.equal(at({ source_url: "table" }).sourceUrl, "table");
 });
 
 test("every manifest payload resolves a reference period from what it publishes", () => {

@@ -701,7 +701,8 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
   });
 
   // At 200% text a name beside the figures had 50px and broke inside its
-  // words, «лека / рств / а». The figures take a line of their own instead,
+  // words, «лека / рств / а», in the basket and in the answer's two lists. The
+  // figures take a line of their own instead,
   // and stay a column the thirteen rows are read down, against the link
   // column at the row's edge; at the size the page is set in they stay beside
   // the name, where the row is one line shorter.
@@ -722,9 +723,11 @@ test("the basket fits a 360px column, chips and all", { skip }, async () => {
         await page.waitForTimeout(200);
         const { split, edges } = await page.evaluate((l) => {
           const split = [];
-          for (const name of document.querySelectorAll(`#sliders .cat .top .nm > .l-${l}`)) {
+          const names = ["#sliders .cat .top .nm", ".vbars .lab", ".rankhead .rk-to", ".rk-name"];
+          for (const name of document.querySelectorAll(names.map((n) => `${n} > .l-${l}`))) {
             const text = name.firstChild;
-            for (const word of text.textContent.matchAll(/\S+/g)) {
+            // A hyphen is a place to break: «non-/alcoholic».
+            for (const word of text.textContent.matchAll(/[^\s-]+-?/g)) {
               const range = document.createRange();
               range.setStart(text, word.index);
               range.setEnd(text, word.index + word[0].length);

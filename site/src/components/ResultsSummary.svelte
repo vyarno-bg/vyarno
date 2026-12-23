@@ -330,6 +330,7 @@
   }
   .vbars .gm {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     column-gap: 8px;
@@ -337,19 +338,20 @@
   .vbars .lab {
     font-size: var(--fs-body);
     color: var(--ink-2);
-    /* A flex item's minimum is its longest word, which at 200% text is wider
-       than the card. */
+    /* Below this much of the name the figure takes a line of its own, where at
+       200% text a name beside it broke inside its words. */
+    flex: 1 1 7em;
     min-width: 0;
   }
   .vbars .val {
+    margin-left: auto;
     display: flex;
     align-items: baseline;
-    column-gap: 8px;
   }
   /* The reader's own rate has no table to open, and keeps the column of the one
      under it that has. */
   .vbars .beside {
-    padding-right: 52px;
+    padding-right: 44px;
   }
   .vbars .num {
     font-weight: 600;
