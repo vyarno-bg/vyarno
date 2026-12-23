@@ -15,9 +15,10 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { SITE, attribution } from "./render-dist.mjs";
+import { DIST, SITE, attribution } from "./render-dist.mjs";
 import { READY, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
 import { bgNetSalary, payrollParams, wageGap } from "../src/lib/mirror.js";
@@ -155,6 +156,71 @@ test(
         await FIRST_PAINT(page);
       }
     );
+  }
+);
+
+test("a link to one of the calculator's cards opens the page on it", { skip }, async () => {
+  // The menus link to these five. The browser jumps to the served heading and
+  // the mount then draws screens of cards above it, so a heading that only the
+  // script writes, or one nobody holds in place, leaves the reader on the title
+  // or past the footer of what they asked for.
+  const ids = ["q-raise-h", "q-place-h", "q-cash-h", "q-rent-h", "q-home-h"];
+  for (const file of ["index.html", join("en", "index.html")]) {
+    const html = readFileSync(join(DIST, file), "utf8");
+    for (const id of ids) assert.match(html, new RegExp(`<h3 id="${id}"`), `${file}: no #${id}`);
+  }
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const id of ids) {
+      await withApp(
+        async (page, errors) => {
+          const at = await page.locator(`#${id}`).evaluate((el) => {
+            const bar = getComputedStyle(document.documentElement).getPropertyValue("--masthead-h");
+            return { top: el.getBoundingClientRect().top, bar: parseFloat(bar) || 0 };
+          });
+          assert.ok(
+            at.top >= at.bar && at.top < at.bar + 120,
+            `/#${id} at ${viewport.width}px: the heading is at ${at.top}, under a bar of ${at.bar}`
+          );
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        `/#${id}`,
+        { viewport }
+      );
+    }
+  }
+});
+
+test(
+  "what dates the page is under the answer on a phone and over the title on a desk",
+  {
+    skip,
+  },
+  async () => {
+    for (const [width, under] of [
+      [390, ".m-results"],
+      [1440, "header"],
+    ]) {
+      await withApp(
+        async (page) => {
+          const strip = page.locator(".data-strip");
+          assert.equal(
+            await strip.count(),
+            1,
+            `${width}px draws the strip ${await strip.count()}x`
+          );
+          const box = await strip.boundingBox();
+          const over = await page.locator(under).first().boundingBox();
+          const basket = await page.locator(width < 820 ? ".m-inputs" : "main h1").boundingBox();
+          assert.ok(box.y >= over.y + over.height - 1, `${width}px: the strip is over ${under}`);
+          assert.ok(box.y + box.height <= basket.y, `${width}px: the strip is under what it leads`);
+        },
+        "/",
+        { viewport: { width, height: 844 } }
+      );
+    }
   }
 );
 

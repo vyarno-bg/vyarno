@@ -1031,7 +1031,8 @@ function pair(key) {
 // --- the pocket row and the stand-still target -----------------------------
 
 test("only the exactly-cancelling pocket verdict claims to be exact", () => {
-  // «точно» / "exactly" is reserved for `pocket === 0`. The near-miss verdicts
+  // «точно» / "exactly" is reserved for a figure that prints as 0,0%
+  // (`view/results.js#pocketVerdictState`). The near-miss verdicts
   // are shown for a RANGE of values, so claiming exactness there is false for
   // almost every reader who sees it.
   for (const key of ["pocketNearUp", "pocketNearDn"]) {
@@ -1458,8 +1459,8 @@ test("the percentile caveat says the rank is the country's, not the reader's о�
     `COPY.pctCaveat.bg does not say the rank ignores the reader's област: ${bg}`
   );
   assert.ok(
-    /oblast/i.test(en),
-    `COPY.pctCaveat.en does not say the rank ignores the reader's oblast: ${en}`
+    /your region/i.test(en),
+    `COPY.pctCaveat.en does not say the rank ignores the reader's region: ${en}`
   );
   for (const [lang, text] of [
     ["bg", bg],
@@ -2218,8 +2219,8 @@ test("the sector coverage line says who the series leaves out", () => {
   // comparing themselves against it is owed that.
   for (const text of pair("sectorCoverage")) {
     assert.ok(
-      /(трудов|labour contract)/i.test(text),
-      `sectorCoverage does not say the series counts employees under a labour contract: ${text}`
+      /(трудов|employment contract)/i.test(text),
+      `sectorCoverage does not say the series counts employees under a contract: ${text}`
     );
     assert.ok(
       /(свободна практика|собствена фирма|freelanc|own company)/i.test(text),
@@ -2238,7 +2239,7 @@ test("the average is said not to be the middle, in words and with no level", () 
   // It is a claim about the COUNTRY's pay, because nobody publishes a spread
   // for one sector or one област to make it about either.
   for (const text of pair("averageCaveat")) {
-    assert.match(text, /(цялата страна|across the country)/i, `no scope on the skew: ${text}`);
+    assert.match(text, /(в страната|in the country)/i, `no scope on the skew: ${text}`);
     assert.doesNotMatch(text, /\{|\d/, `a level beside НСИ's current one: ${text}`);
   }
 
@@ -2281,7 +2282,7 @@ test("an НСИ credit never spans a net figure they did not publish", () => {
         `COPY.${key} shows a net under an НСИ credit without their published gross: ${text}`
       );
       assert.ok(
-        /(по наша сметка|our conversion)/i.test(text),
+        /(по наша сметка|our calculation)/i.test(text),
         `COPY.${key} credits our gross-to-net conversion to НСИ: ${text}`
       );
     }
@@ -2296,7 +2297,7 @@ test("an НСИ credit never spans a net figure they did not publish", () => {
   }
   for (const text of pair("averageSrc")) {
     assert.match(text, /\{gross\}/, `COPY.averageSrc hides НСИ's own figure: ${text}`);
-    assert.match(text, /(сметнахме ние|our conversion)/i, `whose is the net step? ${text}`);
+    assert.match(text, /(сметнахме ние|we worked out)/i, `whose is the net step? ${text}`);
   }
 });
 

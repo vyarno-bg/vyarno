@@ -19,39 +19,36 @@
 </script>
 
 <!-- A share of pay needs a pay: against the example wage it would be a verdict
-     about somebody else's rent (P7). -->
-{#if calc.rent > 0 && !calc.earnersDirty}
-  <div class="r-row">
+     about somebody else's rent (P7). With no rent yet the card says the line the
+     answer will be measured against, in money. -->
+<div class="r-row" aria-live="polite">
+  {#if calc.rent > 0 && !calc.earnersDirty}
     <div class="rr-t">
       <JumpTo to="inSalary">
         <span class="l-bg">{COPY.rentNoSalary.bg}</span>
         <span class="l-en">{COPY.rentNoSalary.en}</span>
       </JumpTo>
     </div>
-  </div>
-{:else if !(calc.rent > 0)}
-  <!-- The line the answer will be measured against, in money, so the card says
-       something before there is a rent to measure. -->
-  {#if calc.mortCapEur > 0}
-    <div class="r-row">
+  {:else if !(calc.rent > 0)}
+    {#if calc.mortCapEur > 0}
       <div class="rr-t">
         <span class="l-bg">
+          {calc.earnersDirty ? "" : COPY.payIsExample.bg}
           {@html t(COPY.rentLineIs, "bg", {
             s: fmt0(calc.householdNet),
             c: fmt0(calc.mortCapEur),
           })}
         </span>
         <span class="l-en">
+          {calc.earnersDirty ? "" : COPY.payIsExample.en}
           {@html t(COPY.rentLineIs, "en", {
             s: fmt0(calc.householdNet),
             c: fmt0(calc.mortCapEur),
           })}
         </span>
       </div>
-    </div>
-  {/if}
-{:else}
-  <div class="r-row">
+    {/if}
+  {:else}
     <div class="rr-top">
       <span class="rr-k">
         <span class="l-bg">{COPY.rentK.bg}</span><span class="l-en">{COPY.rentK.en}</span>
@@ -114,8 +111,8 @@
         <span class="l-en">30% line</span>
       </i>
     </div>
-  </div>
-{/if}
+  {/if}
+</div>
 
 <style>
   .strain {

@@ -153,6 +153,7 @@ test("a payload that never arrived reaches the notice, not only the panel", () =
     ["c"],
     "the overdue payload dropped out while the missing one was added"
   );
+  assert.equal(notice.lateSince, "2026-01-01");
   // The count is both, because the banner announces one number and a reader
   // who is told "1 of the figures" over two broken payloads has been undercounted.
   assert.equal(notice.count, 2);
@@ -165,6 +166,22 @@ test("a payload that never arrived reaches the notice, not only the panel", () =
     assert.equal(typeof row.name.en, "string");
     assert.ok(row.name.bg && row.name.en, `${row.key} carries no name in one language`);
   }
+});
+
+test("the notice about the late is dated by the late", () => {
+  // A year's payload fetched in March is the oldest on the page and on time in
+  // December, and «обновено на 3 март» under a monthly one is another file's date.
+  const age = dataAge(
+    { yearly: { as_of: "2026-03-01" }, monthly: { as_of: "2026-05-20" } },
+    [entry("yearly", 400), entry("monthly")],
+    NOW
+  );
+  const notice = dataNotice({ age, ready: true });
+  assert.deepEqual(
+    notice.late.map((r) => r.key),
+    ["monthly"]
+  );
+  assert.equal(notice.lateSince, "2026-05-20");
 });
 
 test("the notice says nothing until the fetch has resolved", () => {

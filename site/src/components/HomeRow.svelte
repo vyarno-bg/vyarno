@@ -8,7 +8,7 @@
   the reverse "what could I afford" reading.
 -->
 <script>
-  import { lang, langHref } from "$lib/stores.js";
+  import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { bgIn, dateLong, euro, number, integer, safeText, periodMonths } from "$lib/format.js";
   import { downPaymentAhead } from "$lib/view/home.js";
@@ -109,13 +109,24 @@
   {/if}
 {/snippet}
 
-{#if !homeOn && householdNet > 0 && !termMissing && maxAffordPrice > 0}
-  <!-- What a pay reaches, before a home is named: the payment on our 30% line
+<!-- One live row whatever it says, since a region that arrives with its text is
+     not read out; the 30% bar and its working are for the eye. -->
+<div class="r-row" aria-live="polite">
+  {#if !homeOn && householdNet > 0 && !termMissing && maxAffordPrice > 0}
+    <!-- What a pay reaches, before a home is named: the payment on our 30% line
        run back to a price, at the rate, term and deposit the fields open on.
-       The pay is printed, so on the example wage it is the example's. -->
-  <div class="r-row">
+       On the example wage the sentence says whose pay it is (P7). -->
+    {#if payTyped}
+      <div class="rr-top">
+        <span class="rr-k">
+          <span class="l-bg">{COPY.homeUpTo.bg}</span><span class="l-en">{COPY.homeUpTo.en}</span>
+        </span>
+        <span class="rr-v mono">{money(maxAffordPrice)}</span>
+      </div>
+    {/if}
     <div class="rr-t">
       <span class="l-bg">
+        {payTyped ? "" : COPY.payIsExample.bg}
         {@html t(COPY.homeReach, "bg", {
           s: fmt0(householdNet),
           c: fmt0(mortCapEur),
@@ -123,6 +134,7 @@
         })}
       </span>
       <span class="l-en">
+        {payTyped ? "" : COPY.payIsExample.en}
         {@html t(COPY.homeReach, "en", {
           s: fmt0(householdNet),
           c: fmt0(mortCapEur),
@@ -149,32 +161,33 @@
       </span>
     </div>
     {@render ownAhead(maxAffordPrice)}
-  </div>
-{:else if homeOn && !payTyped}
-  <div class="r-row">
+  {:else if homeOn && !payTyped}
     <div class="rr-t">
       <JumpTo to="inSalary">
         <span class="l-bg">{COPY.homeNoSalary.bg}</span>
         <span class="l-en">{COPY.homeNoSalary.en}</span>
       </JumpTo>
     </div>
-  </div>
-{:else if homeOn && householdNet > 0 && !priceIsSourced}
-  <!-- **Nothing is priced until a €/m² comes from somewhere.** The offline
+  {:else if homeOn && householdNet > 0 && !priceIsSourced}
+    <!-- **Nothing is priced until a €/m² comes from somewhere.** The offline
        constant is a round number имот.bg never published, and `monthlyMort` is
        carved out of the basket's € column, so an invented home would move
        thirteen figures too. One sentence for every way to get here: which one
        it is belongs to the housing card in the strip. -->
-  <div class="r-row">
     <div class="rr-t">
       <JumpTo to="region-select">
         <span class="l-bg">{COPY.homeNoPrice.bg}</span>
         <span class="l-en">{COPY.homeNoPrice.en}</span>
       </JumpTo>
     </div>
-  </div>
-{:else if homeOn && householdNet > 0}
-  <div class="r-row">
+  {:else if homeOn && householdNet > 0 && !(homePrice > 0)}
+    <div class="rr-t">
+      <JumpTo to="inM2">
+        <span class="l-bg">{COPY.homeNoArea.bg}</span>
+        <span class="l-en">{COPY.homeNoArea.en}</span>
+      </JumpTo>
+    </div>
+  {:else if homeOn && householdNet > 0}
     <div class="rr-top">
       <span class="rr-k">
         <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
@@ -192,37 +205,48 @@
          typed with имот.bg's median stated that a number they invented came off
          имот.bg's districts, and the two differed: €200 000 over 70 m² is
          €2857, not the €2501 it printed. -->
-    <div class="rr-t">
-      <span class="l-bg">
-        {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "bg", {
-          v: bgIn(cityNameBg),
-          city: safeText(cityNameBg),
-          m: fmt0(m2),
-          p: fmt0(homePrice),
-          pm2: fmt0(basisEurPerM2),
-          basis: basisIsOwn
-            ? COPY.homeBasisOwn.bg
-            : cityPriceIsLive
-              ? COPY.homeBasisMedian.bg
-              : COPY.homeBasisPlaceholder.bg,
-          y: fmt(homeYearsVal),
-        })}
-      </span>
-      <span class="l-en">
-        {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
-          city: safeText(cityNameEn),
-          m: fmt0(m2),
-          p: fmt0(homePrice),
-          pm2: fmt0(basisEurPerM2),
-          basis: basisIsOwn
-            ? COPY.homeBasisOwn.en
-            : cityPriceIsLive
-              ? COPY.homeBasisMedian.en
-              : COPY.homeBasisPlaceholder.en,
-          y: fmt(homeYearsVal),
-        })}
-      </span>
-    </div>
+    {#if m2 > 0}
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "bg", {
+            v: bgIn(cityNameBg),
+            city: safeText(cityNameBg),
+            m: fmt0(m2),
+            p: fmt0(homePrice),
+            pm2: fmt0(basisEurPerM2),
+            basis: basisIsOwn
+              ? COPY.homeBasisOwn.bg
+              : cityPriceIsLive
+                ? COPY.homeBasisMedian.bg
+                : COPY.homeBasisPlaceholder.bg,
+            y: fmt(homeYearsVal),
+          })}
+        </span>
+        <span class="l-en">
+          {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
+            city: safeText(cityNameEn),
+            m: fmt0(m2),
+            p: fmt0(homePrice),
+            pm2: fmt0(basisEurPerM2),
+            basis: basisIsOwn
+              ? COPY.homeBasisOwn.en
+              : cityPriceIsLive
+                ? COPY.homeBasisMedian.en
+                : COPY.homeBasisPlaceholder.en,
+            y: fmt(homeYearsVal),
+          })}
+        </span>
+      </div>
+    {:else}
+      <div class="rr-t">
+        <span class="l-bg">
+          {@html t(COPY.homeYearsNoArea, "bg", { p: fmt0(homePrice), y: fmt(homeYearsVal) })}
+        </span>
+        <span class="l-en">
+          {@html t(COPY.homeYearsNoArea, "en", { p: fmt0(homePrice), y: fmt(homeYearsVal) })}
+        </span>
+      </div>
+    {/if}
     <!-- имот.bg's own figure and its provenance, and only where it is what the
          price above came from. Under a price the reader typed it sources
          nothing on screen — the comparison against their €/m² is on the input
@@ -262,7 +286,7 @@
       <div class="rr-t">
         <span class="l-bg">
           {@html t(COPY.homeMort, $lang, {
-            r: fmt(rate),
+            r: fmt(rate, 2),
             t: fmt0(term),
             d: fmt0(downPayPct),
             own: fmt0(ownOf(homePrice)),
@@ -272,7 +296,7 @@
         </span>
         <span class="l-en">
           {@html t(COPY.homeMort, $lang, {
-            r: fmt(rate),
+            r: fmt(rate, 2),
             t: fmt0(term),
             d: fmt0(downPayPct),
             own: fmt0(ownOf(homePrice)),
@@ -292,7 +316,7 @@
         <span class="l-en">{COPY.homeMortExcludes.en}</span>
       </div>
       <!-- 30%-of-net affordability cap: visual bar + text + reverse afford calc. -->
-      <div class="rr-note mort-cap">
+      <div class="rr-note mort-cap" aria-live="off">
         <!-- Visual cap bar: 0–100% of salary, vertical line at the
            prudentDstiPct% cap, marker showing where
            the user's actual payment lands. The marker is clamped
@@ -355,51 +379,33 @@
             {mortCapGap > 0 ? "over" : "under"}.
           {/if}
         </span>
-        <!-- Reverse: "what can I afford?" — given salary, rate, term,
-           what's the max home the user could finance and stay under
-           the 30% cap? Shown whenever the gap > 0 (i.e. the user's
-           current pick is unaffordable).
-
-           A second question rather than the working behind the first: the row
-           answers "can I carry this one", and this answers "then what could
-           I". The line above states which side of the 30% mark the payment
-           falls, and the БНБ comparison under it says what that line is and
-           is not — both are the claim and its caveat, and both stay. -->
+        <!-- The other question, folded: this row answers "can I carry this
+             one", and this "then what could I". -->
         <details class="rr-more">
           <summary class="disclose">
             <span class="dc-caret" aria-hidden="true">›</span>
             <span class="l-bg">{COPY.discloseAfford.bg}</span>
             <span class="l-en">{COPY.discloseAfford.en}</span>
           </summary>
-          {#if capVerdict.side !== "under"}
-            <div class="mort-reverse over">
-              <span class="l-bg">
-                С вноска на границата, при тази лихва и този срок, се стига до жилище за
-                <b>{fmt0(maxAffordPrice)} €</b>
-                · <b>{fmt(maxAffordM2, 0)} м²</b>{cityNameBg
-                  ? " " + t(COPY.affordWhere, "bg", { v: bgIn(cityNameBg), city: cityNameBg })
-                  : "."}
-              </span>
-              <span class="l-en">
-                A payment at the line, at this rate and term, reaches a home of
-                <b>{money(maxAffordPrice)}</b>
-                · <b>{fmt(maxAffordM2, 0)} m²</b>{cityNameEn
-                  ? " " + t(COPY.affordWhere, "en", { city: cityNameEn })
-                  : "."}
-              </span>
-            </div>
-          {:else if monthlyMort > 0}
-            <div class="mort-reverse">
-              <span class="l-bg">
-                С вноска на границата се стига до жилище за <b>{fmt0(maxAffordPrice)} €</b>
-                · <b>{fmt(maxAffordM2, 0)} м²</b>. Избраното ({fmt0(homePrice)} €) е под нея.
-              </span>
-              <span class="l-en">
-                A payment at the line reaches a home of <b>{money(maxAffordPrice)}</b>
-                · <b>{fmt(maxAffordM2, 0)} m²</b>. Your pick ({money(homePrice)}) is under it.
-              </span>
-            </div>
-          {/if}
+          <div class="mort-reverse" class:over={capVerdict.side !== "under"}>
+            <span class="l-bg">
+              Вноска от {prudentDstiPct}% от заплатата, при тази лихва и този срок, стига за жилище
+              от
+              <b>{fmt0(maxAffordPrice)} €</b>{#if maxAffordM2 > 0}&nbsp;или
+                <b>{fmt0(maxAffordM2)} м²</b>&nbsp;{t(COPY.affordWhere, "bg", {
+                  v: bgIn(cityNameBg),
+                  city: cityNameBg,
+                })}{:else}.{/if}
+            </span>
+            <span class="l-en">
+              A payment of {prudentDstiPct}% of the pay, at this rate and term, is enough for a home
+              of
+              <b>{money(maxAffordPrice)}</b>{#if maxAffordM2 > 0}, or
+                <b>{fmt0(maxAffordM2)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
+                  city: cityNameEn,
+                })}{:else}.{/if}
+            </span>
+          </div>
         </details>
         <!-- The 30% is ours and the law allows more, said together so neither
            is read as the other. The observation is new loans in one quarter
@@ -427,38 +433,10 @@
         </div>
       </div>
     {/if}
-  </div>
-{/if}
-
-<!-- Where the reader's next two questions are answered: what the market is
-     doing, and what the day itself costs. Links and not cards: at the end of a
-     row a card reads as an advertisement. -->
-<p class="market-more">
-  <a class="how-more l-bg" href="/market/">{COPY.marketMoreK.bg} →</a>
-  <a class="how-more l-en" href={langHref("/market/", "en")}>{COPY.marketMoreK.en} →</a>
-</p>
-<p class="market-more">
-  <a class="how-more l-bg" href="/sdelka/">{COPY.dealMoreK.bg} →</a>
-  <a class="how-more l-en" href={langHref("/sdelka/", "en")}>{COPY.dealMoreK.en} →</a>
-</p>
+  {/if}
+</div>
 
 <style>
-  /* Spaced off the mortgage block above it, not boxed: the row already carries
-     two bordered blocks and a third border would read as a third figure. */
-  .market-more {
-    margin: 10px 0 0;
-    font-size: var(--fs-small);
-  }
-  .how-more {
-    color: var(--ink-2);
-    text-decoration: none;
-    border-bottom: 1px solid var(--line);
-  }
-  .how-more:hover {
-    color: var(--ink);
-    border-bottom-color: var(--muted);
-  }
-
   /* Mortgage cap bar: 0–100% of salary scale with a vertical line at the
      prudentDstiPct% cap and a marker dot where the user's
      actual payment lands. The fill (left segment) is colored red when

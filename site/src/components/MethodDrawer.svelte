@@ -84,7 +84,7 @@
         по новите цени. <i>Пример:</i> вместо 1000 € получаваш 1127 €. Само че същата количка с
         покупки, която е струвала 1000 €, вече струва 1052 €. Отгоре ти остават 75 €, но и те отиват
         по новите, скъпи цени, така че вършат работа колкото 71 € преди. Затова реално си напред със
-        <b>7,1%</b>, а не със 7,5%: увеличението също поскъпва.
+        <b>7,1%</b>, а не със 7,5%: и новите пари купуват по-малко.
       </span>
       <span class="l-en">
         <b>In your pocket.</b> Your pay grows, but prices grow right along with it, and the new
@@ -92,7 +92,7 @@
         But the same trolley of shopping that used to cost €1,000 now costs €1,052. That leaves €75
         over, and it too is spent at the new, higher prices, so it does the work €71 used to do.
         Which is why you are really
-        <b>7.1%</b> ahead, not 7.5%: the raise gets more expensive too.
+        <b>7.1%</b> ahead, not 7.5%: the raise buys less too.
       </span>
     </li>
     <li>
@@ -315,7 +315,13 @@
       {t(COPY.srcEuJobless, $lang)}
     </a>
     ·
-    <a href="https://www.nsi.bg/en/statistical-data/179/569" target="_blank" rel="noopener">
+    <a
+      href={$lang === "bg"
+        ? "https://www.nsi.bg/statistical-data/179/569"
+        : "https://www.nsi.bg/en/statistical-data/179/569"}
+      target="_blank"
+      rel="noopener"
+    >
       {COPY.srcNsiWages[$lang] ?? COPY.srcNsiWages.en}
     </a>
     ·
@@ -324,7 +330,7 @@
     </a>
     ·
     <a
-      href="https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata"
+      href="https://data.ecb.europa.eu/data/datasets/MIR/MIR.M.BG.B.A2C.A.R.A.2250.EUR.N"
       target="_blank"
       rel="noopener"
     >

@@ -355,7 +355,7 @@ test("the side of the line is the side the printed share is on, and never the le
 
 // --- the plain answer ------------------------------------------------------
 
-test("pocketVerdictState keeps «точно» to the one case that cancels exactly", () => {
+test("pocketVerdictState keeps «точно» to a figure printed as 0,0%", () => {
   // The ±1 pp dead zone has three insides, and one verdict over all three
   // prints «точно на нула» beside a figure reading «−0,3%». Two surfaces read
   // these states now — the pocket row and the answer block — so a threshold
@@ -364,6 +364,10 @@ test("pocketVerdictState keeps «точно» to the one case that cancels exact
   assert.equal(pocketVerdictState(6, 2), "ahead");
   assert.equal(pocketVerdictState(2, -2), "behind");
   assert.equal(pocketVerdictState(5, 0), "level");
+  // The page asks for «поне 6,0%», and somebody who then types 6,0 has met it.
+  assert.equal(pocketVerdictState(6, -0.02), "level");
+  assert.equal(pocketVerdictState(6, 0.04), "level");
+  assert.equal(pocketVerdictState(6, -0.06), "nearDn");
   assert.equal(pocketVerdictState(5, 0.4), "nearUp");
   assert.equal(pocketVerdictState(5, -0.4), "nearDn");
   // The boundaries belong to the decided verdicts, not to the dead zone.

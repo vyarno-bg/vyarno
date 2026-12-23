@@ -416,9 +416,8 @@ the pseudo-element keeps the summary rather than a heading over nothing.
 
 The calculator is the one page that is not sections of `.desk`: it is boxes on
 the left and their answer on the right (`card.css`'s `.m-grid`), with the answer
-stuck under the masthead. The space left under the answer holds the questions
-the other pages answer, so the two columns end together, and that column is
-taller than a window: on the last rows of the basket the answer has gone, and
+stuck under the masthead, and under both the question cards in two stacks. The
+basket is taller than a window: on its last rows the answer may have gone, and
 the basket's own strip prints it (`BasketReadout.svelte`).
 
 `--col` (48rem) is left to `/legal/`, which is text with no figure to put beside

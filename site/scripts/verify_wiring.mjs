@@ -675,11 +675,19 @@ test("the rate the mortgage input is seeded with is the AAR, never the APRC", ()
   for (const name of ["mortgageRateData", "mortgageAprcData"]) {
     assert.ok(LIVE.includes(`${name} = $derived(`), `the calculator no longer derives ${name}`);
   }
-  // And the panel amortises that same seeded state rather than reaching for the
-  // APRC itself one line further down.
+  // And the panel amortises that same seeded state, with the kind of rate it is,
+  // rather than reaching for the APRC itself one line further down.
+  assert.ok(
+    LIVE.includes("homeRate = $derived(loanRate(rateIsOwn ? rate : null, mortgageRateData.pct))"),
+    "the home's rate is no longer the reader's own or else the published AAR"
+  );
   const panel = /mortgagePanel\(\{[\s\S]*?\n {4}\}\)/.exec(LIVE);
   assert.ok(panel, "the home row no longer goes through view/home.js#mortgagePanel");
-  assert.match(panel[0], /ratePct:\s*rate,/, `the annuity is fed ${panel[0]}`);
+  assert.match(
+    panel[0],
+    /ratePct: homeRate\.pct,\s*rateBasis: homeRate\.basis,/,
+    `the annuity is fed ${panel[0]}`
+  );
   assert.ok(!/aprc/i.test(panel[0]), "the APRC reaches the annuity");
 });
 
@@ -792,7 +800,7 @@ test("the source line credits the non-Eurostat upstreams too", () => {
   // they were.
   const block = /<div class="srcline">([\s\S]*?)<\/div>/.exec(LIVE);
   assert.ok(block, "the .srcline source list is gone");
-  for (const needle of ["nsi.bg", "imot.bg", "data-api.ecb.europa.eu"]) {
+  for (const needle of ["nsi.bg", "imot.bg", "data.ecb.europa.eu"]) {
     assert.ok(block[1].includes(needle), `the source line does not link ${needle}`);
   }
   // БНБ's address is the release of the limits in force, so it comes with them

@@ -467,8 +467,9 @@ writes the published average as 12 × ((1 + x)^(1/12) − 1), 2.40% for 2.43%, w
 the page does not print: beside an offer it is a third number to choose from.
 The note under the box says which of an offer's two goes in it. A bank that
 counts interest on the days in each month can still differ a little, and the
-page says so. Wherever no rate is typed it is the published one and stays
-compounded.
+page says so. The calculator on `/` takes the same rule through the same
+`loanRate`, so one loan at one typed rate has one payment on the whole site.
+Wherever no rate is typed it is the published one and stays compounded.
 
 **A monthly payment on `/credit/` is rounded to the cent before anything is
 added up from it**, as the bank's plan rounds it, so what is repaid in all is
@@ -1741,7 +1742,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 |---|---|
 | the rate is verbatim, never derived | `view/results.js#headlineRate` takes only the headline payload |
 | the annuity gets the AAR, never the APRC | `view/home.js#mortgagePanel` (`verify_view_home.mjs`) |
-| a typed rate is worked as a contract's, the published one as effective | `view/loan.js#loanRate` returns the rate with its kind and `loanPanel` takes the two whole, so no annuity call gets one without the other (`verify_view_loan.mjs`) |
+| a typed rate is worked as a contract's, the published one as effective | `view/loan.js#loanRate` returns the rate with its kind; `loanPanel` takes the two whole and `calculator.svelte.js#homeRate` hands both to `mortgagePanel` (`verify_view_loan.mjs`, `verify_view_home.mjs`) |
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
 | a sum from an earlier year moves by the savings card's rate | `view/oldmoney.js#oldMoney` goes through `mirror.js#rateFor` on the same payload; `verify_view_oldmoney.mjs` holds the two to one figure at 2020 |

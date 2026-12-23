@@ -5,8 +5,9 @@
 -->
 <script>
   import { lang } from "../lib/stores.js";
-  import { amountText, decimalText, parseAmount } from "../lib/format.js";
+  import { amountText, decimalText, integer, parseAmount } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
+  import { MAX_HOME_M2 } from "../lib/view/home.js";
   import FieldNote, { amountNote } from "./FieldNote.svelte";
 
   /**
@@ -34,7 +35,8 @@
 
   const note = $derived.by(() => {
     const wrong = amountNote(calc[`${field}Text`]);
-    return wrong && field === "m2" ? COPY.fieldNotArea : wrong;
+    if (field !== "m2") return wrong;
+    return wrong ? COPY.fieldNotArea : calc.m2 > MAX_HOME_M2 ? COPY.fieldAreaTooBig : null;
   });
 </script>
 
@@ -56,5 +58,5 @@
       aria-describedby={note ? `${id}-note` : undefined}
     />
   </span>
-  <FieldNote id="{id}-note" copy={note} />
+  <FieldNote id="{id}-note" copy={note} args={{ n: integer(MAX_HOME_M2, $lang) }} />
 </div>

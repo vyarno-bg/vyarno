@@ -15,6 +15,7 @@
    * because the insurance ceiling is per contract: `mirror.js#bgHouseholdPayroll`
    * says what summing first costs.
    */
+  import { tick } from "svelte";
   import { lang } from "../lib/stores.js";
   import { integer, amountText, parseAmount, unreadable } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
@@ -27,6 +28,16 @@
   const { calc } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
+
+  let addButton = $state();
+
+  // The button pressed is gone with its row, and the focus with it; the one
+  // that adds is always there after a removal and raises no keyboard.
+  async function remove(i) {
+    calc.removeEarner(i);
+    await tick();
+    addButton?.focus();
+  }
 
   /**
    * Put the reader's own notation back in the box whenever the AMOUNT moved
@@ -145,7 +156,7 @@
           <button
             type="button"
             class="earner-rm"
-            onclick={() => calc.removeEarner(i)}
+            onclick={() => remove(i)}
             aria-label={t(COPY.earnerRemove, $lang, { n: i + 1 })}
             title={t(COPY.earnerRemove, $lang, { n: i + 1 })}
           >
@@ -158,8 +169,8 @@
 
     <!-- Both readings side by side: the switch changes which one is typed, and
          showing only the other half leaves the reader working out which basis
-         the page is in. -->
-    {#if calc.earnersDirty && calc.payslip}
+         the page is in. A pension has no gross to show. -->
+    {#if calc.earnersDirty && calc.payslip && !calc.onPension}
       <p class="pair mono">
         <span class="l-bg">
           {t(calc.hasHousehold ? COPY.payBothHousehold : COPY.payBothNet, "bg", {
@@ -180,7 +191,7 @@
     <!-- Gone at the limit, rather than the next income being accepted and
          dropped (Calculator#MAX_EARNERS). -->
     {#if calc.canAddEarner}
-      <button type="button" class="earner-add tap" onclick={calc.addEarner}>
+      <button type="button" class="earner-add tap" bind:this={addButton} onclick={calc.addEarner}>
         <span class="l-bg">{COPY.earnerAdd.bg}</span>
         <span class="l-en">{COPY.earnerAdd.en}</span>
       </button>

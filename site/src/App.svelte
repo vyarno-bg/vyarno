@@ -12,6 +12,7 @@
    * `$lib/view`, BG/EN copy in `$lib/content`, and the fetch in `$lib/data`.
    */
   import { onMount } from "svelte";
+  import { MediaQuery } from "svelte/reactivity";
   import {
     lang,
     region,
@@ -82,6 +83,9 @@
    * passes the prop — there `initialLang()` reads the document instead.
    */
   if (servedLang) lang.set(servedLang);
+
+  // The width `card.css` turns to one column at.
+  const phone = new MediaQuery("max-width: 820px");
 
   // svelte-ignore state_referenced_locally
   // Reading the initial value is the whole intent: `payloads` is set once, at
@@ -210,18 +214,30 @@
 
 <SiteHeader page="/" tagline={COPY.brandSmall} />
 
-<DataBanner
-  dataReady={calc.dataReady}
-  asOfDisplay={calc.asOfDisplay}
-  headline={calc.headline}
-  headlineRefPeriod={calc.headlineRefPeriod}
-  headlineIsFlash={calc.headlineIsFlash}
-  headlineOverdue={calc.headlineOverdue}
-  notice={calc.dataNotice}
-  dataOldestAsOf={calc.dataOldestAsOf}
-  dataRows={calc.dataRows}
-  bind:panelOpen={calc.panelOpen}
-/>
+<!-- One strip in one of two places: under the masthead where the page is wide,
+     and on a phone under the answer, so that nothing stands between a stranger
+     and the page's one question. The served page cannot know which, so a phone
+     hides the one it was sent until the scripts have put it in its place. -->
+{#snippet dated(inset)}
+  <DataBanner
+    {inset}
+    dataReady={calc.dataReady}
+    asOfDisplay={calc.asOfDisplay}
+    headline={calc.headline}
+    headlineRefPeriod={calc.headlineRefPeriod}
+    headlineIsFlash={calc.headlineIsFlash}
+    headlineOverdue={calc.headlineOverdue}
+    notice={calc.dataNotice}
+    dataRows={calc.dataRows}
+    bind:panelOpen={calc.panelOpen}
+  />
+{/snippet}
+
+{#if prerender}
+  <div class="on-wide">{@render dated(false)}</div>
+{:else if !phone.current}
+  {@render dated(false)}
+{/if}
 
 <main id="main">
   <section class="calc wrap">
@@ -241,7 +257,7 @@
            says so. Served, «зареждане» is what a crawler indexes and what a
            reader without scripts is told for ever. -->
       <CalcWait waiting={!prerender} />
-      <OtherQuestions />
+      <MoreAnswers {calc} served />
     {:else if calc.categories.length === 0}
       <!-- Failure state. Not a debug line: it says what happened, that
            nothing the user typed was lost or transmitted, and offers the
@@ -265,11 +281,10 @@
           <span class="l-en">{t(COPY.errContact, "en", { email: CONTACT.general })}</span>
         </p>
       </div>
-      <OtherQuestions />
     {:else}
       <!-- What the reader changes, and what it changes: two columns on a wide
-           screen. A phone reads ask, answer, the basket, and then the site's
-           other questions (`card.css`). -->
+           screen. A phone reads ask, answer, what the page is dated by, the
+           basket (`card.css`). -->
       <div class="m-grid">
         <div class="m-col">
           <PayField {calc} />
@@ -277,7 +292,9 @@
         </div>
         <div class="m-side">
           <ResultsCard {calc} />
-          <OtherQuestions />
+          {#if phone.current}
+            <div class="m-dated">{@render dated(true)}</div>
+          {/if}
         </div>
       </div>
       <MoreAnswers {calc} {regionChoices} {cityPriceDated} />
@@ -345,6 +362,9 @@
         estatCatUrl={calc.estatCatUrl}
       />
     {/if}
+    <!-- Last, because a list of other pages reads as the end of this one:
+         whatever stands under it is not found. -->
+    <OtherQuestions />
   </section>
 </main>
 
@@ -365,9 +385,13 @@
   #main {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  /* On its own while there is no calculator to be beside. */
   .calc > :global(.m-others) {
-    margin-top: 24px;
+    margin-top: 30px;
+  }
+  @media (max-width: 820px) and (scripting: enabled) {
+    .on-wide {
+      display: none;
+    }
   }
   /* Clear of the strip above it, and of the band's rule below. */
   .calc > :global(details.how) {

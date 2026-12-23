@@ -43,6 +43,23 @@
   function go(event) {
     event.preventDefault();
     jumpTo(to);
+    comeBack(document.getElementById(to), event.currentTarget.closest(".m-card"));
+  }
+
+  /**
+   * The answer is in the card that asked, screens from the box: Enter in the
+   * box, or a choice in a list, puts the reader back on it. Until they leave
+   * the box, once.
+   */
+  function comeBack(box, card) {
+    if (!box || !card || card.contains(box)) return;
+    const given = box instanceof HTMLSelectElement ? "change" : "keydown";
+    const back = (e) => {
+      if (e.type === "keydown" && e.key !== "Enter") return;
+      requestAnimationFrame(() => card.scrollIntoView());
+    };
+    box.addEventListener(given, back);
+    box.addEventListener("blur", () => box.removeEventListener(given, back), { once: true });
   }
 </script>
 

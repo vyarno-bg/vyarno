@@ -545,6 +545,101 @@ test("every sentence that asks for a figure lands on the box it names", { skip }
   }
 });
 
+test("Enter in a box a card sent the reader to puts them back on the card", { skip }, async () => {
+  // The box is screens above the card that asked for it, so without this the
+  // reader types, sees nothing change and scrolls back looking for the answer.
+  await withApp(
+    async (page, errors) => {
+      const top = () => card(page, "place").evaluate((el) => el.getBoundingClientRect().top);
+      await card(page, "place").locator("[data-jump]").first().click();
+      await page.keyboard.type("1200");
+      assert.ok((await top()) > 844, "the card is on the box's own screen, so nothing is proved");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => {
+        const at = document.querySelector(".m-more .q-place").getBoundingClientRect().top;
+        return at >= 0 && at < 200;
+      });
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/",
+    { viewport: { width: 390, height: 844 } }
+  );
+});
+
+test("every box says aloud what it changed", { skip }, async () => {
+  // Without a live region a screen reader's user types a rent and hears their
+  // own digits: the answer is in a card they have not reached.
+  await withApp(async (page, errors) => {
+    const spoken = () => page.locator("[aria-live]:visible").allInnerTexts();
+    const heard = async (what, act) => {
+      const before = await spoken();
+      await act();
+      await page.waitForTimeout(300);
+      assert.notDeepEqual(await spoken(), before, `${what}: nothing announced`);
+    };
+    for (const [box, typed] of [
+      ["#inSalary", "1500"],
+      ["#inRaise", "4"],
+      ["#inCash", "3000"],
+      ["#inRent", "500"],
+    ])
+      await heard(box, () => page.locator(box).fill(typed));
+    await page.locator(".homeTog input").check();
+    await heard("#region-select", () => page.selectOption("#region-select", "sofiya"));
+    await heard("#inM2", () => page.locator("#inM2").fill("90"));
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a pension is given no gross pay and no place among the paid", { skip }, async () => {
+  // No contributions are taken from a pension, so a gross is a figure nobody
+  // has; and the ladder is of people in work, who are not whom it is measured
+  // against.
+  await withApp(async (page, errors) => {
+    await page.locator("#inSalary").fill("450");
+    await page.waitForTimeout(300);
+    assert.match(
+      await said(page.locator(".m-pay")),
+      /бруто \d|\d € бруто/,
+      "no gross to take away"
+    );
+    await page.locator('[data-preset="pensioner"]').click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator(".m-pay .pair").count(), 0, "a pension is given a gross");
+    const place = card(page, "place");
+    assert.equal(await place.locator(".rr-v, .pctbar").count(), 0, `ranked: ${await said(place)}`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a loan at one typed rate has one payment on two pages", { skip }, async () => {
+  const PRICE = 100000 / 0.85;
+  let here;
+  await withApp(async (page) => {
+    await page.locator("#inSalary").fill("1500");
+    await page.locator(".homeTog input").check();
+    await page.locator('input[name="priceMode"][value="manual"]').check();
+    await page.locator("#inManualPrice").fill(PRICE.toFixed(2).replace(".", ","));
+    await page.locator("#inRate").fill("3,5");
+    await page.locator("#inTerm").fill("30");
+    await page.waitForTimeout(400);
+    here = /Вноската е ([\d\s]+)\s€ на месец/.exec(await said(card(page, "home")))?.[1];
+  });
+  await withApp(async (page) => {
+    await page.locator("#crAmount").fill("100000");
+    await page.locator("#crRate").fill("3,5");
+    await page.locator("#crYears").fill("30");
+    await page.waitForTimeout(400);
+    const main = await said(page.locator("main"));
+    assert.ok(here, "the calculator priced no payment");
+    assert.match(
+      main,
+      new RegExp(`(?<!\\d)${here}(,\\d\\d)? €`),
+      `/ says ${here} € and /credit/ does not`
+    );
+  }, "/credit/");
+});
+
 test("a ranked row sends the reader to the slider behind it", { skip }, async () => {
   // The ranked list answers "which of the thirteen is my number made of" in the
   // reader's own points, exactly — and it is a readout 3,500px from the
@@ -708,6 +803,7 @@ test("the ladder with no ladder says so, and asks for nothing", { skip }, async 
       const main = await said(page.locator("main"));
       const asks = main.match(/[^.]*напиши (своята заплата|заплатата си,)[^.]*\./gi) ?? [];
       assert.deepEqual(asks, [], `the page asks for a salary it already has: ${asks}`);
+      assert.doesNotMatch(main, /[—–]\s*г\./, "a sentence is dated by the year nobody loaded");
       // The 404 is the scenario; anything else the page logged is still held.
       const unexpected = errors.filter((e) => !/salary_dist\.json|404/.test(e));
       assert.deepEqual(unexpected, [], unexpected.join(" | "));
@@ -1159,7 +1255,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const pay = { basis: "gross", amounts: [GROSS] };
   const net = bgNetSalary(GROSS, payrollParams(payroll)).net;
   const raise = householdRaise({ pay, raises: [RAISE], payroll }).pct;
-  const weights = PRESETS.pensioner;
+  const weights = PRESETS.family;
   const headline = published("hicp_headline");
   const averageAt = (anchor) => averageRate({ headline, categories, anchor }).pct;
   const off = averageAt(ANCHOR);
@@ -1199,7 +1295,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     await page.locator("#inSalary").fill(String(GROSS));
     await page.locator("#inRaise").fill(String(RAISE));
     await page.locator("#inRent").fill(String(RENT));
-    await page.locator('[data-preset="pensioner"]').click();
+    await page.locator('[data-preset="family"]').click();
     await page.locator("#inAnchor").selectOption(String(ANCHOR));
     await page.getByLabel(COPY.spendShareAria.bg).fill(String(SPEND_SHARE));
     await page.waitForTimeout(400);
