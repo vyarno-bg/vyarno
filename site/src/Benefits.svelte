@@ -32,7 +32,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote from "./components/FieldNote.svelte";
-  import JumpTo from "./components/JumpTo.svelte";
+  import ExampleLine from "./components/ExampleLine.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
@@ -244,16 +244,14 @@
 {#snippet cite(source, l)}
   {@const href = httpUrl(source.source_url)}
   {#if href}
-    <a class="cite" {href} target="_blank" rel="noopener noreferrer">
-      {provisionText(source.provision, l)} ↗
-    </a>
+    <a {href} target="_blank" rel="noopener noreferrer">{provisionText(source.provision, l)}</a>
   {:else}
-    <span class="cite">{provisionText(source.provision, l)}</span>
+    <span>{provisionText(source.provision, l)}</span>
   {/if}
 {/snippet}
 
 {#snippet cited(sources)}
-  <ul class="cites">
+  <ul class="src">
     {#each sources as source (source.provision)}
       <li>
         <span class="l-bg">{@render cite(source, "bg")}</span>
@@ -275,11 +273,11 @@
 
   <DataLate {notice} inset />
 
-  <div class="ben-grid">
+  <div class="ask-grid">
     <section class="m-card ask" aria-label={t(COPY.benCaseK, $lang)} use:typing>
       <!-- Each case is an address of its own (`fragment.js`), so its button is
              on the served page too, for the browser to find. -->
-      <div class="seg cases" role="group" aria-label={t(COPY.benCaseK, $lang)}>
+      <div class="seg side cases" role="group" aria-label={t(COPY.benCaseK, $lang)}>
         {#each CASES as id (id)}
           <button
             type="button"
@@ -360,6 +358,7 @@
             <div class="stepper">
               <button
                 type="button"
+                class="btn"
                 aria-label={t(COPY.benDaysLess, $lang)}
                 disabled={days <= 1}
                 onclick={() => step(-1)}
@@ -380,6 +379,7 @@
               />
               <button
                 type="button"
+                class="btn"
                 aria-label={t(COPY.benDaysMore, $lang)}
                 disabled={days >= SICK_DAYS_MAX}
                 onclick={() => step(1)}
@@ -452,16 +452,15 @@
       {/if}
     </section>
 
-    <div class="tell">
       {#if paid}
         <section class="m-card answer" aria-live="polite">
           {#if example}
-            <p class="example">
-              {say(COPY.benExample, { pay: whole(paid.net) })}
-              {#if !prerender}
-                <JumpTo to="benPay">{say(COPY.benExampleGo)}</JumpTo>
-              {/if}
-            </p>
+          <ExampleLine
+            said={say(COPY.benExample, { pay: whole(paid.net) })}
+            to="benPay"
+            yours={say(COPY.benExampleGo)}
+            served={prerender}
+          />
           {/if}
 
           {#if paid.low}
@@ -640,6 +639,12 @@
         </section>
       {/if}
 
+    <div class="more kept">
+      {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
+      <PrivacyLine />
+    </div>
+  </div>
+
       {#if law}
         <details class="how" id="method">
           <summary class="tap">
@@ -676,13 +681,6 @@
           </div>
         </details>
       {/if}
-    </div>
-
-    <div class="kept">
-      {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
-      <PrivacyLine />
-    </div>
-  </div>
 
   <NextQuestions from="benefits" />
 </main>
@@ -711,52 +709,21 @@
 <SiteFooter page="benefits" />
 
 <style>
-  .benefits {
-    padding-bottom: 64px;
-    /* The skip link's target: a bare `#main` jump parks the h1 under what
-       `--masthead-h` says is stuck. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  /* No sentence under this title: the box is under it. */
+  .ask-grid {
+    margin-top: 14px;
   }
-  .benefits > h1 {
-    margin-bottom: 14px;
-  }
-  .ben-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .ask .field:last-child,
-  .kept :global(.keeps) {
+  .ask .field:last-child {
     margin-bottom: 0;
   }
+  .kept > :global(.keeps) {
+    margin-block: 0;
+  }
   /* A phone opens on the days and the sum they come to, both over its bar. */
-  @media screen and (max-width: 51.99em) {
-    .ben-grid {
-      gap: 10px;
-    }
-    .ask,
-    .answer {
-      padding: 14px 16px;
-    }
+  @media screen and (max-width: 63.99em) {
     .ask .cases,
     .ask .field {
       margin-bottom: 12px;
-    }
-    .answer .example {
-      margin-bottom: 8px;
-    }
-  }
-  /* In `em`, as `desk.css` breaks: a reader who raised the font keeps the one
-     column for longer. */
-  @media screen and (min-width: 52em) {
-    .ben-grid {
-      grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
-      column-gap: 24px;
-      align-items: start;
-    }
-    .tell {
-      grid-area: 1 / 2 / span 2;
     }
   }
 
@@ -781,14 +748,10 @@
 
   /* Three cases in one row while each holds its own word. */
   .cases {
-    display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
-    gap: 1px;
     margin-bottom: 16px;
   }
   .cases .segbtn {
-    border-left: 0;
-    box-shadow: 0 0 0 1px var(--control-line);
     min-height: 44px;
     padding: 7px 1px;
   }
@@ -818,17 +781,12 @@
   .stepper input::-webkit-inner-spin-button {
     appearance: none;
   }
-  .stepper button {
+  .stepper .btn {
     min-height: 44px;
-    font: inherit;
+    padding: 0;
     font-size: var(--fs-lead);
-    color: var(--ink);
-    background: var(--paper-2);
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
   }
-  .stepper button:disabled {
+  .stepper .btn:disabled {
     color: var(--muted);
     cursor: default;
   }
@@ -878,40 +836,21 @@
   .pick.alone {
     margin-bottom: 14px;
   }
-  .example {
-    margin: 0 0 14px;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-  }
   .figures {
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
   }
-  /* Hung from a rule, as every answer on the site is (`docs/site.md` §"A figure
-     is hung from a rule, not drawn in a box"). */
   /* Two abreast from 360px, or the second answer is under the tab bar. */
   .figure {
     flex: 1 1 8rem;
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    border-top: 2px solid var(--ink);
-    padding-top: 10px;
   }
-  .figure strong {
+  .figure:not(:only-child) strong {
     font-size: var(--fs-figure);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
-  }
-  .figure:only-child strong {
-    font-size: min(var(--fs-hero), 14vw);
   }
   /* With the room for it the sum leads and how long it is paid stands under. */
-  @media screen and (min-width: 52em) {
+  @media screen and (min-width: 64em) {
     .figure:first-child {
       flex-basis: 100%;
     }
@@ -925,12 +864,6 @@
     letter-spacing: 0;
     color: var(--ink-2);
   }
-  .figure .k {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    line-height: 1.4;
-  }
-
   /* Who pays which day. НОИ's are solid and the employer's hatched, so the two
      differ without colour; a sum that is one for everybody is a third fill. */
   .swatch,
@@ -1055,35 +988,17 @@
     margin-bottom: 0;
   }
 
-  .body {
-    padding: 0 14px 14px;
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
-    line-height: 1.55;
-  }
-  .body h2 {
-    font-size: var(--fs-meta);
-    margin: 14px 0 4px;
-    color: var(--ink);
-  }
-  .body p {
-    margin: 0 0 6px;
-    max-width: var(--measure);
-  }
   .bands {
     margin: 0 0 6px;
     padding-left: 1.1em;
   }
-  .cites {
+  .body .src {
     list-style: none;
-    margin: 0;
     padding: 0;
-    font-size: var(--fs-small);
   }
-  .cites a {
+  .body .src a {
     display: inline-block;
     padding: 4px 0;
-    color: var(--real-ink);
   }
   #method {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
@@ -1094,6 +1009,16 @@
     flex-direction: column;
     justify-content: space-between;
     min-height: 13.125rem;
+  }
+  @media screen and (min-width: 48em) {
+    .wait {
+      min-height: 11.8rem;
+    }
+  }
+  @media screen and (min-width: 64em) {
+    .wait {
+      min-height: 14rem;
+    }
   }
   .shape {
     display: block;

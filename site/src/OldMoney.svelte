@@ -17,7 +17,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
-  import JumpTo from "./components/JumpTo.svelte";
+  import ExampleLine from "./components/ExampleLine.svelte";
   import OldMoneyShare from "./components/OldMoneyShare.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -258,12 +258,12 @@
 
       <div class="m-card answer">
         {#if !mine}
-          {@const [word, sum] = t(COPY.omEg, $lang, { sum: ROUND_SUM }).split(/ (.*)/)}
-          <p class="eg">
-            <b>{word}</b>
-            {sum}
-            {#if !prerender}<JumpTo to="omSum">{t(COPY.omEgYours, $lang)}</JumpTo>{/if}
-          </p>
+          <ExampleLine
+            said={t(COPY.omEg, $lang, { sum: ROUND_SUM })}
+            to="omSum"
+            yours={t(COPY.omEgYours, $lang)}
+            served={prerender}
+          />
         {/if}
         <div aria-live="polite" aria-atomic="true">
           <!-- The sentence ends in the figure, so it stands over it. -->
@@ -574,18 +574,6 @@
 <SiteFooter page="oldmoney" />
 
 <style>
-  .old {
-    padding-bottom: 48px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0 0 14px;
-    color: var(--ink);
-  }
   #beside,
   #how {
     margin-top: 40px;
@@ -624,7 +612,6 @@
     line-height: 1.5;
     color: var(--ink-2);
   }
-  .answer .eg,
   .answer .figure {
     margin-bottom: 10px;
   }

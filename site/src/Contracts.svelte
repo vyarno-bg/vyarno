@@ -21,7 +21,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
-  import JumpTo from "./components/JumpTo.svelte";
+  import ExampleLine from "./components/ExampleLine.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -159,45 +159,53 @@
   <DataLate {notice} inset />
 
   <section class="tool" aria-labelledby="ctr-h">
-    <div class="ask" class:hold={prerender} use:typing>
-      {#if prerender}
-        <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
-      {:else}
-        <div class="field">
-          <label for="ctrCost">{says(COPY.ctrField)}</label>
-          <span class="unit first" data-u="€">
-            <input
-              id="ctrCost"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              bind:value={typed}
-              aria-invalid={note ? "true" : undefined}
-              aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
-            />
-          </span>
-          <FieldNote id="ctrCost-note" copy={note} />
-        </div>
-      {/if}
+    <div class="m-card ask" use:typing>
+      <div class:hold={prerender}>
+        {#if prerender}
+          <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
+        {:else}
+          <div class="field">
+            <label for="ctrCost">{says(COPY.ctrField)}</label>
+            <span class="unit first" data-u="€">
+              <input
+                id="ctrCost"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                bind:value={typed}
+                aria-invalid={note ? "true" : undefined}
+                aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
+              />
+            </span>
+            <FieldNote id="ctrCost-note" copy={note} />
+          </div>
+        {/if}
+      </div>
+      <p class="note" id="ctrCost-hint">
+        {says(COPY.ctrHint)}
+        <a href={langHref("/salary/#employer", $lang)}>{says(COPY.ctrToEmployerK)}</a>
+      </p>
     </div>
-    <p class="note" id="ctrCost-hint">
-      {says(COPY.ctrHint)}
-      <a href={langHref("/salary/#employer", $lang)}>{says(COPY.ctrToEmployerK)}</a>
-    </p>
 
     {#if answers}
-      <div class="head" class:example>
-        <p class="lead" aria-live="polite">
-          {says(example ? COPY.ctrExample : COPY.ctrYours, { cost: sum(cost) })}
-          {#if example && !prerender}
-            <JumpTo to="ctrCost">{says(COPY.ctrEgYours)}</JumpTo>
+      <div class="head">
+        <div class="lead" aria-live="polite">
+          {#if example}
+            <ExampleLine
+              said={says(COPY.ctrExample, { cost: sum(cost) })}
+              to="ctrCost"
+              yours={says(COPY.ctrEgYours)}
+              served={prerender}
+            />
+          {:else}
+            <p>{says(COPY.ctrYours, { cost: sum(cost) })}</p>
           {/if}
-        </p>
+        </div>
         <PayrollNote note={law.notice} />
       </div>
       <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}
-          <li data-contract={c.key}>
+          <li class="m-card" data-contract={c.key}>
             <h2>{says(c.name)}</h2>
             {#if c.keep}
               <p class="keep">
@@ -240,9 +248,10 @@
     {#if answers}
       <div class="folds">
         {#if receipts.length}
-          <details class="fold">
+          <details>
             <summary class="disclose">
-              {says(COPY.ctrWorkK)}<span class="dc-caret" aria-hidden="true">›</span>
+              <span class="dc-caret" aria-hidden="true">›</span>
+              {says(COPY.ctrWorkK)}
             </summary>
             <div
               class="scroll"
@@ -287,9 +296,10 @@
             </p>
           </details>
         {/if}
-        <details class="fold">
+        <details>
           <summary class="disclose">
-            {says(COPY.ctrAssumeK)}<span class="dc-caret" aria-hidden="true">›</span>
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {says(COPY.ctrAssumeK)}
           </summary>
           <ul class="rules">
             <li>{says(COPY.ctrAssumeOnly)}</li>
@@ -303,10 +313,11 @@
             <li>{says(COPY.ctrAssumeChoice)}</li>
             <li>{says(COPY.ctrAssumeCosts)}</li>
           </ul>
-          <p class="acts">
+          <p class="src">
             {says(COPY.tbkActs)}:
             {#each [law.amountsSource, ...(data.taxRules.sources ?? [])].filter(Boolean) as c, i (i)}
-              {@render cite(c)}
+              {#if i}&nbsp;·
+              {/if}{@render cite(c)}
             {/each}
           </p>
         </details>
@@ -327,27 +338,22 @@
       })
     : undefined}
   {#if httpUrl(c.source_url)}
-    <a class="cite" href={httpUrl(c.source_url)} {title} rel="noopener">
-      {provisionText(c.provision, $lang)} ↗
-    </a>
+    <a href={httpUrl(c.source_url)} {title} rel="noopener">{provisionText(c.provision, $lang)}</a>
   {:else}
-    <span class="cite" {title}>{provisionText(c.provision, $lang)}</span>
+    <span {title}>{provisionText(c.provision, $lang)}</span>
   {/if}
 {/snippet}
 
 <style>
-  .contracts {
-    padding-bottom: 64px;
-    /* The skip link's target, held clear of the stuck masthead. */
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  .ask {
-    max-width: 30rem;
-  }
   /* What the label and the box come to, so the served example does not move
      when they arrive. */
   .hold {
     min-height: 6.75rem;
+  }
+  @media screen and (min-width: 40em) {
+    .hold {
+      min-height: 5.25rem;
+    }
   }
   .field label {
     font-size: var(--fs-lead);
@@ -367,21 +373,14 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 2px 12px;
-    border-top: 2px solid var(--ink);
-    margin-top: 10px;
-    padding-top: 12px;
+    margin-top: 18px;
   }
-  .head.example {
-    border-top-color: var(--line);
-  }
-  .lead {
+  .lead > :global(p) {
     margin: 0;
-    font-size: var(--fs-h3);
-    line-height: 1.3;
   }
-  .example .lead {
-    font-size: var(--fs-meta);
-    color: var(--ink-2);
+  .lead > p {
+    font-size: var(--fs-lead);
+    line-height: 1.35;
   }
   .head :global(.payroll-note) {
     flex: 1 0 100%;
@@ -395,22 +394,8 @@
     padding: 0;
     margin: 12px 0 0;
   }
-  .three > li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    column-gap: 12px;
-    padding: 12px 16px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--paper-2);
-  }
-  h2 {
-    margin: 0;
-    font-size: var(--fs-strong);
-    line-height: 1.3;
-    font-weight: 600;
+  .three h2 {
+    margin-bottom: 4px;
   }
   .keep {
     margin: 0;
@@ -425,14 +410,12 @@
     font-variant-numeric: tabular-nums;
   }
   .stands {
-    flex: 1 0 100%;
     margin: 4px 0 0;
     line-height: 1.45;
     color: var(--ink-2);
   }
   /* Two facts to a row on a phone, and one at 200% text. */
   dl {
-    flex: 1 0 100%;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
     gap: 8px 14px;
@@ -454,33 +437,18 @@
     margin: 12px 0 0;
     line-height: 1.5;
   }
-  @media screen and (min-width: 80em) {
-    .hold {
-      min-height: 5.6rem;
-    }
-  }
   /* Three columns once each holds its longest line, and their rows level. What
-     the box does not mean stands beside it, with the promise about it. */
+     the box does not mean stands beside it. */
   @media screen and (min-width: 56em) {
-    .tool {
+    .ask {
       display: grid;
       grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
       column-gap: 2.5rem;
+      align-items: end;
     }
-    .tool > :global(*) {
-      grid-column: 1 / -1;
-    }
-    .tool > .ask {
-      grid-area: 1 / 1 / span 2;
-    }
-    .tool > .note {
-      grid-area: 1 / 2;
-      align-self: end;
+    .ask .note {
       max-width: 37rem;
       font-size: var(--fs-meta);
-    }
-    .tool > .promise {
-      grid-area: 2 / 2;
     }
     .head :global(.payroll-note) {
       flex: none;
@@ -498,7 +466,6 @@
       grid-template-rows: subgrid;
       align-items: start;
       row-gap: 4px;
-      padding: 18px 20px;
     }
     /* What a third of the row holds: a salary's «10 505–10 544 €» at the full
        size is wider than its card. */
@@ -529,32 +496,22 @@
   .folds {
     margin-top: 16px;
   }
-  .fold + .fold {
+  .folds > details + details {
     margin-top: 10px;
   }
-  .fold > :global(summary + *) {
-    margin-top: 12px;
-  }
-  .fold > p {
+  .folds p {
     max-width: var(--measure);
     line-height: 1.5;
   }
   .scroll {
     max-width: 44rem;
-    margin: 4px 0 16px;
+    margin: 12px 0 16px;
     overflow-x: auto;
-  }
-  .receipt th {
-    font-weight: 400;
-    text-align: left;
   }
   /* The names wrap, or three of them alone are wider than a phone. */
   .receipt thead th {
     text-align: right;
     white-space: normal;
-    font-size: var(--fs-fine);
-    line-height: 1.25;
-    vertical-align: bottom;
   }
   .receipt .less th {
     padding-left: 12px;
@@ -566,28 +523,11 @@
   }
   .rules {
     max-width: var(--measure);
-    margin: 0 0 12px;
+    margin: 12px 0;
     padding-left: 1.1rem;
     line-height: 1.5;
   }
   .rules li + li {
     margin-top: 8px;
-  }
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    max-width: 60rem;
-    font-size: var(--fs-small);
-    color: var(--ink-2);
-  }
-  .cite {
-    color: var(--muted);
-  }
-  a.cite:hover {
-    color: var(--ink);
-  }
-  .acts a {
-    margin-top: calc(-1 * var(--over-link));
   }
 </style>

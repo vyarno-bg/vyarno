@@ -173,7 +173,7 @@ for (const lang of ["bg", "en"]) {
   test(`a gross typed on ${route} prints the payslip mirror.js computes`, { skip }, async () => {
     await withApp(async (page, errors) => {
       await page.locator("#salPay").fill("1500");
-      await page.waitForSelector("main.salary .answer");
+      await page.waitForSelector("main.salary .result:not(.example)");
       const params = inForce();
       const b = bgPayrollBreakdown(1500, params);
 
@@ -234,7 +234,7 @@ for (const lang of ["bg", "en"]) {
   test(`every average on ${route} is НСИ's gross and our net of it`, { skip }, async () => {
     await withApp(async (page, errors) => {
       await page.locator("#salPay").fill("1500");
-      await page.waitForSelector("main.salary .answer");
+      await page.waitForSelector("main.salary .result:not(.example)");
       await page.locator("#averages .table summary").click();
       await page.locator("#averages button.all").click();
       const params = inForce();
@@ -304,7 +304,7 @@ for (const lang of ["bg", "en"]) {
     await withApp(async (page, errors) => {
       await page.locator("main.salary .segbtn").nth(0).click();
       await page.locator("#salPay").fill("805");
-      await page.waitForSelector("main.salary .answer");
+      await page.waitForSelector("main.salary .result:not(.example)");
       const params = inForce();
       const b = bgPayslipFromNet(805, params);
       const slip = await readTable(page, "#payslip table");
@@ -326,7 +326,7 @@ for (const lang of ["bg", "en"]) {
     await withApp(
       async (page, errors) => {
         await page.locator("#salPay").fill("1500");
-        await page.waitForSelector("main.salary .answer");
+        await page.waitForSelector("main.salary .result:not(.example)");
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         assert.equal(width, 360, `${route} scrolls ${width - 360}px sideways at 360px`);
         // Nor does a table: the last column is the reader's own.
@@ -358,11 +358,11 @@ for (const lang of ["bg", "en"]) {
         const params = inForce();
         assert.equal(await page.locator("#salPay").inputValue(), "", "the box came pre-filled");
         assert.equal(await answered(page), bgPayrollBreakdown(average, params).net);
-        const whose = flat(await page.locator("main.salary .example .whose").innerText());
+        const whose = flat(await page.locator("main.salary .example .eg").innerText());
         const year = sectorSalary.ref_period.slice(0, 4);
         assert.ok(whose.startsWith(t(COPY.salExample, lang).split(" ")[0]), whose);
         assert.ok(whose.includes(year), `the example has no period: ${whose}`);
-        assert.equal(await page.locator("main.salary .answer").count(), 0);
+        assert.equal(await page.locator("main.salary .result:not(.example)").count(), 0);
         assert.equal(
           await page.locator("#averages th.you").count(),
           0,
@@ -454,7 +454,7 @@ for (const lang of ["bg", "en"]) {
         const cost = round2(1500 + social + accident);
 
         const read = async () =>
-          (await page.locator("main.salary .cost .key .kv").allInnerTexts()).map(figure);
+          (await page.locator("main.salary .cost .pay-key b").allInnerTexts()).map(figure);
         assert.equal(round2(want.reduce((a, x) => a + x, 0)), cost);
         assert.deepEqual(
           await read(),
@@ -465,7 +465,7 @@ for (const lang of ["bg", "en"]) {
         // employer's table says it in the same two.
         const high = round2(1500 + social + round2(b.insurableBase * params.workAccident.max));
         const upTo = t(COPY.salPartUpTo, lang, { high: euro(high, lang, 2) });
-        const last = await page.locator("main.salary .cost .whole").innerText();
+        const last = await page.locator("main.salary .cost .sum").innerText();
         assert.ok(flat(last).endsWith(flat(upTo)), `${route}: «${last}»`);
         const total = (await readTable(page, "#employer table")).find(
           (r) => r.head === t(COPY.salLabourCost, lang)
@@ -476,13 +476,13 @@ for (const lang of ["bg", "en"]) {
         assert.ok(of100.includes(euro(Math.round((100 * b.net) / cost), lang)), of100);
         // The bar is drawn to the same shares, and says them to a reader who cannot see it.
         const widths = await page
-          .locator("main.salary .cost .part")
+          .locator("main.salary .cost .pay-bar > *")
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
         const drawn = widths.reduce((a, x) => a + x, 0);
         for (const [i, w] of widths.entries()) {
           assert.ok(Math.abs(w / drawn - want[i] / cost) < 0.01, `part ${i} is ${w}px of ${drawn}`);
         }
-        const said = await page.locator("main.salary .cost .bar").getAttribute("aria-label");
+        const said = await page.locator("main.salary .cost .pay-bar").getAttribute("aria-label");
         for (const x of [...want, cost]) assert.ok(said.includes(euro(x, lang, 2)), said);
 
         // A year: the answer and the bar, twelve times; the table a month.
@@ -681,7 +681,7 @@ test("each source line opens, for each figure, the act that prints it", { skip }
   ]) {
     await withApp(async (page, errors) => {
       const read = (section) =>
-        page.locator(`${section} .src .act`).evaluateAll((all) =>
+        page.locator(`${section} .src .cited`).evaluateAll((all) =>
           all.map((el) => ({
             of: el.dataset.of ?? "",
             said: el.textContent.replace(/\s+/g, " ").trim(),
