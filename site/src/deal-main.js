@@ -2,30 +2,19 @@
  * Entry point for `/sdelka/` — what a property deal costs each side.
  *
  * Its own entry for the reason `credit-main.js` gives: a real URL on a static
- * host, linkable from a search result. The prerendered page is emptied before
- * the mount for the same reason as there, because `mount()` appends.
- * `card.css` because the page is a calculator: its fields and its toggles are the
- * calculator's anatomy.
+ * host, linkable from a search result. `card.css` because the page is a
+ * calculator: its fields and its toggles are the calculator's anatomy.
  */
 import "./lib/tokens.css";
 import "./lib/card.css";
 import "./lib/fig-table.css";
 import "./lib/print.js";
-import "./lib/keep-served.js";
-import { mount } from "svelte";
 import Deal from "./Deal.svelte";
 import { loadAll } from "./lib/data.js";
 import { startAnalytics } from "./lib/analytics.js";
-import { landOnFragment } from "./lib/fragment.js";
-
-const target = document.getElementById("app");
+import { swapIn } from "./lib/swap.js";
 
 startAnalytics();
 
 // `"deal"` is the route `Deal.svelte` dates its payloads against.
-loadAll("deal").then((payloads) => {
-  target.replaceChildren();
-  mount(Deal, { target, props: { payloads } });
-  target.dataset.live = "";
-  landOnFragment();
-});
+loadAll("deal").then((payloads) => swapIn(Deal, { payloads }));

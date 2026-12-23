@@ -35,13 +35,7 @@
   } from "./lib/view/squares.js";
   import { bgIn, dateShort, euro, httpUrl, integer, number, parseAmount } from "./lib/format.js";
 
-  const {
-    prerender = false,
-    payloads = null,
-    servedLang = null,
-    /** What the reader typed into the served page before this one replaced it. */
-    typed = "",
-  } = $props();
+  const { prerender = false, payloads = null, servedLang = null } = $props();
 
   if (servedLang) lang.set(servedLang);
 
@@ -53,7 +47,7 @@
     notice = dataNotice({ age: dataAge(data, payloadsFor("squares")), ready: true });
   });
 
-  let sumText = $state(typed);
+  let sumText = $state("");
   const sum = $derived(parseAmount(sumText));
   const note = $derived(
     sum > SQUARES_MAX

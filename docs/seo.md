@@ -242,9 +242,9 @@ language reaches the root component as a prop and it sets the store; the Vite
 compile, which is the expensive half, still happens once per component.
 
 **This costs a reader nothing, in either state a reader can be in.** With
-JavaScript, every entry's bootstrap calls `target.replaceChildren()`
-before `mount()`, so the prerendered markup is discarded wholesale and the
-client renders both languages from scratch — §"Why not hydration" is why the
+JavaScript, every entry draws its page through `lib/swap.js`, which empties
+`#app` before `mount()`, so the prerendered markup is discarded wholesale and
+the client renders both languages from scratch — §"Why not hydration" is why the
 build renders a second time rather than hydrating. Without JavaScript, the half
 this step dropped is not what a reader is missing: the other language is a URL,
 and the header's language control is an anchor pointing at it. A reader with the
@@ -336,7 +336,7 @@ one: refresh the payloads and rebuild, in that order, which is what
 
 ### Why not hydration
 
-`mount()` appends to its target, so each bootstrap empties `#app` and the client
+`mount()` appends to its target, so `lib/swap.js` empties `#app` and the client
 renders from scratch. `hydrate()` is the conventional answer and it is the
 wrong one here for two reasons. The server deliberately renders **less** than
 the client's first frame, which is a hydration mismatch by construction. And

@@ -296,7 +296,7 @@ async function newPage(options) {
  *
  * - **`/`** — the build serves the grid's frame with no cards in it
  *   (`CalcWait.svelte`), so `.m-grid` alone is true of the frozen copy and a
- *   test read it before the mount. The mark `main.js` sets in the task that
+ *   test read it before the mount. The mark `lib/swap.js` sets in the task that
  *   swaps the copy out is what proves the client ran. `.load-fail` is the other
  *   terminal state and belongs in the predicate too: without it a genuine load
  *   failure hangs the wait instead of failing the assertion that was going to
@@ -306,7 +306,7 @@ async function newPage(options) {
  *   client ran: the frozen copy carries all 23 of `/credit/`'s `.stat` blocks
  *   and their 26 `.src` links, and every assertion would pass reading it. Their
  *   bootstraps keep that copy on screen until the payloads arrive and mark
- *   `#app[data-live]` in the task that swaps it out (`main.js` says why), so
+ *   `#app[data-live]` in the task that swaps it out (`lib/swap.js`), so
  *   the mark is both facts at once; the element half rules out a page that
  *   mounted something else.
  * - **`/sdelka/`, `/obezshteteniya/` and `/naem-ili-pokupka/`** — the method is

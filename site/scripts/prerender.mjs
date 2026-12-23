@@ -72,9 +72,9 @@
  *
  * ## Why a second build rather than hydration
  *
- * `mount()` appends to its target, so each page's bootstrap empties `#app`
- * first and the client renders from scratch. `hydrate()` is the conventional answer and it
- * is not what this wants: the server deliberately renders LESS than the client
+ * `mount()` appends to its target, so `lib/swap.js` empties `#app` first and the
+ * client renders from scratch. `hydrate()` is the conventional answer and it is
+ * not what this wants: the server deliberately renders LESS than the client
  * does on its first frame, which is a hydration mismatch by construction, and
  * `<svelte:head>` would have to be injected too — leaving the page with two
  * `<title>` tags, the trap `App.svelte` already carries a comment about for
