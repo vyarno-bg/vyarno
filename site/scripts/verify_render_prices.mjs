@@ -1032,7 +1032,7 @@ test(
       }
       assert.equal(await chart.locator(".bar").count(), want.history.length);
       const check = story.locator("a[href]");
-      assert.match(await check.innerText(), /Евростат ↗$/);
+      assert.match(await check.innerText(), /Евростат$/);
       assert.equal(
         await check.getAttribute("href"),
         ROWS.find((r) => r.code === "CP07221").url.index
