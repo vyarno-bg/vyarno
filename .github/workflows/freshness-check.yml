@@ -1,53 +1,30 @@
-# Weekly freshness check — and who is holding the data up.
+# What nothing else would tell a person about, asked on a timer.
 #
-# Alerts when any payload in data/published/ is a week older than ITS OWN
-# cadence, when a `data/<source>` pull request has been sitting open without
-# being merged, AND when the payroll table has no entry for the year that is
-# about to begin or has already begun (`payroll.calendar_gap`).
+# Weekly, on Monday:
+#   check    a payload a week past ITS OWN cadence; the payroll table without
+#            the year that is about to begin; a text only a person can read
+#            again; a date committed in the tree that has run out or is about to
+#   headers  the origin serving something the build did not write
+# Daily:
+#   waiting  a `data/*` pull request that should have merged itself and did not
+#   deployed, visits   a build the host failed, a counter that stopped counting
 #
 # **The cadence is per payload and comes from the manifest**, because one
 # threshold cannot serve a monthly HICP release, a quarterly Eurostat cube and
-# a four-yearly SES vintage at once. Held to a flat thirty days a healthy
-# quarterly payload reports stale for sixty-one days of every ninety-one and
-# `salary_dist` for all but a month of four years — a weekly alert that is
-# wrong two weeks in three is one nobody opens, and this alert is the only
-# thing watching for a refresh arm that has quietly stopped firing.
-# `site/scripts/payload-cadence.mjs` prints the table and carries the argument.
-#
-# **The second half is the one that makes the first actionable.** Every source
-# with a `refresh-<source>.yml` refreshes on a cron and opens a pull request.
-# `city-price` has no such file and cannot have one — имот.bg answers a
-# datacenter IP with a 403, so it is refreshed by hand instead
-# (`release_calendar.NOT_WATCHED`), and this check is the only thing watching
-# whether that has happened. Either way a payload reaches a reader only through
-# a merge. A refresh PR merges itself on green CI, so the ones still open here
-# are the ones that did not: held with `hold` or `needs-review`, red on CI, or
-# never armed. Each is a figure a reader is not getting, so a stale payload is
-# reported beside the pull request that would fix it.
+# a four-yearly SES vintage at once. `site/scripts/payload-cadence.mjs` prints
+# the table and carries the argument; `test_cli_dispatch.py` holds this file to
+# it. The alert is a week past the cadence, since releases do not come a cadence
+# apart (`view/freshness.js#alertAfterDays`), and ahead of the banner a reader
+# sees at 1.5 times it. `city_price` has a line of its own, a month: имот.bg
+# answers a datacenter IP with a 403, so a person reads it from an ordinary
+# connection, and this check is the only thing that asks whether they have.
 #
 # **Nothing here merges anything, and `permissions` says so.** This reports;
 # `automerge.py` and branch protection decide (`docs/architecture.md`
 # §"What happens to a data pull request").
 #
-# The per-source refresh workflow reads the same table for the "other payloads
-# that have gone quiet" list in its pull-request body, and
-# `test_cli_dispatch.py` holds the two to that table rather than to each other —
-# a number they agree on is still a number that can drift from the manifest both
-# of them are describing. This fires a week past a payload's cadence, because
-# releases do not come a cadence apart (`view/freshness.js#alertAfterDays`),
-# and the page raises its banner at 1.5× the cadence
-# (view/freshness.js#payloadStatus). On the shortest cadence in the table that
-# leaves the alert two days ahead of the banner at worst, and longer on every
-# other.
-#
-# **Three more jobs ask the live origin**, because neither a failed deploy, nor a
-# script the CDN's dashboard adds to the page, nor a visit counter that stopped
-# arrives as a commit: `deployed` and `visits` daily, `headers` with the weekly
-# run. Their reasons are above each.
-#
-# Failure handling: a non-zero exit surfaces in the GitHub Actions UI
-# and (when configured in repo Notifications) emails the maintainer.
-# No external alert integration.
+# A finding is a red run, which GitHub mail to the maintainer. There is no other
+# alert.
 
 name: freshness-check
 
@@ -58,23 +35,21 @@ on:
     # get to it, which in December 2026 was a median 21 hours later, so
     # nothing below may depend on the day or the hour it runs at.
     - cron: "0 9 * * 1"
-    # Daily, and only `deployed` and `visits` answer it: a build the host
-    # failed leaves readers on the old figures from that hour on, and a week is
-    # too long to learn of it. Each `if:` below compares against this string.
+    # Daily, for what a week is too long to learn of: a figure that is written
+    # and not merged, one merged and not deployed, and a day not counted. Each
+    # `if:` below compares against this string.
     - cron: "20 3 * * *"
   workflow_dispatch:
 
 jobs:
+  # Every step after the first runs whatever the ones before it found, so a red
+  # one never hides another.
   check:
     if: github.event.schedule != '20 3 * * *'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      # Reading the open pull requests is the second half of the check. READ,
-      # and it stays read: this workflow reports who has not merged the data and
-      # never becomes the thing that merges it.
-      pull-requests: read
 
     steps:
       - name: Checkout
@@ -82,26 +57,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Compute payload ages
-        id: payloads
-        # **This step reports and does not exit.** It used to exit non-zero on
-        # the first stale payload, which meant the pull-request half below never
-        # ran on exactly the weeks it mattered — a payload is stale BECAUSE its
-        # refresh is sitting in an unmerged PR, so the run that found the
-        # staleness was the run that hid the reason for it. Both halves run and
-        # the last step decides the exit code.
-        #
+      - name: Is every payload inside its own cadence
         # The import list is the whole check. A name this script uses and does
         # not import raises before the first payload is read, and the failure
-        # that carries — a non-zero exit from the step itself — is the same
-        # signal a stale payload raises. So the alert fires every week, says
-        # nothing true, and the week it means something is the week it has
-        # already been learned to ignore.
+        # that carries is the same signal a stale payload raises: an alert that
+        # fires every week, says nothing true, and is ignored the week it does.
         run: |
           set -euo pipefail
           node site/scripts/payload-cadence.mjs --alert > /tmp/cadence.json
           python3 - <<'PY'
-          import datetime, glob, json, os
+          import datetime, glob, json, os, sys
           cadence = json.load(open("/tmp/cadence.json"))
           today = datetime.date.today()
 
@@ -125,49 +90,55 @@ jobs:
               if days > threshold_days:
                   old.append(f"{stem} ({days}d, alert after {threshold_days}d)")
 
-          print(f"stale_count={len(old)}")
-          print(f"stale={old}")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write(f"stale_count={len(old)}\n")
-              f.write("stale<<EOF\n" + ", ".join(old) + "\nEOF\n")
+          for payload in old:
+              print(f"::error::not refreshed in time: {payload}")
+          sys.exit(1 if old else 0)
           PY
 
-      - name: Ask the payroll table what it owes the calendar
-        id: payroll
+      - name: Does an act or a text wait for a person
+        if: always()
         # ЗБДОО is re-enacted every year and nothing fetches it, so no cadence
         # above can see a table that stopped at last year's act. `calendar_gap`
-        # decides, where `make check` runs it; this step only prints the
-        # answer. `payroll.py` imports nothing outside the standard library,
-        # which is why no install precedes it.
+        # and `hand_reads_due` decide; this step prints their answers. Both
+        # modules import nothing outside the standard library, which is why no
+        # install precedes it.
         run: |
           set -euo pipefail
           PYTHONPATH=pipeline/src python3 - <<'PY'
-          import os
+          import sys
           from vyarno_pipeline import clock
           from vyarno_pipeline.payroll import calendar_gap
+          from vyarno_pipeline.release_calendar import hand_reads_due
 
-          gap = calendar_gap(clock.today()) or ""
-          print(f"payroll_gap={gap}")
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("gap<<EOF\n" + gap + "\nEOF\n")
+          today = clock.today()
+          owed = [line for line in (calendar_gap(today), *hand_reads_due(today)) if line]
+          for line in owed:
+              print(f"::error::{line}")
+          sys.exit(1 if owed else 0)
           PY
 
-      - name: List the data pull requests nobody merged
-        id: prs
+      - name: Is a date committed in the tree running out
+        if: always()
+        # What CI's `calendar` job asks on a push and mails nobody about.
+        run: node --test site/scripts/verify_tree_dates.mjs
+
+  waiting:
+    name: waiting · every refresh merged itself
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # READ, and it stays read: this reports what has not merged and never
+      # becomes the thing that merges it.
+      pull-requests: read
+    steps:
+      - name: Name the data pull requests a day old
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        # A refresh arm pushes `data/<source>` and opens a pull request against
-        # `main`; that PR is the only route a new figure has to a reader. One
-        # open past a full cycle of this check has missed its review, and the
-        # payload behind it is on its way to being reported stale by the step
-        # above with no indication that the fix is already written.
-        #
-        # Seven days, because this check is weekly: a PR that was open the last
-        # time this ran and is open now has been passed over once rather than
-        # merely not looked at yet.
+        # A `data/*` pull request merges itself minutes after CI, so one still
+        # open the next day is red or was never armed, and its figures reach no
+        # reader. One with a label `automerge.py` holds is a person's decision.
         with:
           script: |
-            const OPEN_DAYS = 7;
-            const now = Date.now();
+            const HELD = ['hold', 'needs-review'];
             const { data: open } = await github.rest.pulls.list({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -175,58 +146,14 @@ jobs:
               base: 'main',
               per_page: 100,
             });
-            const waiting = open
-              .filter((pr) => pr.head.ref.startsWith('data/'))
-              .map((pr) => ({
-                ref: pr.head.ref,
-                number: pr.number,
-                url: pr.html_url,
-                days: Math.floor((now - Date.parse(pr.created_at)) / 86400000),
-              }))
-              .sort((a, b) => b.days - a.days);
-
-            for (const pr of waiting) {
-              core.info(`${pr.ref} — #${pr.number}, open ${pr.days}d — ${pr.url}`);
+            for (const pr of open.filter((pr) => pr.head.ref.startsWith('data/'))) {
+              const days = Math.floor((Date.now() - Date.parse(pr.created_at)) / 86400000);
+              const held = pr.labels.map((label) => label.name).find((name) => HELD.includes(name));
+              const line = `${pr.head.ref}, #${pr.number}, open for ${days} d: ${pr.html_url}`;
+              if (held) core.info(`${line} (held: ${held})`);
+              else if (days >= 1) core.setFailed(`Red on CI, or not armed to merge. ${line}`);
+              else core.info(line);
             }
-            const late = waiting.filter((pr) => pr.days > OPEN_DAYS);
-            core.setOutput('open_count', String(waiting.length));
-            core.setOutput('late_count', String(late.length));
-            core.setOutput(
-              'late',
-              late.map((pr) => `${pr.ref} (#${pr.number}, ${pr.days}d) ${pr.url}`).join('\n  ')
-            );
-
-      - name: Report
-        # One exit code for both halves, so a week with a stale payload AND the
-        # pull request that would fix it reports the pair rather than whichever
-        # step ran first.
-        env:
-          STALE_COUNT: ${{ steps.payloads.outputs.stale_count }}
-          STALE: ${{ steps.payloads.outputs.stale }}
-          OPEN_COUNT: ${{ steps.prs.outputs.open_count }}
-          LATE_COUNT: ${{ steps.prs.outputs.late_count }}
-          LATE: ${{ steps.prs.outputs.late }}
-          PAYROLL_GAP: ${{ steps.payroll.outputs.gap }}
-        run: |
-          set -euo pipefail
-          echo "payloads a week past their own cadence: ${STALE_COUNT}"
-          echo "open data PRs: ${OPEN_COUNT}, of them past a review cycle: ${LATE_COUNT}"
-          FAIL=0
-          if [[ -n "${PAYROLL_GAP}" ]]; then
-            echo "::error::payroll: ${PAYROLL_GAP}"
-            FAIL=1
-          fi
-          if [[ "${STALE_COUNT}" != "0" ]]; then
-            echo "::error::${STALE_COUNT} payload(s) a week past their own cadence: ${STALE}"
-            FAIL=1
-          fi
-          if [[ "${LATE_COUNT}" != "0" ]]; then
-            echo "::error::${LATE_COUNT} data pull request(s) open past a review cycle:"
-            echo "  ${LATE}"
-            echo "Each is held, red on CI or not armed to merge, and its figures reach no reader until it merges."
-            FAIL=1
-          fi
-          exit "$FAIL"
 
   # The three jobs below ask the live origin, and each is a job of its own with no
   # `needs:`, so one that is red reports beside the others and never instead of

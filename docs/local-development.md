@@ -433,7 +433,7 @@ it cannot run in CI, on a build box or from a cloud session; it needs an
 ordinary Bulgarian connection and must **never be routed through a proxy**
 ([`legal.md`](./legal.md), and `sources/imot.py` builds its client with
 `trust_env=False` so it cannot be). `payroll` reads Държавен вестник, which
-times out from GitHub's runners. Both are one command, run **once a quarter**
+times out from GitHub's runners. Both are one command, run **once a month**
 for `city-price` and after any payroll change in ДВ. НСИ's three arms run on
 schedule and take the same command when the watcher reports that НСИ have not
 answered a runner and their site opens in your browser:
@@ -483,10 +483,8 @@ pull request").
 `local_refresh.py#city_price_checks` is the table; the thresholds carry the
 reasoning beside them.
 
-**Nothing reminds you on a timer here; the weekly `freshness-check.yml` does.**
-`city_price` declares a 92-day cadence in `payloads.js`, and a week past it
-that check reports the payload by name, beside any `data/*` pull request still
-open.
+**Nothing reminds you on a timer here; the Monday `freshness-check.yml` does**,
+once the committed reading is 31 days old (`payloads.js`, `alertDays`).
 
 A successful `--source hicp` run prints its fetches, then **every gate by name,
 in order**, then the publish. **Eight gate lines is the pass condition** — a run

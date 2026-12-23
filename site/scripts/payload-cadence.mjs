@@ -21,7 +21,9 @@
  * Prints `{"<stem>": <days>, …}` on stdout and nothing else, because a
  * workflow parses it. The days are the manifest's cadence, which is the line
  * `payloadStatus` calls *due* at; `--alert` prints the weekly alert's line
- * instead, and `view/freshness.js#alertAfterDays` is why the two differ.
+ * instead, and `view/freshness.js#alertAfterDays` is why the two differ. A row
+ * with `alertDays` names that line itself: it is a reminder to the person who
+ * refreshes the payload by hand, and no page reads it.
  */
 import { pathToFileURL } from "node:url";
 
@@ -38,8 +40,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error(`payload-cadence.mjs takes --alert or nothing, not: ${flags.join(" ")}`);
     process.exit(2);
   }
-  const days = flags.length ? alertAfterDays : (cadenceDays) => cadenceDays;
-  process.stdout.write(
-    JSON.stringify(Object.fromEntries(PAYLOADS.map((p) => [p.file, days(p.cadenceDays)])))
-  );
+  const days = (p) =>
+    flags.length ? (p.alertDays ?? alertAfterDays(p.cadenceDays)) : p.cadenceDays;
+  process.stdout.write(JSON.stringify(Object.fromEntries(PAYLOADS.map((p) => [p.file, days(p)]))));
 }

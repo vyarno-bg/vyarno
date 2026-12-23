@@ -146,7 +146,8 @@ the next working day, the Easter days excepted; ал. 3 lets the Council of
 Ministers declare a day off once. It did for 31.12.2025 and 2.01.2026, and
 `ONE_OFF_DAYS_OFF` carries both. КТ calls the moved holidays and the declared
 days by one word, «неприсъствени», so both are left out of the count. **A new
-decision under ал. 3 is a new row there.**
+decision under ал. 3 is a new row there**, and nothing fetches one:
+`release_calendar.py#HAND_READ` asks a person to look before each new year.
 
 ## The year turns
 

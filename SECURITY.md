@@ -70,6 +70,6 @@ this project has. Treat that as high severity even when it looks cosmetic.
 ## Machine-readable policy
 
 `https://vyarno.bg/.well-known/security.txt` (RFC 9116) carries the same contact
-route. Its `Expires` field is checked by `site/scripts/verify_static_assets.mjs`,
-which fails the build within 30 days of expiry so it gets renewed by a test
-going red rather than by someone remembering.
+route. Its `Expires` field is checked by `site/scripts/verify_tree_dates.mjs`,
+which fails the Monday `freshness-check` run within 30 days of expiry, so it gets
+renewed by a check going red rather than by someone remembering.

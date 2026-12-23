@@ -803,7 +803,8 @@ defaulting to the 3% ceiling, and the page says so.
 These figures pass no pipeline gate, because nothing fetches them:
 `verify_deal_costs.mjs` holds the arithmetic and `verify_view_deal.mjs` the
 rows in force on a day. A change in any of these acts is a code change that
-moves `DEAL_LAW_READ`.
+moves `DEAL_LAW_READ`, and `release_calendar.py#HAND_READ` is the day a person
+is asked to read them again.
 
 ### The ECOICOP names
 
@@ -1236,7 +1237,8 @@ true. Each is published under ЗЕТ чл. 4 or the GDPR.
    rule 4 in the same movement — a name in lights is something given in return.
 
 And on cadence: **re-read all five licences annually, or on any publisher's site
-redesign, and re-date the quotes above.** Eurostat's wording changed under this
+redesign, and re-date the quotes above.** `freshness-check.yml` asks for it from
+the day in `release_calendar.py#HAND_READ`. Eurostat's wording changed under this
 project once already, and an undated quote is exactly what that costs.
 
 ## Settled — do not re-open

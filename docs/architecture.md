@@ -24,14 +24,14 @@ flowchart TB
     WATCH -->|"publisher moved"| ARM
     IMOT -.->|"403s a datacenter IP:<br/>refreshed by hand"| ARM
     ARM -->|"a gate raises: nothing published"| PR
-    PR -->|"a person merges"| JSON
+    PR -->|"green CI merges it"| JSON
     JSON --> SPA --> READER
     READER -->|"salary, rent, savings —<br/>computed here, posted nowhere"| READER
 ```
 
 The reader's browser calls no upstream, and nothing they type leaves the device.
 **A published figure reaches them through a merge and no other way** — §"What
-happens to a data pull request" is why nothing here merges one.
+happens to a data pull request" is what makes that merge and what stops it.
 
 ## Repo map
 
@@ -209,9 +209,9 @@ run on `windows-latest`, so the Makefile-free path stays true), `authorship`
 payload is committed and parses). Those five are the required checks, and
 `pipeline` and `site` each hold their suite counts to a floor. A sixth,
 `calendar`, asks whether the payroll table has an entry for the year on the
-clock and whether any payload is past its own dates, and is red without stopping
-anything: a required check that waits on one publisher or one act holds back
-every figure that does not
+clock and whether any payload or `security.txt` is past its own dates, and is red
+without stopping anything: a required check that waits on one publisher, one act
+or one person holds back every figure that does not
 ([`sources/legislative.md`](./sources/legislative.md) §"The January entry"). The
 browser suites follow the same rule from the other side, running on the last day
 every payload was on time (`site/scripts/render-clock.mjs`).
@@ -395,24 +395,25 @@ either. Its `visits` job asks the visit counter daily whether it counted anybody
 yesterday ([`visits.md`](./visits.md)). Each is a job of its own, so one staying
 red does not stand in for another.
 
-**What is left waiting is reported weekly, by name.** `freshness-check.yml`
-reports and never merges: it takes `pull-requests: read`, and
-`test_cli_dispatch.py` asserts it never takes write. It reports two things in
-one run: payloads a week past
-**the cadence their own manifest row declares** — it shells out to
-`payload-cadence.mjs --alert` for that, so one flat threshold cannot creep back
-in — and open `data/*` pull requests with how long each has been sitting.
-The week is for the upstream's calendar: `as_of` is the day a refresh ran, two
-releases of a monthly series come 29 to 36 days apart, and an alert at the
-cadence itself reports that wobble as an arm that stopped. What a reader is told
-does not move, so *due* still starts at the cadence
-(`view/freshness.js#alertAfterDays`).
-Both halves always run and one exit code covers them, because a payload is
-usually stale *because* its refresh is waiting in an unmerged PR — a check that
-exited on the staleness would hide the reason for it on exactly the weeks it
-mattered. Seven days is the pull-request line: this check runs weekly, so a PR
-that was open the last time it ran has been passed over rather than merely not
-looked at yet.
+**What is left waiting is reported, by name.** `freshness-check.yml` reports and
+never merges: it takes `pull-requests: read`, and `test_cli_dispatch.py` asserts
+it never takes write. Its `waiting` job is red the day after a `data/*` pull
+request should have merged itself and did not, and passes over one a person
+holds. The rest is weekly, because it moves in weeks:
+
+- a payload a week past **the cadence its own manifest row declares**, read from
+  `payload-cadence.mjs --alert` so that one flat threshold cannot creep back in.
+  `as_of` is the day a refresh ran and two releases of a monthly series come 29
+  to 36 days apart, so an alert at the cadence itself reports that wobble as an
+  arm that stopped (`view/freshness.js#alertAfterDays`). A reader is still told
+  at the cadence;
+- `city_price` after a month, by its row's `alertDays`: nothing but a person
+  refreshes it ([`sources/imot.md`](./sources/imot.md));
+- a payroll table without the year about to begin (`payroll.py#calendar_gap`);
+- what only a person can read again, from the day each reading is due
+  (`release_calendar.py#HAND_READ`): БНБ's lending limits, the acts behind
+  `/sdelka/`, the publishers' licences, the days off declared for next year;
+- `security.txt` within 30 days of expiring (`npm run verify:dates`).
 
 Naming an assignee was the other candidate and it is not implementable here
 without inventing a fact: the owner is an organisation rather than a user, so

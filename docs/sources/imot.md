@@ -33,7 +33,7 @@ handed София's figure.
 
 ## How this payload gets refreshed, and what tells you it is due
 
-**`make refresh-local`, from an ordinary network, once a quarter.** There is no
+**`make refresh-local`, from an ordinary network, once a month.** There is no
 `refresh-city-price.yml` and there cannot be one: имот.bg answer a datacenter IP
 with 403 by policy, and every hosted runner is one. `city-price` is in
 `cli.py#REFRESH_SOURCES` because the arm works — it is the runner that cannot
@@ -51,12 +51,12 @@ connector's own internal consistency, which is clean and is a different claim.
 paragraph is the two of them in one place, because separately neither says that
 the payload can also go stale in silence.
 
-**The reminder is `freshness-check.yml`, every Monday.** `payloads.js` gives
-`city_price` `cadenceDays: 92`, and a week past it that check reports the
-payload by name. The page itself has its own lines: `view/freshness.js` calls it `due`
-past a quarter and `overdue` past 138 days (`OVERDUE_MULTIPLE` is 1.5), when
-`dataNotice` raises the banner a reader sees. The 46 days between the two are
-the slack the quarterly run gets before a reader is told.
+**The reminder is `freshness-check.yml`, every Monday once the reading is 31
+days old**, by `alertDays` on the payload's row in `payloads.js`. It comes early
+because nothing else asks for the run, and a reader is promised a quarter. The
+page has its own lines, from `cadenceDays: 92`: `view/freshness.js` calls the
+payload `due` past a quarter and `overdue` past 138 days (`OVERDUE_MULTIPLE` is
+1.5), when `dataNotice` raises the banner a reader sees.
 
 [`local-development.md`](../local-development.md) §"`make refresh-local`" is the
 command, what it checks and what it pushes; [`architecture.md`](../architecture.md)
