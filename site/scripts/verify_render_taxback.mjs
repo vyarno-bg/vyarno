@@ -14,7 +14,7 @@ import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { reliefAnswer, reliefShown, spendingAnswer } from "../src/lib/view/taxback.js";
 import { SHOWN_AHEAD_DAYS } from "../src/lib/view/payroll.js";
-import { dateLong, euro, provisionText, yearText } from "../src/lib/format.js";
+import { dateLong, euro, provisionText, rateText, yearText } from "../src/lib/format.js";
 
 const rules = needsBuild ? null : await shipped("payroll_tax_rules");
 const payroll = needsBuild ? null : await shipped("payroll");
@@ -173,7 +173,10 @@ test("money paid for the child has its own sum and what to do", { skip }, async 
       const paid = spendingAnswer({ year, rules, family: { children, disability: false } });
       const text = await page.locator("[data-spending]").textContent().then(flat);
       for (const said of [
-        say(COPY.tbkSpendK, "bg", { rate: String(100 * paid.taxRate), sum: sum(paid.most, "bg") }),
+        say(COPY.tbkSpendK, "bg", {
+          rate: rateText(paid.taxRate, "bg"),
+          sum: sum(paid.most, "bg"),
+        }),
         say(COPY.tbkSpendWhat, "bg", {
           year: yearText(year.income_year),
           spent: sum(paid.bill.spent, "bg"),
@@ -190,6 +193,20 @@ test("money paid for the child has its own sum and what to do", { skip }, async 
       }
     }
   }, ROUTE.bg);
+});
+
+test("without the act there is no sum, and nothing is asked towards one", { skip }, async () => {
+  await withApp(
+    async (page) => {
+      assert.equal(await page.locator("[data-answer], .m-card.answer, #tbkMonths").count(), 0);
+      const main = flat(await page.locator("main.taxback").textContent());
+      assert.doesNotMatch(main, /—|през г\.|undefined|NaN/, "a sentence is missing its year");
+    },
+    ROUTE.bg,
+    {},
+    (page) =>
+      page.route("**/data/published/payroll_tax_rules.json", (r) => r.fulfill({ status: 404 }))
+  );
 });
 
 test("the other language opens on the same family and pay", { skip }, async () => {

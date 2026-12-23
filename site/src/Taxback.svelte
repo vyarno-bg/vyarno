@@ -53,9 +53,10 @@
     euro,
     httpUrl,
     integer,
-    number,
+    moneyExact,
     parseAmount,
     provisionText,
+    rateText,
     yearText,
   } from "./lib/format.js";
 
@@ -134,11 +135,12 @@
   const roads = $derived(shown && reliefRoads(shown.year, today));
   const spending = $derived(shown && spendingAnswer({ year: shown.year, rules, family }));
   const table = $derived(shown ? reliefTable(shown.year, rules.child_relief.income_tax_rate) : []);
-  const taxPct = $derived(100 * (rules?.child_relief.income_tax_rate ?? 0));
+  /** Cents down a whole column once one sum of it has them. */
+  const yearDigits = $derived(table.every((row) => Number.isInteger(row.back)) ? 0 : 2);
 
   const says = (copy, args = {}) => t(copy, $lang, args);
   /** Whole euro where the figure is one, cents where it is not. */
-  const sum = (x) => euro(x, $lang, Number.isInteger(x) ? 0 : 2);
+  const sum = (x) => moneyExact(x, $lang);
   /** «от 10 януари до 30 април 2027 г.»: the year once, when it is one year. */
   const span = (from, until) =>
     says(COPY.tbkSpan, {
@@ -264,8 +266,8 @@
       {/if}
     </div>
 
-    <div class="m-card answer">
-      {#if now}
+    {#if now}
+      <div class="m-card answer">
         <div class="result">
           <p class="figure" aria-live="polite">
             <span class="k">{says(lead, { year: yearText(now.year) })}</span>
@@ -281,10 +283,10 @@
           {#if disability && children > 1}<p class="why">{says(COPY.tbkDisMore)}</p>{/if}
           {#if last}<p class="why last">{last}</p>{/if}
         </div>
-      {/if}
-    </div>
+      </div>
+    {/if}
 
-    {#if !prerender}
+    {#if now && !prerender}
       <div class="more">
         <details bind:open={exact}>
           <summary class="disclose">
@@ -334,7 +336,7 @@
           </div>
           <div class="field">
             <label for="tbkMonths">
-              {says(COPY.tbkMonths, { year: yearText(now?.year) })}
+              {says(COPY.tbkMonths, { year: yearText(now.year) })}
             </label>
             <select id="tbkMonths" bind:value={months}>
               {#each Array.from({ length: 12 }, (_, i) => 12 - i) as m (m)}
@@ -463,7 +465,7 @@
                 >
                   <th scope="row">{says(ROW[row.key])}</th>
                   <td class="num">{euro(row.month, $lang, 2)}</td>
-                  <td class="num">{euro(row.back, $lang)}</td>
+                  <td class="num">{euro(row.back, $lang, yearDigits)}</td>
                 </tr>
               {/each}
             </tbody>
@@ -476,7 +478,7 @@
           </summary>
           <p>
             {says(COPY.tbkWork1, {
-              rate: number(taxPct, 0, $lang),
+              rate: rateText(rules.child_relief.income_tax_rate, $lang),
               year: yearText(now.year),
               off: sum(now.relief),
               back: sum(now.most),
@@ -494,7 +496,7 @@
         <section data-spending aria-labelledby="tbk-spend">
           <h2 id="tbk-spend">
             {says(COPY.tbkSpendK, {
-              rate: number(100 * spending.taxRate, 0, $lang),
+              rate: rateText(spending.taxRate, $lang),
               sum: sum(spending.most),
             })}
           </h2>

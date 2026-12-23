@@ -65,10 +65,12 @@
     euroSpan,
     httpUrl,
     integer,
+    moneyExact,
     number,
     parseAmount,
     periodMonths,
     provisionText,
+    rateText,
     spaced,
     unreadable,
     yearText,
@@ -108,6 +110,7 @@
   const payroll = $derived(payrollWithRelief({ payroll: everyones, relief: reliefRows, on: telk }));
   const rates = $derived(salaryRates({ payroll, today }));
   const sources = $derived(rates && salarySources(rates.cites));
+  const secondPension = $derived(rates?.lines.find((line) => line.key === "pension2"));
   const shown = $derived(
     salaryShown({ payroll, sectorSalary: data.sectorSalary ?? null, today, pay })
   );
@@ -225,7 +228,7 @@
   const pct2 = (x, l = $lang) => `${number(x, 2, l)}%`;
   const pct1 = (x, l = $lang) => `${number(x, 1, l)}%`;
   /** Whole euro where the figure is one, cents where it is not. */
-  const sum = (x, l = $lang) => euro(x, l, Number.isInteger(x) ? 0 : 2);
+  const sum = (x, l = $lang) => moneyExact(x, l);
   const pctRange = (low, high, fmt) => (low === high ? fmt(low) : `${fmt(low)}–${fmt(high)}`);
 
   const LINE_LABEL = {
@@ -454,7 +457,7 @@
           {t(COPY.salPayslipIntro, $lang, {
             rate: pct2(rates.employeeTotalPct),
             cap: euro(rates.maxInsurable, $lang),
-            tax: number(rates.incomeTaxRatePct, 0, $lang),
+            tax: rateText(rates.incomeTaxRatePct / 100, $lang),
           })}
         </p>
         <div
@@ -530,6 +533,14 @@
               минимален осигурителен доход (КСО, чл. 6, ал. 3). Тук не сме го включили в сметката.
               За бюджетните учреждения той не важи.
             </p>
+            {#if secondPension}
+              <p>
+                Ако си роден преди 1960 г., втора пенсия няма: тези {pct2(
+                  secondPension.employeePct,
+                  "bg"
+                )} отиват за пенсията от държавата, а на ръка ти остава същото.
+              </p>
+            {/if}
             <p>
               Осигуровките на военните и полицаите ги плаща държавата, затова на ръка им остава
               повече.
@@ -553,6 +564,14 @@
               Insurance Code, art. 6, para. 3). It is not counted here. It does not apply to
               employers funded by the state budget.
             </p>
+            {#if secondPension}
+              <p>
+                If you were born before 1960 there is no second pension: that {pct2(
+                  secondPension.employeePct,
+                  "en"
+                )} goes to the state pension, and your take-home pay is the same.
+              </p>
+            {/if}
             <p>The state pays the contributions of soldiers and police, who take home more.</p>
             <p>
               The {euro(rates.maxInsurable, "en")} limit is called the maximum insurable income{rates
@@ -682,13 +701,15 @@
         <span class="l-en">{COPY.salToEuropeK.en} →</span>
       </a>
     </p>
+    <!-- Each only with its own file: a heading and a source line over no figures
+         read as a page that broke, and the band at the top names what is missing. -->
     <div class="pair">
-      <div>
-        <h3 id="regions">{t(COPY.salRegionK, $lang)}</h3>
-        <WageMap regionSalary={data.regionSalary} />
-        <!-- The map has every one of these figures on it. The table is for whoever
+      {#if averages.regions.rows.length}
+        <div>
+          <h3 id="regions">{t(COPY.salRegionK, $lang)}</h3>
+          <WageMap regionSalary={data.regionSalary} />
+          <!-- The map has every one of these figures on it. The table is for whoever
              wants them in order, on hand, or against their own. -->
-        {#if averages.regions.rows.length}
           <details class="table">
             <summary class="disclose">
               <span class="dc-caret" aria-hidden="true">›</span>
@@ -701,25 +722,29 @@
             </summary>
             {@render averageTable(averages.regions, COPY.salRegionK, COPY.salColRegion, "region")}
           </details>
-        {/if}
-        {@render nsiLine(averages.regions)}
-      </div>
-      <div>
-        <h3 id="sectors">{t(COPY.salSectorK, $lang)}</h3>
-        {@render averageTable(
-          averages.sectors,
-          COPY.salSectorK,
-          COPY.salColSector,
-          "sector",
-          allSectors || prerender ? 0 : FIRST_ROWS
-        )}
-        {#if !prerender && !allSectors && averages.sectors.rows.length > FIRST_ROWS}
-          <button type="button" class="btn wide all" onclick={showAll}>
-            {t(COPY.salShowAll, $lang, { n: averages.sectors.rows.filter((r) => !r.total).length })}
-          </button>
-        {/if}
-        {@render nsiLine(averages.sectors)}
-      </div>
+          {@render nsiLine(averages.regions)}
+        </div>
+      {/if}
+      {#if averages.sectors.rows.length}
+        <div>
+          <h3 id="sectors">{t(COPY.salSectorK, $lang)}</h3>
+          {@render averageTable(
+            averages.sectors,
+            COPY.salSectorK,
+            COPY.salColSector,
+            "sector",
+            allSectors || prerender ? 0 : FIRST_ROWS
+          )}
+          {#if !prerender && !allSectors && averages.sectors.rows.length > FIRST_ROWS}
+            <button type="button" class="btn wide all" onclick={showAll}>
+              {t(COPY.salShowAll, $lang, {
+                n: averages.sectors.rows.filter((r) => !r.total).length,
+              })}
+            </button>
+          {/if}
+          {@render nsiLine(averages.sectors)}
+        </div>
+      {/if}
     </div>
     <details class="method">
       {@render howMade()}
