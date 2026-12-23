@@ -131,6 +131,10 @@
   font-weight: 600;
   color: var(--real-ink);
 }
+/* Not to be pressed: the served page's until it is live, and a step past the last. */
+:is(.segbtn, .chip, .btn):disabled {
+  cursor: default;
+}
 /* Several of them, in a line that wraps. */
 .btns {
   display: flex;
