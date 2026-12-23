@@ -439,7 +439,7 @@ export const COPY = {
   },
   // `/kalendar/`. Its days are where a publisher's releases have landed so
   // far, so one line under the two lists says so for all of them.
-  calH1: { bg: "Кога излизат новите числа", en: "When the new figures come out" },
+  calH1: { bg: "Кога излизат новите данни", en: "When the new figures come out" },
   calLede: { bg: "Най-скоро: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
   calNextH: { bg: "Следващите", en: "Coming up" },
   calLatestH: { bg: "Последно обновени", en: "Updated last" },
@@ -447,8 +447,14 @@ export const COPY = {
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
   calLate: { bg: "закъсняват", en: "running late" },
   calEveryYears: { bg: "излиза веднъж на {n} години", en: "out once every {n} years" },
-  calNoMonth: { bg: "Още без месец", en: "No month yet" },
+  calNoMonth: { bg: "Месецът още не е ясен", en: "Month not known yet" },
   calOr: { bg: "или", en: "or" },
+  calAnd: { bg: "и", en: "and" },
+  // After the period of a release that comes in two parts.
+  calTwice: {
+    bg: "първо приблизително число, после точното",
+    en: "a first estimate, then the full figure",
+  },
   calFlash: { bg: "първа сметка, ще се уточнява", en: "a first count, to be revised" },
   calNote: {
     bg: "Това са дните, в които числата обикновено излизат. Точния ден обявяват самите институции:",
@@ -486,6 +492,15 @@ export const COPY = {
   calFeedRead: { bg: "Изтеглено на {date}", en: "Fetched on {date}" },
   // What each row's figure counts, where no tile already says it.
   calFigYear: { bg: "за година", en: "over a year" },
+  // The part of a release its figure is about, before the figure in a feed's
+  // title, which a news reader shows with no page around it. In the words of
+  // the page the row opens (`verify_render_calendar.mjs`).
+  calOfMinWage: { bg: "минимална работна заплата", en: "minimum wage" },
+  calOfCountry: { bg: "средно за страната", en: "the whole country" },
+  calOfOwners: { bg: "в собствено жилище", en: "in a home they own" },
+  calOfConsumer: { bg: "потребителски кредит", en: "consumer loan" },
+  calOfEuPrices: { bg: "цените спрямо средните в ЕС", en: "prices against the EU average" },
+  calOfHomes: { bg: "цените на жилищата", en: "home prices" },
   calFigFastest: {
     bg: "„{name}“: най-поскъпналата група за година",
     en: "“{name}”: the group that rose most over a year",
@@ -494,8 +509,11 @@ export const COPY = {
     bg: "{name}: най-голямото поскъпване от еврото насам, без най-дребните разходи",
     en: "{name}: the biggest rise since the euro, leaving out the smallest expenses",
   },
-  calFigWageIn: { bg: "средна бруто заплата, {region}", en: "average gross wage, {region}" },
-  calFigWageAll: { bg: "средна бруто заплата в страната", en: "average gross wage, whole country" },
+  calFigWageIn: { bg: "средна брутна заплата, {region}", en: "average gross wage, {region}" },
+  calFigWageAll: {
+    bg: "средна брутна заплата в страната",
+    en: "average gross wage, whole country",
+  },
   calFigDeals: {
     bg: "жилища са купили домакинствата в цялата страна",
     en: "homes bought by households across the country",
@@ -5156,8 +5174,8 @@ export const COPY = {
   },
   // What a ranking's bars are, over the chart: its axis said in words.
   euAxisPriceLevel: {
-    bg: "цените, ако средните в ЕС са 100%",
-    en: "prices, with the EU average as 100%",
+    bg: "цените спрямо средните в ЕС, които са 100%",
+    en: "prices against the EU average, which is 100%",
   },
   euAxisNetEarnings: { bg: "евро на ръка за година", en: "euros a year, take-home" },
   euAxisMinimumWage: { bg: "евро на месец, преди данъка", en: "euros a month, before tax" },
@@ -5174,8 +5192,8 @@ export const COPY = {
     en: "out of work, of everyone working or looking for work",
   },
   euAxisGdp: {
-    bg: "БВП на човек, ако средният в ЕС е 100%",
-    en: "GDP per person, with the EU average as 100%",
+    bg: "БВП на човек спрямо средния в ЕС, който е 100%",
+    en: "GDP per person against the EU average, which is 100%",
   },
   // The unit a table's figures are in, as its column says it.
   euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },

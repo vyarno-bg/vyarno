@@ -246,7 +246,10 @@ export const PAYLOADS = Object.freeze(
       // Written by the payroll refresh and lapsing with the same budget act.
       cadenceDays: 366,
       lapsesAfter: (p) => p?.next?.effective_to ?? p?.effective_to ?? null,
-      name: { bg: "Данък за децата и хонорарите", en: "Tax on fees and relief for children" },
+      name: {
+        bg: "Облекчение за деца и данък върху хонорари",
+        en: "Child tax relief and tax on fees",
+      },
       feeds: {
         bg: "колко данък ти се връща за децата, какво остава от хонорар и облекчението с решение от ТЕЛК",
         en: "how much tax you get back for children, what is left of a fee and the relief with a TELK decision",
@@ -263,10 +266,10 @@ export const PAYLOADS = Object.freeze(
       pages: ["home", "market", "city", "salary", "squares"],
       // НСИ publishes the regional wage series quarterly.
       cadenceDays: 92,
-      name: { bg: "Средна заплата по области", en: "Average wage by oblast" },
+      name: { bg: "Средна заплата по области", en: "Average wage by region" },
       feeds: {
         bg: "сравнението на заплатата ти със средната за твоята област и сравнението между градовете",
-        en: "the comparison of your pay with the average for your oblast, and the comparison between cities",
+        en: "the comparison of your pay with the average for your region, and the comparison between cities",
       },
       refPeriod: (p) => p?.ref_period ?? null,
     },

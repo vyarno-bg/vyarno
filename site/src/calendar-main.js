@@ -5,6 +5,7 @@
  * page is ready as soon as this runs.
  */
 import "./lib/tokens.css";
+import "./lib/disclosure.css";
 import "./lib/desk.css";
 import "./lib/print.js";
 import Calendar from "./Calendar.svelte";

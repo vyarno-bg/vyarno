@@ -18,6 +18,7 @@ import {
   aheadByMonth,
   comingUp,
   daysWords,
+  figurePeriod,
   forPeriod,
   latestByDay,
   latestFirst,
@@ -147,13 +148,30 @@ test("the first sentence names what is still to come, not a release that is late
   assert.equal(named("2027-01-21"), null, "nothing ahead and the sentence says something");
 });
 
+test("a rule's first day is said until it comes, and its year after", () => {
+  const row = {
+    period: "2027",
+    figure: {
+      from: "2027-01-01",
+      period: { bg: "от 1 януари 2027 г.", en: "from 1 January 2027" },
+    },
+  };
+  assert.equal(figurePeriod(row, "bg", ""), "от 1 януари 2027 г.");
+  assert.equal(figurePeriod(row, "en", "2026-12-31"), "from 1 January 2027");
+  assert.equal(figurePeriod(row, "bg", "2027-01-01"), "2027\u00a0г.");
+  // Another period of the figure's own is not a day that passes.
+  const eu = { period: "2026-11", figure: { period: { bg: "2025 г.", en: "2025" } } };
+  assert.equal(figurePeriod(eu, "en", "2027-05-01"), "2025");
+  assert.equal(figurePeriod({ period: "2026-12-03", periodIsDay: true }, "bg", ""), "3.12.2026 г.");
+});
+
 test("an entry's days read as days, in both languages", () => {
   const cases = [
     [[span("2026-12-18", "2026-12-28")], "18–28 декември", "18–28 December"],
     [
       [span("2026-12-26", "2027-01-03"), span("2027-01-15", "2027-01-20")],
-      "26 декември – 3 януари или 15–20 януари",
-      "26 December – 3 January or 15–20 January",
+      "26 декември – 3 януари и 15–20 януари",
+      "26 December – 3 January and 15–20 January",
     ],
     [[span("2027-01-01")], "1 януари", "1 January"],
     [[span("2027-03-01", "2027-03-31")], "март", "March"],

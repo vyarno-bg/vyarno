@@ -67,8 +67,10 @@ test("each row's figure is on the page its link opens, in both languages", { ski
             "through that page's own view/ function (view/releases.js#LEADS)."
         );
         // By the name that page gives it, or the reader looks for another row.
+        // A heading or a row's label opens on a capital and a feed's title not.
         const of = row.figure.of?.[lang];
-        if (of) assert.ok(text.includes(plain(of)), `${path} does not name «${of}»`);
+        const named = !of || text.toLowerCase().includes(plain(of).toLowerCase());
+        assert.ok(named, `${path} does not name «${of}»`);
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, path);

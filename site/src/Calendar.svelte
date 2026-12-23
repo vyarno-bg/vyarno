@@ -14,7 +14,6 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { dateShort } from "./lib/format.js";
   import { lang, langHref } from "./lib/stores.js";
   import { sofiaDay } from "./lib/view/freshness.js";
   import {
@@ -23,6 +22,7 @@
     comingUp,
     dayWords,
     daysWords,
+    figurePeriod,
     forPeriod,
     latestByDay,
     officialCalendars,
@@ -50,11 +50,6 @@
 
   /** Several names as one quoted list: «A“, „B» inside the sentence's own quotes. */
   const quoted = (names, l) => names.map((name) => name[l]).join(l === "bg" ? "“, „" : "”, “");
-
-  /** The period a row's figure is for: its own where it carries one, or the row's. */
-  const period = (row, l) =>
-    row.figure?.period?.[l] ??
-    (row.periodIsDay ? dateShort(row.period, l) : forPeriod(row.period, l));
 </script>
 
 <SiteHeader page="/kalendar/" tagline={COPY.taglineCalendar} />
@@ -107,7 +102,10 @@
                       <span class="sub">{entry.why[l]}</span>
                     {:else if entry.period}
                       <span class="sub">
-                        {t(COPY.calFor, l, { p: forPeriod(entry.period, l) })}
+                        {t(COPY.calFor, l, {
+                          p: forPeriod(entry.period, l),
+                        })}{#if entry.days.length > 1},
+                          {t(COPY.calTwice, l)}{/if}
                       </span>
                     {/if}
                     {#if late}
@@ -141,10 +139,10 @@
               {#each LANGS as l (l)}
                 <a class="lead l-{l}" href={langHref(row.href, l)}>
                   <b>{row.name[l]}</b>
-                  {#if row.figure}<span class="v mono">{row.figure.value[l]}</span>{/if}
+                  {#if row.figure}<span class="v">{row.figure.value[l]}</span>{/if}
                   <span class="sub">
                     {#if row.figure}{row.figure.what[l]},{/if}
-                    {period(row, l)}{#if row.flash}, {t(COPY.calFlash, l)}{/if}
+                    {figurePeriod(row, l, today)}{#if row.flash}, {t(COPY.calFlash, l)}{/if}
                   </span>
                 </a>
               {/each}
@@ -168,8 +166,9 @@
         </span>
       {/each}
     </p>
-    <details class="how">
-      <summary>
+    <details class="method">
+      <summary class="disclose">
+        <span class="dc-caret" aria-hidden="true">›</span>
         <span class="l-bg">{COPY.calHowH.bg}</span>
         <span class="l-en">{COPY.calHowH.en}</span>
       </summary>
@@ -296,9 +295,8 @@
   .v {
     font-size: var(--fs-h3);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    /* A space in the mono face is a whole digit wide. */
-    word-spacing: -0.3em;
   }
   .sub {
     display: block;
@@ -338,7 +336,7 @@
     margin-top: 32px;
   }
   .note,
-  .how p {
+  .method p {
     max-width: var(--measure);
     margin: 10px 0 0;
     font-size: var(--fs-body);
@@ -349,19 +347,10 @@
     margin-right: 14px;
     color: var(--ink);
   }
-  .how {
+  .method {
     margin-top: 10px;
   }
-  .how summary {
-    width: fit-content;
-    font-size: var(--fs-body);
-    color: var(--real-ink);
-    cursor: pointer;
-  }
   @media (pointer: coarse) {
-    .how summary {
-      padding-block: 11px;
-    }
     .note a {
       padding-block: 10px;
     }

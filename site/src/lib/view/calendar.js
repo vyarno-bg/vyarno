@@ -11,7 +11,7 @@
  * `scripts/verify_view_calendar.mjs`.
  */
 import { COPY, t } from "../content.js";
-import { periodLong, periodMonths } from "../format.js";
+import { dateShort, periodLong, periodMonths } from "../format.js";
 
 /**
  * Where «Последно обновени» is served as Atom, before `langHref` puts it in a
@@ -143,12 +143,26 @@ function spanWords({ from, to }, lang) {
       `${dayWords(from, lang)}\u00a0– ${dayWords(to, lang)}`;
 }
 
-/** An entry's days in words: «26 декември – 3 януари или 15–20 януари». */
+/**
+ * An entry's days in words: «26 декември – 3 януари и 15–20 януари». Two
+ * stretches are two releases, a first count and the full one, and both come.
+ */
 export const daysWords = (days, lang) =>
-  days.map((span) => spanWords(span, lang)).join(` ${t(COPY.calOr, lang)} `);
+  days.map((span) => spanWords(span, lang)).join(` ${t(COPY.calAnd, lang)} `);
 
 /** A period as a neighbour says it: a quarter by its months, a year with «г.». */
 export const forPeriod = (value, lang) =>
   /^\d{4}$/.test(String(value)) && lang === "bg"
     ? `${periodLong(value, lang)}\u00a0г.`
     : periodMonths(value, lang);
+
+/**
+ * The period a row's figure is for: its own where it carries one, or the row's.
+ * «от 1 януари 2027 г.» is news until that day, and the row was built before
+ * it, so from then on the reader's day drops it.
+ */
+export const figurePeriod = ({ figure, period, periodIsDay }, lang, today) => {
+  const begun = Boolean(today && figure?.from && today >= figure.from);
+  if (figure?.period && !begun) return figure.period[lang];
+  return periodIsDay ? dateShort(period, lang) : forPeriod(period, lang);
+};
