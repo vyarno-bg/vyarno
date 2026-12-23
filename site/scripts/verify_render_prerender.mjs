@@ -176,8 +176,7 @@ test(
       ["the month the headline describes", said(headline.ref_period)],
       ["the unemployment rate", `${bgDecimal(unemployment.value)}%`],
       ["the month unemployment describes", said(unemployment.ref_period)],
-      // Lower-cased, because the label it closes is a sentence.
-      ["the fastest-rising division's name", fastest.bg_name.toLowerCase()],
+      ["the fastest-rising division's name", `„${fastest.bg_name}“`],
     ]) {
       assert.ok(
         html.includes(text),
