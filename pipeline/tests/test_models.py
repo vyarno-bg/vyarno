@@ -75,10 +75,9 @@ def test_category_observation_carries_index_history():
 def _category_kwargs(**overrides):
     """A complete, valid CategoryObservation kwargs set, minus overrides.
 
-    Complete on purpose: an earlier version of the empty-index test omitted
-    `api_url_index` and `latest_index` as well, so pydantic rejected it for
-    the missing fields and the test passed without ever reaching the
-    index_by_year validator it claimed to exercise.
+    Complete on purpose: with a second field missing pydantic refuses the row for
+    that one, and a test of the index_by_year validator passes without reaching
+    it.
     """
     kwargs = {
         "dataset": "prc_hicp_minr",

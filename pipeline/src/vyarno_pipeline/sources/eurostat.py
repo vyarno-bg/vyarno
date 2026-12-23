@@ -39,8 +39,8 @@ WHY WE FETCH THE WHOLE BG SLICE IN ONE CALL
 Multi-value `coicop18` filters (`A+B+C`) return 200 OK with no value rows — the
 query fails *successfully*. An UNFILTERED query (geo + unit only) returns the
 complete BG slice in a single response (~570 KB for 78 months of index data,
-~6 s), verified value-for-value against a per-code fan-out. Since we publish 13
-divisions and ~50 groups, fan-out would mean ~130 requests per refresh.
+~6 s), verified value-for-value against a per-code fan-out, which would cost two
+requests for every division and group instead.
 
 What makes the single call safe is `_require_codes`: every code we intend to
 publish must be present in the response, or the fetch raises. A truncated or
@@ -347,9 +347,8 @@ def group_codes_in_basket(weights: HicpCube) -> list[str]:
 
     Discovered from the weights cube rather than hardcoded: the group set is
     country- and vintage-specific. Groups with a zero weight are excluded —
-    Eurostat carries them for structural completeness (BG has four: CP013,
-    CP082, CP101, CP103) but publishes no rate for them, so a card for one
-    would be an empty row the user cannot act on.
+    Eurostat carries them for structural completeness but publishes no rate for
+    them, so a card for one would be an empty row the user cannot act on.
     """
     latest = _latest_time(weights.rows)
     return sorted(
@@ -517,25 +516,18 @@ def fetch_ses_earnings_bg(geo: str = "BG") -> dict[str, Any]:
 # paid. Standalone land, agricultural land, garages, shops and offices are out,
 # as are gifts, inheritances, court-executor sales and self-build. That is why
 # the register's «Продажби» column may never be quoted beside these — it counts
-# every sale deed and runs more than twice as high.
+# every sale deed, so it is the higher number for the same quarter.
 HOUSE_SALES_COUNT_DATASET = "prc_hpi_hsnq"  # number of dwellings sold
 HOUSE_SALES_VALUE_DATASET = "prc_hpi_hsvq"  # what was paid for them
 HOUSE_PRICE_INDEX_DATASET = "prc_hpi_q"  # the official house price index
 # The SAME index deflated by the national accounts deflator for private final
-# consumption, on the same 2015 base and the same 85 quarters.
+# consumption, on the same base and over the same quarters.
 #
 # **It is the difference between the two most important sentences this page can
-# say.** Nominally the index sits 77% above its 2008 peak; deflated it sits
-# below it. A site whose whole subject is the gap between a number and what it
-# buys cannot draw twenty-one years of property prices in the money of the day
-# and leave the other line unavailable — that is the correction it exists to
-# make, applied to everything except this.
+# say**: where prices stand against the 2008 peak in the money of the day, and
+# where they stand in what that money buys. A site about that gap cannot draw
+# the first line and leave the second out.
 HOUSE_PRICE_REAL_DATASET = "tipsho30"
-
-# `DW_EXST`, not `DW_EXIST`. A misspelled purchase code filters the cube to
-# nothing and Eurostat answers 200 with an empty `value` — the query fails
-# successfully, which is the failure mode `_require_periods` exists to catch.
-PURCHASE_CODES: tuple[str, ...] = ("TOTAL", "DW_NEW", "DW_EXST")
 
 # No `sinceTimePeriod` on any of these, deliberately.
 #
@@ -643,9 +635,9 @@ def house_api_url(dataset: str, params: dict[str, Any]) -> str:
 def fetch_house_sales_count_bg(geo: str = "BG") -> CubeFetch:
     """Dwellings SOLD per quarter, split new / existing / total.
 
-    The count half of the average deal, and the series that carries the part of
-    this market nobody states out loud: transactions have been falling while
-    prices rise. Rows are {freq, unit, geo, time, purchase, value}.
+    The count half of the average deal, and the one that says whether a market
+    whose prices move is also busier or quieter. Rows are {freq, unit, geo,
+    time, purchase, value}.
     """
     params = {"format": "JSON", "lang": "EN", "geo": geo, "unit": "NR"}
     rows = _cube_to_rows(_get(f"{BASE}/{HOUSE_SALES_COUNT_DATASET}", params, timeout=60.0))

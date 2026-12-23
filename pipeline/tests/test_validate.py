@@ -537,15 +537,11 @@ def test_coverage_checks_the_DIVISION_series_and_not_only_its_groups():
 
 
 def test_coverage_requires_the_caller_to_name_the_year_window():
-    """`years` is not optional, and that is the fix rather than the omission.
+    """A default window would have to end somewhere, and any year is wrong.
 
-    This replaces `test_coverage_defaults_to_2020_through_2026`, which pinned a
-    hardcoded `range(2020, 2027)` default. That default demanded the current
-    year while `rows_to_yearly_index` deliberately drops it until December is
-    published, so it raised on correct data for most of any given year — and
-    the test's own name would have needed editing every January to stay true.
-    The gate is unchanged for every real caller: `cli.py` has always passed the
-    completed-year window explicitly.
+    The current one is demanded while `rows_to_yearly_index` drops it until
+    December is published, so the gate raises on correct data for most of the
+    year. `cli.py` passes the window of completed years.
     """
     with pytest.raises(TypeError):
         validate_coverage([_cat("CP01", years=(2020, 2026))])  # type: ignore[call-arg]

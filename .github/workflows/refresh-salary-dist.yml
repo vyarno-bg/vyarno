@@ -5,7 +5,7 @@
 # measures it, at Eurostat's own level. The re-levelling onto НСИ's national
 # all-activities average happens in the reader's browser, against whatever
 # `sector_salary.json` is live at the time (`cli.py#_refresh_salary_dist`,
-# `docs/data-sources.md` §"Salary distribution").
+# `docs/sources/eurostat.md` §"Salary distribution").
 #
 # So there is no ordering to respect here and no run to wait for: publishing
 # this while an НСИ payload is mid-refresh cannot produce a ladder at the wrong

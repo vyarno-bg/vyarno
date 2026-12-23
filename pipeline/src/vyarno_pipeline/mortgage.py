@@ -349,7 +349,7 @@ def cross_check_outstanding(
 
 # The four fixation buckets are the whole of new housing lending, so they add
 # up to the total БНБ prints beside them. The slack is rounding on five printed
-# figures, not a modelling allowance — at €767m a month, 0.05 is 0.007%.
+# figures, not a modelling allowance: a ten-thousandth of a month's lending.
 FIXATION_SUM_TOLERANCE_EUR_M = 0.05
 
 # A BUCKET is not a market average and cannot be bounded like one. The thin ones

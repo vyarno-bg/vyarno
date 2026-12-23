@@ -27,6 +27,7 @@ refresh, not an untouched one.
 | 7 | Flash marker | A headline that does not say which Eurostat release it came from |
 | 8 | Sector wages | An НСИ by-activity headline that was computed rather than selected |
 | 9 | Unemployment | A headline that is not the series' own cell, or a status flag nobody can look up |
+| 10 | EU comparison | A block out of date or in another unit, a member absent without being named, or Bulgaria's row at odds with the site's own figure |
 
 ## Gate 1 — classification agreement
 
@@ -113,9 +114,10 @@ payloads still share.
 `headline_rate_pct`.
 
 The band is loose because Σ(w·r) is not an identity — a 12-month window
-straddles December's chain link, so on correct BG data it sits 0.156 pp from the
-headline. The precise check is gate 2; this one is a band a real error cannot
-slip through. See [`math.md`](./math.md) §"Two reconciliations".
+straddles December's chain link, so on correct data the two differ by up to a
+few tenths of a point, by method. The precise check is gate 2; this one is a
+band a real error cannot slip through. See [`math.md`](./math.md) §"Two
+reconciliations".
 
 **What to do when it trips:** something is badly wrong — a weight vector off by
 an order of magnitude, a rate cube from the wrong country, a headline from a
@@ -202,12 +204,12 @@ rather than an error payload:
   extracts for each aggregate and for the list's total, whose index extract
   starts at a different year than the headline's.
 
-93 calls at the 2026-11 release, 54 on a flash. Which URLs are covered is load-bearing: a row's link on the site resolves to
-`api_url_index` whenever the anchor is a year, and every group row carries its
-own pair, so a gate checking division rates alone would not be gating
-provenance. Sampling one group per division is a deliberate cost trade — group
-URLs are built by the same two functions as the divisions', so a shape change
-breaks them together.
+The run prints how many that comes to. Which URLs are covered is load-bearing: a
+row's link on the site resolves to `api_url_index` whenever the anchor is a
+year, and every group row carries its own pair, so a gate checking division
+rates alone would not be gating provenance. Sampling one group per division is a
+deliberate cost trade — group URLs are built by the same two functions as the
+divisions', so a shape change breaks them together.
 
 Eurostat returns **200 OK with an error JSON payload** on rate-limit and invalid
 params, so `cli.py#_is_real_estat_cube` requires `dimension` **and** `value`
@@ -565,10 +567,10 @@ Two blocks, run before either payload is written.
    source they keep every series plausible **and** keep the derivation
    reproducing exactly — this is the only check that sees it.
 3. **The average is in €10k–€500k.** Measured on the real series before it was
-   written: the published run is €30,250 to €82,786, so the band is roughly
-   three times wider at each end. It is watching for a unit error, not a market
-   move, and tightening it around the current level would make it fail on the
-   market doing something.
+   written, at about €30,000 to €83,000 by 2026-Q1, so the floor is a third of
+   the low and the ceiling six times the high. It is watching for a unit error,
+   not a market move, and tightening it around the current level would make it
+   fail on the market doing something.
 4. **The EU comparison is complete, on the named base, and Bulgaria's row is
    the page's own.** Every member except the ones `HOUSE_EU_NOT_PUBLISHED`
    names, and both aggregates, carry a series in each EU block; each starts at
@@ -625,7 +627,7 @@ like a percentage:
   years before the payload's. A wrong `sex` or a region doubled breaks a sum;
   two codes swapped break neither, so the fetch checks each code's label first.
 
-**Gate 6 runs over the seventeen published `api_url`s**, body-checked. Those are the
+**Gate 6 runs over every published `api_url`**, body-checked. Those are the
 queries the page links for "check it yourself", so a dead one costs the page its
 argument rather than a footnote. It is the `api_url`s rather than the databrowser
 pages because Eurostat answer a rate-limited or malformed query with 200 OK and
@@ -802,8 +804,8 @@ OK: wrote mortgage.json — new_business AAR=2.41% / APRC=2.75% (2026-06), outst
 
 An exit **4** here is usually the БНБ TLS quirk — their server omits an
 intermediate certificate, so a client with no cached copy of it cannot complete
-the chain. The error message points at the fix; `data-sources.md` §БНБ has the
-detail.
+the chain. The error message points at the fix, in
+[`bnb.md`](./sources/bnb.md) §"TLS setup".
 
 ## Credit gates (`--source credit`)
 
@@ -821,17 +823,17 @@ label, where the value is perfectly plausible for what it is.
 | **Freshness** (150 days) | Any one series quietly stopping while the rest carry on, on the same walk and window the mortgage arm uses: every monthly block, its APRC, its stock rate and BSI's savings pair. The two volumes carry no month of their own and are printed under their rate's, so each is read at that month and refused when it does not have it (`credit.py#volume_at`) | 3 |
 
 The euro amounts need their own, because **a volume band is not a rate band**:
-the stock blocks run from €0.2 bn to €18.6 bn, so one range over all of them
+the stock blocks differ by two orders of magnitude, so one range over all of them
 admits every cell in the workbook.
 
 | Gate | What it catches | Exit |
 |---|---|---|
-| **Per-block volume bands** (`credit.py#STOCK_BANDS`) | «Други кредити» at €0.29 bn read into the consumer slot, forty times too small. The two large blocks overlap because over nineteen years they have occupied the same range, so what a band separates is orders of magnitude, not today's levels. It does **not** catch a maturity bucket read as its block's total — `bnb.py` asserts the blank maturity label for that | 3 |
-| **Card nesting** (`validate_card_nesting`) | БНБ's «в т.ч.» read flat. €695 m ⊃ €490 m ⊃ €371 m, and summed instead of contained they report roughly twice what is owed — every one of the three being a believable card balance is what makes this worth a gate | 3 |
+| **Per-block volume bands** (`credit.py#STOCK_BANDS`) | «Други кредити» read into the consumer slot, forty times too small. The two large blocks overlap because over nineteen years they have occupied the same range, so what a band separates is orders of magnitude, not today's levels. It does **not** catch a maturity bucket read as its block's total — `bnb.py` asserts the blank maturity label for that | 3 |
+| **Card nesting** (`validate_card_nesting`) | БНБ's «в т.ч.» read flat. The overdraft block holds the card balances, which hold the part charged interest, and summed instead of contained they report roughly twice what is owed — every one of the three being a believable card balance is what makes this worth a gate | 3 |
 | **Three БНБ-vs-ЕЦБ cross-checks** (`cross_check_stock_rate`, 0.30 pp) | A workbook column drifting away from the ЕЦБ series it is. The card cell against `A2Z3` (observed 0.014 pp), the overdraft block **less its card sub-block** against `A2Z1` (0.021 pp), and the four blocks blended by volume against `A20` (0.049 pp) | 3 |
 | **The blend** (`blended_stock_rate`) | **The only gate that catches a wrong euro amount.** Transposing the consumer and housing volumes leaves four believable amounts and four believable rates, and moves the blend by almost a full point away from a figure the ЕЦБ publish independently | 3 |
-| **NPL band + ordering** (`validate_npl_scopes`) | CBD2 switching `I3632` to a fraction, so «0,02% не се обслужват»; and the two counterparty codes swapped, which leaves both figures plausible while the page says the opposite of the truth. Corporates have run above households in all 25 published quarters. It does **not** assert households below the whole-portfolio ratio — that was false before 2024 | 3 |
-| **NPL freshness** (300 days) | Two quarterly release cycles passing with nothing landing. Wider than the 150-day MIR window on purpose: CBD2 lands about five months after its quarter, so 2026-Q1 is already 139 days old on the day it is the freshest published | 3 |
+| **NPL band + ordering** (`validate_npl_scopes`) | CBD2 switching `I3632` to a fraction, so «0,02% не се обслужват»; and the two counterparty codes swapped, which leaves both figures plausible while the page says the opposite of the truth. Corporates have run above households in every quarter CBD2 have published. It does **not** assert households below the whole-portfolio ratio — that was false before 2024 | 3 |
+| **NPL freshness** (300 days) | Two quarterly release cycles passing with nothing landing. Wider than the 150-day MIR window on purpose: CBD2 lands about five months after its quarter, so a quarter is already some 140 days old on the day it is the freshest published | 3 |
 
 ## Which gates run for which `--source`
 
@@ -844,7 +846,7 @@ admits every cell in the workbook.
 | `city-price` | bounds [100, 10000] €/m², per city; a count below 60% of that city's own, or a city-year dropping over 20% of its rows, raises inside `imot.py` — and the arm **catches it and skips that city**, because one unreadable city is not a reason to publish nothing for the other twenty-six. The skip is reported, never silent. Then `validate_city_price` on the payload: every code one `regions.py` covers, no duplicate, a name in both languages, the median inside its own min-max, the published years unbroken and in order, and the headline since-baseline percentage equal to the newest year's | Publishes `n_dropped` per city-year, so the drop is never silent; `snapshot_date` off имот.bg's own list, so the payload is dated by them rather than by us; and `city_pages` beside `cities`, so a city nobody read is never reported as one имот.bg do not publish |
 | `region-salary` | all 28 области present, no district row we do not name, София-city the maximum. The connector guards exit 2; the payload gate exits 3 | Three-part regression guard on the row selector — an off-by-one that shifts every reading by one област passes any two of them |
 | `sector-salary` | gate 8 (below) + three connector guards, else exit 2 / exit 3 | Both language editions must agree cell for cell |
-| `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to today's София average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
+| `salary-dist` | No published-JSON gate. The arm fetches, transforms and writes | **The P1 floor is not here.** It applies after the ladder is re-levelled to НСИ's national average, which happens in the reader's browser (`mirror.js#composeLadder`, minimum wage out of `payroll.json`) — flooring an unlevelled rung would floor a number that is not a wage |
 | `payroll` | the six payroll gates (above) over the assembled payload and the benefits and tax-rules gates over the other two, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, the ЗБДОО passage the benefit amounts are in and each act behind a child relief or a fee. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `eu-compare` | gate 10 (above) over the six blocks and the pay history, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the eight published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
@@ -922,6 +924,7 @@ GATE FAILED: classification: 1 code(s) mean different things in the two cubes �
 | `2` | Input / transform error (wrong shape, missing data) |
 | `3` | A validation gate failed |
 | `4` | Network / HTTP error (upstream down, timeout, rate-limit, БНБ TLS chain) |
+| `5` | The publisher never answered an unattended run (`--retry-network`), after every retry. `refresh.yml` ends green on it and `watch.py` asks again |
 
 These are stable; scripts and CI rely on them.
 
@@ -942,7 +945,7 @@ These are stable; scripts and CI rely on them.
 
 | Where | Question it answers | Runs |
 |---|---|---|
-| `pipeline/tests/test_validate.py` (gates 1-8), `test_house_market.py`, `test_nsi_housing.py`, `test_mortgage.py` (the three sets above that this page numbers nowhere) | Does the gate raise on the wrong value it exists to catch? | `pytest -q` |
+| `pipeline/tests/test_validate.py` (gates 1-9), `test_eu_compare.py` (gate 10), `test_house_market.py`, `test_nsi_housing.py`, `test_mortgage.py` (the three sets above that this page numbers nowhere) | Does the gate raise on the wrong value it exists to catch? | `pytest -q` |
 | `pipeline/tests/test_cli_dispatch.py` (`ARM_GATES`) | Does every arm still call each of its gates, inside the handler that exits 3, **before** it writes? Read off `cli.py`'s source, because most arms have no fixture that could make their gate raise | `pytest -q` |
 | `pipeline/tests/test_cli.py`, `test_cli_mortgage.py`, `test_cli_payroll.py` | On recorded upstream responses: does the wrong value reach the gate, abort the run before publishing and exit with the documented code? | `pytest -q` |
 | `test_published_contracts.py`, `test_mortgage.py` (published section), `site/scripts/verify_data_contracts.mjs` | Does the JSON **committed in this repo** still satisfy what the gate promised? | `pytest -q`, `npm run verify:math` |

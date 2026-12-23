@@ -64,11 +64,11 @@ than the fetch date — "the day they published" rather than "the day we looked"
 `year=` is safe and is used: a year with no data returns no literal at all and
 the page drops to about a quarter of its size, which the district floor catches.
 
-**3. Publish a truncated parse as a small city.** District counts run from 141
-(София) to 7 (Ловеч), so a flat floor cannot serve both: 20 would reject twelve
-real cities, and 5 would accept a Sofia page that returned a fragment. The floor
-is therefore a share of what that city itself publishes — see
-`_min_districts_for`.
+**3. Publish a truncated parse as a small city.** София has some twenty times
+the districts of the smallest city, so a flat floor cannot serve both: 20 would
+reject a dozen real cities, and 5 would accept a Sofia page that returned a
+fragment. The floor is therefore a share of what that city itself publishes —
+see `_min_districts_for`.
 
 **4. Drop rows silently.** The `[100, 10000]` sanity bounds stay: the sub-100
 values in the history are sentinels rather than cheap flats (Burgas 2008 has a
@@ -77,14 +77,13 @@ values in the history are sentinels rather than cheap flats (Burgas 2008 has a
 values that are uniformly junk. What changes is that the drop is counted,
 published per city-year as `n_dropped`, and gated — see `MAX_DROPPED_SHARE`.
 
-THE «обновена на» EXTRACTOR IS GONE
------------------------------------
+THERE IS NO «обновена на» STAMP
+-------------------------------
 
-There is no «обновена на» stamp on these pages to read. Probed across all 27
-cities for the current year plus Sofia back to 2000: zero pages contain the
-substring «обновен» in any case. The `<select name="date">` list above is the
-date имот.bg actually serve, and it is a stronger provenance claim than a stamp
-would have been — every option on it is a snapshot they hold.
+Probed across all 27 cities for the current year plus Sofia back to 2000: zero
+pages contain the substring «обновен» in any case. The `<select name="date">`
+list above is the date имот.bg actually serve, and it is a stronger provenance
+claim than a stamp would be — every option on it is a snapshot they hold.
 """
 
 from __future__ import annotations
@@ -135,20 +134,21 @@ MAX_DROPPED_SHARE = 0.20
 
 # The district floor, as a share of what that city publishes today.
 #
-# **A flat count cannot do this job.** Counts run 141 (София) to 7 (Ловеч), so a
-# floor of 20 rejects twelve real cities outright and a floor of 5 accepts a
-# София page that returned five rows because the regex caught a fragment. The
-# floor is therefore relative to `regions.py#imot_districts`, that city's own
-# count on the probe date, with a small absolute floor under it.
+# **A flat count cannot do this job.** София has some twenty times the
+# districts of the smallest city, so a floor of 20 rejects a dozen real cities
+# outright and a floor of 5 accepts a София page that returned five rows
+# because the regex caught a fragment. The floor is therefore relative to
+# `regions.py#imot_districts`, that city's own count on the probe date, with a
+# small absolute floor under it.
 #
 # **How this tells a real drift from a truncated parse.** имот.bg do retire and
-# merge districts — София moved 143 → 141 between the last published payload and
-# the probe, about 1.4%. A truncated parse is not a few per cent, it is an order
-# of magnitude: the failure mode is a regex catching one fragment, which yields
-# single digits against a three-figure expectation. 60% sits far above any drift
-# imot.bg has shown and far below any fragment. A city that legitimately shrinks
-# past it fails the run, which is the right outcome — somebody looks, and the
-# dated table is updated in the same commit as the finding.
+# merge districts, a per cent or two of София's at a time. A truncated parse is
+# not a few per cent, it is an order of magnitude: the failure mode is a regex
+# catching one fragment, which yields single digits against a three-figure
+# expectation. 60% sits far above any drift imot.bg has shown and far below any
+# fragment. A city that legitimately shrinks past it fails the run, which is
+# the right outcome — somebody looks, and the dated table is updated in the
+# same commit as the finding.
 _MIN_DISTRICT_SHARE = 0.60
 _MIN_DISTRICT_FLOOR = 5
 
@@ -175,8 +175,8 @@ _MIN_DISTRICT_FLOOR = 5
 # its 2007 having dropped to 6 districts of a current 13.
 #
 # The thresholds are deliberately low, because the depth is the point: on the
-# 2026-08-09 probe every one of the 26 non-Sofia cities keeps a trend, most of
-# them reaching 2003 to 2007.
+# 2026-08-09 probe almost every city keeps a trend, most of them reaching 2003
+# to 2007.
 #
 # **The two cross at 15 districts, so which one decides depends on the city.**
 # For the 16 cities at or below that — Ловеч at 7 through Враца, Габрово and

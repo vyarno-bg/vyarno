@@ -77,9 +77,8 @@ stronger guard in three parts, and all three have to hold:
    2026-Q1), and a selector that drifted onto the statistical-region rows above
    the districts, or off by one row, breaks it.
 
-What the three catch together that the old one could not: an off-by-one that
-shifts every reading by one область keeps `cap > province` true while putting
-Varna's wage under Dobrich's name.
+It takes all three: an off-by-one that shifts every reading by one област keeps
+Sofia-city above any one province while putting Varna's wage under Dobrich's name.
 
 THE BY-SECTOR TABLE (`Labour_1.1.2.1`)
 --------------------------------------

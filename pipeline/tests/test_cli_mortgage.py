@@ -335,7 +335,7 @@ def test_exit_4_when_bnb_is_unreachable_and_hints_at_the_tls_quirk(tmp_path):
     )
     result = _run(tmp_path)
     assert result.exit_code == 4
-    assert "BNB TLS setup" in result.output, (
+    assert "docs/sources/bnb.md §'TLS setup'" in result.output, (
         "the operator needs to be pointed at the documented fix"
     )
 

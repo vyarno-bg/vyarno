@@ -752,11 +752,11 @@ figure as a fifth term double-counts it. Every addend ships beside the total in
 
 **The subtraction exists because the two publishers draw one boundary
 differently.** ЕЦБ `A2Z1` «revolving loans and overdrafts» excludes card credit;
-БНБ's «Овърдрафт» includes it. The page already showed the ЕЦБ's 6.45%, so the
-amount beside it has to be the block less its card sub-block, and the rate is a
+БНБ's «Овърдрафт» includes it. The page shows the ЕЦБ's rate, so the amount
+beside it has to be the block less its card sub-block, and the rate is a
 volume-weighted removal rather than a difference of rates. **What proves the
-subtraction happened is that the rate it leaves is the one the ЕЦБ publish** —
-€205 m at 6.46% looks no more right than €695 m at 13.2%, so the gate is the
+subtraction happened is that the rate it leaves is the one the ЕЦБ publish**:
+either amount beside either rate looks right on its own, so the gate is the
 evidence and not the arithmetic.
 
 **The blend is the average `/credit/` prints under the four blocks**, as ours:
@@ -770,7 +770,8 @@ blend by almost a full point.
 **A ratio is not a rate, and the NPL figures are ratios of two stocks the ЕЦБ
 publish already divided.** Nothing here computes them; `I3632` is
 `gross non-performing / total gross loans and advances` at the counterparty scope
-asked for, and the only decision is which scope — `docs/data-sources.md` §CBD2.
+asked for, and the only decision is which scope —
+[`ecb.md`](./sources/ecb.md) §"CBD2 — the household NPL ratio".
 
 ## What households have against what they owe — one division, one population
 
@@ -788,10 +789,10 @@ reason: «данните за кредитите за потребление и 
 само за сектор Домакинства», so two of their four blocks are S.14 while every
 BSI series is S.14+S.15. A ratio taken across that seam is two populations
 divided by each other, and it would be wrong under any caption available for it.
-BSI has run 2.2–6.1% above БНБ across the window, above it in all 54 months, and
+BSI has run a few per cent above БНБ in every month of the window, and
 `credit.py#cross_check_household_stock` fails on a gap that is negative or wide.
 
-**The window is 54 months because the deposit series has no more.** Both lines
+**The window starts at 2022-01 because the deposit series does.** Both lines
 are cut to the months both publish, and `validate_savings_window` is what holds
 that: the loan side reaches 2007 on БНБ's workbooks, so drawing the longer line
 on alone is the available mistake, and two lines over two windows would put a
@@ -1076,7 +1077,7 @@ upstreams.** Probed 2026-08-06: `earn_ses_monthly` carries BG at no NACE section
 at all; `nace_r2=J` returns an empty `value` map over a `nace_r2` dimension of
 size 0, and the categories the cube does carry for BG are broad groupings, of
 which only the whole-economy one is populated
-([`data-sources.md`](./sources/nsi.md) §"gross wage by economic activity" has
+([`nsi.md`](./sources/nsi.md) §"gross wage by economic activity" has
 the probes). So the site can report a distance from an average and cannot report
 a position in a distribution.
 
@@ -1153,10 +1154,10 @@ Past 5 000 000 € it asks for a smaller sum instead of printing five-digit area
 
 ## The property market
 
-Four figures on `/market/`, and the provenance rule they exist under: **a figure
-we computed says so, states the arithmetic in words, and links the query that
-returns its inputs.** The page's readers are the ones most likely to disbelieve
-it, which is exactly why nothing there rests on being trusted.
+The figures we compute on `/market/`, and the provenance rule they exist under:
+**a figure we computed says so, states the arithmetic in words, and links the
+query that returns its inputs.** The page's readers are the ones most likely to
+disbelieve it, which is exactly why nothing there rests on being trusted.
 
 **The one link under a figure is the query that returns it.** Eurostat's
 databrowser opens a dataset with all of its units at once — `prc_hpi_hsnq`
@@ -1200,7 +1201,7 @@ which are prose and are therefore read and dated rather than checked:
 So the quotient is the mean price paid per dwelling sale, land included, VAT
 included on new builds, and the buyer's own purchase costs excluded — which is
 why the page calls it what a home costs rather than what buying one costs. Both
-scope reads are in [`data-sources.md`](./data-sources.md) §"The property cubes"
+scope reads are in [`eurostat.md`](./sources/eurostat.md) §"The property cubes"
 with their URLs.
 
 Published in `house_market.json` rather than derived in the browser, and that is
@@ -1373,12 +1374,11 @@ nobody took.
 years = avg_deal_eur / (nsi_monthly_gross_eur × 12)
 ```
 
-**The one cross-publisher figure on the page**, and the reason it is computed in
-the reader's tab: the numerator is Eurostat's and the denominator is НСИ's, and
-`docs/legal.md` §НСИ forbids distributing производни и сборни произведения — so
-neither published file may carry the other's number. The two stay apart all the
-way to the browser and meet in `mirror.js`, the same pattern the salary ladder
-uses.
+**A cross-publisher figure**, and the reason it is computed in the reader's tab:
+the numerator is Eurostat's and the denominator is НСИ's, and `docs/legal.md`
+§НСИ forbids distributing производни и сборни произведения — so neither
+published file may carry the other's number. The two stay apart all the way to
+the browser and meet in `mirror.js`, the same pattern the salary ladder uses.
 
 **Gross, not net**, and the caller has to pass a gross figure. A net wage
 depends on the payroll table of the year that converted it, which would put a

@@ -42,14 +42,14 @@ makes the checks a person would, and pushes a branch whose pull request opens
 itself.
 
 The same 403 is why no CI job and no `make citations` can hold these figures
-against their source. The weekly citation check reports all 28 of them
-UNCHECKED by name, which is honest and is not verification. **So this is the one
-payload on the site whose numbers a second party never re-reads** — 3,066 cells
-across 27 cities and 511 city-years, and the only standing check on them is the
-connector's own internal consistency, which is clean and is a different claim.
-`docs/legal.md` and `data-sources.md` each carry one half of that; this
-paragraph is the two of them in one place, because separately neither says that
-the payload can also go stale in silence.
+against their source. The weekly citation check reports all 28 of them UNCHECKED
+by name, which is honest and is not verification. **So this is the one payload
+on the site whose numbers a second party never re-reads**, every city and every
+year of it, and the only standing check on them is the connector's own internal
+consistency, which is clean and is a different claim. `docs/legal.md` and
+`data-sources.md` each carry one half of that; this paragraph is the two of them
+in one place, because separately neither says that the payload can also go stale
+in silence.
 
 **The reminder is `freshness-check.yml`, every Monday once the reading is 31
 days old**, by `alertDays` on the payload's row in `payloads.js`. It comes early
