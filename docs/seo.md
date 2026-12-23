@@ -568,10 +568,8 @@ reader's browser.
 **A page is sent when its words moved.** The run builds the commit it announced
 last and the one now live, and compares every page the sitemap lists: title,
 description and text, without the markup, the structured data or the footer's
-build stamp. The December inflation refresh moves six addresses that way, `/`,
-`/how/` and `/market/` in both languages. The sitemap's `lastmod` cannot answer
-this, because it moves with a payload and stands still when the copy is
-rewritten.
+build stamp. The sitemap's `lastmod` cannot answer this, because it moves with a
+payload and stands still when the copy is rewritten.
 
 **A new figure is announced on a schedule**, at 11:47 and 18:47 UTC, because a
 refresh merges itself with the workflow token and GitHub starts no run for what
