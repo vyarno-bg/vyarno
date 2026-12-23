@@ -118,7 +118,10 @@ export const YOUNG_FAMILY_RELIEF = Object.freeze({
  * от 1.01.2010 г.) and up to two properties of any kind held «повече от 5
  * години» (б. „б“, ДВ, бр. 95 от 2006 г.). чл. 33, ал. 1 takes 10 на сто off the
  * gain as expenses (ДВ, бр. 95 от 2006 г.); чл. 48, ал. 1 taxes the rest at 10
- * на сто (изм. ДВ, бр. 113 от 2007 г., в сила от 1.01.2008 г.).
+ * на сто (изм. ДВ, бр. 113 от 2007 г., в сила от 1.01.2008 г.). чл. 13, ал. 1,
+ * т. 26 exempts «имущество, придобито по наследство и завет» with no term and
+ * no count: as promulgated in ДВ, бр. 95 от 2006 г., and unchanged in the text
+ * consolidated to ДВ, бр. 110 от 2026 г.
  */
 export const SALE_INCOME_TAX = Object.freeze({
   from: "2010-01-01",

@@ -195,7 +195,7 @@ export const COPY = {
   },
   keptSum: {
     bg: "Това е сборът на заплатите, които това устройство помни.",
-    en: "This is the pays kept on this device, added up.",
+    en: "These are the wages kept on this device, added up.",
   },
   rememberForget: {
     bg: "Изтрий запазеното от това устройство",
@@ -4795,6 +4795,7 @@ export const COPY = {
     bg: "имот, купен за {from} и продаден за {to}",
     en: "a property bought for {from} and sold for {to}",
   },
+  dealEgSellAlone: { bg: "имот, продаден за {to}", en: "a property sold for {to}" },
   dealEgYours: { bg: "Напиши своята цена", en: "Type your own price" },
   dealEgSellRule: {
     bg: "Ако имотът е твой повече от {n} години, данък няма.",
@@ -4809,7 +4810,7 @@ export const COPY = {
   dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
   dealTransferK: { bg: "Местен данък", en: "Municipal transfer tax" },
   dealCommissionK: { bg: "Комисиона на брокера", en: "Broker's commission" },
-  dealNetK: { bg: "Нетна заплата на месец", en: "Net pay a month" },
+  dealNetK: { bg: "Заплата на ръка, на месец", en: "Monthly take-home pay" },
   dealTermK: { bg: "Срок на кредита", en: "Loan term" },
   // «при покупката» and never «на която го купи»: the aorist «купи» is spelled
   // as the imperative, and `legal.js#commercialSignals` reads it as a checkout.
@@ -4907,6 +4908,7 @@ export const COPY = {
     bg: "Върху печалбата, а не върху цялата цена.",
     en: "On the gain, not on the whole price.",
   },
+  dealForInherited: { bg: "За наследен имот няма.", en: "None on an inherited property." },
   dealByLaw: { bg: "по какъв закон", en: "under which law" },
   dealByWhom: { bg: "кой я определя", en: "who sets it" },
 
@@ -4939,6 +4941,10 @@ export const COPY = {
     bg: "ЗДДФЛ, чл. 13, 33 и 48",
     en: "Personal Income Tax Act, art. 13, 33 and 48",
   },
+  dealCiteInherited: {
+    bg: "ЗДДФЛ, чл. 13, ал. 1, т. 26",
+    en: "Personal Income Tax Act, art. 13(1)(26)",
+  },
 
   // What opens under a citation: one sentence on how the line is worked out.
   dealWhyNotary: {
@@ -4962,9 +4968,12 @@ export const COPY = {
     en: "The municipality sets the rate between {min}% and {max}%; in Sofia it is {sofia}%. The buyer pays it unless you agreed otherwise.",
   },
   dealWhyTransferRelief: {
-    bg: "От {from}: {pct}% по-малко данък, ако купувачите са съпрузи, и двамата под 30 години, с поне едно дете, жилището е единственото им към деня на покупката, цената и данъчната оценка са до €{cap} и никой от двамата няма непогасени публични задължения, подлежащи на принудително изпълнение. Нотариусът проверява условията.",
-    en: "From {from}: {pct}% less tax if the buyers are a married couple, both under 30, with at least one child, the home is their only one on the day of the purchase, the price and the tax valuation are up to €{cap}, and neither owes unpaid taxes or other public obligations open to enforcement. The notary checks the conditions.",
+    bg: "{pct}% по-малко данък, ако купувачите са съпрузи, и двамата под 30 години, с поне едно дете, жилището е единственото им към деня на покупката, цената и данъчната оценка са до €{cap} и никой от двамата няма непогасени публични задължения, подлежащи на принудително изпълнение. Нотариусът проверява условията.",
+    en: "{pct}% less tax if the buyers are a married couple, both under 30, with at least one child, the home is their only one on the day of the purchase, the price and the tax valuation are up to €{cap}, and neither owes unpaid taxes or other public obligations open to enforcement. The notary checks the conditions.",
   },
+  // Before the condition, and only until its day: after it, a date in front
+  // reads as news.
+  dealReliefFrom: { bg: "От {from}:", en: "From {from}:" },
   dealWhyCommission: {
     bg: "Процентът е този от договора ти с брокера. Никой закон не го определя.",
     en: "The rate is whatever your contract with the broker says. No law sets it.",
@@ -4989,14 +4998,14 @@ export const COPY = {
   },
   dealBuyInAll: { bg: "ти трябват общо, с цената", en: "is what you need in all, with the price" },
   dealBuyOwn: {
-    bg: "са твоите пари общо: за частта от цената без кредит и за разходите",
-    en: "is your own money in all: for the part of the price the loan leaves and for the costs",
+    bg: "трябва да имаш свои: за частта от цената, която кредитът не покрива, и за разходите",
+    en: "is what you need of your own: for the part of the price the loan does not cover, and for the costs",
   },
   // The loan is an assumption of the sums, the most БНБ's limit permits, and
   // is said as one: «банката може да даде» reads as what a bank will lend.
   dealBuyWithLoan: {
     bg: "Сметката е с най-големия кредит, който БНБ позволява: €{loan}, или {ltv}% от цената. Самоучастието е €{down}.",
-    en: "The sums take the largest loan BNB allows: €{loan}, or {ltv}% of the price. The down payment is €{down}.",
+    en: "The sums take the largest loan the central bank (BNB) allows: €{loan}, or {ltv}% of the price. The down payment is €{down}.",
   },
   dealBuyPayment: {
     bg: "Вноската е €{pm} на месец за {t} години при лихва {r}%.",
@@ -5030,8 +5039,8 @@ export const COPY = {
   },
   dealBuyAt: { bg: "Вноската е на границата.", en: "The payment is at the line." },
   dealBuyNoNet: {
-    bg: "Напиши нетната си заплата и ще видиш каква част от нея е вноската.",
-    en: "Type your net pay and you will see what share of it the payment is.",
+    bg: "Напиши заплатата си на ръка и ще видиш каква част от нея взема вноската.",
+    en: "Type your take-home pay and you will see what share of it the payment takes.",
   },
   // What was taken off, named: a seller still repaying a loan on the home
   // reads «след сделката» as the money in hand, and the loan is not in it.
@@ -5046,6 +5055,10 @@ export const COPY = {
   dealSaleExemptB: {
     bg: "Продажбата не се облага: имотът е твой повече от {n} години, а без данък през годината се продават до {k} такива.",
     en: "The sale is not taxed: the property has been yours for more than {n} years, and up to {k} such properties a year sell tax-free.",
+  },
+  dealSaleInherited: {
+    bg: "Данък няма: продажбата на наследен имот не се облага.",
+    en: "There is no tax: selling an inherited property is not taxed.",
   },
   dealSaleTaxed: {
     bg: "Печалбата е €{gain}. Законът признава {exp}% от нея за разходи и облага останалите €{taxable} с {rate}%.",
@@ -5086,10 +5099,6 @@ export const COPY = {
     bg: "Тук се пише процент от цената, например 3. Дотогава в сметката няма комисиона.",
     en: "This is a percentage of the price, for example 3. Until then there is no commission in the sum.",
   },
-  dealCommissionUnread: {
-    bg: "Това не се чете като процент, затова в сметката няма комисиона.",
-    en: "This does not read as a percentage, so the sum has no commission in it.",
-  },
   dealNoSuchDay: {
     bg: "Такава дата няма в календара, затова сметката е по закона към днес.",
     en: "That date is not in the calendar, so the sum follows the law as of today.",
@@ -5119,8 +5128,8 @@ export const COPY = {
     en: "Local Taxes and Fees Act, art. 47, State Gazette No. 95 of 2009",
   },
   dealActSofia: {
-    bg: "Решение № 1036 на Столичния общински съвет от 18.12.2025 г.",
-    en: "Sofia Municipal Council Decision No. 1036 of 18.12.2025",
+    bg: "Решение № 1036 на Столичния общински съвет от 18 декември 2025 г.",
+    en: "Sofia Municipal Council Decision No. 1036 of 18 December 2025",
   },
   dealActRelief: {
     bg: "ЗМДТ, чл. 47а, ДВ бр. 110 от 2026 г.",

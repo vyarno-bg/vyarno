@@ -202,6 +202,26 @@ test(
   }
 );
 
+test(
+  "whoever sells an inherited home is told there is no tax and asked for nothing else",
+  { skip },
+  async () => {
+    await withApp(async (page, errors) => {
+      await page.click("#sell");
+      await page.fill("#dealPrice", "200000");
+      await page.check('input[name="dealHow"][value="inherited"]');
+      assert.equal(await page.locator("#dealAcq-y, #dealAcqPrice, #dealHomesUsed").count(), 0);
+      assert.equal(cents(await page.locator(".answer .figure strong").textContent()), 20000000);
+      assert.match(await page.locator(".answer .said").innerText(), /^Данък няма/);
+      // A gift is another rule, and the page says it does not work it out.
+      await page.check('input[name="dealHow"][value="other"]');
+      assert.equal(await page.locator(".answer .figure").count(), 0);
+      assert.match(await page.locator(".answer .said").innerText(), /не смята/);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/sdelka/");
+  }
+);
+
 test("each side opens on a labelled example that gives way to a price", { skip }, async () => {
   // P7 keeps the box empty, so what stands beside it is said to be an example
   // and names the prices it is worked at; the first digit is the reader's.
@@ -273,7 +293,7 @@ test(
       await page.fill("#dealBuyCommission", "две");
       assert.equal(
         (await page.locator("#dealBuyCommission-note").innerText()).trim(),
-        COPY.dealCommissionUnread.bg
+        COPY.commissionUnread.bg
       );
       // A rate as the page prints it, sign and all, is a rate.
       await page.fill("#dealBuyCommission", "2,5%");
