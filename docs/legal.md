@@ -161,9 +161,9 @@ holds the equality for exactly that reason.
 
 **НСИ is different in kind:** their licence does not ask for a disclosure, it
 forbids an act — «Нямате право да разпространявате производни и сборни
-произведения» — so the house rule does not reach it. There is no transformation
-to state because there is no transformation: every НСИ figure this project
-ships is a cell they published, and §НСИ below is what keeps it that way.
+произведения» — so the house rule does not reach it. Every figure we call НСИ's
+is a cell they published, and §НСИ below is what keeps it that way and names the
+figures of ours that are worked out from those cells.
 имот.bg is the fifth, and carries no term either way.
 
 ### Eurostat
@@ -349,14 +349,14 @@ browser, nothing is transmitted" decides nothing; and «използване» i
 qualifies the whole grant sentence, use included, wherever the computation
 happens.
 
-**What this repository does instead is have no derived figure to argue about.**
+**What this repository does instead is publish no derived figure as НСИ's.**
 The workbook НСИ publish carries both a monthly sheet and one sheet per year of
 their own quarterly averages, `2020trimes` … `2026trimes`. `region_salary.json`
 carries each област's quarterly series, every row's `value_eur` is НСИ's cell at
 the payload's own `ref_period`, and `view/region.js#regionQuarter` selects that
 headline rather than computing one. `sector_salary.json` is the same arrangement over their sibling
 by-activity table `Labour_1.1.2.1`: twenty rows, each carrying the quarters НСИ
-printed and a headline that IS one of them. Every НСИ figure this project ships
+printed and a headline that IS one of them. Every figure this project calls НСИ's
 — payload, offline sentinel, screen — is a cell НСИ published.
 
 - The Sofia level the site quotes is 1915 EUR at 2026-Q1 because that is what
@@ -371,7 +371,7 @@ printed and a headline that IS one of them. Every НСИ figure this project shi
   published quarter and computes nothing` and
   `test_no_figure_is_computed_only_selected` are what hold it, from the browser
   side and the pipeline side.
-- No **file** this repository publishes is a composite of НСИ with anyone else.
+- No file in `data/published/` is a composite of НСИ with anyone else.
   `no НСИ payload carries a second publisher's figures` in
   `verify_data_contracts.mjs` asserts that across every published payload, and
   separately that each headline is one of the quarters in the series beside it —
@@ -403,7 +403,7 @@ asserted over one.
 
 **What remains, stated rather than implied.** The composed pay ladder is still a
 scalar multiplication of Eurostat's decile shape by an НСИ figure, displayed on
-screen, and `/market/`'s cross-city table divides имот.bg's median by an НСИ
+screen and written into the served pages, and `/market/`'s cross-city table divides имот.bg's median by an НСИ
 quarter for every град both publishers cover, at every year of the window at
 once; each city's own page (`/market/<град>/`) repeats that division for its
 one град. If §2.1.1's «сборни произведения» reaches a display that puts two
@@ -419,23 +419,25 @@ assessment is a paid product built on the same composition — see the ЗЗК
 paragraph in §имот.bg, which is written against a service that sells nothing.
 
 **The rule that leaves behind, stated at the grain the code actually works
-at.** No FILE this repository publishes may carry a figure computed over НСИ's
+at.** No file in `data/published/` may carry a figure computed over НСИ's
 cells: the pipeline selects, and every НСИ payload is a straight reproduction of
-cells they printed. What the browser does with those cells once they are on the
-reader's screen is the paragraph above — a comparison the reader asked for,
-against a figure that is still НСИ's, computed nowhere we could distribute it
-from. `view/payroll.js#regionGap` and `view/payroll.js#sectorComparison` are both that: a
-percentage between the reader's own pay and a published average, existing only
-in their tab. `view/market.js#marketCityAffordability` is the third and the one
-with no reader's figure in it at all: имот.bg's median over an НСИ quarter, city
-by city, computed in the browser precisely because the file it would otherwise
-live in may not carry it. `view/city.js#cityPay` is the same division for one
-city's page, through the same `yearsOfPayPoints`. Its wage is selected at one quarter and never
-averaged, for the same reason `regionQuarter` selects.
+cells they printed. What the browser does with those cells about the reader's own
+pay is the paragraph above: `view/payroll.js#regionGap` and
+`view/payroll.js#sectorComparison` are a percentage between that pay and a
+published average, existing only in their tab.
+
+**The built pages do carry figures worked out from НСИ's cells**, because
+`prerender.mjs` writes what a page shows before anybody types into its HTML.
+Each is labelled as our own arithmetic beside the number: the take-home of the
+average wages (`/salary/`, `/how/`), the ladder of pay set on the national
+average (`/`, `/how/`), and the years of average pay a home takes
+(`view/market.js#marketCityAffordability` on `/market/`, `view/city.js#cityPay`
+on each city's page). The wage in each is selected at one quarter and never
+averaged. Whether §2.1.1 reaches these is not settled in this file.
 
 The line matters because the two halves have different answers. A derived
-figure written into `data/published/` is distributed by us, to everyone, as a
-file — squarely what §2.1.1 forbids. A percentage the reader's browser works out
+figure written into `data/published/` is a dataset we distribute — squarely what
+§2.1.1 forbids. A percentage the reader's browser works out
 about their own salary is the composition question in the paragraph above, which
 is answered there rather than by pretending it does not happen. **Do not
 "correct" this section by moving a comparison into a payload to make the

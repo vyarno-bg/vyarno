@@ -712,7 +712,7 @@ wages or inflation, which is the line between the two files.
 | `tickAt`                   | a tick's height as a PERCENTAGE of the plot                                 |
 | `niceTicks`                | an axis that ends on round numbers, and the values to label along it        |
 | `yearTicks`                | which years to mark on a time axis, and where each sits                     |
-| `sparkY` · `pathOf`        | a value's y in the small box; a series as an SVG path                       |
+| `pathOf`                   | a series as an SVG path                                                     |
 | `naturalCuts` · `shadeOf`  | where a map's shades change, on round numbers; which shade a value takes    |
 
 **Not a component, and the rule is why.** A component may keep display-shape
