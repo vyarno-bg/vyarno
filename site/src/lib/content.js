@@ -5634,7 +5634,7 @@ export const COPY = {
  * rename or a new division turns up red rather than as two names for one group.
  */
 export const PRICE_GROUP_NAMES = Object.freeze({
-  CP01: { bg: "Храна и безалк. напитки", en: "Food & soft drinks" },
+  CP01: { bg: "Храна и безалкохолни напитки", en: "Food & non-alcoholic drinks" },
   CP02: { bg: "Алкохол и цигари", en: "Alcohol & tobacco" },
   CP03: { bg: "Облекло и обувки", en: "Clothing & footwear" },
   CP04: { bg: "Ток, вода, парно, наеми", en: "Utilities & rents" },

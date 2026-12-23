@@ -6,7 +6,9 @@ import { PRICE_GROUP_NAMES } from "./content.js";
  *
  * **A name here covers exactly what the official one does.** It may name an
  * item's commonest members, and then says «и други» for the rest; it never
- * drops a part a reader would miss or adds one. A row not listed keeps its
+ * drops a part a reader would miss or adds one. What an «other» row holds is
+ * out of the classification's notes, which `docs/sources/eurostat.md`
+ * §"ECOICOP ver.2 in Bulgarian" links. A row not listed keeps its
  * official name, and a listed one keeps it too, in the opened row and in the
  * file, because shortening a publisher's name is a change they ask us to
  * state (`docs/legal.md` §"The ECOICOP names").
@@ -73,7 +75,10 @@ export const PRICE_NAMES = Object.freeze({
     bg: "Ягоди, малини и подобни",
     en: "Strawberries, raspberries and other berries",
   },
-  CP01165: { bg: "Други пресни плодове", en: "Other fresh fruit" },
+  CP01165: {
+    bg: "Грозде, дини, пъпеши, киви и други плодове",
+    en: "Grapes, melons, kiwis and other fruit",
+  },
   CP01168: { bg: "Ядки", en: "Nuts" },
   CP01169: {
     bg: "Плодове и ядки, смлени или в други продукти",
@@ -92,7 +97,10 @@ export const PRICE_NAMES = Object.freeze({
     en: "Tomatoes, cucumbers, peppers and the like",
   },
   CP01173: { bg: "Зелен фасул, пресен грах и подобни", en: "Green beans, fresh peas and the like" },
-  CP01174: { bg: "Други пресни зеленчуци", en: "Other fresh vegetables" },
+  CP01174: {
+    bg: "Лук, моркови, чесън, гъби и други зеленчуци",
+    en: "Onions, carrots, garlic, mushrooms and other vegetables",
+  },
   CP01176: { bg: "Боб, леща и други варива", en: "Beans, lentils and other pulses" },
   CP01178: { bg: "Замразени зеленчуци и картофи", en: "Frozen vegetables and potatoes" },
   CP01179: {
@@ -110,15 +118,23 @@ export const PRICE_NAMES = Object.freeze({
   CP01189: { bg: "Бонбони и други сладки изделия", en: "Sweets and other desserts" },
   CP0119: { bg: "Готова и друга храна", en: "Ready-made and other food" },
   CP01193: { bg: "Сол, сосове и други добавки за вкус", en: "Salt, condiments and sauces" },
-  CP01199: { bg: "Храна, която не влиза в друга група", en: "Food that fits no other group" },
+  CP01199: {
+    bg: "Мая, бульони, хранителни добавки и други",
+    en: "Yeast, stock cubes, food supplements and the like",
+  },
+  CP012: { bg: "Безалкохолни напитки", en: "Non-alcoholic drinks" },
   CP01220: { bg: "Кафе и заместители", en: "Coffee and substitutes" },
   CP01230: { bg: "Чай и билки за чай", en: "Tea and herbs for tea" },
   CP01250: { bg: "Бутилирана вода", en: "Bottled water" },
+  CP01290: { bg: "Други безалкохолни напитки", en: "Other non-alcoholic drinks" },
   CP02110: { bg: "Ракия, водка и други твърди напитки", en: "Rakia, vodka and other spirits" },
   CP02121: { bg: "Вино от грозде", en: "Wine" },
+  CP02200: { bg: "Варене на ракия и подобни услуги", en: "Distilling rakia and similar services" },
   CP03121: { bg: "Дрехи за мъже и момчета", en: "Clothes for men and boys" },
   CP03122: { bg: "Дрехи за жени и момичета", en: "Clothes for women and girls" },
   CP03123: { bg: "Дрехи за бебета до 2 години", en: "Clothes for babies under 2" },
+  CP032: { bg: "Обувки и ремонтът им", en: "Shoes and their repair" },
+  CP0321: { bg: "Обувки", en: "Shoes" },
   CP041: { bg: "Наем на жилища", en: "Rents" },
   CP04110: {
     bg: "Наем на жилището, в което живееш",
@@ -161,6 +177,11 @@ export const PRICE_NAMES = Object.freeze({
     bg: "Парно и друга енергия за отопление и охлаждане",
     en: "District heating and other energy for heating and cooling",
   },
+  CP051: { bg: "Мебели, килими и ремонтът им", en: "Furniture, carpets and their repair" },
+  CP0511: {
+    bg: "Мебели, килими и предмети за обзавеждане",
+    en: "Furniture, carpets and furnishings",
+  },
   CP05113: { bg: "Лампи и осветление", en: "Lamps and lighting" },
   CP05212: { bg: "Спално бельо и завивки", en: "Bed linen and bedding" },
   CP05213: {
@@ -197,8 +218,8 @@ export const PRICE_NAMES = Object.freeze({
   CP05510: { bg: "Инструменти и машини с мотор", en: "Power tools and equipment" },
   CP05521: { bg: "Ръчни инструменти", en: "Hand tools" },
   CP05522: {
-    bg: "Крушки, батерии, контакти и други дреболии за дома",
-    en: "Bulbs, batteries, sockets and other small accessories",
+    bg: "Крушки, батерии, корнизи и други дреболии за дома",
+    en: "Bulbs, batteries, curtain rails and other small items",
   },
   CP05530: { bg: "Ремонт и наем на инструменти и машини", en: "Repair and hire of tools" },
   CP056: {
@@ -206,14 +227,21 @@ export const PRICE_NAMES = Object.freeze({
     en: "Cleaning products and services for the home",
   },
   CP0561: {
-    bg: "Препарати и други неща, които домът изразходва",
-    en: "Cleaning products and other things a home uses up",
+    bg: "Препарати, фолио, торби за боклук и други консумативи",
+    en: "Cleaning products, foil, bin bags and other supplies",
   },
   CP05611: {
     bg: "Препарати за чистене и поддръжка на дома",
     en: "Cleaning and maintenance products",
   },
-  CP05619: { bg: "Други неща, които домът изразходва", en: "Other things a home uses up" },
+  CP05619: {
+    bg: "Фолио, торби за боклук, свещи и други консумативи",
+    en: "Foil, bin bags, candles and other supplies",
+  },
+  CP05629: {
+    bg: "Пране на килими, дезинфекция и други услуги за дома",
+    en: "Carpet cleaning, pest control and other home services",
+  },
   CP06111: { bg: "Лекарства и ваксини", en: "Medicines and vaccines" },
   CP06112: {
     bg: "Билкови лекарства и хомеопатия",
@@ -229,7 +257,7 @@ export const PRICE_NAMES = Object.freeze({
   },
   CP062: { bg: "Лекари и зъболекари извън болница", en: "Doctors and dentists outside hospital" },
   CP0622: { bg: "Зъболекар", en: "Dentist" },
-  CP06229: { bg: "Други зъболекарски услуги", en: "Other dental services" },
+  CP06229: { bg: "Лечение при зъболекар", en: "Dental treatment" },
   CP0623: { bg: "Друго лечение извън болница", en: "Other care outside hospital" },
   CP06231: {
     bg: "Лекарски прегледи и рехабилитация извън болница",
@@ -292,7 +320,7 @@ export const PRICE_NAMES = Object.freeze({
   CP0733: { bg: "Самолетни билети", en: "Plane tickets" },
   CP07331: { bg: "Самолетни билети в страната", en: "Plane tickets, domestic" },
   CP07332: { bg: "Самолетни билети за чужбина", en: "Plane tickets, international" },
-  CP074: { bg: "Превоз на стоки и пратки", en: "Transport of goods and parcels" },
+  CP074: { bg: "Куриери, поща и доставки", en: "Couriers, post and deliveries" },
   CP0741: { bg: "Поща и куриери", en: "Post and couriers" },
   CP07411: { bg: "Изпращане на писма", en: "Sending letters" },
   CP07412: { bg: "Куриери и колети", en: "Couriers and parcels" },
@@ -324,8 +352,8 @@ export const PRICE_NAMES = Object.freeze({
     en: "Other accessories for computers and phones",
   },
   CP083: {
-    bg: "Телефон, интернет, стрийминг и други услуги",
-    en: "Phone, internet, streaming and other services",
+    bg: "Телефон, интернет, ТВ и други услуги",
+    en: "Phone, internet, TV and other services",
   },
   CP08310: { bg: "Домашен телефон", en: "Landline phone" },
   CP08320: { bg: "Мобилни услуги", en: "Mobile phone services" },
@@ -336,10 +364,13 @@ export const PRICE_NAMES = Object.freeze({
     en: "Repair and hire of computers, phones and other devices",
   },
   CP0839: {
-    bg: "Други онлайн и комуникационни услуги",
-    en: "Other online and communication services",
+    bg: "Телевизия, стрийминг и други онлайн услуги",
+    en: "TV, streaming and other online services",
   },
-  CP08392: { bg: "Стрийминг и филми под наем", en: "Streaming and film rental" },
+  CP08392: {
+    bg: "Кабелна и сателитна ТВ, стрийминг и филми под наем",
+    en: "Cable and satellite TV, streaming and film rental",
+  },
   CP0911: {
     bg: "Фотоапарати, камери, бинокли и подобни",
     en: "Cameras, binoculars and the like",
@@ -355,17 +386,22 @@ export const PRICE_NAMES = Object.freeze({
     bg: "Храна и други продукти за домашни животни",
     en: "Food and other products for pets",
   },
-  CP094: {
-    bg: "Спорт, развлечения, ветеринар и хазарт",
-    en: "Sport, leisure, vets and gambling",
-  },
+  CP094: { bg: "Спорт, развлечения, ветеринар и хазарт", en: "Sport, leisure, vets and gambling" },
   CP09450: {
     bg: "Ветеринар и други услуги за домашни любимци",
     en: "Vets and other services for pets",
   },
+  CP09461: {
+    bg: "Увеселителни паркове, аквапаркове, дискотеки и подобни",
+    en: "Amusement parks, water parks, nightclubs and the like",
+  },
   CP09462: {
     bg: "Фитнес, басейн и други спортни услуги",
     en: "Gyms, pools and other sports services",
+  },
+  CP09470: {
+    bg: "Лотарии, тото, казина и други хазартни игри",
+    en: "Lotteries, casinos and other games of chance",
   },
   CP096: {
     bg: "Кино, театър, концерти и фотограф",
@@ -410,6 +446,10 @@ export const PRICE_NAMES = Object.freeze({
   },
   CP1313: { bg: "Фризьорски и козметични салони", en: "Hairdressers and beauty salons" },
   CP13132: { bg: "Маникюр, козметик и подобни", en: "Manicures, facials and the like" },
+  CP132: {
+    bg: "Бижута, часовници, чанти и други лични вещи",
+    en: "Jewellery, watches, bags and other personal effects",
+  },
   CP1329: {
     bg: "Лични вещи без бижута и часовници",
     en: "Personal effects other than jewellery and watches",
@@ -423,9 +463,10 @@ export const PRICE_NAMES = Object.freeze({
     bg: "Домашни грижи за възрастни хора и хора с увреждания",
     en: "Home care for elderly and disabled people",
   },
+  CP1390: { bg: "Правни, погребални и други услуги", en: "Legal, funeral and other services" },
   CP13909: {
-    bg: "Услуги, които не влизат в друга група",
-    en: "Services that fit no other group",
+    bg: "Адвокати, документи, погребения и други услуги",
+    en: "Lawyers, official documents, funerals and other services",
   },
   // The six parts Eurostat split the whole basket into, two at a time.
   NRG: { bg: "Енергия: ток, парно, горива", en: "Energy: electricity, heating, fuels" },
