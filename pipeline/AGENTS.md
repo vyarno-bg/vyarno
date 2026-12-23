@@ -102,7 +102,7 @@ with no inputs at that month do not run. The printed order is the order
    renders an early estimate as settled, a marked full release hedges a figure
    Eurostat has finalised.
 
-`--source mortgage` runs its own five plus freshness on every block, and
+`--source mortgage` runs its own gates plus freshness on every block, and
 `--source sector-salary` runs an eighth gate of its own: `value_eur` must BE
 the published cell at the payload's `ref_period`, an identity rather than a
 band. НСИ's §2.1.1 forbids distributing производни произведения, so a headline

@@ -226,8 +226,9 @@ which changes a parent's monthly net and is outside what this table models.
 
 - **The minimum insurable income by occupation** (КСО чл. 6, ал. 2, т. 3 and
   ал. 3; ЗБДОО чл. 9, т. 1 and Приложение № 1). Contributions are due on no less
-  than it, so a full-time pay under it leaves less than the page prints, by 5 to
-  37 € a month in 2027. The appendix is a grid of activities by nine groups of
+  than it, so a full-time pay under it leaves less than the page prints: at the
+  minimum wage by 5 to 42 € a month in most rows of 2027, and by 120 € for
+  managers in the highest one. The appendix is a grid of activities by nine groups of
   occupations: modelling it means asking the reader for both. `/salary/` says
   the rule in words and names no sum, because the grid is new every year. It
   does not bind employers funded by the budget.

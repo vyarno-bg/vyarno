@@ -724,7 +724,7 @@ label that stands alone. The line goes at midnight in Sofia.
 does not move on the reader's date, because that wage is a past quarter's.
 
 [`math.md`](./math.md) is the provenance contract for every formula here,
-including why `officialInflation` lands ~0.16 pp off the headline rate. Which suite a change belongs in is
+including why `officialInflation` is not the headline rate. Which suite a change belongs in is
 [`testing-strategy.md`](./testing-strategy.md); the standard it has to meet is
 to break the function on purpose and watch the test go red.
 
@@ -775,8 +775,7 @@ are shaped to make a wrong wiring _unexpressible_:
 - `savingsSince2020(cash, headline, categories)` takes the **categories**, not a rate, so
   no caller can hand it the user's own basket rate.
 - `headlineRate(payload)` takes **only** `hicp_headline.json`, so it cannot be
-  handed `categories` and quietly become Σ(w·r) — a different number by
-  ~0.16 pp.
+  handed `categories` and quietly become Σ(w·r) — a different number.
 - `mortgagePanel({…})` reads the down payment, the maturity cap and both DSTI
   figures out of the published `lending_limits` rather than accepting them, so a
   caller cannot quote a 0%-down loan or adopt the regulator's 50% ceiling in
