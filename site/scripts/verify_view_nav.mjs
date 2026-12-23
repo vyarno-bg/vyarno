@@ -119,6 +119,8 @@ const TAX_RULES = {
         income_year: 2026,
         children_eur: [3067.75, 6135.5, 9203.25],
         disability_eur: 6135.5,
+        month_children_eur: [255.65, 511.29, 766.94],
+        month_disability_eur: 511.29,
         return_until: "2027-04-30",
         source: { gazette_issue: 69, gazette_date: "2026-07-31" },
       },
@@ -126,6 +128,8 @@ const TAX_RULES = {
         income_year: 2027,
         children_eur: [5000, 10000, 15000],
         disability_eur: 12000,
+        month_children_eur: [416.66, 833.33, 1250],
+        month_disability_eur: 1000,
         return_until: "2028-04-30",
         source: { gazette_issue: 110, gazette_date: "2026-12-08" },
       },
@@ -197,7 +201,7 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
   assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
   assert.equal(f.benefits.source.bg, "КСО, чл. 40 и 41");
-  assert.equal(f.taxback.source.bg, "ДВ бр. 69 от 31.07.2026 г.");
+  assert.equal(f.taxback.source.bg, "ДВ бр. 110 от 8.12.2026 г.");
   assert.equal(
     toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY).calc.source.bg,
     "Евростат, ноември 2026\u00a0г. (първа оценка)"
@@ -266,13 +270,15 @@ test("the benefits tile is the sick note its page opens on, with its day while i
   assert.equal(now.what.en, "for 5 working days off sick on €1,000 take-home pay");
 });
 
-test("the children's tile is one child's tax for the oldest year still open", () => {
+test("the children's tile is one child's tax for the year its page answers with", () => {
   const on = (day) => toolFigures({ taxRules: TAX_RULES }, day).taxback;
-  // A tenth of 3 067,75, and of 5 000 once the return for 2026 has closed.
-  assert.equal(on("2027-04-30").value.en, "€306.78");
-  assert.match(on("2027-04-30").what.bg, /за доходите от 2026\sг\./);
-  assert.equal(on("2027-05-01").value.en, "€500.00");
-  assert.match(on("2027-05-01").what.en, /income of 2027/);
+  // A tenth of 3 067,75, and of 5 000 once 2027 is days away.
+  assert.equal(on("2026-12-17").value.en, "€306.78");
+  assert.match(on("2026-12-17").what.bg, /за доходите от 2026\sг\./);
+  for (const day of ["2026-12-23", "2027-01-15", "2027-04-30", "2027-12-31"]) {
+    assert.equal(on(day).value.bg, `500${NBSP}€`, day);
+    assert.match(on(day).what.en, /income of 2027/, day);
+  }
   assert.equal(on("2027-05-01").source.en, "State Gazette no. 110, 8 Dec 2026");
 });
 

@@ -711,12 +711,17 @@ self      : fee = cost
             on hand = fee − c − 10% × (75% × fee − c),  c = 27,8% × clamp(75% × fee, minimum, ceiling)
 ```
 
-**The year of a relief is the year of the income, and no date moves it.** From
-1 January to 30 April the page still answers for the year before, whose sums are
-smaller, because that is the return being filed. The rules a fee is under do move
-with the reader's date, and through the function that moves the payroll
-(`view/payroll.js#payrollShown`), so the salary and the fee beside it are never
-under two years.
+**The year of a relief is the year of the income, so two can be claimed at once.**
+`/za-decata/` answers for the newest one that has begun or begins within
+`SHOWN_AHEAD_DAYS`, the horizon the payroll moves on. Until 30 April the return
+being filed is the year before's: the page says how to claim it, and where its sums
+are lower says so with no amount, because two amounts beside each other are a
+parent expecting the bigger one in April. `view/taxback.js#reliefShown` compares
+the two rows, so a year whose sums did not move is not called lower.
+
+The rules a fee is under move with the reader's date through the function that moves
+the payroll (`view/payroll.js#payrollShown`), so the salary and the fee beside it
+are never under two years.
 
 **Where the acts turn on a fact nobody was asked for, the page says where the case
 starts.** A civil contract below a minimum wage after expenses, or a salary below
@@ -824,11 +829,6 @@ A reader of `/salary/` with a ТЕЛК decision of 50% or more has a relief *D* 
 `view/salary.js#payrollWithRelief` puts *D* on the payroll of whoever ticks it, each
 printed set with its own year's, and it is nought everywhere else.
 
-### The inverse is piecewise, and that is where calculators go wrong
-
-Because the ceiling caps insurance but not tax, the inverse has two branches:
-
-```
 **Two groups take home something else, and the page says so rather than asking.**
 КСО чл. 6, ал. 3 charges contributions on no less than a sum set by occupation
 (`sources/legislative.md` §"What the table leaves out"), so below it *min(G, C)*
@@ -836,6 +836,11 @@ is too small and the net a little too high; the sentence stands beside the answe
 until *G* reaches the ceiling, which no floor is over. Soldiers and police have
 their contributions paid by the state (чл. 6, ал. 5) and keep more.
 
+### The inverse is piecewise, and that is where calculators go wrong
+
+Because the ceiling caps insurance but not tax, the inverse has two branches:
+
+```
 G ≤ C:   G = net / (1 − R − T(1 − R))
 G > C:   G = (net + C·R·(1 − T)) / (1 − T)
 ```

@@ -113,9 +113,9 @@ reads them off the reasons to the government's bill
 «до 2000 евро при едно дете, до 4000 евро при две деца и до 6000 евро при три и
 повече деца». The bill had no culture in it; the act does.
 
-The page keeps «за платеното от 1 януари 2027 г.» up until the return for 2026 can
-no longer be filed, because until then a parent may be filing for a year whose
-lessons bring nothing back.
+The page names the year whose bills count in the sentence that explains the relief,
+because until 30 April a parent may be filing for the year before, whose lessons
+bring nothing back.
 
 ## Child relief: left out
 

@@ -1154,7 +1154,7 @@ test("a page waits for its own words, and for no other page's", { skip: needsBui
   const OWN = {
     "/salary/": COPY.salEmployerK.en,
     "/obezshteteniya/": COPY.benOutWhy.en,
-    "/za-decata/": COPY.tbkSpendFrom.en,
+    "/za-decata/": COPY.tbkSpendKinds.en,
     "/market/": COPY.mktTblTenure.en,
     "/sdelka/": COPY.dealCiteNotary.en,
     "/credit/": COPY.crdTblOwed.en,
