@@ -25,6 +25,7 @@ import {
   EVERYDAY_WORDS,
   MOVER_MIN_WEIGHT_PCT,
   SECTIONS,
+  WINDOWS,
   barLength,
   barScale,
   basketSplits,
@@ -321,23 +322,30 @@ test("a ranking prints one part per section, and Eurostat's order prints one", (
   assert.deepEqual(rowParts(rows, "tree"), [{ key: "tree", rows }]);
 });
 
-test("a bar fills its cell at the biggest mover's change and never past it", () => {
+test("one per cent is one length, either side of the line where nothing changed", () => {
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
-  for (const kind of ["euro", "y1", "long"]) {
+  for (const kind of WINDOWS) {
     const scale = barScale(rows, kind);
     const { riser, faller } = headlineMovers(rows, kind);
-    const top = Math.max(Math.abs(riser?.change[kind] ?? 0), Math.abs(faller?.change[kind] ?? 0));
-    assert.equal(scale, top, `${kind}: the scale is not the biggest mover`);
+    // The two rows the page names are the two ends of the track.
+    assert.ok(near(barLength(faller.change[kind], scale), scale.zero, 1e-9), kind);
+    assert.ok(near(barLength(riser.change[kind], scale), 1 - scale.zero, 1e-9), kind);
     for (const r of rows) {
-      const bar = barLength(r.change[kind], scale);
-      if (!Number.isFinite(r.change[kind])) assert.equal(bar, null, r.code);
-      else assert.ok(bar >= 0 && bar <= 1, `${kind} ${r.code} ${bar}`);
+      const v = r.change[kind];
+      const bar = barLength(v, scale);
+      if (!Number.isFinite(v)) assert.equal(bar, null, r.code);
+      else assert.ok(v < 0 ? bar <= scale.zero : bar <= 1 - scale.zero, `${kind} ${r.code} ${bar}`);
+      if (r.section === "movers" && Number.isFinite(v))
+        assert.ok(
+          near(bar, Math.abs(v) * scale.perPct, 1e-9),
+          `${kind} ${r.code} is off the scale`
+        );
     }
   }
-  assert.equal(barLength(5, 0), null, "no movers, no bars");
+  assert.equal(barLength(5, null), null, "no movers, no bars");
 
-  // A small item that swung further than every mover fills its cell and stops.
+  // A small item that swung further than every mover stops where the track does.
   const swing = priceRows(
     payload([
       ["CP01", "CP00", { latest_index: { time: "2026-11", value: 132 } }],
@@ -345,9 +353,9 @@ test("a bar fills its cell at the biggest mover's change and never past it", () 
     ])
   );
   const scale = barScale(swing, "euro");
-  assert.ok(near(scale, 10), `the scale is the mover's +10%, not ${scale}`);
+  assert.equal(scale.zero, 0, "nothing fell, so nothing is held for a fall");
   assert.deepEqual(
-    swing.map((r) => [r.section, barLength(r.change.euro, scale)]),
+    swing.map((r) => [r.section, Number(barLength(r.change.euro, scale).toFixed(9))]),
     [
       ["movers", 1],
       ["small", 1],
@@ -690,14 +698,14 @@ test("a file's row carries the readings each change of ours is worked out from",
   const { rows, windows } = priceList({ hicpItems: p });
   const sheet = priceSheet(rows, windows, "en");
   assert.deepEqual(sheet.at, ["2020-12", "2025-12", "2026-11"]);
-  assert.deepEqual(sheet.windows, ["euro", "y1", "long"]);
+  assert.deepEqual(sheet.windows, ["y1", "euro", "long"]);
   assert.deepEqual(sheet.ours, ["euro", "long"], "twelve months is Eurostat's own rate");
   // Per mille as `prc_hicp_iw` publishes it; the envelope's base; 126 against
   // 120 and against 100.
-  assert.deepEqual(sheet.rows[0], ["CP01", "en CP01", 20.95, "2015", 100, 120, 126, 5, 2, 26]);
+  assert.deepEqual(sheet.rows[0], ["CP01", "en CP01", 20.95, "2015", 100, 120, 126, 2, 5, 26]);
   // A row on its own base says which. A December nobody published is an empty
   // cell, and so is what needs it.
-  assert.deepEqual(sheet.rows[1].slice(3), ["2024-12", null, 95, 126, 32.6, null, null]);
+  assert.deepEqual(sheet.rows[1].slice(3), ["2024-12", null, 95, 126, null, 32.6, null]);
 });
 
 test("a change in the file is rounded as the page prints it", () => {

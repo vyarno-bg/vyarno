@@ -18,6 +18,7 @@ import { published } from "./published-payload.mjs";
 import {
   EVERYDAY,
   LIST_FIRST,
+  WINDOWS as KINDS,
   headlineMovers,
   inGroup,
   longList,
@@ -80,11 +81,8 @@ test(
           0,
           "one list under a heading for one part of it"
         );
-        for (const w of ["euro", "y1", "long"]) {
-          await page
-            .locator("main.prices .seg button")
-            .nth(["euro", "y1", "long"].indexOf(w))
-            .click();
+        for (const w of KINDS) {
+          await page.locator("main.prices .seg button").nth(KINDS.indexOf(w)).click();
           const lede = await page.locator("main.prices .lede").innerText();
           assert.ok(lede.includes(euro(moneyAfter(SPLITS.total, w), l, 2)), `${w}: ${lede}`);
           assert.ok(lede.includes(note), `${w}: nothing says it is not a shelf price`);
@@ -202,7 +200,11 @@ test(
       assert.ok(published.includes("Официално име") && !published.includes("превод"), published);
       assert.doesNotMatch(await page.locator("main.prices").innerText(), /[†‡*]/);
       const notes = await page.locator("main.prices .note").allInnerTexts();
-      assert.equal(notes.filter((x) => x.includes("наш превод")).length, 2, notes.join(" | "));
+      assert.equal(
+        notes.filter((x) => /наш превод|превели ние/.test(x)).length,
+        2,
+        notes.join(" | ")
+      );
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
   }
@@ -250,7 +252,7 @@ test(
     // 302 rows are 28 phone screens before the footer. A division and a search
     // draw whole; the file and the served page carry every row regardless.
     const order = (sort = "rise") =>
-      rowParts(sortedRows(ROWS, sort, "euro"), sort)
+      rowParts(sortedRows(ROWS, sort, KINDS[0]), sort)
         .flatMap((part) => part.rows)
         .map((r) => r.code.toLowerCase());
     await withApp(async (page, errors) => {
@@ -330,15 +332,19 @@ test(
     await withApp(async (page, errors) => {
       const first = async () => (await visibleRows(page))[0];
       const lead = (sort, kind) => sortedRows(ROWS, sort, kind)[0].code.toLowerCase();
-      assert.equal(await first(), lead("rise", "euro"));
-
-      const y1 = page.locator("main.prices .seg button", { hasText: "12 месеца" });
-      await y1.click();
-      assert.equal(await y1.getAttribute("aria-pressed"), "true");
+      // Twelve months first: December against November is mostly the season.
+      const windows = page.locator("main.prices .seg button");
+      assert.equal(await windows.first().innerText(), "12 месеца");
+      assert.equal(await windows.first().getAttribute("aria-pressed"), "true");
       assert.equal(await first(), lead("rise", "y1"));
 
+      const since = page.locator("main.prices .seg button", { hasText: "от еврото насам" });
+      await since.click();
+      assert.equal(await since.getAttribute("aria-pressed"), "true");
+      assert.equal(await first(), lead("rise", "euro"));
+
       await page.selectOption("main.prices select", "fall");
-      assert.equal(await first(), lead("fall", "y1"));
+      assert.equal(await first(), lead("fall", "euro"));
       await page.selectOption("main.prices select", "tree");
       assert.equal(await first(), ROWS[0].code.toLowerCase());
       assert.deepEqual(errors, [], errors.join(" | "));
@@ -631,18 +637,15 @@ test(
   async () => {
     // Past the everyday rows the two are in a list that is not drawn yet, so
     // the link has to open it, and the tint has to move with the reader.
-    for (const w of ["euro", "y1", "long"]) {
+    for (const w of KINDS) {
       const { riser, faller } = headlineMovers(ROWS, w);
       await withApp(
         async (page, errors) => {
           await live(page);
-          await page
-            .locator("main.prices .seg button")
-            .nth(["euro", "y1", "long"].indexOf(w))
-            .click();
+          await page.locator("main.prices .seg button").nth(KINDS.indexOf(w)).click();
           const line = page.locator("main.prices .extremes");
           const said = await line.innerText();
-          assert.match(said, /под 10 цента от всеки 100/, `${w}: ${said}`);
+          assert.match(said, /поне 10 цента от всеки 100/, `${w}: ${said}`);
           for (const row of [riser, faller].filter(Boolean)) {
             assert.ok(said.includes(row.name.bg), `${w}: ${said}`);
             assert.ok(said.includes(percentSigned(row.change[w], 1, "bg")), `${w}: ${said}`);
@@ -945,6 +948,45 @@ test(
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       "/ceni/",
+      { viewport: { width: 1440, height: 900 } }
+    );
+  }
+);
+
+test(
+  "on a desk a rise is drawn right of one line and a fall left of it",
+  { skip: noData },
+  async () => {
+    // Drawn behind its figure, a bar's edge cut through the digits, and a fall
+    // grew the same way as a rise.
+    await withApp(
+      async (page, errors) => {
+        await live(page);
+        await page.locator("main.prices .whole button").click();
+        const drawn = await page.evaluate(() => {
+          const of = (code) => {
+            const cell = document.querySelector(`tr#${code} td[style]`);
+            const text = document.createRange();
+            text.selectNodeContents(cell);
+            const px = (pseudo, what) => parseFloat(getComputedStyle(cell, pseudo)[what]);
+            return {
+              axis: px("::after", "left"),
+              from: px("::before", "left"),
+              to: px("::before", "left") + px("::before", "width"),
+              digits: text.getBoundingClientRect().left - cell.getBoundingClientRect().left,
+            };
+          };
+          return { diesel: of("cp07221"), pears: of("cp01163") };
+        });
+        const { diesel, pears } = drawn;
+        const said = JSON.stringify(drawn);
+        assert.ok(Math.abs(diesel.axis - pears.axis) <= 1, `two lines down one list: ${said}`);
+        assert.ok(diesel.from >= diesel.axis - 1 && diesel.to > diesel.from + 20, said);
+        assert.ok(pears.to <= pears.axis + 1 && pears.to > pears.from + 5, said);
+        assert.ok(diesel.to < diesel.digits, `the bar runs into its figure: ${said}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/ceni/?g=all",
       { viewport: { width: 1440, height: 900 } }
     );
   }

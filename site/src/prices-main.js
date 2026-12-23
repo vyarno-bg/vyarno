@@ -21,6 +21,9 @@ import { swapIn } from "./lib/swap.js";
 startAnalytics();
 
 loadAll("prices").then((payloads) => {
+  // The served page has the whole list with its months; without the file ours
+  // could only count to zero.
+  if (!payloads.hicpItems) return;
   const fragment = location.hash.slice(1);
   const served = fragment ? document.getElementById(fragment.toLowerCase()) : null;
   // The browser's own jump rests the row under the bars, whatever their height.
