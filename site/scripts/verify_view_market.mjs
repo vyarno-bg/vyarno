@@ -2205,11 +2205,13 @@ test("the quarter НСИ are ahead, the sentence does not carry the older quarte
   // quarter would read as the headline's own.
   const p = firstScreenPayloads();
   const nsi = p.nsiHousing.national_price_index_yoy;
-  assert.equal(marketFirstScreen(p).sales.atPriceQuarter, true);
-  const ahead = marketFirstScreen({
-    ...p,
-    nsiHousing: { ...p.nsiHousing, national_price_index_yoy: { ...nsi, ref_period: "2099-Q1" } },
-  });
+  const at = (ref_period) =>
+    marketFirstScreen({
+      ...p,
+      nsiHousing: { ...p.nsiHousing, national_price_index_yoy: { ...nsi, ref_period } },
+    });
+  assert.equal(at(p.houseMarket.ref_period).sales.atPriceQuarter, true);
+  const ahead = at("2099-Q1");
   assert.equal(ahead.prices.period, "2099-Q1");
   assert.equal(ahead.sales.atPriceQuarter, false);
 });
