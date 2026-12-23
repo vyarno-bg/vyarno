@@ -240,4 +240,16 @@ test("the notice says what the fingerprint is made of, when it goes, and what ou
   for (const [lang, patterns] of Object.entries(claims)) {
     for (const claim of patterns) assert.match(privacy(lang), claim);
   }
+  // Whoever comes to look for a hole in the site reads this file and not the
+  // notice, and is told what there is to take.
+  const policy = readFileSync(join(SRC, "..", "..", "SECURITY.md"), "utf8").replace(/\s+/g, " ");
+  for (const claim of [
+    /our own Worker in our own database/,
+    /salted fingerprint/,
+    /IP address and the browser's name go into the fingerprint and are not stored/,
+    /deleted by the first visit after midnight/,
+    /restore copies hold them for up to 7 days/,
+  ]) {
+    assert.match(policy, claim);
+  }
 });
