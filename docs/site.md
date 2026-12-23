@@ -9,30 +9,30 @@ calculator. The user's browser never calls an upstream API.
 with no router and no rewrite rules (`vite.config.js#rollupOptions.input`, which
 is the list to read this off — a count written here is a count nothing checks):
 
-| Entry                                                                                                                                                                                                   | URL               | What it is                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- | -------------------------------------------------------------------- |
-| `index.html` → `src/main.js` → `App.svelte`                                                                                                                                                             | `/`               | the calculator                                                       |
-| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                                     | `/how/`           | the country's figures, with their sources                            |
-| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                                            | `/market/`        | the residential property market, with every figure sourced           |
-| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                          | `/market/<city>/` | a city's asking price, a home of any size in it, its years, another city; per city |
-| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                            | `/credit/`        | what borrowing costs, and how long a mortgage's rate is fixed for    |
-| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                            | `/salary/`        | gross to net and back, the payslip and the НСИ averages              |
-| `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                | `/obezshteteniya/` | what comes on sick leave, on maternity leave and out of work         |
-| `honorar/index.html` → `src/contracts-main.js` → `Contracts.svelte`                                                                                                                                     | `/honorar/`        | one amount as a salary, a civil contract and a fee                   |
-| `za-decata/index.html` → `src/taxback-main.js` → `Taxback.svelte`                                                                                                                                       | `/za-decata/`      | the tax a parent gets back for the children, and by when             |
-| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                | `/sdelka/`        | what a property deal costs the buyer and leaves the seller           |
-| `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                          | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even           |
-| `kvadrati/index.html` → `src/squares-main.js` → `Squares.svelte`                                                                                                                                        | `/kvadrati/`      | how many square metres a sum buys in every city                      |
-| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                              | `/ceni/`          | every good and service in the basket, its share and its price change |
-| `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                            | `/evropa/`        | Bulgaria beside one other member, then among the 27, on six measures |
-| `inflacia/index.html` → `src/old-money-main.js` → `OldMoney.svelte`                                                                                                                                      | `/inflacia/`      | what a sum from an earlier year is worth today, and what stood beside it |
-| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                               | `/legal/`         | terms, privacy, ЗЕТ чл. 4 identity, sources                          |
-| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                         | `/support/`       | how the project is paid for                                          |
-| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                     | `/vsichko/`       | every page, by group, each tool with its live figure and each city with its price |
-| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                      | `/kalendar/`      | the days the next of each figure is due, by month, beside what was refreshed last |
-| `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                           | `/posetiteli/`    | how many people use the site, off our own counter (`visits.md`)      |
-| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`           | every one of those again, declaring `en`                                 |
-| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                 | `/404.html`       | served for any unmatched path by name                                |
+| Entry                                                                                                                                                                                                                                                                                                                                          | URL                  | What it is                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- |
+| `index.html` → `src/main.js` → `App.svelte`                                                                                                                                                                                                                                                                                                    | `/`                  | the calculator                                                                     |
+| `how/index.html` → `src/how-main.js` → `How.svelte`                                                                                                                                                                                                                                                                                            | `/how/`              | the country's figures, with their sources                                          |
+| `market/index.html` → `src/market-main.js` → `Market.svelte`                                                                                                                                                                                                                                                                                   | `/market/`           | the residential property market, with every figure sourced                         |
+| `market/_city/index.html` → `src/city-main.js` → `City.svelte`                                                                                                                                                                                                                                                                                 | `/market/<city>/`    | a city's asking price, a home of any size in it, its years, another city; per city |
+| `credit/index.html` → `src/credit-main.js` → `Credit.svelte`                                                                                                                                                                                                                                                                                   | `/credit/`           | what borrowing costs, and how long a mortgage's rate is fixed for                  |
+| `salary/index.html` → `src/salary-main.js` → `Salary.svelte`                                                                                                                                                                                                                                                                                   | `/salary/`           | gross to net and back, the payslip and the НСИ averages                            |
+| `obezshteteniya/index.html` → `src/benefits-main.js` → `Benefits.svelte`                                                                                                                                                                                                                                                                       | `/obezshteteniya/`   | what comes on sick leave, on maternity leave and out of work                       |
+| `honorar/index.html` → `src/contracts-main.js` → `Contracts.svelte`                                                                                                                                                                                                                                                                            | `/honorar/`          | one amount as a salary, a civil contract and a fee                                 |
+| `za-decata/index.html` → `src/taxback-main.js` → `Taxback.svelte`                                                                                                                                                                                                                                                                              | `/za-decata/`        | the tax a parent gets back for the children, and by when                           |
+| `sdelka/index.html` → `src/deal-main.js` → `Deal.svelte`                                                                                                                                                                                                                                                                                       | `/sdelka/`           | what a property deal costs the buyer and leaves the seller                         |
+| `naem-ili-pokupka/index.html` → `src/rent-or-buy-main.js` → `RentOrBuy.svelte`                                                                                                                                                                                                                                                                 | `/naem-ili-pokupka/` | renting and buying as two sums, and the year they are even                         |
+| `kvadrati/index.html` → `src/squares-main.js` → `Squares.svelte`                                                                                                                                                                                                                                                                               | `/kvadrati/`         | how many square metres a sum buys in every city                                    |
+| `ceni/index.html` → `src/prices-main.js` → `Prices.svelte`                                                                                                                                                                                                                                                                                     | `/ceni/`             | every good and service in the basket, its share and its price change               |
+| `evropa/index.html` → `src/europe-main.js` → `Europe.svelte`                                                                                                                                                                                                                                                                                   | `/evropa/`           | Bulgaria beside one other member, then among the 27, on six measures               |
+| `inflacia/index.html` → `src/old-money-main.js` → `OldMoney.svelte`                                                                                                                                                                                                                                                                            | `/inflacia/`         | what a sum from an earlier year is worth today, and what stood beside it           |
+| `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                                                                                                                                                                      | `/legal/`            | terms, privacy, ЗЕТ чл. 4 identity, sources                                        |
+| `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                                                                                                                                                                | `/support/`          | how the project is paid for                                                        |
+| `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                                                                                                                                                            | `/vsichko/`          | every page, by group, each tool with its live figure and each city with its price  |
+| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                                                                                                                                                             | `/kalendar/`         | the days the next of each figure is due, by month, beside what was refreshed last  |
+| `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                                                                                                                                               | `/posetiteli/`       | how many people use the site, off our own counter (`visits.md`)                    |
+| `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`              | every one of those again, declaring `en`                                           |
+| `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                                                                                                                                                        | `/404.html`          | served for any unmatched path by name                                              |
 
 **The `en/` entries name the same bootstraps and the same components as their
 Bulgarian counterparts.** What separates a pair is the `data-lang` on `<html>`,
@@ -229,8 +229,9 @@ site/
 │   ├── verify_render_share.mjs    # the share card and the share text
 │   ├── verify_render_contrast.mjs # painted text ratios · control boundaries
 │   ├── make_map.py                # draws bulgaria.js from Natural Earth (stdlib only)
-│   └── make_og_image.py           # regenerates every page's OG card, the icons
-│                                  # and the two README banners (stdlib only)
+│   ├── make-cards.mjs             # draws every page's share card, the README
+│   │                              # mastheads and the Facebook cover, in Chromium
+│   └── make_icons.py              # draws the mark at the sizes an SVG is not read (stdlib only)
 ├── public/             # copied verbatim into dist/ — no build step
 │   ├── _headers · _redirects · _routes.json · robots.txt · llms.txt · .well-known/security.txt
 │   ├── favicon.svg · og-*.png · fonts/ (self-hosted, vendored unmodified)
@@ -763,38 +764,38 @@ what `verify_view_home.mjs` tests, `view/market.js` is what
 `verify_docs_map.mjs` §"every view/ module is paired with the suite of the same stem"
 holds the pairing in both directions, so neither half can be added alone.
 
-| Module         | What it answers                                                                          | Its suite                   |
-| -------------- | ---------------------------------------------------------------------------------------- | --------------------------- |
-| `freshness.js` | Are the figures on the page still current?                                               | `verify_view_freshness.mjs` |
-| `basket.js`    | Which published divisions do the sliders start from, and where does a row verify?        | `verify_view_basket.mjs`    |
-| `region.js`    | Which област did the reader pick, and what is published about it?                        | `verify_view_region.mjs`    |
-| `results.js`   | What does the results card claim about their year?                                       | `verify_view_results.mjs`   |
-| `spend.js`     | How much of their money is the price rise charged against?                               | `verify_view_spend.mjs`     |
-| `home.js`      | What does a home cost the reader buying one?                                             | `verify_view_home.mjs`      |
-| `payroll.js`   | Where does a household's pay stand once it has been taxed?                               | `verify_view_payroll.mjs`   |
-| `employer.js`  | What does the job cost, and how much of that never arrives?                              | `verify_view_employer.mjs`  |
-| `country.js`   | What does `/how/` render with nobody in it?                                              | `verify_view_country.mjs`   |
-| `share.js`     | What leaves the page when a reader shares it?                                            | `verify_view_share.mjs`     |
-| `market.js`    | Which published field feeds which figure on `/market/`?                                  | `verify_view_market.mjs`    |
-| `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?            | `verify_view_city.mjs`      |
-| `map.js`       | Which figure does a map paint on each област, and whose is it?                           | `verify_view_map.mjs`       |
-| `squares.js`   | How many square metres does a sum buy in every city?                                     | `verify_view_squares.mjs`   |
-| `credit.js`    | Which published field feeds which figure on `/credit/`?                                  | `verify_view_credit.mjs`    |
-| `loan.js`      | What does a loan on the reader's own terms cost them?                                    | `verify_view_loan.mjs`      |
-| `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?               | `verify_view_salary.mjs`    |
-| `benefits.js`  | Under which law and over which months is each benefit worked out?                        | `verify_view_benefits.mjs`  |
-| `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?         | `verify_view_deal.mjs`      |
-| `rentbuy.js`   | What does a household have after so many years of renting, and of buying?                | `verify_view_rentbuy.mjs`   |
-| `taxback.js`   | What does a parent get back, for the year whose return is being filed?                  | `verify_view_taxback.mjs`   |
-| `contracts.js` | What is left of one amount under each kind of contract, on the reader's day?             | `verify_view_contracts.mjs` |
-| `prices.js`    | Which published field feeds which figure on `/ceni/`?                                    | `verify_view_prices.mjs`    |
-| `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?           | `verify_view_europe.mjs`    |
-| `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                   | `verify_view_oldmoney.mjs`  |
-| `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?          | `verify_view_nav.mjs`       |
-| `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?  | `verify_view_releases.mjs`  |
+| Module         | What it answers                                                                                  | Its suite                   |
+| -------------- | ------------------------------------------------------------------------------------------------ | --------------------------- |
+| `freshness.js` | Are the figures on the page still current?                                                       | `verify_view_freshness.mjs` |
+| `basket.js`    | Which published divisions do the sliders start from, and where does a row verify?                | `verify_view_basket.mjs`    |
+| `region.js`    | Which област did the reader pick, and what is published about it?                                | `verify_view_region.mjs`    |
+| `results.js`   | What does the results card claim about their year?                                               | `verify_view_results.mjs`   |
+| `spend.js`     | How much of their money is the price rise charged against?                                       | `verify_view_spend.mjs`     |
+| `home.js`      | What does a home cost the reader buying one?                                                     | `verify_view_home.mjs`      |
+| `payroll.js`   | Where does a household's pay stand once it has been taxed?                                       | `verify_view_payroll.mjs`   |
+| `employer.js`  | What does the job cost, and how much of that never arrives?                                      | `verify_view_employer.mjs`  |
+| `country.js`   | What does `/how/` render with nobody in it?                                                      | `verify_view_country.mjs`   |
+| `share.js`     | What leaves the page when a reader shares it?                                                    | `verify_view_share.mjs`     |
+| `market.js`    | Which published field feeds which figure on `/market/`?                                          | `verify_view_market.mjs`    |
+| `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?                    | `verify_view_city.mjs`      |
+| `map.js`       | Which figure does a map paint on each област, and whose is it?                                   | `verify_view_map.mjs`       |
+| `squares.js`   | How many square metres does a sum buy in every city?                                             | `verify_view_squares.mjs`   |
+| `credit.js`    | Which published field feeds which figure on `/credit/`?                                          | `verify_view_credit.mjs`    |
+| `loan.js`      | What does a loan on the reader's own terms cost them?                                            | `verify_view_loan.mjs`      |
+| `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?                       | `verify_view_salary.mjs`    |
+| `benefits.js`  | Under which law and over which months is each benefit worked out?                                | `verify_view_benefits.mjs`  |
+| `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?                 | `verify_view_deal.mjs`      |
+| `rentbuy.js`   | What does a household have after so many years of renting, and of buying?                        | `verify_view_rentbuy.mjs`   |
+| `taxback.js`   | What does a parent get back, for the year whose return is being filed?                           | `verify_view_taxback.mjs`   |
+| `contracts.js` | What is left of one amount under each kind of contract, on the reader's day?                     | `verify_view_contracts.mjs` |
+| `prices.js`    | Which published field feeds which figure on `/ceni/`?                                            | `verify_view_prices.mjs`    |
+| `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?                   | `verify_view_europe.mjs`    |
+| `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                           | `verify_view_oldmoney.mjs`  |
+| `nav.js`       | Which live figure may a tool's tile quote, and from which publisher and period?                  | `verify_view_nav.mjs`       |
+| `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?          | `verify_view_releases.mjs`  |
 | `calendar.js`  | Which release comes next on `/kalendar/`, is it expected now or late, and how are its days said? | `verify_view_calendar.mjs`  |
-| `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim? | `verify_view_visits.mjs`    |
-| `feed.js`      | What does a feed reader get told about each payload's latest release?                    | `verify_view_feed.mjs`      |
+| `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim?     | `verify_view_visits.mjs`    |
+| `feed.js`      | What does a feed reader get told about each payload's latest release?                            | `verify_view_feed.mjs`      |
 
 What the pairing buys is not tidiness. It makes _where is the test for this
 function_ answerable from the filename, and it makes moving a function between
@@ -881,8 +882,8 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `anchorYears(categories)`                      | the year anchors the dropdown offers, newest first                                                                                  | an anchor a GROUP's history cannot reach — the detailed mode divides by that group's own index, so BG's `CP122` (eleven years shorter than the basket) renders `undefined` as a percentage                                                                                                                                                                           |
 | `euroWindow(categories)`                       | the two months the since-the-euro figure is read at, or null                                                                        | «от еврото насам» over a figure with no months beside it, which a reader takes for a year; or the option offered where one group has no December to divide by                                                                                                                                                                                                        |
 | `anchorKind(anchor)`                           | `y1`, `euro` or `year`: which words name the window                                                                                 | the months since December 2025 labelled «от 2025 насам»                                                                                                                                                                                                                                                                                                              |
-| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded remainder**                                                                        | a short list under a sentence promising the column adds up — 5.1 points on screen against a stated 5.4                                                                                                                                                                                                                                                              |
-| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                |
+| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded remainder**                                                                        | a short list under a sentence promising the column adds up — 5.1 points on screen against a stated 5.4                                                                                                                                                                                                                                                               |
+| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                                                   |
 | `sharePayload({…})`                            | the closed set of fields a share surface may carry                                                                                  | **a € figure beside the percentage, which inverts to the salary**                                                                                                                                                                                                                                                                                                    |
 | `shareSentence({share, copy, lang})`           | the message a reader copies or hands to the share sheet                                                                             | a shared number with no national figure beside it, which nobody can place                                                                                                                                                                                                                                                                                            |
 | `shareWindowLabel({share, copy, lang})`        | the window a shared figure covers, in words                                                                                         | the sentence and the picture naming different windows over one number                                                                                                                                                                                                                                                                                                |
@@ -1183,22 +1184,22 @@ than a second copy of it — every measurement, every defect that became a rule,
 and every rejected alternative is in the file named on the right, next to the
 code it constrains.
 
-| Component             | The constraint that is not obvious from reading it                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed |
-| `RankedContributions` | Euro a month in the open, and one control for every row's working. The remainder is drawn with the working and never without it, since only there is a sum claimed            |
-| `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                    |
-| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                         |
-| `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window           |
-| `OtherQuestions`      | Out of `nav.js`, with no figure in it. Served by the build too, below the room held for the calculator, so a crawler and a reader without JavaScript get the links             |
-| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match   |
+| Component             | The constraint that is not obvious from reading it                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed       |
+| `RankedContributions` | Euro a month in the open, and one control for every row's working. The remainder is drawn with the working and never without it, since only there is a sum claimed                   |
+| `PercentileRow`       | Ranks nobody who has not typed a salary. See the rule below                                                                                                                          |
+| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                              |
+| `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window                 |
+| `OtherQuestions`      | Out of `nav.js`, with no figure in it. Served by the build too, below the room held for the calculator, so a crawler and a reader without JavaScript get the links                   |
+| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match         |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty` |
-| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                       |
-| `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
-| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                               |
-| `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
-| `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack    |
-| `WedgeChart`          | Draws whatever markers it is handed and cannot tell whose gross they are, so who lands on the curve is decided in `view/`, where a suite can reach it                          |
+| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                            |
+| `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                           |
+| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                                     |
+| `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                           |
+| `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack          |
+| `WedgeChart`          | Draws whatever markers it is handed and cannot tell whose gross they are, so who lands on the curve is decided in `view/`, where a suite can reach it                                |
 
 Three rules cut across all of them, and only these are stated here because no
 single component owns one:
@@ -1320,48 +1321,46 @@ every build, and `.gitignore` covers it.
 
 ## Share previews
 
-**A page unfurls as itself, or it does not unfurl.** Static 1200×630 PNGs in
-`public/`, one per content route per language (`og-image`, `og-how`,
-`og-market`, `og-credit`, `og-salary`, `og-benefits`, `og-contracts`, `og-taxback`, `og-deal`, `og-squares`,
-`og-rent-or-buy`, `og-ceni`, `og-evropa` and `og-inflacia`, each with an `.en` twin), declared
-beside `og:url`, `og:type`, `og:site_name`, `og:locale`, `canonical` and
-`twitter:card`.
-`scripts/make_og_image.py`'s `CARDS` block carries the reasoning; the short
-form is that a chat app draws a picture only where `og:image` resolves, and no
-served page here carries an `<img>` for a scraper to fall back on. `/legal/` and
-`/support/` have none and declare none, on the grounds their own entries state.
+**A page unfurls as itself, or it does not unfurl.** A chat app draws a picture
+only where `og:image` resolves, and no served page here carries an `<img>` for a
+scraper to fall back on, so every content route has a card of its own, once per
+language: 1200×630 in `public/`, declared beside `og:url`, `og:type`,
+`og:site_name`, `og:locale`, `canonical` and `twitter:card`. A city unfurls as
+`/market/`. The pages about the site itself, `/legal/`, `/support/`,
+`/vsichko/`, `/kalendar/` and `/posetiteli/`, have none and declare none.
 
 `twitter:card` is the one tag those blocks cannot leave to a fallback: X reads
 `og:image`, `og:title` and `og:description` when the `twitter:` twins are
 absent, but has no fallback for the card SHAPE, and without it crops a 1200×630
 card to a small square.
 
-The cards deliberately carry **no number** — the wordmark, the strapline, a
-headline and the source line. Preview images are cached hard by every platform,
-and a stale figure in a cached card is our credibility, not theirs. Which page
-has a card, that the file exists, that it is 1200×630, and that an English entry
-does not unfurl with the Bulgarian artwork are all held by
-`verify_static_assets.mjs` §"every page a stranger is sent unfurls as a card".
+`scripts/make-cards.mjs` draws them. A card says what its page's own `<h1>`
+says, read out of the component: a year the page fills in is left out, and a
+heading that explains itself after a colon gives the part before it. Each is an
+HTML page in the site's own `tokens.css`, fonts, mark and icons, photographed by
+the Chromium the render suite uses. **Run `node scripts/make-cards.mjs` from
+`site/` after changing an `<h1>`, a colour, a font or an icon**, and look at
+what it drew at 300 px wide, which is how it arrives in a chat. It writes each
+entry's `og:image:alt` as well, and draws the two README mastheads and the
+Facebook cover in `docs/img/`; the cover is uploaded by hand.
 
-**The name and the address never fuse.** The wordmark is «ВЯРНО»; the domain is
-`vyarno.bg` and is set apart from it, in Latin. «ВЯРНО.BG» is neither of the
-two: read as a name it has a TLD stuck on the end, and read as an address it is
-a Cyrillic IDN nobody here registered — so a reader who types what the artwork
-shows arrives nowhere. `legal.js` publishes the correct pairing as the ЗЕТ чл. 4
-identity row, «Вярно · vyarno.bg»; the artwork, `og:site_name` and
-`og:image:alt` all follow it.
+**No card carries a figure or a year.** Preview images are cached hard by every
+platform, and a stale figure in a cached card is our credibility, not theirs.
 
-**The card's wordmark is drawn into the bitmap**, so changing it is a re-render,
-not an edit. `scripts/make_og_image.py` is the generator — run `python3
-scripts/make_og_image.py` from `site/`. It also writes `docs/img/banner.bg.png`
-and `banner.en.png`, the two README mastheads, off the same `lockup()`: the tab
-icon, the page header, the share card and the mastheads are one identity, and a
-mark drawn twice drifts. Pure standard library (`zlib` +
-`struct`), with a hand-authored 5×7 font covering the full Bulgarian alphabet
-plus Latin and digits. It **raises** on a character it has no glyph for rather
-than skipping it, because a silently dropped glyph is a hole in the wordmark
-that no test can see and everyone the link is sent to can. **Look at the
-rendered file before committing it** — nothing downstream checks the pixels.
+The words are pixels, so each PNG carries its title as a text chunk as well.
+`verify_static_assets.mjs` §"every page a stranger is sent unfurls as a card"
+reads it, and fails on a content route with no card, on a picture drawn with
+other words than the page's heading, on the other language's artwork, and on an
+`og:image:alt` that says something the picture does not. A changed colour or
+icon it cannot see.
+
+**The name and the address never fuse.** The wordmark is «Вярно», "Vyarno" on an
+English page; the domain is `vyarno.bg` and is set apart from it, in Latin.
+«Вярно.bg» is neither of the two: read as a name it has a TLD stuck on the end,
+and read as an address it is a Cyrillic IDN nobody here registered, so a reader
+who types what the artwork shows arrives nowhere. `legal.js` publishes the
+correct pairing as the ЗЕТ чл. 4 identity row, «Вярно · vyarno.bg»; the artwork,
+`og:site_name` and `og:image:alt` all follow it.
 
 `favicon.svg` is the same mark as the in-app wordmark — a short bar, a tall bar,
 one solid rule joining their feet — and is text-free. The Facebook profile

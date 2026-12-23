@@ -59,7 +59,7 @@
     will look for a byline and a date in, and find neither.
   -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:site_name" content="Vyarno · vyarno.bg" />
     <meta property="og:locale" content="en_US" />
     <!--
     Same as the calculator's, and for the same reason: bg_BG is this document's
@@ -84,17 +84,12 @@
       property="og:description"
       content="Mortgage calculator: the monthly payment, how much you can borrow and what you repay. Home and consumer loan rates in Bulgaria, the APRC and BNB's limits."
     />
-    <!--
-    This entry's own card, in the language this entry declares. The Bulgarian
-    /credit/ says why this page in particular needs one, and
-    scripts/make_og_image.py's CARDS block carries the rest of the reasoning.
-  -->
     <meta property="og:image" content="https://vyarno.bg/og-credit.en.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Вярно · vyarno.bg: mortgage calculator, from BNB and the ECB"
+      content="Vyarno · vyarno.bg: Loan calculator and interest rates in Bulgaria"
     />
     <!-- The shape, which no og: tag can state. See /how/ for what X does without it. -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -153,11 +148,6 @@
       }
     </script>
 
-    <!-- The SVG serves the tab. The raster set serves everything that cannot
-       read one: Chrome paints the default globe in its history, its
-       restore-tabs card and its new-tab tiles for an SVG-only site, and iOS
-       crops apple-touch-icon to a square. One geometry, generated from the
-       same lockup as the OG card by scripts/make_og_image.py. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />

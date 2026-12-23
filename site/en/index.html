@@ -54,21 +54,8 @@
     -->
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
 
-    <!--
-    Share previews. og:image is this entry's OWN 1200×630 PNG rather than the
-    Bulgarian one: the artwork is pixels, so a Cyrillic card under an English
-    title is not a page half-translated — it is a picture the recipient cannot
-    read, beside a title they can. `scripts/make_og_image.py` draws both from
-    one lockup, which is what keeps them one identity rather than two drawings.
-
-    It carries the wordmark, the strapline and the source line: NO number,
-    deliberately. Preview images are cached hard by every platform, and a stale
-    inflation figure in a cached card is our credibility, not theirs
-    (docs/principles.md P4). The card the READER generates does carry their
-    rate — it is drawn per share and cached by nobody.
-  -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Вярно · vyarno.bg" />
+    <meta property="og:site_name" content="Vyarno · vyarno.bg" />
     <meta property="og:locale" content="en_US" />
     <!--
     The mirror of the Bulgarian entry's pair: en_US is this document's locale
@@ -88,7 +75,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Вярно · vyarno.bg: work out your inflation, from official Eurostat data"
+      content="Vyarno · vyarno.bg: How much more does your life cost?"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Personal inflation calculator for Bulgaria | Vyarno" />
@@ -135,11 +122,6 @@
       }
     </script>
 
-    <!-- The SVG serves the tab. The raster set serves everything that cannot
-       read one: Chrome paints the default globe in its history, its
-       restore-tabs card and its new-tab tiles for an SVG-only site, and iOS
-       crops apple-touch-icon to a square. One geometry, generated from the
-       same lockup as the OG card by scripts/make_og_image.py. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
