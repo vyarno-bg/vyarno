@@ -77,8 +77,8 @@
     role="img"
     aria-label={t(
       {
-        bg: "Картинка: карта на България, на която пише за колко кв. м стигат {e} във всеки областен град",
-        en: "Picture: a map of Bulgaria with the square metres {e} buys in each main city",
+        bg: "Картинка: карта на България, на която пише за колко кв. м стигат {e} в различните градове",
+        en: "Picture: a map of Bulgaria with the square metres {e} buys, city by city",
       },
       $lang,
       { e: sum }

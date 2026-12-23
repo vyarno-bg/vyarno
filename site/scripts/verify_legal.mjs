@@ -1119,9 +1119,9 @@ test("the structured data names the provider the legal page names", () => {
   // `IDENTITY` and never think of a `<head>`.
   //
   // A Person, never an Organization. The `legal_name` row's own note states
-  // there is no company, no partners and that nobody has paid for anything, so
-  // an Organization node here would be an organisational fact nothing supports
-  // — the invention AGENTS.md forbids by name, in the form a machine believes
+  // there is no company, no partners and that nothing is sold, so an
+  // Organization node here would be an organisational fact nothing supports —
+  // the invention AGENTS.md forbids by name, in the form a machine believes
   // without checking.
   const provider = IDENTITY.find((r) => r.id === "legal_name");
   assert.ok(provider?.value, "IDENTITY publishes no legal_name to check the markup against");

@@ -117,7 +117,7 @@ test("robots.txt keeps crawlers out of the published data and lets them at the p
 
   assert.ok(
     group.includes("Disallow: /data/published/"),
-    "robots.txt no longer disallows /data/published/. Those nine files are the " +
+    "robots.txt no longer disallows /data/published/. Those files are the " +
       "product; indexing raw JSON helps no reader and invites bulk copying. " +
       "If the data path is renamed, this line moves with it in the same commit."
   );
@@ -218,6 +218,12 @@ test("llms.txt types no figure: the build writes every one, dated and sourced", 
   assert.ok(LLMS.includes(SLOT), `public/llms.txt has no ${SLOT} for the build to fill`);
   const typed = LLMS.match(/[0-9][0-9.,]*\s?%|€\s?[0-9]|[0-9]\s?€/g) ?? [];
   assert.deepEqual(typed, [], "public/llms.txt types a figure; leave it to gen-llms.mjs");
+  // Nor the figures that carry no sign: how many cities a publisher covers and
+  // how many times one count is another both move with the data.
+  const counted = LLMS.replace(/\s+/g, " ").match(
+    /\b(\d+|two|three|four|five|six|twice|half)\b[^.]{0,20}\b(cities|as high|as many)\b/gi
+  );
+  assert.equal(counted, null, "public/llms.txt types a count of cities or a ratio");
 
   const payloads = Object.fromEntries(PAYLOADS.map(({ key, file }) => [key, published(file)]));
   const lines = figuresBlock(payloads)
@@ -653,6 +659,23 @@ function metaTags(html) {
   return out;
 }
 
+test("no typed description says which way prices went, or that every city is there", () => {
+  // The words under a search result and a shared link are typed once and read
+  // for years. «С колко поскъпнаха» is false of whatever fell, and a city is on
+  // the page only while имот.bg publish it. The titles ask what people type
+  // («с колко ти поскъпна животът») and are not held to this.
+  const SAYS =
+    /поскъпн|поскъпв|поевтин|повече ти излиза|dearer|cheaper|went up|\brose\b|more euros|how much more|(?:всеки|всички)[^.]*областн\S+ град|every regional city/i;
+  for (const { file } of ENTRIES) {
+    const html = read(...file);
+    const typed = Object.entries(metaTags(html)).filter(([key]) => /description$/.test(key));
+    assert.ok(typed.length > 0, `${file.join("/")} has no description to read`);
+    typed.push(["JSON-LD", (html.match(/"description": "[^"]*"/g) ?? []).join(" ")]);
+    for (const [key, text] of typed) assert.doesNotMatch(text, SAYS, `${file.join("/")} ${key}`);
+  }
+  assert.doesNotMatch(JSON.parse(read("public", "site.webmanifest")).description, SAYS);
+});
+
 test("every page a stranger is sent unfurls as a card, and the card is a file", () => {
   // What this catches is invisible from inside the site: a link posted to
   // Viber, Messenger, Telegram or Slack draws a picture only where `og:image`
@@ -758,9 +781,9 @@ test("every page names both languages of itself, and each one names it back", ()
   // counterpart instead of beside it.
   //
   // Written as ONE rule over the collection rather than as an assertion per
-  // page: eight hand-written sets is eight chances for one of them to name
-  // seven pages, and the one it forgets is the one nobody opens. A page added
-  // to `ENTRIES` is checked by this the moment it is added.
+  // page: a set written by hand per page is a chance per page to leave one
+  // out, and the one it forgets is the one nobody opens. A page added to
+  // `ENTRIES` is checked by this the moment it is added.
   //
   // Each set names ITSELF too. A page's own canonical among its alternates is
   // what tells a crawler which member of the group this document is; a set that
@@ -1717,12 +1740,23 @@ test("every city page's head names its city, itself and its twin", () => {
       ),
       `${where}'s <noscript> lost the upstream attribution`
     );
-    const ld = JSON.parse(
-      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]
-    );
+    const [ld, crumbs] = [
+      ...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+    ].map(([, body]) => JSON.parse(body));
     assert.equal(ld.url, url, `${where}'s JSON-LD names another page`);
     assert.equal(ld.license, undefined, `${where} states a licence over the publishers' figures`);
     assert.ok(ld.isPartOf?.license, `${where}'s application lost its licence`);
+    // The path a result shows: the cross-city page, then this one, one language.
+    assert.equal(crumbs?.["@type"], "BreadcrumbList", `${where} gives a result no path`);
+    assert.deepEqual(
+      crumbs.itemListElement.map((c) => [c.position, c.item]),
+      [
+        [1, url.replace(`${code}/`, "")],
+        [2, url],
+      ],
+      where
+    );
+    assert.ok(title.includes(crumbs.itemListElement[1].name), `${where} names another city`);
   }
   for (const [url, set] of heads) {
     for (const tag of ["bg", "en"]) {

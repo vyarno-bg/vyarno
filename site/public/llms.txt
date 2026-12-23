@@ -38,8 +38,8 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   housing-cost overburden rate. No input on the page.
   Every figure carries its publisher, the period it describes and a link; every
   figure that is our arithmetic states the arithmetic and links the queries
-  that reproduce it. The page takes no position on the market — several of the
-  figures on it point in different directions and all of them are shown.
+  that reproduce it. The page takes no position on the market: a figure is
+  shown whichever way it points.
 - https://vyarno.bg/market/<city>/ — one page per city, for every city
   imot.bg publish (sofiya, varna, plovdiv, veliko-tarnovo and the rest, the
   codes in city_price.json): the asking price per m² and its history, the
@@ -48,12 +48,14 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   with its page under Latest figures above.
 - https://vyarno.bg/credit/ — a loan calculator: the monthly payment, how much
   an income can borrow and what is repaid in all, worked out in the reader's
-  browser. Under it, what borrowing costs in Bulgaria: the rate on a new home loan, the same loans' APRC, what the book already being repaid
-  averages, and how long the rate on new lending is fixed for, including the
-  share of it that carries a rate the bank may change within a year. Also how much of what is
-  reported as new lending is an existing loan repriced, and the БНБ limits
-  every mortgage is bound by. No lender is named on it: БНБ's registers are
-  linked so a reader can check their own.
+  browser. Under it, what borrowing costs in Bulgaria: the rate on a new home
+  loan, the same loans' APRC, what the book already being repaid averages, and
+  how long the rate on new lending is fixed for, including the share of it that
+  carries a rate the bank may change within a year. Also how much of what is
+  reported as new lending is an existing loan repriced, the БНБ limits every
+  mortgage is bound by, what households owe and hold in the banks, the rate on
+  loans to companies, and the share of loans in arrears. No lender is named on
+  it: БНБ's registers are linked so a reader can check their own.
 - https://vyarno.bg/salary/ — net pay from gross and gross from net under the
   law in force, the payslip line by line with each rate's issue of the State
   Gazette, what the employer pays on top, and НСИ's average gross wage by
@@ -80,11 +82,11 @@ hreflang alternate, so quote whichever you read and cite its own URL.
   prices and rents did a year over the last 5, 10 and 15 years by Eurostat, and
   the deepest fall. The sums are computed in the reader's browser, and the page
   does not say which to choose.
-- https://vyarno.bg/kvadrati/ — how many square metres a sum buys in each of the
-  27 cities имот.bg publish: the sum divided by the city's median asking price
-  per m², on a map of the oblasts and in a list. It opens on a labelled example;
-  a sum a reader types is worked out in their browser. Asking prices, before the
-  costs of the purchase.
+- https://vyarno.bg/kvadrati/ — how many square metres a sum buys in each city
+  имот.bg publish: the sum divided by the city's median asking price per m², on
+  a map of the oblasts and in a list. It opens on a labelled example; a sum a
+  reader types is worked out in their browser. Asking prices, before the costs
+  of the purchase.
 - https://vyarno.bg/ceni/ — every good and service Bulgaria's inflation is
   measured on, one row each: its share of the basket and how much its price has
   changed since the euro (December 2025), over twelve months and since December
@@ -174,11 +176,11 @@ own table.
   with its article, the insurance ceiling and working days of every month an
   average reaches, and next year's set once its act is printed
 - region_salary — the НСИ quarterly average wage in each of the 28 области
-- sector_salary — the НСИ quarterly average wage by economic activity, 19 NACE
-  Rev 2 sections and the all-activities total. An average, not a median: nobody
-  publishes how pay is spread within a Bulgarian sector, so there is no rank
-  here to read. The all-activities total is the level the pay distribution is
-  re-levelled onto
+- sector_salary — the НСИ quarterly average wage by economic activity, one row
+  for each NACE section they publish and the all-activities total. An average,
+  not a median: nobody publishes how pay is spread within a Bulgarian sector, so
+  there is no rank here to read. The all-activities total is the level the pay
+  distribution is re-levelled onto
 - salary_dist — the pay distribution, Eurostat SES shape re-levelled onto that
   national average. It is the country's at every oblast: no publisher measures
   how pay is spread inside one
@@ -189,25 +191,27 @@ own table.
 - credit — what a Bulgarian household pays for money that is not a home loan:
   the rate and APRC on consumer credit, the rate on overdrafts and revolving
   lines, and the rate on a credit-card balance carried past the interest-free
-  period. Plus what a deposit pays, because a borrowing rate is
-  only high or low against something. ECB MIR, monthly. Card and overdraft
-  carry no volume and no APRC — BG reports neither, so how much such debt is
-  carried is not published by anyone.
+  period, all ECB MIR, monthly. Card and overdraft carry no APRC, because
+  Bulgaria reports none. Plus what a deposit pays, the rate on loans to
+  companies, what households owe by kind of loan and on cards and overdrafts by
+  БНБ, what they hold in the banks, and the share of loans in arrears by the ECB.
+  The total owed is OURS, БНБ's four blocks added, and so is the overdraft
+  amount, their block less the cards
 - house_market — Eurostat's quarterly property series: dwellings sold split
   new and existing, what was paid for them in euro, the house price index and
   Eurostat's own annual rate of change. `avg_deal_eur` is OURS — value divided
   by count, per quarter and purchase type — disclosed as a derivation under
   Eurostat's reuse conditions, with `derived_from_api_urls` carrying the two
   queries that reproduce it. These are dwellings bought by households at the
-  price paid; the land register counts every sale deed and runs more than twice
-  as high for the same quarter
+  price paid; the land register counts every sale deed, land included, so its
+  number for the same quarter is a different one and higher
 - house_market_structure — tenure (who owns, who owns with a loan, who rents at
   a market price), the census dwelling stock and how much of it stood
   unoccupied, and the housing-cost overburden rate. Every figure a published
   cell; the unoccupied share is derived in the browser from the two counts here
 - nsi_housing — НСИ's own housing statistics: the national house price index
-  change on the same quarter a year earlier, the same figure for the six cities
-  over 120,000 people, and the change in the NUMBER of sales for those cities.
+  change on the same quarter a year earlier, the same figure for the cities НСИ
+  publish it for, and the change in the NUMBER of sales for those cities.
   Every value is a cell НСИ published — their licence forbids distributing
   производни и сборни произведения, so there is no gap, ratio, rank or level in
   this file. No level exists to carry: every НСИ city series is an index or a
@@ -228,10 +232,10 @@ own table.
 ## Getting the data by machine
 
 Take it from the repository: https://github.com/vyarno-bg/vyarno — it is
-versioned, it carries the schema and the refresh history, and it costs a small
-server nothing. Reading the JSON off this site is not the route: robots.txt
-disallows the published-data directory for every crawler group, and the terms
-of use name the repository instead.
+versioned, and it carries the schema and the refresh history. Reading the JSON
+off this site is not the route: robots.txt disallows the published-data
+directory for every crawler group, and the terms of use name the repository
+instead.
 
 ## Licence and attribution
 

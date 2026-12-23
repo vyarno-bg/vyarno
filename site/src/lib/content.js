@@ -2678,8 +2678,8 @@ export const COPY = {
   /* The price map, on /market/ and /kvadrati/. The fill covers an област and the
      price is its town's, so whose it is comes before anything else. */
   mapPriceK: {
-    bg: "Карта: обявена цена на квадратен метър във всеки областен град",
-    en: "Map: asking price per square metre in each regional capital",
+    bg: "Карта: обявена цена на квадратен метър по областни градове",
+    en: "Map: asking price per square metre by regional capital",
   },
   mapPriceHint: {
     bg: "Обявена цена на кв. м в областния град. Натисни своя, за да видиш всичко за него.",
@@ -2706,8 +2706,8 @@ export const COPY = {
   },
   sqrCardSource: { bg: "имот.bg, {d}, наша сметка", en: "imot.bg, {d}, our arithmetic" },
   sqrShareText: {
-    bg: "За колко квадрата стигат {e} във всеки областен град: {u}",
-    en: "The square metres {e} buys in each of Bulgaria's main cities: {u}",
+    bg: "За колко квадрата стигат {e} в различните градове: {u}",
+    en: "How many square metres {e} buys, city by city in Bulgaria: {u}",
   },
   // The button under a long table on a phone, which shows a few rows until it
   // is pressed.
@@ -4176,7 +4176,7 @@ export const COPY = {
   // the sentences with a figure in them. Every rate, limit and term is a slot
   // filled from `payroll_benefits.json`, so a new act rewords nothing here.
   benTitle: {
-    bg: "Болнични, майчинство и безработица: калкулатор | Вярно",
+    bg: "Обезщетение за безработица, болнични и майчинство: калкулатор | Вярно",
     en: "Bulgaria sick pay, maternity and unemployment calculator | Vyarno",
   },
   benTagline: { bg: "болнични, майчинство", en: "sick pay, maternity" },

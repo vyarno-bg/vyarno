@@ -8,6 +8,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { REUSE, citation, csvField, csvText, eurostatFile, mayOffer } from "../src/lib/reuse.js";
 import { UPSTREAMS } from "../src/lib/legal.js";
@@ -143,6 +144,30 @@ test("a citation names the columns we worked out, and says whose they are", () =
   );
   assert.match(file.cite("bg"), /колоната „Ново“ е изчислена от Вярно/);
   assert.ok(file.csv("en").includes(file.cite("en")), "the file cites itself otherwise");
+});
+
+test("a file that carries a place in a ranking says the place is ours", () => {
+  // Eurostat publish the figure and never the order, so a file whose head
+  // keeps quiet about «Място» credits them with our ranking. Read from the
+  // source: a page builds its file on the press, and a `?:` with one branch
+  // that forgets looks right in whichever state a browser happens to be in.
+  let found = 0;
+  const src = new URL("../src/", import.meta.url);
+  for (const name of readdirSync(src).filter((f) => f.endsWith(".svelte"))) {
+    const page = readFileSync(new URL(name, src), "utf-8");
+    const alias = /const (\w+) = COPY\.mktColRank;/.exec(page)?.[1];
+    const rank = new RegExp(`COPY\\.mktColRank\\b${alias ? `|\\b${alias}\\b` : ""}`);
+    for (const spec of page.split(/\b(?:take|eurostatFile)\(/).slice(1)) {
+      const columns = /\bcolumns: \[([^\]]*)\]/.exec(spec)?.[1] ?? "";
+      if (!rank.test(columns)) continue;
+      found += 1;
+      const ours = /\bours: ([^\n]*),\n/.exec(spec)?.[1] ?? "";
+      const lists = ours.match(/\[[^\]]*\]/g) ?? [];
+      assert.ok(lists.length > 0, `${name}: a file with a place in it has no \`ours\``);
+      for (const list of lists) assert.match(list, rank, `${name}: \`ours: ${ours}\``);
+    }
+  }
+  assert.ok(found > 0, "no page offers a file with a place in it: this stopped checking");
 });
 
 test("every publisher a file may carry links the terms the sources page links", () => {
