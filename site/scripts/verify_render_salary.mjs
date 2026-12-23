@@ -600,6 +600,26 @@ test("the page is on the new rules before and after their first midnight", { ski
   }
 });
 
+test("averages that did not arrive leave no heading and no source line", { skip }, async () => {
+  for (const [file, gone, stays] of [
+    ["sector_salary", "#sectors", "#regions"],
+    ["region_salary", "#regions", "#sectors"],
+  ]) {
+    await withApp(
+      async (page) => {
+        const averages = page.locator("#averages");
+        assert.equal(await averages.locator(gone).count(), 0, `${file}: a heading over nothing`);
+        assert.equal(await averages.locator(stays).count(), 1);
+        assert.equal(await averages.locator(".src").count(), 1);
+        assert.doesNotMatch(await page.locator("main.salary").innerText(), /—/, file);
+      },
+      "/salary/",
+      {},
+      (page) => page.route(`**/data/published/${file}.json`, (r) => r.fulfill({ status: 404 }))
+    );
+  }
+});
+
 test("with no payroll file there is no calculator and no sum of ours", { skip }, async () => {
   for (const route of ["/salary/", "/en/salary/"]) {
     await withApp(
