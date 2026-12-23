@@ -13,7 +13,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
-import { payrollToday, published } from "./published-payload.mjs";
+import { furthestRow, payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
@@ -25,7 +25,9 @@ import {
   pocketReal,
   rentBurden,
 } from "../src/lib/mirror.js";
-import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { EURO_BASE_YEAR, anchorYears, euroWindow } from "../src/lib/view/basket.js";
+import { sofiaDay } from "../src/lib/view/freshness.js";
+import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { averageRate } from "../src/lib/view/results.js";
 import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
 import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
@@ -273,7 +275,11 @@ test("a rent is a row of the sum it is part of", { skip }, async () => {
       await page.locator("#inRent").fill(rent);
       await page.waitForTimeout(300);
       const rows = await euros(".rank .rv");
-      const [top] = await euros(".r-eur");
+      // The answer says its direction in words and prints no sign; a cost that
+      // rounds to nothing has the words and no figure.
+      const [size = 0] = await euros(".r-eur");
+      const words = await said(page.locator(".r-said"));
+      const top = words.includes(COPY.costDown.bg) ? -size : size;
       const sum = rows.reduce((a, b) => a + b, 0);
       // Each row is printed to the euro, so the column can miss by half of one a row.
       assert.ok(Math.abs(sum - top) <= rows.length / 2, `rent «${rent}»: ${rows} is not ${top}`);
@@ -336,14 +342,14 @@ test(
         "the card pronounces on a comparison between the official basket and itself"
       );
 
-      // A weight moved onto transport, so the basket parts company with the
+      // A weight moved onto one row, so the basket parts company with the
       // average one — and the comparison arrives as the result of doing
       // something rather than as the state the reader landed in.
       // Scoped to the basket's own rows. An unscoped `input[type="range"]` counts
       // every rail on the page, so the index means "the seventh division" only
       // for as long as nothing else on the card is a slider — and the
       // spend-share control above the list is one.
-      await page.locator("#sliders .cat > input[type=range]").nth(6).fill("40");
+      await page.locator("#sliders .cat > input[type=range]").nth(furthestRow()).fill("40");
       await page.waitForTimeout(400);
 
       const moved = (await bars.allInnerTexts()).map((s) => s.trim());
@@ -351,11 +357,7 @@ test(
       for (const shown of moved) {
         assert.match(shown, /\d+[.,]\d%/, `a bar states no rate to one decimal: "${shown}"`);
       }
-      assert.notEqual(
-        moved[0],
-        onLoad[0],
-        "the reader's bar ignored a weight moved onto transport"
-      );
+      assert.notEqual(moved[0], onLoad[0], "the reader's bar ignored a weight that moved");
       assert.notEqual(
         moved[0],
         moved[1],
@@ -609,7 +611,9 @@ test("a pension is given no gross pay and no place among the paid", { skip }, as
 });
 
 test("a loan at one typed rate has one payment on two pages", { skip }, async () => {
-  const PRICE = 100000 / 0.85;
+  // The price whose loan is €100,000 at the down payment in force that day.
+  const { minDownPaymentPct } = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
+  const PRICE = 100000 / (1 - minDownPaymentPct / 100);
   let here;
   await withApp(async (page) => {
     await page.locator("#inSalary").fill("1500");
@@ -1246,7 +1250,6 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const GROSS = 3000;
   const RAISE = 4;
   const RENT = 600;
-  const ANCHOR = 2020;
   const SPEND_SHARE = 80;
   const PRICE = 150000;
 
@@ -1255,10 +1258,27 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const pay = { basis: "gross", amounts: [GROSS] };
   const net = bgNetSalary(GROSS, payrollParams(payroll)).net;
   const raise = householdRaise({ pay, raises: [RAISE], payroll }).pct;
-  const weights = PRESETS.family;
-  const headline = published("hicp_headline");
+  // The month's own headline with a rate to it: a month of still prices costs
+  // the unplaced money nothing, and its row then has no euro to get wrong.
+  const headline = { ...published("hicp_headline"), headline_rate_pct: 6.5 };
   const averageAt = (anchor) => averageRate({ headline, categories, anchor }).pct;
+  // The scenario is only worth running while it tells the candidates apart at
+  // the precision the page prints, and which window and which basket do that
+  // moves with the rates. So both are the first on offer that do.
+  const pct = (x) => percentSigned(x, 1, "bg");
+  const ANCHOR = anchorYears(categories).findLast(
+    (y) => pct(averageAt(y)) !== pct(averageAt("y1"))
+  );
+  assert.ok(ANCHOR, "every window prints what the twelve months do");
   const off = averageAt(ANCHOR);
+  const [preset, weights] =
+    Object.entries(PRESETS).find(
+      ([key, w]) =>
+        key !== "official" &&
+        pct(pocketReal(raise, personalInflation(w, categories, null, ANCHOR))) !==
+          pct(pocketReal(raise, off))
+    ) ?? [];
+  assert.ok(preset, "every basket we offer prints what the average one does");
   const pi = personalInflation(weights, categories, null, ANCHOR);
   const pocket = pocketReal(raise, pi);
   const pocketEur = Math.round(pocketPerMonth(net, pocket));
@@ -1271,15 +1291,8 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   });
   const cash = leftoverIfHeldAsCash({
     leftoverPerMonth: budget.leftover,
-    headline: published("hicp_headline"),
+    headline,
   });
-
-  // The scenario is only worth running while it tells the candidates apart at
-  // the precision the page prints. If a refresh ever closes one of these gaps
-  // the rows below would pass on the wrong figure, so that is a failure here.
-  const pct = (x) => percentSigned(x, 1, "bg");
-  assert.notEqual(pct(pocket), pct(pocketReal(raise, off)), "this basket now tracks the official");
-  assert.notEqual(pct(off), pct(averageAt("y1")), "both windows print alike");
   assert.ok(pocketEur < 0 && ask.grossGap >= 1, "this reader is no longer behind their prices");
   assert.ok(budget.hasLeftover && Math.round(cash.eaten) > 0, "nothing is left unplaced");
 
@@ -1290,12 +1303,12 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     [...text.matchAll(/(\d[\d\s]*)\s€/g)].map(([, digits]) => Number(digits.replace(/\s/g, "")));
   const whole = (x) => Number(integer(Math.abs(x), "en").replace(/\D/g, ""));
 
-  await withApp(async (page, errors) => {
+  const read = async (page, errors) => {
     await page.locator(".seg.basis button").nth(1).click();
     await page.locator("#inSalary").fill(String(GROSS));
     await page.locator("#inRaise").fill(String(RAISE));
     await page.locator("#inRent").fill(String(RENT));
-    await page.locator('[data-preset="family"]').click();
+    await page.locator(`[data-preset="${preset}"]`).click();
     await page.locator("#inAnchor").selectOption(String(ANCHOR));
     await page.getByLabel(COPY.spendShareAria.bg).fill(String(SPEND_SHARE));
     await page.waitForTimeout(400);
@@ -1362,7 +1375,10 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
       "the rent row moved when a mortgage was added beside it"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
-  });
+  };
+  await withApp(read, "/", {}, (page) =>
+    page.route("**/data/published/hicp_headline.json", (r) => r.fulfill({ json: headline }))
+  );
 });
 
 test.after(shutdown);

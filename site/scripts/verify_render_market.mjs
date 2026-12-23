@@ -29,7 +29,7 @@ import { dirname, join } from "node:path";
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { marketSupply } from "../src/lib/view/market.js";
-import { percentSigned, periodMonths } from "../src/lib/format.js";
+import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
 import { imotDay } from "../src/lib/payloads.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1405,8 +1405,8 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
   // The period: имот.bg's day, the wage quarter and НСИ's two city files are
   // four releases, and any of them can fall behind. The caption and the line
   // under the table date the columns, and a cell of another quarter carries its
-  // own. One of НСИ's cities is served a quarter late here, because the
-  // committed files agree and would pass a table that dated nothing.
+  // own. One of НСИ's cities is served a quarter late and falling here: the
+  // committed files agree, and there are quarters in which no city fell.
   //
   // The sign: a hand-rolled `x > 0 ? "+" : ""` renders a fall with
   // `toLocaleString`'s hyphen — narrower than the U+2212 the rest of the site
@@ -1416,12 +1416,14 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
   const pay = payload("region_salary");
   const house = payload("house_market");
   if (!nsi || !cityPrice || !pay || !house) return; // no refresh in this checkout
-  const [year, month, day] = imotDay(cityPrice).split("-").map(Number);
   const block = nsi.city_deals_yoy;
   const [behind, ...others] = block.cities;
   const served = {
     ...nsi,
-    city_deals_yoy: { ...block, cities: [{ ...behind, ref_period: "2019-Q1" }, ...others] },
+    city_deals_yoy: {
+      ...block,
+      cities: [{ ...behind, ref_period: "2019-Q1", value_pct: -4.2 }, ...others],
+    },
   };
 
   await withApp(
@@ -1429,7 +1431,8 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
       const m2 = page.locator("main.market #m2");
       const table = m2.locator("table.fig-table.m2");
       const caption = await table.locator("caption").innerText();
-      assert.ok(caption.includes(`${day}.${month}.${year}`), `the prices are undated: ${caption}`);
+      const read = dateShort(imotDay(cityPrice), "bg");
+      assert.ok(caption.includes(read), `the prices are not dated ${read}: ${caption}`);
       const line = await m2.locator(".show > .src").innerText();
       assert.ok(
         line.includes(periodMonths(pay.ref_period, "bg").replace(/ г\.$/, "")),
@@ -1474,8 +1477,8 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
       // …and a sign is actually being drawn, so the rule above is not passing
       // on tables of unsigned numbers.
       assert.ok(
-        changes.some((c) => c.includes("\u2212")),
-        "no cell carries a minus at all"
+        changes.some((c) => c.includes("\u22124,2%")),
+        "the city that fell carries no minus"
       );
 
       // Both histories reach the page: НСИ publish a sales series per city as

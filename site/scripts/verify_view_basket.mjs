@@ -138,11 +138,11 @@ test("verifyUrl describes the row it was handed, never a fixed category", () => 
       assert.ok(verifyUrl(g, 2020).includes(`coicop18=${g.cp_code}`));
     }
   }
-  // 13 divisions + 46 groups, each with two anchors — all distinct.
-  const all = new Set(
-    cats.flatMap((c) => [c, ...c.groups]).flatMap((r) => [verifyUrl(r, "y1"), verifyUrl(r, 2020)])
-  );
-  assert.equal(all.size, 118, "every published row must have its own two links");
+  // Counted off the payload: a group leaves it and returns with its January
+  // weight, and no gate holds how many there are.
+  const rows = cats.flatMap((c) => [c, ...c.groups]);
+  const all = new Set(rows.flatMap((r) => [verifyUrl(r, "y1"), verifyUrl(r, 2020)]));
+  assert.equal(all.size, 2 * rows.length, "every published row must have its own two links");
 });
 
 test("verifyUrl falls back to the dataset table rather than an empty href", () => {

@@ -84,7 +84,11 @@ test("an amount under a line the act draws is answered with the line", () => {
 test("each receipt adds up to the cent it prints, from what is paid to what is kept", () => {
   const law = on(RULES.next?.effective_from ?? "");
   const cent = (x) => Math.round(100 * x);
-  for (const cost of [1000, 1234.56, 1500, 2999.99, 7000]) {
+  // Under these two lines a case has no receipt, and both move with the minimum
+  // wage, so no amount asked about is less than the higher of them.
+  const { salary, civil } = contractAnswers(1, law);
+  const least = Math.max(salary.from, civil.from);
+  for (const cost of [0, 1234.56, 1500, 2999.99, 7000].map((c) => Math.max(c, least))) {
     const a = contractAnswers(cost, law);
     for (const one of [a.salary.high, a.civil, a.self]) {
       const r = contractReceipt(cost, one);

@@ -14,6 +14,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   EVERYDAY,
@@ -59,6 +60,35 @@ import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
 const ITEMS = published("hicp_items");
+
+/**
+ * What each code weighed in the item cube as Eurostat served it on the day it
+ * was recorded, in per cent. Our names, search words and everyday items are
+ * held to this and not to the published basket: codes leave that in January,
+ * and a list naming one is still right, where a code nobody weighed is a typo.
+ */
+const RECORDED = (() => {
+  const cube = JSON.parse(
+    readFileSync(
+      new URL("../../pipeline/tests/fixtures/eurostat_hicp_items_iw_bg.json", import.meta.url),
+      "utf8"
+    )
+  );
+  // One country and one year, so a code's place in its dimension is its value's.
+  const at = Object.entries(cube.dimension.coicop18.category.index);
+  assert.equal(
+    at.length,
+    cube.size.reduce((a, b) => a * b, 1),
+    "the recording has two readings"
+  );
+  return new Map(at.map(([code, i]) => [code, cube.value[i] / 10]).filter(([, w]) => w > 0));
+})();
+
+/** Codes of ours that are neither in the recording nor in the basket. */
+const unknownCodes = (codes) => {
+  const known = new Set([...RECORDED.keys(), ...(ITEMS?.items ?? []).map((it) => it.cp_code)]);
+  return codes.filter((code) => !known.has(code));
+};
 
 /** A synthetic payload: one division, a folded pair, a late starter. */
 function payload(items) {
@@ -191,13 +221,20 @@ test("every published code lands on exactly one row", () => {
   const rows = priceRows(ITEMS);
   const codes = rows.flatMap((r) => r.codes).sort();
   assert.deepEqual(codes, ITEMS.items.map((it) => it.cp_code).sort());
-  const games = rows.find((r) => r.codes.includes("CP0947"));
-  assert.deepEqual(games.codes, ["CP0947", "CP09470"]);
-  const instruments = rows.find((r) => r.codes.includes("CP0951"));
-  assert.ok(
-    rows.some((r) => r.code === "CP095") && !instruments.codes.includes("CP095"),
-    "CP095 and CP0951 publish different histories and both stay"
-  );
+  // And a row that carries several speaks for each: no reading of a folded
+  // code may differ from the one on screen.
+  const byCode = new Map(ITEMS.items.map((it) => [it.cp_code, it]));
+  const readings = (it) => ({
+    weight: it.weight_pct,
+    rate: it.annual_rate_pct ?? null,
+    latest: it.latest_index,
+    decembers: it.index_by_year,
+  });
+  for (const r of rows) {
+    for (const code of r.codes) {
+      assert.deepEqual(readings(byCode.get(code)), readings(byCode.get(r.code)), `${code}`);
+    }
+  }
 });
 
 test("a name the list holds twice says which group each sits in, and no two rows read alike", () => {
@@ -225,15 +262,28 @@ test("a name the list holds twice says which group each sits in, and no two rows
   }
 });
 
-test("a name of ours stands on a published code, in both languages, beside the official one", () => {
+test("a name of ours stands on a code Eurostat weigh, in both languages, beside the official one", () => {
+  assert.deepEqual(unknownCodes(Object.keys(PRICE_NAMES)), [], "a name for no row");
+  // What a reader can see is what they can search for.
+  const bill = payload([
+    ["CP04411", "CP00", { bg_name: "Водоснабдяване чрез мрежови системи" }],
+    ["CP04420", "CP00", { bg_name: "Събиране на битови отпадъци" }],
+  ]);
+  const water = priceRows(bill, PRICE_NAMES).filter((r) =>
+    rowMatches(r, queryTerms("водопровода"))
+  );
+  assert.deepEqual(
+    water.map((r) => r.code),
+    ["CP04411"]
+  );
   if (!ITEMS) return;
   const published = new Map(
     [ITEMS.total, ...ITEMS.aggregates, ...ITEMS.items].map((it) => [it.cp_code, it])
   );
   for (const [code, name] of Object.entries(PRICE_NAMES)) {
     const it = published.get(code);
-    assert.ok(it, `${code} is a name for no row`);
     assert.ok(name.bg?.trim() && name.en?.trim(), `${code} is named in one language`);
+    if (!it) continue;
     assert.ok(
       name.bg !== it.bg_name || name.en !== it.en_name,
       `${code} is the official name, copied here to go stale`
@@ -248,9 +298,6 @@ test("a name of ours stands on a published code, in both languages, beside the o
     // Says the published Bulgarian is a translation, whatever we call the row.
     assert.equal(r.ours, Boolean(it.names_ours), r.code);
   }
-  // What a reader can see is what they can search for.
-  const water = rows.filter((r) => rowMatches(r, queryTerms("водопровода"))).map((r) => r.code);
-  assert.deepEqual(water, ["CP04411"]);
 });
 
 // ---------------------------------------------------------------------------
@@ -267,10 +314,25 @@ test("only the finest items above the weight line lead a ranking", () => {
     if (r.section === "small") assert.ok(r.weight < MOVER_MIN_WEIGHT_PCT, `${r.code} ${r.weight}`);
     if (r.section === "groups") assert.ok(parents.has(r.code), `${r.code} sums nothing`);
   }
+});
+
+test("a parent its children only partly cover ranks beside them", () => {
   // Vegetable oils are mostly not olive oil, and the rest is published nowhere
-  // else, so the parent ranks beside its one split.
-  assert.equal(rows.find((r) => r.code === "CP01151").section, "movers");
-  assert.equal(rows.find((r) => r.code === "CP0115").section, "groups");
+  // else: as a group the row would be left out of the ranking.
+  const rows = priceRows(
+    payload([
+      ["CP0115", "CP00", { weight_pct: 0.551 }],
+      ["CP01151", "CP0115", { weight_pct: 0.351 }],
+      ["CP011513", "CP01151", { weight_pct: 0.11 }],
+      ["CP01152", "CP0115", { weight_pct: 0.2 }],
+    ])
+  );
+  assert.deepEqual(Object.fromEntries(rows.map((r) => [r.code, r.section])), {
+    CP0115: "groups",
+    CP01151: "movers",
+    CP011513: "movers",
+    CP01152: "movers",
+  });
 });
 
 test("a ranking keeps the three parts apart and puts a missing figure last", () => {
@@ -308,13 +370,22 @@ test("the headline names the biggest rise and fall among the movers, or nothing"
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
   const movers = rows.filter((r) => r.section === "movers" && Number.isFinite(r.change.y1));
-  const { riser, faller } = headlineMovers(rows, "y1");
-  assert.equal(riser.change.y1, Math.max(...movers.map((r) => r.change.y1)));
-  assert.equal(faller.change.y1, Math.min(...movers.map((r) => r.change.y1)));
-  assert.equal(riser.section, "movers");
+  const ends = headlineMovers(rows, "y1");
+  const moved = movers.map((r) => r.change.y1);
+  // A month everything rose in has no faller to name.
+  for (const [end, most, kept] of [
+    ["riser", Math.max(...moved), (v) => v > 0],
+    ["faller", Math.min(...moved), (v) => v < 0],
+  ]) {
+    assert.equal(ends[end]?.change.y1 ?? null, kept(most) ? most : null, end);
+    if (ends[end]) assert.equal(ends[end].section, "movers", end);
+  }
 
-  const allUp = payload([["CP01", "CP00"]]);
-  assert.equal(headlineMovers(priceRows(allUp), "euro").faller, null, "a rise is not a fall");
+  const one = (value) =>
+    priceRows(payload([["CP01", "CP00", { latest_index: { time: "2026-11", value } }]]));
+  assert.equal(headlineMovers(one(126), "euro").faller, null, "a rise is not a fall");
+  assert.equal(headlineMovers(one(114), "euro").riser, null, "a fall is not a rise");
+  assert.equal(headlineMovers(one(114), "euro").faller.code, "CP01");
 });
 
 test("a ranking prints one part per section, and Eurostat's order prints one", () => {
@@ -344,9 +415,11 @@ test("one per cent is one length, either side of the line where nothing changed"
   for (const kind of WINDOWS.filter((w) => windows[w])) {
     const scale = barScale(rows, kind);
     const { riser, faller } = headlineMovers(rows, kind);
-    // The two rows the page names are the two ends of the track.
-    assert.ok(near(barLength(faller.change[kind], scale), scale.zero, 1e-9), kind);
-    assert.ok(near(barLength(riser.change[kind], scale), 1 - scale.zero, 1e-9), kind);
+    // The two rows the page names are the two ends of the track, and a side
+    // nothing moved to takes none of it.
+    const reach = (row) => (row ? barLength(row.change[kind], scale) : 0);
+    assert.ok(near(reach(faller), scale.zero, 1e-9), kind);
+    assert.ok(near(reach(riser), 1 - scale.zero, 1e-9), kind);
     for (const r of rows) {
       const v = r.change[kind];
       const bar = barLength(v, scale);
@@ -380,15 +453,22 @@ test("one per cent is one length, either side of the line where nothing changed"
 });
 
 test("a link to a group opens Eurostat's order, a link to an item the ranking", () => {
+  const built = priceRows(
+    payload([
+      ["CP07", "CP00"],
+      ["CP07221", "CP07", { weight_pct: 0.5 }],
+      ["CP07222", "CP07", { weight_pct: 0.5 }],
+    ])
+  );
+  assert.equal(startSort(built, "cp07"), "tree");
+  assert.equal(startSort(built, "CP07"), "tree");
+  assert.equal(startSort(built, "cp07221"), "rise");
+  assert.equal(startSort(built, ""), "rise");
+  assert.equal(startSort(built, "method"), "rise");
   if (!ITEMS) return;
-  const rows = priceRows(ITEMS);
-  assert.equal(startSort(rows, "cp07"), "tree");
-  assert.equal(startSort(rows, "CP011"), "tree");
-  assert.equal(startSort(rows, "cp07221"), "rise");
-  assert.equal(startSort(rows, ""), "rise");
-  assert.equal(startSort(rows, "method"), "rise");
   // A folded code answers as the row it folded into: «Кафе» at 01.2.2 is an item.
-  for (const r of rows.filter((row) => row.ids.length > 1)) {
+  const rows = priceRows(ITEMS);
+  for (const r of rows) {
     for (const id of r.ids)
       assert.equal(startSort(rows, id), r.section === "groups" ? "tree" : "rise", id);
   }
@@ -426,8 +506,17 @@ test("the menu offers every division the list has, in Eurostat's order, and noth
 });
 
 test("an address opens a division, the whole list or the everyday items, each in its order", () => {
-  if (!ITEMS) return;
-  const rows = priceRows(ITEMS);
+  const rows = priceRows(
+    payload([
+      ["CP07", "CP00"],
+      ["CP0722", "CP07", { weight_pct: 0.5 }],
+      ["CP07221", "CP0722", { weight_pct: 0.3 }],
+      ["CP07222", "CP0722", { weight_pct: 0.2 }],
+      ["CP09", "CP00"],
+      ["CP0951", "CP09"],
+      ["CP09510", "CP0951"],
+    ])
+  );
   assert.equal(startGroup(rows, "cp07"), "CP07");
   assert.equal(startGroup(rows, "CP07"), "CP07");
   // A row below a division, a word and nothing all open where the page does.
@@ -445,24 +534,36 @@ test("an address opens a division, the whole list or the everyday items, each in
   assert.equal(startSort(rows, "cp07221", "CP07"), "tree");
   assert.equal(groupQuery("CP07"), "?g=cp07");
   assert.equal(groupQuery(EVERYDAY), "", "the page's own address is what it opens on");
-  for (const entry of [EVERYDAY, null, ...priceGroups(rows).map((g) => g.code)])
-    assert.equal(startGroup(rows, groupQuery(entry).slice(3)), entry);
+  const live = ITEMS ? priceRows(ITEMS) : rows;
+  for (const entry of [EVERYDAY, null, ...priceGroups(live).map((g) => g.code)])
+    assert.equal(startGroup(live, groupQuery(entry).slice(3)), entry);
 });
 
-test("the everyday items are one row each, the finest there is, whatever they did", () => {
-  // The page says the choice is not made by what moved. A row the ranking keeps
-  // out, as a group or as too small to lead, would be one that cannot be read
-  // beside the rest.
+test("the everyday items are the finest there is and a share anybody would notice", () => {
+  // The page says the choice is not made by what moved. A group, or an item too
+  // small to lead a ranking, would be one that cannot be read beside the rest.
+  // Asked of the recorded basket, because the choice is ours and made once: a
+  // weight that slips in a later January leaves the row as readable as it was.
   assert.equal(new Set(EVERYDAY_ITEMS).size, EVERYDAY_ITEMS.length);
+  for (const code of EVERYDAY_ITEMS) {
+    const weight = RECORDED.get(code);
+    assert.ok(weight >= MOVER_MIN_WEIGHT_PCT, `${code} weighs ${weight}`);
+    const below = [...RECORDED].filter(([c]) => c.length === code.length + 1 && c.startsWith(code));
+    const covered = below.reduce((sum, [, w]) => sum + w, 0);
+    assert.ok(covered < weight - 0.01, `${code} is the sum of ${below.map(([c]) => c)}`);
+  }
+});
+
+test("the page opens on every everyday item the basket has, once, in Eurostat's order", () => {
   if (!ITEMS) return;
   const rows = priceRows(ITEMS);
   const chosen = rows.filter((r) => inGroup(r, EVERYDAY));
+  const inBasket = new Set(ITEMS.items.map((it) => it.cp_code));
   assert.deepEqual(
     chosen.map((r) => r.code),
-    [...EVERYDAY_ITEMS],
+    EVERYDAY_ITEMS.filter((code) => inBasket.has(code)),
     "an item is on no row of its own, or out of Eurostat's order"
   );
-  for (const r of chosen) assert.equal(r.section, "movers", r.code);
   // The build serves them first and then the rest, no row twice and none lost.
   const [first, rest] = servedParts(rows);
   assert.deepEqual(first.rows, chosen);
@@ -618,20 +719,24 @@ test("every published row's readings are on the base it names", () => {
   // Eurostat label every reading "2015=100", and a series they opened later
   // reads 100 in its first month under that label. The page prints a row's
   // readings beside its base, so the base has to be the row's own.
+  const [dated, plain] = priceRows(
+    payload([
+      ["CP0947", "CP00", { index_by_year: { 2025: 100 }, index_reference_period: "2025-12" }],
+      ["CP0941", "CP00"],
+    ])
+  );
+  assert.deepEqual([dated.readings.base, plain.readings.base], ["2025-12", "2015"]);
   if (!ITEMS) return;
   const list = priceList({ hicpItems: ITEMS });
   const byCode = new Map([ITEMS.total, ...ITEMS.items].map((it) => [it.cp_code, it]));
-  const own = [];
   for (const row of [list.splits.total, ...list.rows]) {
     const item = byCode.get(row.code);
     const named = item.index_reference_period ?? null;
     assert.equal(row.readings.base, named ?? String(ITEMS.index_base_year), row.code);
     if (!named) continue;
-    own.push(...row.codes);
     const at = named.endsWith("-12") ? item.index_by_year[named.slice(0, 4)] : undefined;
     if (at !== undefined) assert.equal(at, 100, `${row.code} does not read 100 at ${named}`);
   }
-  assert.ok(own.includes("CP0947"), "games of chance read 100 in 2025-12, not in 2015");
 });
 
 test("the whole list draws its first rows in the order on screen, and on to a named one", () => {
@@ -823,24 +928,52 @@ test("of two halves the one that changed more is marked, up or down, and neither
 const find = (rows, query) =>
   rows.filter((r) => rowMatches(r, queryTerms(query))).map((r) => r.code);
 
+/** A few items under the names they are published with. */
+const SHELF = payload(
+  [
+    ["CP01111", "CP00", "Зърнени храни", "Cereals"],
+    ["CP011131", "CP00", "Хляб", "Bread"],
+    ["CP01162", "CP00", "Цитрусови плодове, пресни", "Citrus fruits, fresh"],
+    ["CP01172", "CP00", "Плодни зеленчуци, пресни или охладени", "Fruit-bearing vegetables"],
+    ["CP01185", "CP00", "Шоколад, какао и какаови хранителни продукти", "Chocolate, cocoa"],
+    ["CP01240", "CP00", "Какаови напитки", "Cocoa drinks"],
+    ["CP04", "CP00", "Жилища, вода, електроенергия, газ и други горива", "Housing, water"],
+    ["CP045", "CP04", "Електроенергия, газообразни и други горива", "Electricity, gas", 0.6],
+    ["CP04510", "CP045", "Електроенергия", "Electricity", 0.4],
+    ["CP07221", "CP00", "Дизелово гориво", "Diesel"],
+  ].map(([code, parent, bg_name, en_name, weight_pct = 1]) => [
+    code,
+    parent,
+    { bg_name, en_name, weight_pct },
+  ])
+);
+
 test("search finds an item typed in Cyrillic, in any of the usual Latin spellings, or by code", () => {
-  if (!ITEMS) return;
-  const rows = priceRows(ITEMS);
+  const rows = priceRows(SHELF);
   for (const q of ["хляб", "ХЛЯБ", "hlyab", "hljab", "hliab", "hlqb"]) {
-    assert.ok(find(rows, q).includes("CP011131"), `«${q}» misses bread`);
+    assert.deepEqual(find(rows, q), ["CP011131"], `«${q}»`);
   }
-  for (const q of ["chushki", "4ushki", "чушки"]) assert.ok(find(rows, q).includes("CP01172"), q);
-  for (const q of ["zarneni", "zurneni"]) assert.ok(find(rows, q).includes("CP01111"), q);
+  for (const q of ["chushki", "4ushki", "чушки"]) assert.deepEqual(find(rows, q), ["CP01172"], q);
+  for (const q of ["zarneni", "zurneni"]) assert.deepEqual(find(rows, q), ["CP01111"], q);
   for (const q of ["07.2.2.1", "cp07221", "CP07221", "07221", "нафта", "diesel"]) {
-    assert.ok(find(rows, q).includes("CP07221"), q);
+    assert.deepEqual(find(rows, q), ["CP07221"], q);
   }
   assert.deepEqual(find(rows, "Шоколад какао"), ["CP01185"], "every word must match");
   // A short word starts a word: «ток» is electricity, not the middle of oranges.
   for (const q of ["ток", "tok"]) assert.deepEqual(find(rows, q), ["CP04510"], q);
-  const named = find(priceRows(ITEMS, PRICE_NAMES), "ток");
+  const named = find(priceRows(SHELF, PRICE_NAMES), "ток");
   assert.deepEqual(named, ["CP04", "CP045", "CP04510"], "the names on screen that say «Ток»");
   assert.ok(find(rows, "енергия").includes("CP04510"), "a long word may sit inside one");
-  assert.ok(find(rows, "").length === rows.length, "an empty query hides nothing");
+  assert.equal(find(rows, "").length, rows.length, "an empty query hides nothing");
+});
+
+test("every published row is found by each of its names and each of its codes", () => {
+  if (!ITEMS) return;
+  for (const r of priceRows(ITEMS, PRICE_NAMES)) {
+    const typed = [r.name, ...r.names].flatMap((n) => [n.bg, n.en]);
+    for (const q of [...typed, ...r.codes, ...r.codes.map(dottedCode)])
+      assert.ok(rowMatches(r, queryTerms(q)), `«${q}» misses ${r.code}`);
+  }
 });
 
 test("a code typed as digits is never matched against names", () => {
@@ -857,11 +990,12 @@ test("a code typed as digits is never matched against names", () => {
   assert.equal(skeleton("юфка"), skeleton("yufka"));
 });
 
-test("every everyday word points at a code the payload publishes", () => {
-  if (!ITEMS) return;
-  const codes = new Set(ITEMS.items.map((it) => it.cp_code));
-  const lost = Object.keys(EVERYDAY_WORDS).filter((code) => !codes.has(code));
-  assert.deepEqual(lost, [], "search words pointing at no row");
+test("every everyday word points at a code Eurostat weigh", () => {
+  assert.deepEqual(
+    unknownCodes(Object.keys(EVERYDAY_WORDS)),
+    [],
+    "search words pointing at no row"
+  );
 });
 
 test("dottedCode writes the code the way the regulation prints it", () => {

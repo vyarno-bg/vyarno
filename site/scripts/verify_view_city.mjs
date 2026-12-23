@@ -153,12 +153,16 @@ test("each city stands among every other, dearer and cheaper counted apart", () 
 
 test("a price resting on few districts says so, and the rest do not", () => {
   // Under twenty is where the median and the mean of the same districts part
-  // ways about which way a year went. Both kinds of city have to be there, or
-  // this proves nothing about where the line sits.
+  // ways about which way a year went. A city either side of the line, because
+  // which side имот.bg's are on is a count of theirs.
+  const resting = (n) => ({
+    cities: [{ code: "x", eur_per_m2_median: 1000, n_districts: n }],
+  });
+  assert.equal(cityPriceNow(resting(19), "x").few, true);
+  assert.equal(cityPriceNow(resting(20), "x").few, false);
   const few = CODES.filter((code) => cityPriceNow(PAYLOADS.cityPrice, code).few);
   const thin = PAYLOADS.cityPrice.cities.filter((c) => c.n_districts < 20).map((c) => c.code);
   assert.deepEqual(few, thin);
-  assert.ok(few.length > 0 && few.length < CODES.length, `${few.length} cities rest on few`);
   const bare = { cities: [{ code: "x", eur_per_m2_median: 1000 }] };
   assert.equal(cityPriceNow(bare, "x").few, false, "a count nobody has is not a small one");
 });
@@ -190,9 +194,15 @@ test("the year's move is the difference of the two prices as they are printed", 
     seen += 1;
   }
   assert.ok(seen > 0, "no city on the committed payload has a move to read");
-  const fall = { ...CITY_X, historical: [YEAR(2025, 1500.4), YEAR(2026, 1400.6)] };
-  const { move } = cityHistory({ cities: [fall] }, "x");
-  assert.deepEqual([move.eur, move.state], [-99, "down"]);
+  for (const [now, eur, state] of [
+    [1400.6, -99, "down"],
+    [1500.9, 1, "flat"],
+    [1600.4, 100, "up"],
+  ]) {
+    const city = { ...CITY_X, historical: [YEAR(2025, 1500.4), YEAR(2026, now)] };
+    const { move } = cityHistory({ cities: [city] }, "x");
+    assert.deepEqual([move.eur, move.state], [eur, state], `1500.4 to ${now}`);
+  }
 });
 
 test("a change of a few days is not set beside НСИ's twelve months", () => {
@@ -250,10 +260,15 @@ test("one size of home runs through every sum on the page, and only through sums
 });
 
 test("a change is printed only over enough years and enough districts", () => {
-  const smolyan = (PAYLOADS.cityPrice?.cities ?? []).find((c) => c.trend_publishable === false);
-  assert.ok(smolyan, "no city is below the trend window, so nothing here is exercised");
-  const h = cityHistory(PAYLOADS.cityPrice, smolyan.code);
-  assert.ok(h.years.length > 0, "the levels go with the trend");
+  // Too few years for a trend. Built, because an archive grows by a year every
+  // January and имот.bg's shortest one reaches the line.
+  const short = {
+    ...CITY_X,
+    trend_publishable: false,
+    historical: [YEAR(2024, 1000), YEAR(2025, 1100), YEAR(2026, 1210)],
+  };
+  const h = cityHistory({ cities: [short] }, "x");
+  assert.equal(h.years.length, 3, "the levels go with the trend");
   assert.ok(h.years.every((y) => y.changePct === null));
   assert.equal(h.lastChange, null);
   assert.equal(h.sinceBaselinePct, null);
@@ -373,7 +388,13 @@ test("each row of /market/#m2 is its city page's own figures, НСИ's only wher
 });
 
 test("the loan is the AAR under the БНБ limits on the day, against our 30% line", () => {
-  const mortgage = PAYLOADS.mortgage;
+  // An APRC of our own above the rate: with no fee in it the two are one number,
+  // and either would pass for the other.
+  const { new_business: rate } = PAYLOADS.mortgage;
+  const mortgage = {
+    ...PAYLOADS.mortgage,
+    new_business: { ...rate, aprc: { ...rate.aprc, value_pct: rate.value_pct + 0.4 } },
+  };
   const loan = cityLoan({
     cityPrice: PAYLOADS.cityPrice,
     mortgage,
@@ -386,7 +407,6 @@ test("the loan is the AAR under the БНБ limits on the day, against our 30% li
     mortgage.new_business.value_pct,
     "the annuity was fed another rate"
   );
-  assert.notEqual(loan.rate.value, mortgage.new_business.aprc?.value_pct);
   assert.equal(loan.downPaymentPct, mortgage.lending_limits.min_down_payment_pct);
   assert.equal(loan.afford.capPct, 30, "the line moved off 30% of net");
   // «103 € от всеки 100 €» is what a wage under the payment would read as.
@@ -556,17 +576,22 @@ test("two cities compare figure for figure, and across windows nowhere", () => {
   assert.ok(!keys(since(2027), since(2026)).includes("lastChange"), "two windows in one row");
   for (const r of rows) assert.ok(Number.isFinite(r.a) && Number.isFinite(r.b), r.key);
 
-  // The sentence over the table is about the second city: Sofia is the dearer.
-  const gap = cityGap(varna, sofia);
-  assert.equal(gap.state, "more");
-  assert.equal(gap.eur, Math.round(sofia.price.homePrice) - Math.round(varna.price.homePrice));
-  assert.deepEqual(cityGap(sofia, varna), { eur: gap.eur, state: "less" });
+  // The sentence over the table is about the second city.
   const at = (homePrice) => ({ price: { homePrice } });
+  assert.deepEqual(cityGap(at(120000), at(150000)), { eur: 30000, state: "more" });
+  assert.deepEqual(cityGap(at(150000), at(120000)), { eur: 30000, state: "less" });
+  const gap = cityGap(varna, sofia);
+  const apart = Math.round(sofia.price.homePrice) - Math.round(varna.price.homePrice);
+  assert.equal(gap.eur, Math.abs(apart));
+  assert.equal(gap.state, apart > 0 ? "more" : apart < 0 ? "less" : "same");
   assert.deepEqual(cityGap(at(70000.2), at(70000.4)), { eur: 0, state: "same" });
   assert.equal(cityGap(varna, null), null);
 
   const roster = cityRoster(PAYLOADS.cityPrice);
   assert.equal(compareDefault(roster, "varna"), "sofiya");
-  assert.equal(compareDefault(roster, "sofiya"), roster.rows[1].code);
+  // For the capital, the dearest of the others: it may not be the dearest itself.
+  const ranked = (...codes) => ({ rows: codes.map((code) => ({ code })) });
+  assert.equal(compareDefault(ranked("sofiya", "varna", "vidin"), "sofiya"), "varna");
+  assert.equal(compareDefault(ranked("varna", "sofiya", "vidin"), "sofiya"), "varna");
   assert.equal(compareDefault({ rows: [{ code: "x" }] }, "x"), "");
 });

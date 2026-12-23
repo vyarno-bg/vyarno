@@ -331,7 +331,14 @@ test("leftoverIfHeldAsCash uses the SHIPPED headline rate when handed the payloa
   if (!headline) return;
   const r = leftoverIfHeldAsCash({ leftoverPerMonth: 100, headline });
   assert.equal(r.ratePct, headlineRate(headline));
-  assert.ok(r.eaten > 0 && r.eaten < 1200);
+  assert.equal(Math.sign(r.eaten), Math.sign(r.ratePct), `${r.eaten} at ${r.ratePct}%`);
+  assert.ok(Math.abs(r.eaten) < 1200);
+  // Over a year in which prices fell the same money buys more, not less.
+  const fell = leftoverIfHeldAsCash({
+    leftoverPerMonth: 100,
+    headline: { ...headline, headline_rate_pct: -1 },
+  });
+  assert.ok(fell.eaten < 0 && fell.valueThen > fell.total, `${fell.eaten} at -1%`);
 });
 
 test("leftoverIfHeldAsCash degrades to zero rather than NaN", () => {

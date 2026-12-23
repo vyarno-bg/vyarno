@@ -131,9 +131,11 @@ test(
       }
       assert.equal(deposits.length, 3, "a new deposit, the old ones and the current account");
       assert.equal(deposits.filter((r) => r.pays).length, 1, "the one a reader can still open");
-      assert.ok(
-        deposits.every((d) => d.pct < Math.min(...lending.map((r) => r.pct))),
-        "a deposit is paying more than the cheapest thing on the page costs"
+      const { deposit_term: term, deposit_overnight: account } = published("credit");
+      assert.deepEqual(
+        deposits.map((r) => r.pct),
+        [term.value_pct, term.stock_rate_pct, account.value_pct],
+        "a deposit's figure is another's, or what a loan costs"
       );
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/credit/");

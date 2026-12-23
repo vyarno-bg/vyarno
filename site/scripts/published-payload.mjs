@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
+import { officialInflation } from "../src/lib/mirror.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -52,6 +53,19 @@ export const PUBLISHED_DIR = join(HERE, "..", "..", "data", "published");
 export function published(name, dir = PUBLISHED_DIR) {
   const path = join(dir, `${name}.json`);
   return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+}
+
+/**
+ * The basket row whose prices moved furthest from the average's in a year, by
+ * its place in the list. A test that adds weight to a row and waits for the
+ * answer to move needs one that can move it: food or fuel rises exactly as
+ * much as the basket in some month or other.
+ */
+export function furthestRow() {
+  const rows = published("hicp_categories")?.categories ?? [];
+  const average = officialInflation(rows, "y1");
+  const off = rows.map((row) => Math.abs(row.annual_rate_pct - average));
+  return off.indexOf(Math.max(...off));
 }
 
 /**
