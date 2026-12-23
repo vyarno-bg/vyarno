@@ -488,13 +488,6 @@ test(
     // area closed to the baseline, and every series key is a painted block rather
     // than a zero-height box carrying a border.
     await withApp(async (page, errors) => {
-      // The strip's city-scoped cards need an област picked: there is no default
-      // (P7), so before a reader chooses they render what they are waiting for
-      // rather than somebody else's figures.
-      await page.selectOption("#region-select", "sofiya");
-      await page.locator("#inSalary").fill("3000");
-      await page.waitForTimeout(300);
-
       const marginal = page.locator(".wedge-marginal");
       assert.ok(await marginal.count(), "the marginal series is not drawn at all");
       const fill = await marginal.first().evaluate((el) => getComputedStyle(el).fill);
@@ -571,7 +564,7 @@ test(
         );
       }
       assert.deepEqual(errors, [], errors.join(" | "));
-    });
+    }, "/how/");
   }
 );
 
@@ -587,13 +580,6 @@ test("the wedge's right-edge labels belong to the series they sit on", { skip },
   // the line carries its own value where the frame cuts it, and the wash's
   // label sits INSIDE the wash rather than between the two marks.
   await withApp(async (page, errors) => {
-    // The strip's city-scoped cards need an област picked: there is no default
-    // (P7), so before a reader chooses they render what they are waiting for
-    // rather than somebody else's figures.
-    await page.selectOption("#region-select", "sofiya");
-    await page.locator("#inSalary").fill("900");
-    await page.waitForTimeout(300);
-
     const svg = page.locator("svg.wedge").first();
     assert.ok(await svg.count(), "the wedge chart is not on the page");
 
@@ -645,7 +631,7 @@ test("the wedge's right-edge labels belong to the series they sit on", { skip },
         "the wash are then indistinguishable at the frame edge"
     );
     assert.deepEqual(errors, [], errors.join(" | "));
-  });
+  }, "/how/");
 });
 
 test(

@@ -494,7 +494,7 @@ test("the calculator and the salary page link to each other", { skip }, async ()
     ["/en/salary/", "/en/"],
   ]) {
     await withApp(async (page, errors) => {
-      const where = from.includes("salary") ? "main.salary .onward" : "main .q-wedge";
+      const where = from.includes("salary") ? "main.salary .onward" : "main .q-place";
       const count = await page.locator(`${where} a[href="${to}"]:visible`).count();
       assert.equal(count, 1, `${from} offers no route to ${to} from ${where}`);
       assert.deepEqual(errors, [], errors.join(" | "));

@@ -129,8 +129,7 @@ function ownAct(source) {
 /**
  * What the tax wedge takes at a ladder of gross salaries — the SYSTEM's curve.
  *
- * `taxWedgePanel` above answers the same question about the person at the
- * keyboard, and a PERSONAL wedge rate is closed on any shareable surface
+ * A PERSONAL wedge rate is closed on any shareable surface
  * (docs/principles.md P2: below the ceiling the effective rate is a constant
  * and says nothing about the reader, and above it the rate falls with every
  * extra euro, so it names the salary). This function carries no personal
@@ -143,7 +142,7 @@ function ownAct(source) {
  * that steps over it describes a straight line.
  *
  * It takes the PUBLISHED payroll payload rather than a params object, under
- * the same constraint as `taxWedgePanel` and `payslipPanel` — a caller who
+ * the same constraint as `payslipPanel` — a caller who
  * cannot hand over rates cannot hand over last year's.
  *
  * **Each figure travels with the act that prints it.** ЗБДОО sets the ceiling
@@ -210,27 +209,15 @@ export function systemWedgeLadder({ payroll, grossLevels = WEDGE_LADDER_LEVELS }
  * the insurance ceiling and falls above it, and a reader made to hold five
  * effective rates in their head to see that is being asked to do the drawing.
  *
- * **It exists in order to have no `pay` parameter.**
- * `view/payroll.js#taxWedgePanel` computes the same curve and sits one letter
- * away in an import list, and what it adds is `earners` — one marker per
- * contract, at a gross recovered from what the reader typed. A PERSONAL
- * effective rate inverts to the salary above the ceiling and is closed on
- * every shareable surface (P2); the system's own curve is the version
- * `docs/principles.md`'s closed list leaves open by name. Reaching for the
- * panel here would put the reader onto the country page's picture, and no
- * assertion about the drawing could see it, because the two hand `WedgeChart`
- * the same prop. So they are told apart at the one place the difference is
- * expressible, which is the signature.
- *
- * `mirror.js#bgTaxWedge` is the sampler for both, so the country page and the
- * results card cannot arrive at differently shaped versions of one law — and
- * the ceiling is a sample point there, which is what stops a curve whose only
- * kink is stepped over from being drawn as a straight line.
+ * **It has no `pay` parameter, on purpose.** A PERSONAL effective rate inverts
+ * to the salary above the ceiling and is closed on every shareable surface
+ * (P2); the system's own curve is the version `docs/principles.md`'s closed
+ * list leaves open by name.
  *
  * @param {object} args
  * @param {object|null} args.payroll  data.payroll (payroll.json), unmodified
  * @returns {{capGross:number, peakEffectivePct:number, marginalBelowPct:number,
- *            marginalAbovePct:number, capRisePerMonth:number|null,
+ *            marginalAbovePct:number,
  *            points:Array<{gross:number, effectivePct:number,
  *                          marginalPct:number}>}}
  */

@@ -697,10 +697,6 @@ export const COPY = {
   },
   qRaise: { bg: "Стига ли ти увеличението?", en: "Has your raise kept up?" },
   qPlace: { bg: "Къде си по заплата?", en: "Where does your pay stand?" },
-  qWedge: {
-    bg: "Колко от заплатата не стига до теб?",
-    en: "How much of your pay never reaches you?",
-  },
   qRent: { bg: "Колко ти взима наемът?", en: "How much does the rent take?" },
   qCash: { bg: "Колко струват спестяванията ти днес?", en: "What are your savings worth today?" },
   qHome: { bg: "Можеш ли да си купиш жилище?", en: "Can you afford to buy a home?" },
@@ -720,10 +716,6 @@ export const COPY = {
   costExample: {
     bg: "{s} € на ръка е средната заплата в България (НСИ, {p}).",
     en: "€{s} take-home is the average wage in Bulgaria (NSI, {p}).",
-  },
-  earnerPayslipHead: {
-    bg: "Заплата {n} · {s} € на ръка",
-    en: "Wage {n} · €{s} take-home",
   },
 
   // NET OR GROSS
@@ -747,31 +739,6 @@ export const COPY = {
     bg: "общо {n} € на ръка · {g} € бруто",
     en: "€{n} take-home · €{g} gross in all",
   },
-  // The itemised payslip behind the back-computed gross. The one-line summary
-  // under the salary input states a gross, a contributions figure and a tax
-  // figure; this is the same arithmetic opened out, so a reader can check it
-  // against their own payslip line by line instead of taking one number on
-  // trust. Rendered from mirror.js#bgPayslipFromNet via view/payroll.js#payslipPanel —
-  // every euro below is computed, never written here.
-  //
-  // Every row is cent-exact and the column balances: the five fund lines sum
-  // to the contributions total, and gross − total deductions is the net the
-  // reader typed. That is not decoration. The common net→gross failure is to
-  // invert without the insurance ceiling and then itemise with it, which
-  // prints a gross whose own deduction column pays a different net — €2706.26
-  // for €2100 net, off by tens of euros a month, and inside the band where a
-  // figure still looks right. The breakdown being auditable is what makes the
-  // claim checkable rather than merely stated.
-  payslipOpen: { bg: "целият фиш", en: "the whole payslip" },
-  payslipGross: { bg: "Брутно възнаграждение", en: "Gross pay" },
-  payslipBase: { bg: "Осигурителен доход", en: "Insurable income" },
-  // Shown only when the gross is over the ceiling, which is the single thing
-  // most net→gross calculators get wrong. Naming the figure is what lets a
-  // reader see WHY the contributions stopped growing with the salary.
-  payslipCap: {
-    bg: "таван: осигуровките спират на {cap} €",
-    en: "ceiling: contributions stop at €{cap}",
-  },
   // The fund's own name, spelled the way the statute that names it spells it:
   // КСО чл. 18 sets out фонд „Пенсии“, and a payslip row is where a reader is
   // most likely to be holding the two side by side.
@@ -783,17 +750,6 @@ export const COPY = {
   payslipSickness: { bg: "Общо заболяване и майчинство", en: "Sickness and maternity" },
   payslipUnemp: { bg: "Безработица", en: "Unemployment" },
   payslipHealth: { bg: "Здравно осигуряване (НЗОК)", en: "Health insurance (NHIF)" },
-  payslipInsurance: { bg: "Общо осигурителни вноски", en: "Total social contributions" },
-  payslipTaxable: { bg: "Облагаем доход", en: "Taxable income" },
-  payslipTax: { bg: "Данък общ доход", en: "Income tax" },
-  payslipDeduct: { bg: "Общо удръжки", en: "Total deductions" },
-  payslipNet: { bg: "Нетно възнаграждение", en: "Net pay" },
-  // The provenance line. The rates are not ours and the reader should not have
-  // to take our word for which year they are — docs/principles.md §"Identity", no bluff.
-  payslipSource: {
-    bg: "Ставки за {year} г., трета категория труд, родени след 1959 г. Осигуровките се смятат до осигурителния таван, а данъкът върху целия облагаем доход.",
-    en: "{year} rates, third labour category, born after 1959. Contributions are charged up to the insurance ceiling; the tax is charged on the whole taxable income.",
-  },
   // The payroll year, said beside the sums it applies to (lib/PayrollNote).
   // `payrollLag` names the year the sums use and not a reason: whether the new
   // act is unprinted or only unentered is not something the payload knows.
@@ -1302,10 +1258,6 @@ export const COPY = {
   // Each names what is behind it rather than the act of opening it: a reader
   // decides whether to tap on the strength of what they would get.
   discloseByEarner: { bg: "заплата по заплата", en: "wage by wage" },
-  discloseWedgeWhy: {
-    bg: "защо от високите заплати се взима по-малка част",
-    en: "why a smaller part is taken from high pay",
-  },
   discloseRankWhy: { bg: "как е сметнато", en: "how it is worked out" },
   discloseRankWhyHide: { bg: "скрий сметката", en: "hide the sums" },
   discloseLeftYear: { bg: "за година, и в брой", en: "over a year, and as cash" },
@@ -1473,43 +1425,6 @@ export const COPY = {
     bg: 'Източник: <a href="{shapeUrl}" target="_blank" rel="noopener">Евростат, {shapeYear} г.</a>, по нивото на заплатите на <a href="{anchorUrl}" target="_blank" rel="noopener">НСИ за {anchorPeriod}</a>',
     en: 'Source: <a href="{shapeUrl}" target="_blank" rel="noopener">Eurostat, {shapeYear}</a>, at the pay level <a href="{anchorUrl}" target="_blank" rel="noopener">NSI publish for {anchorPeriod}</a>.',
   },
-  wedgeEarnerLine: {
-    bg: "заплата {n}: ≈ <b>{gross} €</b> бруто, удържат се <b>{eff}%</b>{cap}",
-    en: "wage {n}: ≈ <b>€{gross}</b> gross, <b>{eff}%</b> deducted{cap}",
-  },
-  wedgeEarnerOverCap: { bg: " (над границата)", en: " (over the line)" },
-  wedgeOf: { bg: "от {g} € бруто не стигат до теб", en: "of €{g} gross never reach you" },
-  wedgeOfHousehold: {
-    bg: "от {g} € бруто общо не стигат до вас",
-    en: "of €{g} gross in all never reach you",
-  },
-  wedgeExample: {
-    bg: "Пример със средната заплата в България (НСИ, {p}).",
-    en: "An example on Bulgaria’s average wage (NSI, {p}).",
-  },
-  wedgePartNet: { bg: "на ръка", en: "in hand" },
-  wedgePartInsurance: { bg: "осигуровки", en: "social insurance" },
-  wedgePartTax: { bg: "данък", en: "tax" },
-  wedgeNext: {
-    bg: "Ако ти вдигнат заплатата със 100 € бруто, на ръка идват <b>{k} €</b>.",
-    en: "Out of a raise of €100 gross, <b>€{k}</b> would reach your hand.",
-  },
-  // The one line that says why this is worth looking at. Asserts only the
-  // directional finding (rate FALLS above the ceiling); earlier drafts
-  // closed with claims the product could not source, all of which were
-  // removed.
-  // The last sentence is about the LINE, and it earns its length. The line
-  // keeps falling to the right of the ceiling, which a reader has no reason to
-  // expect from something described as a share of the whole salary — nothing
-  // above the ceiling changes. It falls because the contributions are frozen
-  // while the salary they are divided by is not, so the average dilutes. And
-  // it never reaches the flat rate: it approaches 10% and stays above it at
-  // every salary, which is why the chart must not be allowed to read as though
-  // the line lands there.
-  wedgeWhy: {
-    bg: "Данъкът е плосък: <b>10%</b> за всички. Удръжките не са. Осигуровки се плащат само до определена заплата, а данък върху всичко. Затова при по-висока заплата делът, който се удържа от увеличението, <b>пада</b> от <b>{peak}%</b> на <b>10%</b>. Средното за цялата заплата също пада, но по-бавно, и никога до <b>10%</b>, защото осигуровките до <b>€{cap}</b> вече са платени.",
-    en: "The tax is flat: <b>10%</b> for everyone. The deductions are not. Contributions are paid only up to a certain salary, while tax applies to all of it. So on a higher salary the share taken out of a raise <b>falls</b> from <b>{peak}%</b> to <b>10%</b>. The average over the whole salary falls too, but more slowly, and never to <b>10%</b>, because the contributions up to <b>€{cap}</b> have still been paid.",
-  },
   // The chart key. The two curves are the effective and the marginal rate;
   // named here by what each one is a share OF, which is the only difference a
   // reader has to hold on to.
@@ -1531,34 +1446,11 @@ export const COPY = {
     en: "Up to that pay {peak}% of every euro is taken. Above it {mar}% of a raise is taken; at {max} it is {end}% of the whole salary.",
   },
 
-  // ---------------------------------------------------------------------
-  // THE LABOUR COST — the same gap, over what the job costs
+  // THE LABOUR COST
   //
-  // **EVERY SENTENCE HERE NAMES ITS DENOMINATOR, AND THAT IS NOT STYLE.** The
-  // row above states «{eff}% от заплатата» and this block states «{wedge}% от
-  // общия разход за труд» — docs/math.md §"The labour tax wedge, and the
-  // denominator that is the whole point" is what that rule protects.
+  // Every sentence here names its denominator: docs/math.md §"The labour tax
+  // wedge, and the denominator that is the whole point".
   //
-  // The framing rule from the wedge block above applies unchanged: this is
-  // computable from published parameters and nobody has computed it, NEVER
-  // "they hide it". The employer's contributions are on every НАП table and
-  // the ТЗПБ rate is in the budget act, appendix and all.
-  //
-  // {cost} total labour cost · {net} what reaches the account · {wedge} the
-  // share of the labour cost that does not · {zLow}/{zHigh} the ТЗПБ range for
-  // the reader's sector · {sector} НСИ's own section name.
-  // ---------------------------------------------------------------------
-  discloseEmployerCost: {
-    bg: "колко струваш на работодателя",
-    en: "what you cost your employer",
-  },
-  // The figure the disclosure opens on. An employer wants the cost as a number
-  // before a sentence, so it is rendered in the row's own value type rather
-  // than left in the middle of a paragraph.
-  employerCostHeadK: {
-    bg: "плаща работодателят общо на месец",
-    en: "the employer pays in all a month",
-  },
   // The three bands. **None of these names a position**, because the chart puts
   // the employer's contributions on the baseline — «плаща отгоре» read as a
   // key to the band drawn lowest is a contradiction a reader has to resolve
@@ -1578,53 +1470,6 @@ export const COPY = {
   lcDenominator: {
     bg: "Дяловете са от <b>общия разход за труд</b>: бруто плюс осигуровките на работодателя. Начертано при трудова злополука {z}%.",
     en: "Shares are of the <b>total cost of employment</b>: gross plus the employer's contributions. Drawn at a work-accident rate of {z}%.",
-  },
-  // **The cost leads, in every one of the three.** An employer opening this row
-  // came for one number; the earlier wording opened on an eleven-euro ТЗПБ
-  // spread in four-digit precision and reached their own figure in the third
-  // clause. The range still ships — most sectors are one — but as the sentence
-  // that explains the first, never as the first.
-  employerCostOne: {
-    bg: "До сметката ти стигат <b>€{net}</b>: <b>{wedge}%</b> от разхода за труд не стигат до нея.",
-    en: "<b>€{net}</b> reaches your account: <b>{wedge}%</b> of the cost of employing you does not.",
-  },
-  // One earner whose sector spans several ТЗПБ rates. Ten of the nineteen НСИ
-  // sections do, so this is the ordinary case rather than the edge one — the
-  // range is stated in full and no midpoint is offered, because a midpoint is
-  // a rate no statute sets.
-  employerCostRange: {
-    bg: "До сметката ти стигат <b>€{net}</b>: <b>{wedgeLow}–{wedgeHigh}%</b> от разхода за труд не стигат до нея. Точният дял зависи от вноската за трудова злополука: в „{sector}“ тя е между {zLow}% и {zHigh}%, което прави разхода до €{costHigh}.",
-    en: "<b>€{net}</b> reaches your account: <b>{wedgeLow}–{wedgeHigh}%</b> of the cost of employing you does not. The exact share turns on the work-accident contribution: in “{sector}” it runs {zLow}% to {zHigh}%, putting the cost as high as €{costHigh}.",
-  },
-  // No sector chosen. The fallback is the whole statutory span rather than its
-  // floor: 0,4% is a specific claim about this reader that happens to be the
-  // cheapest one, and what is actually known is the span.
-  employerCostNoSector: {
-    bg: "До сметката ти стигат <b>€{net}</b>: <b>{wedgeLow}–{wedgeHigh}%</b> от разхода за труд не стигат до нея. Вноската за трудова злополука се определя по дейност и е между {zLow}% и {zHigh}%. Избери сектора си, за да се стесни сметката.",
-    en: "<b>€{net}</b> reaches your account: <b>{wedgeLow}–{wedgeHigh}%</b> of the cost of employing you does not. The work-accident contribution is set per activity and runs {zLow}% to {zHigh}%. Choose your sector to narrow it.",
-  },
-  // Several incomes. The household's own rate is total cost over total cost,
-  // and each contract is then stated on its own — the ceiling is per contract
-  // on the employer's side exactly as on the employee's.
-  employerCostHousehold: {
-    bg: "До сметките ви стигат <b>€{net}</b>: <b>{wedge}%</b> от разхода за труд не стигат до тях. Осигуровките спират на <b>€{cap}</b> бруто поотделно за всяка заплата, не за сбора:",
-    en: "<b>€{net}</b> reaches your accounts: <b>{wedge}%</b> of the cost of employing you does not. Contributions stop at <b>€{cap}</b> gross for each wage on its own, not for the sum:",
-  },
-  employerCostEarnerLine: {
-    bg: "доход {n}: струва <b>€{cost}</b>, стигат <b>€{net}</b>, не стигат <b>{wedge}%</b> от разхода{cap}",
-    en: "income {n}: costs <b>€{cost}</b>, <b>€{net}</b> arrives, <b>{wedge}%</b> of the cost does not{cap}",
-  },
-  // The assumptions, stated where the figures are — the two the payslip drawer
-  // already states, because they bind the employer's block identically, plus
-  // the one only this block has. **The per-sector range is the one figure here
-  // the link does not reach**: ЗБДОО sets ТЗПБ by КИД-2025 activity and the
-  // picker offers the section НСИ publish wages by, so «в „Преработваща
-  // промишленост“ 0,5–1,1%» is our reading of the appendix rather than a row
-  // in it. A reader who opens the appendix to check finds twenty-four activity
-  // rows and no section, and P3 says whose grouping that is has to be said.
-  employerCostAssumes: {
-    bg: "Тези вноски са на работодателя и не се удържат от заплатата ти. Трета категория труд, за родени след 1959 г., както във фиша по-горе. Диапазонът по сектор е наш: законът определя вноската по дейности, а секторът е разделът, по който НСИ публикува заплатите.",
-    en: "These contributions are the employer's and are not deducted from your pay. Third labour category, born after 1959, as in the payslip above. The per-sector range is ours: the law sets the contribution by activity, and the sector is the section NSI publishes wages by.",
   },
 
   standStillK: { bg: "за да не изоставаш", en: "to stand still" },
@@ -4158,10 +4003,10 @@ export const COPY = {
     en: "The minimum wage is {gross} gross a month for full-time work. Take-home pay on it is {net}.",
   },
   salTagline: { bg: "заплатата", en: "pay" },
-  // Under the calculator's pay field, and the way back from the page to it.
+  // Under the reader's pay on `/`, and the way back from the page to it.
   salFromCalcK: {
-    bg: "Осигуровки, данък и средни заплати, подробно",
-    en: "Social insurance, tax and average wages, in detail",
+    bg: "Какво се удържа от заплатата, ред по ред",
+    en: "What is taken out of your pay, line by line",
   },
   // `/how/#pay` explains the wedge and `/salary/` computes it; one line each
   // way, each saying what the other page answers, so the two stop competing.

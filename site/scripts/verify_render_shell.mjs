@@ -700,7 +700,7 @@ test("typing a salary moves the euro figures", { skip }, async () => {
   });
 });
 
-test("the home block draws its mortgage bar and the wedge chart", { skip }, async () => {
+test("the home block draws its mortgage bar", { skip }, async () => {
   await withApp(async (page, errors) => {
     // The home block prices nothing until a €/m² comes from somewhere, and
     // there is no default област (P7) — so picking one is part of the
@@ -709,7 +709,6 @@ test("the home block draws its mortgage bar and the wedge chart", { skip }, asyn
     await page.selectOption("#region-select", "sofiya");
     await page.locator("#inSalary").fill("2500");
     await page.waitForTimeout(300);
-    assert.ok(await page.locator(".wedge").count(), "the tax-wedge chart is not drawn");
     const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
     if (await homeToggle.count()) await homeToggle.check();
     await page.waitForTimeout(300);

@@ -1,31 +1,13 @@
 <!--
   What share of a Bulgarian gross salary is deducted, drawn across the income
-  range, with each earner's own salary marked on it where there is one.
+  range: the system's own curve, with nobody standing on it. A personal
+  effective rate inverts to the salary above the ceiling (P2).
 
   The finding is the shape — the effective rate PEAKS at the social-insurance
   ceiling and falls above it — so this is inline SVG with no chart library and
   no third-party request, and the CSP the privacy notice depends on is
   untouched. Every number arrives decided: `mirror.js#bgTaxWedge` samples the
   curve and this only maps those numbers onto a plot box.
-
-  **Two entries mount it and that is why it is here rather than in
-  `components/`.** `/` draws this curve about the person at the keyboard and
-  `/how/` draws the same law with nobody on it, and the split under `src/` is
-  by AUDIENCE — a component more than one entry needs is not the calculator's
-  (`site/AGENTS.md` §"`components/` is the calculator's"). Drawn twice it would
-  be two pictures of one statute, correctable in one place and wrong in the
-  other, which is the failure the masthead and the table treatment were each
-  extracted after.
-
-  **`markers` is the whole of the difference between the two callers, and it
-  defaults to none.** A marker is a reader's own gross, so a page that renders
-  no input passes nothing and has nothing to pass: `view/country.js#wedgeCurve`
-  has no `pay` parameter, while `view/payroll.js#taxWedgePanel` returns
-  `earners` beside the identical curve. A personal effective rate inverts to
-  the salary above the ceiling (P2) and the SYSTEM's curve is the version
-  `docs/principles.md`'s closed list leaves open by name — so which of the two
-  a page gets is decided in the wiring layer, where a suite can see it, and
-  never by what this component is handed.
 -->
 <script>
   import { lang } from "$lib/stores.js";
@@ -37,8 +19,6 @@
     /** `points`, `capGross`, `peakEffectivePct`, `marginalAbovePct` — the
         curve as `mirror.js#bgTaxWedge` returns it. */
     wedge,
-    /** One `{index, gross, effectivePct}` per contract, or none at all. */
-    markers = [],
     /** The readout's hint, from a page that prints the curve's numbers as a
         table under it, which `readout.js` promises of every figure it shows. */
     read = "",
@@ -84,12 +64,6 @@
   // there, so without this number the eye finishes the curve on the nearest
   // one below it — the wash's 10% — and reads a landing the line never makes.
   const wedgeEndEffectivePct = $derived(wedge.points.at(-1)?.effectivePct ?? 0);
-  // Suppressed when a marker is close enough to the right edge to sit under
-  // it. The marker wins: it is this reader's own salary, and the sentence
-  // above the chart already gives them the same figure in words. With no
-  // markers at all there is nothing to collide with and the label always
-  // shows, which is the state the country page is always in.
-  const wedgeShowEndLabel = $derived(!markers.some((e) => e.gross >= 0.85 * wedgeMaxGross));
   // Closed back down to the baseline, so the marginal step reads as a filled
   // band rather than a line that spends a third of the plot underneath the
   // effective one.
@@ -168,16 +142,14 @@
     <text class="wedge-lbl" x={WEDGE_PAD_X + 2} y={wedgeY(wedge.peakEffectivePct) - 6}>
       {fmt(wedge.peakEffectivePct)}%
     </text>
-    {#if wedgeShowEndLabel}
-      <text
-        class="wedge-lbl"
-        x={WEDGE_W - WEDGE_PAD_X}
-        y={wedgeY(wedgeEndEffectivePct) - 6}
-        text-anchor="end"
-      >
-        {fmt(wedgeEndEffectivePct)}%
-      </text>
-    {/if}
+    <text
+      class="wedge-lbl"
+      x={WEDGE_W - WEDGE_PAD_X}
+      y={wedgeY(wedgeEndEffectivePct) - 6}
+      text-anchor="end"
+    >
+      {fmt(wedgeEndEffectivePct)}%
+    </text>
     <text
       class="wedge-lbl"
       x={WEDGE_W - WEDGE_PAD_X}
@@ -195,17 +167,6 @@
     <text class="wedge-lbl" x={WEDGE_W - WEDGE_PAD_X} y={WEDGE_BASE + 13} text-anchor="end">
       {money(wedgeMaxGross)}
     </text>
-    <!-- One marker per earner: each contract sits at its own point on this
-       curve, and a marker at their combined pay would stand where nobody in
-       the household does. -->
-    {#each markers as e (e.index)}
-      <circle
-        class="wedge-you"
-        cx={wedgeX(Math.min(e.gross, wedgeMaxGross))}
-        cy={wedgeY(e.effectivePct)}
-        r="4"
-      />
-    {/each}
     {#if read}
       {#each bandsOf(places) as [from, to], i (wedge.points[i].gross)}
         <rect
@@ -277,14 +238,6 @@
     stroke: var(--muted);
     stroke-width: 1;
     stroke-dasharray: 3 3;
-  }
-  /* The "you are here" marker is a pointer, not a third series, so it wears
-     ink rather than a data colour — with a surface ring so it stays legible
-     where it sits on the line. */
-  .wedge-you {
-    fill: var(--ink);
-    stroke: var(--surface);
-    stroke-width: 2;
   }
   .wedge-lbl {
     font-size: var(--fs-micro);

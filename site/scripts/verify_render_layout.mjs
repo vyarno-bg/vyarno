@@ -872,8 +872,8 @@ const fillLoan = async (page) => {
 };
 
 test("nothing drawn in a card leaves the card on a phone", { skip }, async () => {
-  // The payslip's ceiling note was held on one line, wider than a 360px card,
-  // so the amounts ran past the border with their euro signs cut off. The
+  // A payslip's note held on one line, wider than a 360px card, runs the
+  // amounts past the border with their euro signs cut off. The
   // document did not scroll, so no overflow check saw it. Every element of all
   // three cards, every disclosure open, both languages: the next long line
   // will be somewhere else. What sits in a scroll box is that box's to clip;
@@ -1032,17 +1032,6 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           return Math.round(label.getBoundingClientRect().top - bar.bottom);
         });
         assert.ok(under >= 0, `${where}: the rent bar's 30% label is drawn ${-under}px over it`);
-        // The payslip's rows are drawn as lines that wrap, and are still a
-        // table's rows to a screen reader: a header and a figure each.
-        const tree = await page.locator(".m-more details.payslip table").first().ariaSnapshot();
-        const count = (role) => tree.match(new RegExp(`- '?${role}\\b`, "g"))?.length ?? 0;
-        assert.ok(
-          tree.startsWith("- table") &&
-            count("row") > 5 &&
-            count("rowheader") === count("row") &&
-            count("cell") === count("row"),
-          `${where}: the payslip is no longer read as a table of rows:\n${tree.slice(0, 300)}`
-        );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       route,
@@ -1112,70 +1101,34 @@ test(
   }
 );
 
-test("the short list of groups adds up as soon as it says it does", { skip }, async () => {
-  // The answer card draws the five groups that weigh most, in euro, and claims
-  // no total for them: a row's euro may never be summed (`docs/math.md`). The
-  // working is where a sum IS claimed, «излизат точно 6,0%», and that is only
-  // true if whatever the list left out is on screen in the same breath.
+test("the groups add up to the amount at the top, folded or not", { skip }, async () => {
+  // Five groups are drawn and the rest are one row, so a reader with a pencil
+  // reaches the headline from what is on screen: each row is rounded on its
+  // own, and half a euro a row is all the column may miss it by.
   await withApp(async (page, errors) => {
-    const rows = page.locator(".rank .rankrow");
+    const euros = (text) => Number(text.replace("−", "-").replace(/[^\d-]/g, ""));
+    const adds = async (state) => {
+      const parts = (await page.locator(".rank .rankhead .rv").allInnerTexts()).map(euros);
+      const total = euros(await page.locator(".r-big").innerText());
+      assert.ok(total > 0 && parts.length > 1, `${state}: ${parts} against ${total}`);
+      const sum = parts.reduce((a, b) => a + b, 0);
+      assert.ok(
+        Math.abs(sum - total) <= (parts.length + 1) / 2,
+        `${state}: ${parts.join(" + ")} does not come to ${total}`
+      );
+      return parts.length;
+    };
     const rest = page.locator(".rank .rankrest");
-    const folded = await rows.count();
-    assert.equal(await rest.count(), 0, "a remainder in points, under a column in euro");
-    const amounts = await page.locator(".rank .rankhead .rv").allInnerTexts();
-    assert.ok(
-      amounts.every((a) => a.includes("€")),
-      `the column is not in euro: ${amounts}`
-    );
-
-    await page.locator(".rank .rank-why").click();
-    await page.waitForTimeout(300);
-    assert.equal(await rest.count(), 1, "the working promises a sum its rows do not reach");
-    const points = (text) =>
-      Number(/[+−-]?\d+,\d+/.exec(text)[0].replace("−", "-").replace(",", "."));
-    const parts = [
-      ...(await page.locator(".rank .rankwhy .pp").allInnerTexts()),
-      await rest.innerText(),
-    ].map(points);
-    const total = points(await page.locator(".r-big").innerText());
-    assert.ok(
-      Math.abs(parts.reduce((a, b) => a + b, 0) - total) <= 0.05 * parts.length,
-      `${parts.join(" + ")} does not come to ${total}`
-    );
+    const folded = await adds("folded");
+    assert.equal(await rest.count(), 1, "the groups left out are not a row of their own");
 
     // …and the rest are reachable. A cap with no way past it is a table that
-    // decided for the reader which of their own groups they may see. Named
-    // `.rank-all` rather than `.rank-more`, which the show-why control beside
-    // it also wears.
+    // decided for the reader which of their own groups they may see.
     await page.locator(".rank .rank-all").click();
-    await page.waitForTimeout(300);
-    assert.ok((await rows.count()) > folded, "the show-all control unfolded nothing");
+    await rest.waitFor({ state: "detached" });
+    assert.ok((await adds("unfolded")) > folded, "the show-all control unfolded nothing");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
-});
-
-test("one group left out of the ranked table is counted as one", { skip }, async () => {
-  // The quickest way to a remainder of one is a reader who does not smoke:
-  // zero a division, unfold the table, and the only row not drawn is that one.
-  await withApp(
-    async (page, errors) => {
-      await openRows(page);
-      await page.locator("#sliders .cat > input[type=range]").first().fill("0");
-      await page.locator(".rank .rank-all").click();
-      await page.locator(".rank .rank-why").click();
-      await page.waitForTimeout(300);
-      const rest = (await page.locator(".rank .rankrest").textContent()).replace(/\s+/g, " ");
-      assert.match(rest, /последната група/, `no remainder of one to read: «${rest}»`);
-      assert.doesNotMatch(
-        rest,
-        /(?<!\d)1 (групи|groups)/,
-        `one group, counted as several: «${rest}»`
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    },
-    "/",
-    { viewport: { width: 390, height: 664 } }
-  );
 });
 
 /**

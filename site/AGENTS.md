@@ -92,12 +92,9 @@ happened.
 - **`lib/*.svelte`** is what more than one entry mounts: `SiteFooter` (the
   attribution and ЗЕТ чл. 4 identity every page owes), `SiteHeader` (a
   control bar, and a control that differs per page is one a reader learns
-  twice) and `WedgeChart` (the tax wedge, which `/` and `/how/` both draw).
+  twice).
   Before adding a third prop to `SiteHeader`, stop: it takes `page` and
   `tagline`, and a masthead that needs more is a page asking for a second header.
-  `WedgeChart` draws whatever markers it is handed and cannot tell whose gross
-  they are, so which page gets a reader on the curve is decided in `view/`,
-  where a suite can reach it, and never here.
 - **`lib/*.css`** is a look two entries share — `fig-table.css` on `/how/` and
   `/market/`. A stylesheet and not a component because Svelte scopes a
   component's `<style>` to it, so a shared LOOK cannot be a shared component;

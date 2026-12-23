@@ -362,10 +362,6 @@ const DIRECTION_ALLOWED = {
   shareLineNoBasket: "structural: the same question, answered for the average basket alone",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
-  // structural — the ceiling is in ЗБДОО, not in a series
-  wedgeWhy:
-    "structural: above the insurable-income ceiling the share falls by arithmetic, and " +
-    "`the wedge copy says the rate FALLS` asserts this direction",
   // state — view/basket.js#divisionRateState, on the rate a year of cash is held at
   leftCash:
     "state: divisionRateState's up branch, and «пак изостават» sits inside its own condition",
@@ -767,8 +763,6 @@ test("no COPY string frames a figure as concealed rather than uncomputed", () =>
   // discuss a missing figure today. A rule this one is scoped by hand covers
   // the keys somebody remembered: a string added to a card no list names is
   // guarded by none of them, and that failure does not go red, it goes ABSENT.
-  // The tax wedge and the sector card are the two surfaces the wording is
-  // likeliest to reach, and they are the two a hand list would have held.
   const banned =
     /(скрива|укрива|не искат да|нарочно не|deliberately (?:hides?|omits?)|do(?:es)? not want you to|intentionally (?:hides?|does not show))/i;
   const offenders = [];
@@ -1033,73 +1027,6 @@ function pair(key) {
   assert.ok(entry.bg && entry.en, `COPY.${key} is empty in one language`);
   return [entry.bg, entry.en];
 }
-
-// --- the tax wedge ---------------------------------------------------------
-
-const WEDGE_KEYS = [
-  "wedgeOf",
-  "wedgeNext",
-  "wedgeEarnerLine",
-  "wedgeWhy",
-  "wedgeAxisEff",
-  "wedgeAxisMar",
-  "wedgeAxisCap",
-];
-
-test("the wedge copy says the rate FALLS at the ceiling", () => {
-  // The claim is directional, and inverting it needs no number to change.
-  // Above the insurance ceiling the marginal rate drops from 22.402% to 10%:
-  // "the rate on your next euro falls above the ceiling" is the entire point of
-  // the figure, and a copy edit could reverse it with every arithmetic test
-  // still green.
-  const [bgWhy, enWhy] = pair("wedgeWhy");
-  assert.ok(
-    bgWhy.includes("пада"),
-    "the BG explainer no longer says the rate FALLS above the ceiling — that direction IS the finding"
-  );
-  assert.match(
-    enWhy,
-    /\bfalls\b/,
-    "the EN explainer no longer says the rate FALLS above the ceiling"
-  );
-  for (const text of [bgWhy, enWhy]) {
-    assert.ok(
-      !/\b(расте|rises|increases)\b/.test(text),
-      `the wedge explainer says the rate RISES above the ceiling: ${text}`
-    );
-  }
-});
-
-test("the only percentage hardcoded in the wedge copy is the published flat rate", () => {
-  // Every other figure the card shows is computed from payroll.json. A literal
-  // that is not the flat tax rate is a number the next legislative change moves
-  // while the sentence keeps asserting it.
-  const payroll = published("payroll");
-  if (!payroll) return;
-  const rate = payroll.income_tax_rate * 100;
-  const allowed = new Set([String(rate), rate.toFixed(0), rate.toFixed(1)]);
-
-  let seenAnywhere = false;
-  for (const key of WEDGE_KEYS) {
-    for (const text of pair(key)) {
-      for (const [, literal] of text.matchAll(/(\d+(?:[.,]\d+)?)\s*%/g)) {
-        const normalised = literal.replace(",", ".");
-        assert.ok(
-          allowed.has(normalised) || allowed.has(String(Number(normalised))),
-          `COPY.${key} hardcodes ${literal}% — payroll.json publishes ${rate}%, and ` +
-            "the flat rate is the only percentage that may be written into this copy. " +
-            "Everything else follows the payload."
-        );
-        seenAnywhere = true;
-      }
-    }
-  }
-  assert.ok(
-    seenAnywhere,
-    "no wedge sentence quotes the flat rate at all any more — the contrast between " +
-      "the flat tax and the non-flat burden is the whole figure"
-  );
-});
 
 // --- the pocket row and the stand-still target -----------------------------
 
@@ -1482,44 +1409,6 @@ test("the savings copy follows the basis it actually used", () => {
   }
   for (const hedge of ["не се зареди", "didn't load"]) {
     assert.ok(block.includes(hedge), `the fallback branch does not say it is one ("${hedge}")`);
-  }
-});
-
-test("the payslip names every row in both languages", () => {
-  // A half-translated breakdown is a breakdown nobody can check: the whole
-  // point of opening it is to read it against a payslip, and a Bulgarian
-  // payslip is read in Bulgarian. Every arithmetic test in
-  // verify_net_salary.mjs stays green with an untranslated row on screen.
-  const keys = [
-    "payslipOpen",
-    "payslipGross",
-    "payslipBase",
-    "payslipCap",
-    "payslipPension",
-    "payslipPension2",
-    "payslipSickness",
-    "payslipUnemp",
-    "payslipHealth",
-    "payslipInsurance",
-    "payslipTaxable",
-    "payslipTax",
-    "payslipDeduct",
-    "payslipNet",
-    "payslipSource",
-  ];
-  for (const key of keys) pair(key);
-  // The ceiling row and the provenance line are substitution strings. A missing
-  // placeholder renders the literal; a render site that stopped going through
-  // `t()` would ship the braces verbatim.
-  for (const [key, token] of [
-    ["payslipCap", "{cap}"],
-    ["payslipSource", "{year}"],
-  ]) {
-    const [bg, en] = pair(key);
-    assert.ok(
-      bg.includes(token) && en.includes(token),
-      `COPY.${key} lost its ${token} placeholder`
-    );
   }
 });
 

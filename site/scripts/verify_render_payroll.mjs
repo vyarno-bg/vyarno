@@ -22,10 +22,10 @@ import {
 import { nationalQuarter } from "../src/lib/view/country.js";
 import { earnerRanks } from "../src/lib/view/payroll.js";
 
-test("no payslip and no comparison is drawn before there is a pay", { skip }, async () => {
+test("no comparison is drawn before there is a pay", { skip }, async () => {
   // The box opens empty, and the answer beside it runs on НСИ's average wage as
-  // a named example. A payslip, or a distance from Sofia's average, worked out
-  // on that example is a document about nobody, so both wait.
+  // a named example. A distance from Sofia's average worked out on that example
+  // is about nobody, so it waits.
   await withApp(async (page, errors) => {
     const pay = page.locator(".m-pay");
     const place = page.locator(".m-more .q-place");
@@ -38,17 +38,11 @@ test("no payslip and no comparison is drawn before there is a pay", { skip }, as
       /по-(ниска|висока)/i,
       "an example was measured against Sofia's average"
     );
-    assert.equal(
-      await page.locator("details.payslip").count(),
-      0,
-      "a payslip was itemised for whoever earns the average wage"
-    );
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
     assert.match(await flat(pay), /2400 € на ръка/i, "the pay card repeats no pay back");
     assert.match(await flat(place), /по-(ниска|висока)/i, "no comparison after a pay was typed");
-    assert.equal(await page.locator(".m-more .q-wedge details.payslip").count(), 1);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -228,11 +222,6 @@ test("adding an income changes nothing until it is answered", { skip }, async ()
       grossBefore,
       "an empty second income moved the household's gross"
     );
-    assert.equal(
-      await page.locator("details.payslip").count(),
-      1,
-      "an empty second income drew a payslip for a person nobody described"
-    );
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -257,8 +246,6 @@ test("two incomes are taxed as two contracts, not as one salary", { skip }, asyn
       `the household's gross rendered as ${gross}, which is the single-salary ` +
         "inversion rather than the sum of two contracts"
     );
-    // One payslip per person, because a payslip is a document one person gets.
-    assert.equal(await page.locator("details.payslip").count(), 2, "not one payslip each");
     assert.match(pay, /общо/i, "the pair does not say it is the two together");
     assert.deepEqual(errors, [], errors.join(" | "));
   });

@@ -8,7 +8,7 @@
  * markup cannot be broken up: the inputs card and most of the result rows read
  * something like sixty values out of one reactive graph, so moving a row into a
  * component means threading twenty props into it, and the next row wants a
- * different twenty. `HomeRow` and `TaxWedgeRow` take fifteen props each, which
+ * different twenty. `HomeRow` takes fifteen props, which
  * is the shape of the problem rather than a solution to it — extracting more
  * rows that way trades one long file for a dozen wide interfaces.
  *
@@ -114,14 +114,12 @@ import {
   sectorOptions as publishedSectorOptions,
   regionGap,
   standStillPay,
-  taxWedgePanel,
   payrollNotice,
   payrollShown,
   payOrExample,
-  paySplit,
   payslipPanel,
 } from "./view/payroll.js";
-import { employerCostPanel, systemLabourWedge } from "./view/employer.js";
+import { systemLabourWedge } from "./view/employer.js";
 import {
   regionQuarter as publishedRegionQuarter,
   regionNames,
@@ -996,56 +994,6 @@ export class Calculator {
   // total cannot be passed here even by accident.
   payslip = $derived(payslipPanel({ payroll: this.payrollNow, pay: this.pay }));
   regionNet = $derived(bgNetSalary(this.regionMeanGrossEur, this.payroll).net);
-
-  // "The flat tax is not flat" — the tax wedge. Takes the PUBLISHED payroll
-  // payload (not `payroll`, the already-mapped params) so the panel derives
-  // its own parameters and reads the legislated cap change out of the
-  // payload's `scheduled_changes`; and takes the NETS the reader typed, one
-  // per earner, because it recovers each gross itself and every earner stands
-  // at their own point on the curve. Both are §3.3 constraints, not style: the
-  // wrong wiring here is a 12.4 pp error that no sanity band would catch.
-  /**
-   * The wedge, with the reader on it only once they have put themselves there.
-   *
-   * A marker on the curve says «here is you», and until `earnersDirty` flips
-   * the only pay in hand is the example wage (P7). Withholding the AMOUNTS
-   * keeps the row whole: `taxWedgePanel` builds the curve, the ceiling and the
-   * peak from `payroll.json` alone, and only `earners` goes.
-   *
-   * **It is a named pay object, not a conditional inside the call.** Every
-   * per-person panel takes `{basis, amounts}` together so an amount cannot
-   * reach one without saying which basis it is on — a net read as a gross is
-   * ~29% out, in the flattering direction on the mortgage line — and
-   * `verify_wiring.mjs` holds that by reading the call. A ternary in the
-   * argument list is wiring inside a `$derived`, which is what the wiring
-   * layer exists to keep out; naming it leaves one identifier at the call site
-   * and one place where the empty case is built.
-   */
-  wedgePay = $derived(this.earnersDirty ? this.typedPay : { basis: this.payBasis, amounts: [] });
-  wedge = $derived(taxWedgePanel({ payroll: this.payrollNow, pay: this.wedgePay }));
-  paySplit = $derived(paySplit({ payslip: this.payslip, wedge: this.wedge }));
-
-  /**
-   * The same contracts costed from the employer's side, for the disclosure the
-   * wedge row carries.
-   *
-   * **It reads `wedgePay` rather than `pay`**, so the example wage is
-   * withheld here exactly as it is from the row above it — a labour cost stated
-   * in euro about somebody who has typed nothing is the same P7 failure one
-   * denominator over, and it would be the more confident-sounding of the two.
-   *
-   * It takes `sectorKey` and not the resolved range: ТЗПБ is set per economic
-   * activity, ten of the nineteen НСИ sections span several rates, and a caller
-   * that could pass one rate could pass a representative one. Resolving the key
-   * is `view/employer.js#sectorWorkAccident`'s job, where a suite reaches it.
-   */
-  employerCost = $derived(
-    employerCostPanel({
-      payroll: this.payrollNow,
-      pay: this.wedgePay,
-      sectorKey: this.sectorKey,
-    })
-  );
 
   // How each earner compares with the chosen област's average wage — per
   // earner, because НСИ publish a wage rather than a household income. See

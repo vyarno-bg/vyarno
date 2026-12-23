@@ -329,8 +329,7 @@ site/
         │                      # theme + language
         ├── SiteFooter.svelte  # attribution + legal links + build stamp
         ├── Icon.svelte        # the one set of icons, drawn on a 24 grid
-        ├── WedgeChart.svelte  # the tax wedge as a curve — `/` marks the
-        │                      # reader's contracts on it, `/how/` marks nobody
+        ├── WedgeChart.svelte  # the tax wedge as a curve, with nobody on it
         ├── LabourCostChart.svelte  # the same wedge over TOTAL LABOUR COST,
         │                      # stacked. A second component and never a mode
         │                      # on the one above: different denominator
@@ -358,8 +357,7 @@ site/
 they are there rather than in `components/` for that reason: `components/` is
 the calculator's own parts, and a file six entries import is not one of them.
 The split is by AUDIENCE and not by how many — two entries is already more than
-the calculator, which is why `WedgeChart.svelte` sits beside the two the whole
-site carries.
+the calculator.
 
 `SiteFooter.svelte` is shared by every page on purpose: it carries the upstream
 attribution (a licence condition) and the legal links (ЗЕТ чл. 4 wants the
@@ -872,8 +870,6 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `clampTerm(years, limits)`                     | term, capped at the БНБ maturity ceiling                                                                                            | quoting a 40-year mortgage no BG bank can originate                                                                                                                                                                                                                                                                                                                  |
 | `termIsUsable(years)`                          | whether a payment can be quoted over this term                                                                                      | an emptied box priced as an infinite payment, or «-5» as a negative one that sits under the 30% line                                                                                                                                                                                                                                                                 |
 | `mortgagePanel({…})`                           | the whole home row                                                                                                                  | **the APRC amortised as if it were the interest rate**                                                                                                                                                                                                                                                                                                               |
-| `taxWedgePanel({…})`                           | the effective/marginal rate curve and the cap marker                                                                                | a marginal rate drawn flat across the insurance ceiling                                                                                                                                                                                                                                                                                                              |
-| `scheduledMaxInsurable(payroll)`               | the legislated next cap, from `scheduled_changes`                                                                                   | a future cap presented as if it were in force                                                                                                                                                                                                                                                                                                                        |
 | `sectorComparison({…})`                        | the chosen activity's published average, its gross and net, and one gap per earner                                                  | the country's by-activity average being drawn as if it were the reader's own област's, or a gap computed against a gross while the reader's figure is net                                                                                                                                                                                                            |
 | `sectorOptions(payload, hints)`                | the picker's rows, in НСИ's classification order, each leading with the everyday words for the work and ending with НСИ's own label | «Общо» offered as somebody's industry — the all-activities row is what the sections are read _against_, and in a list headed «Твоят сектор» it collects every reader who cannot find their own line. Sorting by wage is the second one: a league table is a claim the ordering makes on its own. The third is our words _replacing_ НСИ's rather than preceding them |
 | `verifyUrl(row, anchor)`                       | the link target for one row                                                                                                         | linking to the index cube while showing a rate                                                                                                                                                                                                                                                                                                                       |
@@ -1191,12 +1187,11 @@ code it constrains.
 | `OtherQuestions`      | Out of `nav.js`, with no figure in it. Served by the build too, below the room held for the calculator, so a crawler and a reader without JavaScript get the links                   |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match         |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty` |
-| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                            |
-| `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                           |
-| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                                     |
-| `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                           |
-| `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack          |
-| `WedgeChart`          | Draws whatever markers it is handed and cannot tell whose gross they are, so who lands on the curve is decided in `view/`, where a suite can reach it                                |
+| `MoreAnswers`         | Two stacks and not a grid of rows, so a card that opens pushes only what is under it. `.q-*` names a card by its question, for the suites                                       |
+| `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                     |
+| `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars                               |
+| `PocketRow`           | Seven states, one per verdict; «точно» is bound to `pocket === 0` and may not be said inside the dead zone                                                                     |
+| `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack    |
 
 Three rules cut across all of them, and only these are stated here because no
 single component owns one:
