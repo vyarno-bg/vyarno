@@ -1104,14 +1104,6 @@
   main.city {
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
-  h2 {
-    font-family: var(--serif);
-    font-size: var(--fs-h2);
-    line-height: 1.2;
-    letter-spacing: -0.012em;
-    margin: 0;
-    color: var(--ink);
-  }
   section {
     margin-top: 40px;
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);

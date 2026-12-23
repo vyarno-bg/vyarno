@@ -20,7 +20,7 @@
     <span class="l-bg">Тази страница я няма</span>
     <span class="l-en">This page isn't here</span>
   </h1>
-  <p class="lead">
+  <p class="lede">
     <span class="l-bg">
       Адресът е сгрешен или страницата е махната. Всичко друго си е на мястото.
     </span>
@@ -49,31 +49,11 @@
 <SiteFooter />
 
 <style>
-  /* The skip link's target, offset by the height of the sticky header plus a
-     little: a bare `#main` jump parks the first heading underneath it, and a
-     reader who is told they arrived somewhere has to arrive there. No
-     `max-width` here: on `.wrap` it centres, and the first line leaves the
-     edge the wordmark and the footer share. The words carry their own. */
-  .nf {
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-    /* `padding-block`, not the shorthand, which would zero `.wrap`'s gutter. */
-    padding-block: 8vh;
-  }
-  h1 {
-    margin: 0;
-  }
-  .lead {
-    font-size: var(--fs-lead);
-    line-height: 1.6;
-    color: var(--ink-2);
-    margin: 12px 0 0;
-    max-width: var(--measure);
-  }
   .actions {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
-    margin-top: 24px;
+    margin-top: 20px;
   }
   .cta {
     background: var(--real);

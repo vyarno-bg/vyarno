@@ -390,9 +390,8 @@
      pages. In `rem` so it grows with the reader's own font size: a `px` frame
      at a raised size is a frame with fewer words. */
   --maxw: 77rem;
-  /* A page of text alone, `/legal/`, which has no figure to put beside its
-     words (`desk.css` is what the pages with figures do with the frame).
-     `/support/`'s column IS `--measure` (`Support.svelte` argues it). */
+  /* What a list of names and values or a block of text with nothing beside it
+     is held to: the full frame sets a value a hand's width from its name. */
   --col: 48rem;
   /* **The line length prose is set to, and it is narrower than `--col`.** A
      figure wants the width; a sentence does not. Measured on this page's own
@@ -404,10 +403,6 @@
      same one bigger. */
   --measure: 38rem;
   --gutter: clamp(16px, 4vw, 56px);
-  /* What a document page's `max-width` is set to. `.wrap` pads INSIDE its
-     max-width, so a page capped at `--col` itself gives the gutter out of the
-     figure and draws narrower than a sibling page that is not. */
-  --col-box: calc(var(--col) + 2 * var(--gutter));
   --radius: 3px;
   /* The way between pages is round and nothing else is, so a tab or a tile
      reads as "go there" before its word does; `--radius` stays the corner of
@@ -520,6 +515,19 @@ main.wrap {
   padding-block: 20px 10px;
   scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
 }
+/* A page shorter than the window still ends at its foot: the footer sinks to the
+   bottom of a box that is never less than the screen over the phone's bar, and
+   on a page longer than that it is where it was. */
+@media screen {
+  #app {
+    min-height: calc(100vh - var(--tabbar-h, 0px));
+    min-height: calc(100svh - var(--tabbar-h, 0px));
+  }
+  #app > footer.site {
+    position: sticky;
+    top: 100vh;
+  }
+}
 /* A page under no tab, or under one with no row, keeps the row's 59px
    (`SiteHeader.svelte`) empty, or its title stands that much higher than every
    other. A phone has no room to give away, and there the row is what moves. */
@@ -558,6 +566,15 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+}
+/* A section's heading, alike on every page. `:where`, so a card's own name and
+   a folded section's outrank it. */
+:where(main.wrap h2) {
+  margin: 0 0 10px;
+  font-family: var(--serif);
+  font-size: var(--fs-h2);
+  line-height: 1.2;
+  letter-spacing: -0.012em;
 }
 
 /**

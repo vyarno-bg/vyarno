@@ -228,7 +228,7 @@ So what a reviewer reads a page for, in this order:
 
 1. **Which layer is this sentence in?** `/market/` is the worked example and its
    hierarchy is load-bearing: `p.lead` and each section's `p.answer` are the
-   answer, `p` is what a reader needs in order not to misread it, `.ss` is one
+   answer, `p` is what a reader needs in order not to misread it, `.src` is one
    line with the source, the date and «наша сметка» where the figure is ours, and
    a section's one `<details>` holds the rest: `p.cap` for the method, `p.ours`
    for how a figure of ours was worked out and the links that reproduce it, and

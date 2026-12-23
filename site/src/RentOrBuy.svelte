@@ -1288,10 +1288,6 @@
 <SiteFooter page="rentbuy" />
 
 <style>
-  .rentbuy {
-    padding-bottom: 64px;
-    scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
   p {
     max-width: var(--measure);
     margin: 0 0 12px;
