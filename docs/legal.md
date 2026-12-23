@@ -647,8 +647,9 @@ applied:
   acknowledged". The head of every file names Eurostat, the dataset codes, the
   day the payload read them, the databrowser page and the copyright notice. A
   column of ours, such as the average deal or a change worked out from the
-  index, is named in a «Променено» row, and the «Уговорка» row under it is the
-  non-responsibility disclaimer the modification clause requires.
+  index, is named in a «Променено» row and in the line the figure is cited by,
+  and the «Уговорка» row under it is the non-responsibility disclaimer the
+  modification clause requires.
 - **ЕЦБ** may carry a column of ours with the change stated, under "this must be
   stated explicitly". No ЕЦБ figure on the page has a file.
 - **БНБ** only as their own cells, alone: «не променяте или изопачавате». The

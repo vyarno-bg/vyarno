@@ -137,20 +137,38 @@ export function csvText(doc, lang) {
   return `${lines.join("\r\n")}\r\n`;
 }
 
+/** Which columns are our arithmetic, once `citation` has named the site. */
+const WORKED_OUT = {
+  bg: (cols, many) =>
+    many ? `; колоните ${cols} са изчислени от Вярно` : `; колоната ${cols} е изчислена от Вярно`,
+  en: (cols, many) => `, which worked out the column${many ? "s" : ""} ${cols}`,
+};
+const AND = { bg: " и ", en: " and " };
+
+/** Names in the page's own quotation marks. */
+const quote = (name, lang) => (lang === "en" ? `“${name}”` : `„${name}“`);
+
 /**
  * How to cite a figure: what it is, its period, the publisher and dataset, and
  * the section it was read on, as one line.
  *
+ * It goes into an article without the page around it, so a column we worked out
+ * is named: Eurostat's terms ask for the change to be stated, and a reader who
+ * looks for our average in their dataset finds none.
+ *
  * @param {{what: string, period: string, publisher: string, dataset?: string|null,
- *          path: string, anchor: string}} c
+ *          ours?: string[], path: string, anchor: string}} c
  * @param {"bg"|"en"} lang
  */
 export function citation(c, lang) {
-  const via = lang === "en" ? "via Vyarno" : "през Вярно";
+  const via = lang === "en" ? "via Vyarno" : "цитирано по Вярно";
   const where = `${ORIGIN}${lang === "en" ? "/en" : ""}${c.path}#${c.anchor}`;
   const by = c.dataset ? `${c.publisher} (${c.dataset})` : c.publisher;
   const stop = c.period.endsWith(".") ? "" : ".";
-  return `${c.what}, ${c.period}${stop} ${by}, ${via}: ${where}`;
+  const names = (c.ours ?? []).map((name) => quote(name, lang));
+  const cols = [names.slice(0, -1).join(", "), names.at(-1)].filter(Boolean).join(AND[lang]);
+  const ours = names.length ? WORKED_OUT[lang](cols, names.length > 1) : "";
+  return `${c.what}, ${c.period}${stop} ${by}, ${via}${ours}: ${where}`;
 }
 
 /**
@@ -179,6 +197,7 @@ export function eurostatFile(spec, path) {
         period: spec.period[lang],
         publisher: REUSE.eurostat.name[lang],
         dataset,
+        ours: ours.map((c) => c[lang]),
         path,
         anchor: spec.anchor,
       },
@@ -186,7 +205,7 @@ export function eurostatFile(spec, path) {
     );
   const changed = (lang) =>
     t(COPY.mktCsvOurs, lang, {
-      cols: ours.map((c) => (lang === "en" ? `“${c.en}”` : `„${c.bg}“`)).join(", "),
+      cols: ours.map((c) => quote(c[lang], lang)).join(", "),
     });
   const csv = (lang) =>
     csvText(

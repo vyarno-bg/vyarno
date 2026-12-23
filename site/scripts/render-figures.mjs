@@ -189,7 +189,7 @@ export async function filesOffered(page, { main, route, lang }) {
     }
     assert.equal(head[label("cite")], cited, `#${at.anchor}: the file cites itself otherwise`);
     assert.ok(
-      cited.includes(lang === "en" ? "via Vyarno" : "през Вярно") &&
+      cited.includes(lang === "en" ? "via Vyarno" : "цитирано по Вярно") &&
         cited.endsWith(`https://vyarno.bg${lang === "en" ? "/en" : ""}${route}#${at.anchor}`),
       `#${at.anchor} cites itself as «${cited}»`
     );
