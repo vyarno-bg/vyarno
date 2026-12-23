@@ -98,10 +98,7 @@ project's account can restore one. The privacy notice says so.
 
 The `visits` job of `freshness-check.yml` asks the live address once a day
 (`npm run check:visits` in `site/`), which is also what closes a day nobody
-visits after. Until 5 January 2027 a missing database is printed and not red,
-which is the time to do the steps above in; from that day it is red, because a
-database never bound and one that was unbound answer alike. Its message says
-which of three things happened:
+visits after. Its message says which of three things happened:
 
 - **no database**: repeat steps 2 and 3;
 - **no answer**: Cloudflare's status page, then the database's own page in the

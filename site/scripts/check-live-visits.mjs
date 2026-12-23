@@ -12,7 +12,6 @@
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { countingVerdict, servedJson } from "./live-site.mjs";
 import { API_PATH } from "../src/lib/visit-words.js";
-import { sofiaDay } from "../src/lib/view/freshness.js";
 
 const url = new URL(API_PATH, process.argv[2] ?? ORIGIN);
 let said;
@@ -25,6 +24,6 @@ try {
   process.exit(1);
 }
 
-const verdict = countingVerdict(said, sofiaDay(Date.now()));
+const verdict = countingVerdict(said);
 for (const line of verdict.lines) (verdict.ok ? console.log : console.error)(line);
 process.exit(verdict.ok ? 0 : 1);
