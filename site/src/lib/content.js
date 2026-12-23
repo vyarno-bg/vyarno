@@ -4062,9 +4062,10 @@ export const COPY = {
     en: "Why the deductions are what they are, and why a smaller share is taken from high salaries",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
+  // One line at 360px, so it stays over the tab bar where the title takes two.
   howToOldMoney: {
-    bg: "На колко се равняват днес парите отпреди години?",
-    en: "What is money from years ago worth today?",
+    bg: "Колко са днес 100 € от 2005 г.?",
+    en: "What is €100 from 2005 worth today?",
   },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
   // own ranking.
@@ -5609,7 +5610,7 @@ export const COPY = {
     en: "Which leaves you with more: a salary, a civil contract or invoicing?",
   },
   ctrLede: {
-    bg: "Сравни колко остава на ръка от едни и същи пари.",
+    bg: "Сравни колко остава на ръка.",
     en: "Compare what you take home from the same money. A civil contract (grazhdanski dogovor) pays you for a piece of work without making you an employee.",
   },
   ctrField: {
@@ -5617,8 +5618,8 @@ export const COPY = {
     en: "The total paid for you each month, all contributions included",
   },
   ctrHint: {
-    bg: "Напиши всичко, което фирмата плаща за теб. В трудовия и в гражданския договор пише по-малко, защото фирмата плаща осигуровки и отгоре.",
-    en: "Type everything the company spends. The figure in an employment contract or a civil contract is lower, because the company pays contributions on top of it.",
+    bg: "В договора пише по-малко, защото фирмата плаща осигуровки и отгоре.",
+    en: "The figure in your contract is lower, because the company pays contributions on top of it.",
   },
   ctrToEmployerK: {
     bg: "Колко плаща фирмата при твоята заплата →",
