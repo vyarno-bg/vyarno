@@ -49,6 +49,7 @@ to do to count is §"The standard a test has to meet".
 | `site/scripts/verify_plot.mjs` | `node:test` | The geometry every chart is drawn with — axis, ticks, coordinate mapping |
 | `site/scripts/verify_view_*.mjs` | `node:test` | Every derived value — which number feeds which formula, one suite per `src/lib/view/` module (§"Which `view/` module a test belongs to") |
 | `site/scripts/verify_copy.mjs` | `node:test` | Copy invariants, against the imported `COPY` object |
+| `site/scripts/verify_worlds.mjs` | `node:test` | Every sentence a reader gets, drawn from payloads that are not today's: everything up, everything down, nothing moved, a year on, and each file missing in turn. No figure is missing, typed or left on last year, and no word for a direction or a first place stays when the figures turn |
 | `site/scripts/verify_payload_prose.mjs` | `node:test` | Claims retired for being false, across the payloads' prose, `src/` and the entry shells (§"The second case") |
 | `site/scripts/verify_data_contracts.mjs` | `node:test` | `data.js` fallback chains and the shipped payloads |
 | `site/scripts/verify_legal.mjs` | `node:test` | The legal documents, the ЗЕТ чл. 4 identity, the licence claim, upstream attribution |
@@ -135,6 +136,7 @@ documentation actually has.
 | A number or date the UI formats | `verify_format.mjs` |
 | The word a figure chooses, or a list in words | `verify_words.mjs` |
 | A UI string, or a rule about what a string may claim | `verify_copy.mjs` |
+| A sentence with a figure in it, or one saying which way something went or who is first | none to write: `verify_worlds.mjs` draws it from other figures. A sentence it stops is one to choose from the figure, and an excuse in it says why the figure cannot turn |
 | Which value the template passes to a function | `verify_wiring.mjs` |
 | Anything that has to be visible, positioned or coloured on the page | the `verify_render_*.mjs` suite for that region |
 | A page, or a way between pages | `nav.js` is the one list: `verify_render_prerender.mjs` fails a built page it does not reach, `verify_render_nav.mjs` holds the tab bar, the row under it, the menus and the landing on an answer |
