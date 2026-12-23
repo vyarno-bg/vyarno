@@ -17,7 +17,7 @@
    * the boxes stay empty (P7).
    */
   import { onMount } from "svelte";
-  import { lang, langHref } from "./lib/stores.js";
+  import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -91,6 +91,49 @@
   // The reader's assumption, percent a year. "The same" until they move it.
   let pricePct = $state(0);
   let rentPct = $state(0);
+
+  // What the other language's page held a moment ago, and nothing unless every
+  // field is one this page could have written.
+  const text = (x) => typeof x === "string" && x.length <= 40;
+  const count = (x) => x === null || (Number.isFinite(x) && x >= 0 && x <= 100);
+  const CARRIED = {
+    rentText: text,
+    priceText: text,
+    ownText: text,
+    years: count,
+    rateText: text,
+    rateOwn: (x) => typeof x === "boolean",
+    term: count,
+    upkeepText: text,
+    saveText: text,
+    brokerText: text,
+    pricePct: Number.isFinite,
+    rentPct: Number.isFinite,
+  };
+  const carried = prerender ? null : takeCarriedFor("rentbuy", CARRIED);
+  if (carried) {
+    ({ rentText, priceText, ownText, years, rateText, rateOwn } = carried);
+    ({ term, upkeepText, saveText, brokerText, pricePct, rentPct } = carried);
+  }
+  $effect(() =>
+    offerToLanguageSwitch(
+      () => ({
+        rentText,
+        priceText,
+        ownText,
+        years,
+        rateText,
+        rateOwn,
+        term,
+        upkeepText,
+        saveText,
+        brokerText,
+        pricePct,
+        rentPct,
+      }),
+      "rentbuy"
+    )
+  );
 
   // ---- the two paths --------------------------------------------------------
   const basis = $derived(rentBuyBasis(data.mortgage ?? null, data.credit ?? null, today));

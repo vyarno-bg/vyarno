@@ -1362,6 +1362,12 @@ test("the figures go with the reader to the other language, and no further", { s
     ["#crNet", "2100"],
     ["#crPrice", "150000"],
   ];
+  const PATHS = [
+    ["#rbRent", "700"],
+    ["#rbPrice", "150000"],
+    ["#rbOwn", "40000"],
+    ["#rbRate", "3,1"],
+  ];
   const borrow = (page) => page.locator("main.credit .ask .segbtn").nth(1);
   const loan = (page) =>
     page.locator("main.deal label.homeTog", { hasText: /ипотечен|mortgage/ }).locator("input");
@@ -1374,6 +1380,9 @@ test("the figures go with the reader to the other language, and no further", { s
     ["/en/sdelka/", "/sdelka/", DEAL],
     ["/credit/", "/en/credit/", LOAN],
     ["/en/credit/", "/credit/", LOAN],
+    ["/naem-ili-pokupka/", "/en/naem-ili-pokupka/", PATHS],
+    ["/en/kvadrati/", "/kvadrati/", [["#sqrSum", "90000"]]],
+    ["/obezshteteniya/", "/en/obezshteteniya/", [["#benPay", "2345"]]],
   ]) {
     await withApp(async (page, errors) => {
       const pay = fields === PAY;
@@ -1423,7 +1432,7 @@ test("the figures go with the reader to the other language, and no further", { s
           1,
           `${from} to ${to} took the reader's own rate for the published one`
         );
-      } else {
+      } else if (fields === CALC) {
         assert.equal(await rememberBox(page).isChecked(), false, "carrying switched remember on");
       }
       assert.deepEqual(
@@ -1485,6 +1494,17 @@ test(
       await opened.close();
       assert.deepEqual(errors, [], errors.join(" | "));
     });
+
+    // Which benefit and how many days off sick say something about a person's
+    // health, and the privacy notice says only the pay goes across.
+    await withApp(async (page, errors) => {
+      await page.locator("#benPay").fill("2345");
+      await page.locator("#benDays").fill("37");
+      await page.waitForTimeout(300);
+      const handed = Object.keys(JSON.parse(await switchInPlace(page)));
+      assert.deepEqual(handed.sort(), ["basis", "page", "typed", "v"]);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/obezshteteniya/");
   }
 );
 

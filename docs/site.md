@@ -1056,17 +1056,16 @@ Five `writable` stores over `localStorage`: `lang`, `theme`, `region`,
 `rememberInputs` and `notCounted`. Keys are `vyarno_lang` / `vyarno_theme` /
 `vyarno_region` / `vyarno_inputs` / `vyarno_nocount`, which is there only while
 the reader has asked not to be counted, plus `vyarno_carry` in the tab's
-`sessionStorage`: the
-calculator's snapshot a language switch hands to the other document while
-remember is off, or what `/salary/` or `/sdelka/` holds, deleted by the page
-that reads it. The calculator writes everything typed into `vyarno_inputs`; a
-page that asks only for a pay reads and writes only that (`keptPay`, `keepPay`),
-`/credit/` and `/sdelka/`, which ask one figure for the household, read the kept
-pays added up and on hand and write nothing (`KeptIncome.svelte`),
-and `whenInputsChange` tells a page alive in another tab, or behind the Back
-button, that the record has changed or gone. `verify_legal.mjs` reads those names, and which storage each is
-in, out of this file and fails when the privacy notice does not name one of
-them in both languages.
+`sessionStorage`: the snapshot a language switch hands to the other document,
+the calculator's only while remember is off, deleted by the page that reads it.
+The calculator writes everything typed into `vyarno_inputs`; a page that asks
+only for a pay reads and writes only that (`keptPay`, `keepPay`), `/credit/` and
+`/sdelka/`, which ask one figure for the household, read the kept pays added up
+and on hand and write nothing (`KeptIncome.svelte`), and `whenInputsChange`
+tells a page alive in another tab, or behind the Back button, that the record
+has changed or gone. `verify_legal.mjs` reads those names, and which storage
+each is in, out of this file and fails when the privacy notice does not name one
+of them in both languages.
 
 Three constraints, all argued at length in `stores.js` itself:
 

@@ -10,15 +10,22 @@
    * Nothing is filled in for the reader. Until they type a pay the answer is
    * worked on a round one and says so (`docs/principles.md` P7), which is also
    * what the build serves. What they type stays in this component, except the
-   * pay of a reader who ticks the box under it (`stores.js#keepPay`): the
-   * privacy notice names the pages that hand their figures to the other
-   * language's, and this is not one of them.
+   * pay: of a reader who ticks the box under it (`stores.js#keepPay`), and
+   * across a language switch.
    *
    * Which law and which months feed a sum is `view/benefits.js`; the arithmetic
    * is `lib/benefits.js`; the words are here and in COPY.
    */
   import { onMount } from "svelte";
-  import { keepPay, keptPay, lang, rememberInputs, whenInputsChange } from "./lib/stores.js";
+  import {
+    keepPay,
+    keptPay,
+    lang,
+    offerToLanguageSwitch,
+    rememberInputs,
+    takeCarriedFor,
+    whenInputsChange,
+  } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -138,7 +145,17 @@
     basis = kept.basis;
     typed = amountText(kept.amounts[0], $lang);
   }
-  if (!prerender) recall(keptPay());
+  // Which benefit and how many days off sick say something about their health,
+  // so a language switch hands over the pay and they set those again.
+  const carried = prerender
+    ? null
+    : takeCarriedFor("benefits", {
+        basis: (x) => x === "net" || x === "gross",
+        typed: (x) => typeof x === "string" && x.length <= 40,
+      });
+  if (carried) ({ basis, typed } = carried);
+  else if (!prerender) recall(keptPay());
+  $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { basis, typed } : null), "benefits"));
   $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
   const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, data.payroll ?? null));
 
