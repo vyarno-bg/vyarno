@@ -2296,7 +2296,7 @@
             {@render ourSum(
               {
                 bg:
-                  `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години, по заплатата на НСИ за ${periodMonths(dealYears.wagePeriod, "bg")}. В таблицата по градове годините са сметнати със ` +
+                  `${euro(deal.avg.value, "bg")} са колкото средната брутна заплата в страната за ${fmt(dealYears.value)} години (НСИ, ${periodMonths(dealYears.wagePeriod, "bg")}). В таблицата по градове годините са сметнати със ` +
                   `заплатата на ръка и с обявените цени, затова са повече.`,
                 en:
                   `by NSI's wage for ${periodMonths(dealYears.wagePeriod, "en")}, ` +
