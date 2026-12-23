@@ -56,6 +56,14 @@
   color: var(--real-ink);
   border-color: var(--real);
 }
+/* The half not chosen. A layer over its own ground, because the edge is the
+   pair's and a tint alone is lost between a card and the paper. */
+@media (hover: hover) {
+  .segbtn:not([aria-pressed="true"]):hover {
+    color: var(--ink);
+    background-image: linear-gradient(var(--wash), var(--wash));
+  }
+}
 :is(.segbtn, .chip, .seg.side .segbtn)[aria-pressed="true"] {
   color: var(--real-ink);
   font-weight: 600;

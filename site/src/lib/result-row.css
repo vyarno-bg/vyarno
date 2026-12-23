@@ -11,10 +11,6 @@
  * Loaded once per entry point, next to tokens.css.
  */
 
-.r-rows {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-}
 .r-row {
   padding: 13px 0;
   border-bottom: 1px solid var(--line-2);

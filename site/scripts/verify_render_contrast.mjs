@@ -6,7 +6,7 @@
  * can be true while the page is unreadable, because everything that lands
  * between a token and a reader is arithmetic on the ratio and none of it is in
  * the palette. `opacity: 0.75` over `--muted` costs about 2.4 of ratio; a
- * translucent `--gain-band` under a caption costs about 1.5; an ancestor's fade
+ * translucent `--real-soft` under a caption costs about 1.5; an ancestor's fade
  * multiplies into a child's; and an inline `style="opacity:0.8"` is in no
  * `<style>` block for any regex to find. Each of those is a taste dial to look
  * at and a contrast failure to measure, which is why they accumulate — five

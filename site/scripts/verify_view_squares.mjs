@@ -125,7 +125,7 @@ test("the picture says what its figures are for, from where, and how to check th
     assert.equal(plain(text.sum), sum);
     assert.equal(text.way, way);
     assert.match(text.source, lang === "bg" ? /^имот\.bg, / : /^imot\.bg, /);
-    assert.ok(text.source.includes(dateShort(dated, lang)), text.source);
+    assert.ok(plain(text.source).includes(plain(dateShort(dated, lang))), text.source);
     // Asking prices, on the picture itself: it travels without the page.
     assert.match(text.says, /обявените цени|asking prices/);
     assert.equal(text.figures.length, PAYLOADS.cityPrice.cities.length);

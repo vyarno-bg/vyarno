@@ -42,6 +42,13 @@ few, the last, the averages and the rows its sentence is about. The fold asks
 for `scripting: enabled` and for a screen, so a reader without scripts and a
 sheet of paper get every row. The page hands it `--rows` and `--cols`.
 
+**A marked row's tint goes 10px past its words on both sides**, so the words
+keep the column of every other row and still do not touch the tint's edge. On the
+left it is a shadow and not a positioned box: a positioned cell paints over the
+collapsed rule under it. The scroll box is 10px wider for it and pulled back by
+as much, or it would cut the shadow off. On a phone that is the page's own
+margin, so the table's first column is set in by 6px instead.
+
 ## `src/lib/chart.css` — the chart frame two pages share
 
 The same argument one section up, for pictures instead of tables. `/market/` and
@@ -135,8 +142,27 @@ and every range slider on Chrome's own `1px auto rgb(16, 16, 16)` — a near-bla
 hairline in _both_ themes, so on the dark ground a keyboard reader had no
 visible focus across thirteen disclosures on `/market/` and the whole basket.
 A list has to be kept level with the markup and this one was not.
-`verify_render_layout.mjs` walks every stop with the real Tab key, on four
-routes in both themes.
+`verify_render_layout.mjs` walks every stop with the real Tab key, on every
+kind of page in both themes.
+
+**The ring is the keyboard's alone.** `:focus:not(:focus-visible)` draws none,
+which has to be said: the browser's own sheet rings anything in an SVG on plain
+`:focus`, so a chart or an област pressed with a finger kept 5px of near-black
+round it.
+
+**What can be pressed answers a pointer resting on it.** Every link in a page
+draws its line at 2px, which shows whatever colour a component gives the link; a
+box, a switch's other half and a head that sorts take `--wash`, an edge or an
+underline of their own. None of it changes a size or a weight, so nothing moves,
+and it is under `(hover: hover)`, because a finger leaves its hover behind.
+
+**High contrast keeps what a ground says.** In `forced-colors` the browser
+paints every ground in the reader's own colour, so a bar, a swatch, a slider's
+rail and a mask vanish, and so does the fill on what is current or chosen. Parts
+with no words in them keep our colours (`forced-color-adjust: none`), and what a
+tint marks is outlined in `Highlight`. A new mark drawn as a `::before` joins the
+list in that block of `tokens.css`; an empty `i`, `span` or `div` is in it
+already.
 
 **Every ink token must clear WCAG AA (4.5:1) against every surface it is painted
 on, in both themes.** `verify_contrast.mjs` parses `tokens.css`, computes the
@@ -164,7 +190,7 @@ declared in a component.
 `verify_render_contrast.mjs` opens the built page and walks it: for every
 element carrying visible text it multiplies the `opacity` of the whole ancestor
 chain into the text's alpha, composites each background layer up that chain —
-the rgba ones included, since `--rule`, `--track`, `--gain-band` and the two
+the rgba ones included, since `--rule`, `--track`, `--wash` and the two
 `-soft` tokens all let their backdrop through — and asserts 4.5:1, or 3:1 where
 the **computed** size is ≥24px or ≥18.66px at weight ≥700. Both themes, both
 languages. It is the guard; the `.support` recompute stays because the render
@@ -209,6 +235,10 @@ with thirteen names, and a 44px box there is a different table. The
 pseudo-element sits behind the control's own content (`isolation` on the control,
 `z-index: -1` on the area), so a checkbox inside a label still receives its own
 taps. `.tap-up` grows upward only, for a control with a link directly under it.
+
+**A number box has no arrows.** A browser draws them over the last digit when a
+pointer enters, and a step of one is no use on a salary; the arrow keys still
+step it.
 
 **A control with nothing beside it grows its box**, under `(pointer: coarse)` so
 a desk keeps its density: fields, selects, the two segments, the share buttons,
@@ -407,6 +437,12 @@ From `64em` the words take a 20rem column on the left and the figure the rest,
 with `.more` directly under `.say`. `.pair` sets two figures of one weight side
 by side. The query is `screen`, so paper keeps the phone's order.
 
+**A fold that holds a table goes under both columns.** The words' 20rem cuts a
+table of cities with an empty page beside it. Its button stays at the left edge,
+the table opens to `--col`, and since the row it is in is the section's last,
+nothing over it moves. A `.more` with a chart in it stays beside the figure: a
+chart fills whatever width it is given.
+
 A list worth its height on a desk and not on a phone is a `<details>` the phone
 folds and the desk forces open through `::details-content`, `/evropa/`'s six
 rankings being the case. The rule sits inside `@supports`, so a browser without
@@ -461,7 +497,9 @@ both.
 **On a desk the title is at one distance from the top of the window**, whether
 or not the page has a row of its group over it: a page without the row leaves
 its height empty, or the title jumps between two pages a reader goes back and
-forth on. A phone has no height to leave, so there it follows what is over it.
+forth on. A phone has no height to leave, so there it follows what is over it,
+12px under: with a browser's bars showing, the answer starts where the window
+ends.
 
 **The box, the answer and the rest are `.ask-grid`** (`card.css`), three
 children in the order a phone reads them: `.ask`, `.answer`, `.more`. From
@@ -586,6 +624,12 @@ in `Prices.svelte`, the one page that shows them, and each is an address
 (`?g=cp07`), which is why its menu is round. An icon is never a control's only
 name: every one sits beside its word, or inside a control named in words.
 
+**From `64em` the footer is seven columns**, the menu's five groups, the
+documents and the project, each with its entries under its name in the menu's
+order. Under that a group is a row of words. The current entry is
+`nav.js#currentness`'s, the menu's own rule, so the two mark one answer on a page
+that holds several.
+
 **The row under the masthead is one line on a phone**, since a second is a line
 less of the answer. It holds five words at 14, 13 or 12px, whichever keeps 10px
 between them, and where the text is raised or the phone is under 357px it is two
@@ -619,6 +663,7 @@ selector weight.
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not                                                                                         |
 | The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the row under it go with them                                                                                                                              |
+| The row of cities and sections under the masthead goes           | Its lists print open like any disclosure, and twenty-seven links are a first sheet with no figure on it                                                                                                                                                                                        |
 | Buttons go, and a choice nobody made goes with its label         | Nothing acts on paper, and «избери дейност» printed under «Твоят сектор» reads as the answer. A button whose words are content carries `data-prints`: the ranked list's group names. The pressed half of a switch prints as its words, on every page: it is the answer to the question over it |
 | Disclosures print open, except `.numbers`                        | The `.method` ones hold the derivations, which is the method this project publishes. A `.numbers` one holds the upstream's own series — hundreds of rows on `/market/` — which the printed URL beside it fetches                                                                               |
 | `white-space`, `overflow` and `max-height` are released together | An element past the page box is LOST, not scrolled. Releasing the overflow of a scroll box without its height prints its rows **on top of** the prose under it                                                                                                                                 |

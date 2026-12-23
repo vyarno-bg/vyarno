@@ -431,6 +431,33 @@ test("the masthead prints its name and not its controls", { skip }, async () => 
   );
 });
 
+test(
+  "a city's first sheet opens on its figure, not on the way to other cities",
+  { skip },
+  async () => {
+    // Every fold prints open, and the list of cities is one: twenty-seven links
+    // that go nowhere filled the first sheet, and the price stood on the second.
+    await withApp(
+      async (page, errors) => {
+        await printing(page);
+        const r = await page.evaluate(() => {
+          const figure = document.querySelector("#now .figure strong").getBoundingClientRect();
+          const move = [...document.querySelectorAll("nav.move")];
+          return {
+            foot: figure.bottom,
+            drawn: move.filter((el) => el.getClientRects().length).length,
+          };
+        });
+        assert.equal(r.drawn, 0, "the way between the cities and the sections prints");
+        assert.ok(r.foot > 0 && r.foot < 1123 / 2, `the figure ends ${r.foot}px down the paper`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/sofiya/",
+      { viewport: { width: 794, height: 1123 } }
+    );
+  }
+);
+
 test("a calculator printed before its figures arrive prints no blank sheet", { skip }, async () => {
   // `CalcWait` is a window tall on screen, so the strip under it starts below
   // the first screen; on paper a window is a sheet, and the grey bars stand

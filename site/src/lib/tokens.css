@@ -280,7 +280,6 @@
      is the stale-data banner, which exists to be read on the day a payload
      stops refreshing. */
   --erode-ink: #9c2b21;
-  --gain-band: rgba(28, 107, 84, 0.07);
   /* **The second measurement on a shared scale, and it is a THIRD hue because
      the other two are spoken for.** `--real` means "your number is the good
      one" and `--erode` means "this costs you", so drawing one of two equally
@@ -308,7 +307,6 @@
      plot so a reader can carry a column down onto its value. At `--rule`'s 5%
      it is not, in either theme. */
   --grid: rgba(23, 33, 27, 0.11);
-  --stamp: #b23a2e; /* official-mark accent (source refs) */
   /* The sticky bar's own ground, and the alpha is a legibility floor rather than
      a taste. At 0.88 with a 10px blur, body copy scrolling under the masthead is
      still readable through it — two overlapping texts at the top of every page,
@@ -450,7 +448,6 @@
     /* Same role as the light theme's --erode-ink, and the dark band costs more:
        --erode over it is 3.90:1 on --surface and 4.18:1 on --paper-2. */
     --erode-ink: #e58873;
-    --gain-band: rgba(79, 176, 143, 0.11);
     /* Same role and the same measurement as the light theme's, stepped for this
        ground rather than inverted from it: ΔE 16.1 normal / 14.6 CVD-worst
        against `--real`, and picked from the passing candidates as the one closest
@@ -468,7 +465,6 @@
        carries less apparent weight than the mirror-image dark one, so the same
        alpha reads fainter here. */
     --grid: rgba(231, 236, 225, 0.13);
-    --stamp: #db6a57;
     /* Same legibility floor as the light theme's, and it needs more of it: a
        bright glyph shows through a dark veil at an alpha where a dark glyph has
        stopped showing through a light one. */
@@ -523,6 +519,13 @@ main.wrap {
     padding-top: calc(20px + 59px);
   }
 }
+/* On a phone with its bars showing the answer starts where the window ends, so
+   the space over the title is the first to give. */
+@media screen and (max-width: 820px) {
+  main.wrap {
+    padding-top: 12px;
+  }
+}
 h1 {
   margin: 0 0 6px;
   font-family: var(--serif);
@@ -545,7 +548,6 @@ main > .lede {
 p,
 li,
 figcaption,
-.lbl,
 .lede {
   text-wrap: pretty;
 }
@@ -599,6 +601,17 @@ html[data-lang="en"] .l-bg {
 a {
   color: inherit;
 }
+/* Whatever can be pressed answers a pointer resting on it. A link's line grows,
+   which shows on a link of any colour and moves nothing. Gated, because a finger
+   leaves its hover behind. */
+@media (hover: hover) {
+  main a[href]:hover {
+    text-decoration-thickness: 2px;
+  }
+  table td.lnk > a:hover {
+    color: var(--real-ink);
+  }
+}
 
 ::selection {
   background: var(--real);
@@ -628,6 +641,33 @@ a {
   /* Tabbing backwards parks a control at the window's top edge, under the bars
      stuck there. A page's own landing margin, being more specific, stands. */
   scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
+}
+
+/* Pressed with a mouse or a finger, a control needs no ring, and the browser's
+   own sheet still draws one round anything in an SVG: 5px of near-black round a
+   chart or an област, there until the reader taps elsewhere. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* High contrast, where the browser paints every ground in the reader's own
+   colour and drops what is drawn as one. A part that holds no words keeps ours,
+   a bar, a swatch, a slider's rail; what a tint marks as current, chosen or the
+   reader's own row is outlined in theirs. */
+@media (forced-colors: active) {
+  main :is(i, span, div):empty,
+  main :is(.key, .lk, .wk, .end, .track, .body, .keeps, .pay-key li, td[style])::before,
+  main :is(.body, td[style])::after,
+  input[type="range"] {
+    forced-color-adjust: none;
+  }
+  main .src-mark {
+    background: LinkText;
+  }
+  :is([aria-current], [aria-pressed="true"], tr.mark):not(:focus-visible) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* Reduced motion */
@@ -858,9 +898,11 @@ a.src:hover {
   border-radius: 1px;
   transform: translateY(1px);
 }
+/* Room for a year's five figures, so the words stand still when the reader goes
+   from a month to a year. */
 .pay-key b {
   flex: none;
-  min-width: 4.75rem;
+  min-width: 5rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;

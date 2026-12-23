@@ -214,7 +214,7 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.prices.value.en, "€106.00");
   // 100 × 152.25 / 73.2, from the December twenty years before the newest.
   assert.equal(f.oldmoney.value.bg, `208${NBSP}€`);
-  assert.equal(f.oldmoney.what.bg, `днес са колкото 100${NBSP}€ в края на 2005 г.`);
+  assert.equal(f.oldmoney.what.bg, `днес са колкото 100${NBSP}€ в края на 2005${NBSP}г.`);
   assert.equal(f.oldmoney.what.en, "today buys what €100 did at the end of 2005");
   assert.equal(f.market.value.bg, "+15,5%");
   assert.equal(f.cities.value.bg, `2505${NBSP}€`);
@@ -247,10 +247,10 @@ test("every figure names its publisher and the period it describes", () => {
   assert.equal(f.credit.source.en, "ECB, October 2026");
   assert.equal(f.europe.source.bg, "Евростат, 2025\u00a0г.");
   assert.equal(f.europe.source.en, "Eurostat, 2025");
-  assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026 г.");
-  assert.equal(f.salary.source.bg, "ДВ бр. 98 от 18.11.2025 г.");
+  assert.equal(f.cities.source.bg, "имот.bg, 3.12.2026\u00a0г.");
+  assert.equal(f.salary.source.bg, "ДВ бр.\u00a098 от 18.11.2025\u00a0г.");
   assert.equal(f.benefits.source.bg, "КСО, чл. 40 и 41");
-  assert.equal(f.taxback.source.bg, "ДВ бр. 110 от 8.12.2026 г.");
+  assert.equal(f.taxback.source.bg, "ДВ бр.\u00a0110 от 8.12.2026\u00a0г.");
   const flash = toolFigures({ hicpHeadline: { ...HEADLINE, is_flash: true } }, TODAY);
   for (const tile of ["inflation", "prices"])
     assert.equal(flash[tile].source.bg, "Евростат, ноември 2026\u00a0г. (първа оценка)", tile);

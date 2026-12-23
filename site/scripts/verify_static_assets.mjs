@@ -1725,7 +1725,11 @@ test("every city page's head names its city, itself and its twin", () => {
     const title = /<title>([^<]*)<\/title>/.exec(html)[1].replaceAll("&amp;", "&");
     assert.equal(title, cityHead(cityPage(CITY_PAYLOADS, code, ""), lang).title, where);
     const meta = metaTags(html);
-    assert.equal(meta["og:title"], title, `${where}'s og:title is not its title`);
+    assert.equal(
+      meta["og:title"],
+      title.replace(/\s+/g, " "),
+      `${where}'s og:title is not its title`
+    );
     assert.equal(meta["og:url"], url, `${where} unfurls under another address`);
     assert.doesNotMatch(meta["og:description"], /\d/, `${where}'s unfurl carries a figure (P4)`);
     assert.match(meta.description, /\d{4}/, `${where}'s description names no date`);

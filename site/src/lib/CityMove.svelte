@@ -143,11 +143,10 @@
     max-height: calc(60vh - var(--masthead-h, 0px));
     overflow-y: auto;
   }
+  /* Links go nowhere on a sheet, and `print.css` opens every fold: the city list
+     would take the first one from the figure. */
   @media print {
-    .move.stuck {
-      position: static;
-    }
-    .move.stuck::after {
+    .move {
       display: none;
     }
   }
@@ -170,6 +169,11 @@
     color: var(--ink);
     text-decoration: none;
     cursor: pointer;
+  }
+  @media (hover: hover) {
+    .move > a:hover {
+      background: var(--wash);
+    }
   }
   .all {
     list-style: none;
