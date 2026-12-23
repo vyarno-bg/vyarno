@@ -48,7 +48,7 @@ export async function shipped(name) {
 /**
  * A built page's HTML with the entity escapes undone.
  *
- * `&` in a division's name («Food & soft drinks») is `&amp;` in the served
+ * `&` in a division's name («Food & non-alcoholic drinks») is `&amp;` in the served
  * markup, so a substring check against the payload's own string fails on a
  * page that is rendering it perfectly. Undoing the escapes is what makes these
  * assertions about the FIGURE rather than about the encoder.

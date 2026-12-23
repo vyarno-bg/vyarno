@@ -101,6 +101,10 @@ from vyarno_pipeline.sources.nsi import HOUSING_CITIES
 # leaves a slider label that no Bulgarian sentence could end on. These strings
 # are the basket rows a reader drags, not internal keys.
 #
+# A name leads with what fills the group in BG, off the weights one level down
+# and the COICOP 2018 notes on what each class holds: four fifths of CP094 is
+# games of chance, and CP096 holds no museum.
+#
 # A code present here but absent from BG's basket is simply skipped (Eurostat
 # carries structurally-required groups at zero weight); a code present in the
 # basket but missing here fails the publish, so this table cannot silently
@@ -110,7 +114,7 @@ from vyarno_pipeline.sources.nsi import HOUSING_CITIES
 # when checking a translation, and the formatter would collapse the columns.
 COICOP_META: dict[str, tuple[str, str]] = {
     # -- divisions -----------------------------------------------------------
-    "CP01": ("Храна и безалк. напитки",     "Food & soft drinks"),
+    "CP01": ("Храна и безалкохолни напитки", "Food & non-alcoholic drinks"),
     "CP02": ("Алкохол и цигари",            "Alcohol & tobacco"),
     "CP03": ("Облекло и обувки",            "Clothing & footwear"),
     "CP04": ("Ток, вода, парно, наеми",     "Utilities & rents"),
@@ -125,11 +129,11 @@ COICOP_META: dict[str, tuple[str, str]] = {
     "CP13": ("Лична грижа и други услуги",  "Personal care & other services"),
     # -- CP01 groups ---------------------------------------------------------
     "CP011": ("Храна",                       "Food"),
-    "CP012": ("Безалкохолни напитки",        "Soft drinks"),
+    "CP012": ("Безалкохолни напитки",        "Non-alcoholic drinks"),
     "CP013": ("Услуги за преработка на храни", "Food processing services"),
     # -- CP02 groups ---------------------------------------------------------
     "CP021": ("Алкохол",                     "Alcohol"),
-    "CP022": ("Услуги за производство на алкохол", "Alcohol production services"),
+    "CP022": ("Варене на ракия и подобни услуги", "Distilling rakia & similar services"),
     "CP023": ("Цигари и тютюн",              "Tobacco"),
     # -- CP03 groups ---------------------------------------------------------
     "CP031": ("Облекло",                     "Clothing"),
@@ -155,7 +159,7 @@ COICOP_META: dict[str, tuple[str, str]] = {
     "CP071": ("Купуване на кола",            "Buying a vehicle"),
     "CP072": ("Гориво и поддръжка на колата", "Running your car"),
     "CP073": ("Билети и пътнически транспорт", "Tickets & passenger transport"),
-    "CP074": ("Транспорт на товари и доставки", "Freight & delivery"),
+    "CP074": ("Куриери, поща и доставки",    "Couriers, post & deliveries"),
     # -- CP08 groups ---------------------------------------------------------
     "CP081": ("Телефони и техника",          "Phones & devices"),
     "CP082": ("Софтуер (без игри)",          "Software (excl. games)"),
@@ -164,9 +168,9 @@ COICOP_META: dict[str, tuple[str, str]] = {
     "CP091": ("Техника за свободното време", "Recreational equipment"),
     "CP092": ("Стоки за свободното време",   "Other recreational goods"),
     "CP093": ("Градина и домашни любимци",   "Garden & pets"),
-    "CP094": ("Спорт и развлечения",         "Sport & entertainment"),
+    "CP094": ("Спорт, развлечения и хазарт", "Sport, leisure & gambling"),
     "CP095": ("Културни стоки",              "Cultural goods"),
-    "CP096": ("Кино, театър, музеи",         "Cinema, theatre & museums"),
+    "CP096": ("Кино, театър, концерти",      "Cinema, theatre & concerts"),
     "CP097": ("Книги, вестници, канцеларски материали", "Books, papers & stationery"),
     "CP098": ("Пакетни почивки",             "Package holidays"),
     # -- CP10 groups ---------------------------------------------------------
@@ -183,9 +187,9 @@ COICOP_META: dict[str, tuple[str, str]] = {
     "CP122": ("Банкови и финансови услуги",  "Banking & financial services"),
     # -- CP13 groups ---------------------------------------------------------
     "CP131": ("Лична хигиена и козметика",   "Personal care & cosmetics"),
-    "CP132": ("Бижута, часовници, аксесоари", "Jewellery, watches & accessories"),
+    "CP132": ("Бижута, часовници, чанти",    "Jewellery, watches & bags"),
     "CP133": ("Социални грижи",              "Social care"),
-    "CP139": ("Други услуги",                "Other services"),
+    "CP139": ("Правни, погребални и други услуги", "Legal, funeral & other services"),
 }
 # fmt: on
 

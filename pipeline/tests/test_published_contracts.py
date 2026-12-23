@@ -43,6 +43,7 @@ from vyarno_pipeline import clock, hicp_items, publish, validate
 from vyarno_pipeline.mortgage import CROSS_CHECK_TOLERANCE_PP
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS
 from vyarno_pipeline.sources.ecb import splice_join
+from vyarno_pipeline.transform import COICOP_META
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data" / "published"
@@ -467,6 +468,17 @@ def test_published_cp12_is_insurance_and_cp13_is_present():
     assert cats["CP12"]["weight_pct"] < 3.0, "that is the ver.1 Miscellaneous weight"
     assert "CP13" in cats, "the 13th ver.2 division is missing from the published basket"
     assert cats["CP13"]["eurostat_label"].startswith("Personal care")
+
+
+def test_published_names_are_the_table_s():
+    """A row a reader drags is called what `COICOP_META` calls it.
+
+    A label corrected in the table alone waits for the next refresh, and one
+    corrected in the file alone is undone by it.
+    """
+    for cat in _published("hicp_categories")["categories"]:
+        for row in [cat, *cat["groups"]]:
+            assert (row["bg_name"], row["en_name"]) == COICOP_META[row["cp_code"]], row["cp_code"]
 
 
 def test_published_groups_sum_to_their_division():

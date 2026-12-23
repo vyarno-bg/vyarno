@@ -185,6 +185,15 @@ wording for the parent) and the aggregates' names. Each row says which with
 `names_ours`, because Eurostat's reuse terms require a translation to be stated
 to the reader ([`legal.md`](../legal.md) §"The ECOICOP names").
 
+**What a class holds is in the UN's notes to COICOP 2018**, the parent of
+ver.2 with the same codes: the
+[pre-edited white cover](https://unstats.un.org/unsd/classifications/unsdclassifications/COICOP_2018_-_pre-edited_white_cover_version_-_2018-12-26.pdf),
+read 2026-12-23. The annex names an «other» class and stops, so a plain name for
+one is written from those notes: 01.1.6.5 is grapes, melons and kiwis, 05.6.2.9
+carpet cleaning and pest control, 13.9.0.9 lawyers, certificates and funerals,
+and 08.3.9.2 cable and satellite TV before streaming. Sockets are 04.3.1.1 and
+not 05.5.2.2. НСИ publish no list of the goods they price inside each class.
+
 ## `earn_ses_monthly` — the ladder's shape
 
 `geo=BG&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T&lastTimePeriod=1`.
