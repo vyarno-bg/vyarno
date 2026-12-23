@@ -312,6 +312,39 @@ def _get_xlsx(url: str, timeout: float = 30.0) -> bytes:
         return r.content
 
 
+# A sheet named for one year and something more: «2027NaceRev2.1», «2027 quarters».
+# The range sheet («2019-2026») covers several and the region book's bare «2026»
+# is its monthly table, so neither is a year's sheet this could have missed.
+_YEAR_SHEET_RE = re.compile(r"^(\d{4})(?!\s*[-–]\s*\d{4})(?!\d)\s*\S")
+
+
+def _year_sheets(names: list[str], pattern: re.Pattern[str], kind: str, url: str) -> list[str]:
+    """The per-year sheets `pattern` names, none of them newer under another name.
+
+    Skipping a sheet НСИ renamed reads last year's as the newest, and every
+    figure in it is one they published: only its age is wrong, which no gate on
+    the figures can see.
+    """
+    found = {n: int(m.group(1)) for n in names if (m := pattern.match(str(n).strip()))}
+    if not found:
+        raise ValueError(
+            f"No per-year {kind} sheet matching {pattern.pattern} found in {url}. "
+            f"Available sheets: {names}"
+        )
+    newest = max(found.values())
+    unread = [
+        n for n in names if (m := _YEAR_SHEET_RE.match(str(n).strip())) and int(m.group(1)) > newest
+    ]
+    if unread:
+        raise ValueError(
+            f"{url} carries {unread!r}, newer than the {newest} sheet this would have read "
+            f"as the latest. НСИ have renamed the per-year {kind} sheets, and a new "
+            f"classification changes the rows too: read the sheet before widening "
+            f"{pattern.pattern}."
+        )
+    return sorted(found)
+
+
 def _parse_region_edition(raw: bytes, labels: dict[str, str], url: str) -> dict[str, Any]:
     """One language edition -> `{code: {"YYYY-Qn": eur}}` plus the marker flags.
 
@@ -319,22 +352,15 @@ def _parse_region_edition(raw: bytes, labels: dict[str, str], url: str) -> dict[
     than in the caller means the error says which file it was reading, and both
     editions are checked rather than only the one the names are taken from.
     """
-    import io
-
     # NOT read_only: the quarterly sheets are small and `iter_rows` over a
     # read-only worksheet reports dimensions unreliably on these files.
     wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
-    sheets = [n for n in wb.sheetnames if _QUARTERLY_SHEET_RE.match(str(n).strip())]
-    if not sheets:
-        raise ValueError(
-            f"No per-year quarterly sheet matching {_QUARTERLY_SHEET_RE.pattern} "
-            f"found in {url}. Available sheets: {wb.sheetnames}"
-        )
+    sheets = _year_sheets(wb.sheetnames, _QUARTERLY_SHEET_RE, "quarterly", url)
 
     series: dict[str, dict[str, float]] = {}
     prelim_by_period: dict[str, bool] = {}
     unknown: set[str] = set()
-    for name in sorted(sheets):
+    for name in sheets:
         parsed = _parse_quarterly_sheet(wb[name], labels)
         unknown.update(parsed["unknown_districts"])
         year = parsed["year"]
@@ -444,9 +470,6 @@ def fetch_region_salaries_eu(
         "ref_period": ref_period,
         "is_preliminary": en["prelim_by_period"].get(ref_period, False),
         "regions": regions,
-        # НСИ publish no explicit as_of on the workbook; the CLI stamps the
-        # payload from the pipeline's own date.today().
-        "fetched_at": None,
     }
 
 
@@ -467,9 +490,11 @@ SECTOR_SOURCE_URL_BG = (
 # combined "2019-2026…" sheet; the year regex below excludes it by anchoring on
 # exactly four digits, which is also why the suffix is matched rather than
 # stripped — "2019-2026Кид2008 " differs from its per-year siblings in case and
-# in trailing whitespace, and would survive a `.replace()`.
-_SECTOR_SHEET_RE_EN = re.compile(r"^(\d{4})NaceRev2$", re.IGNORECASE)
-_SECTOR_SHEET_RE_BG = re.compile(r"^(\d{4})КИД2008$", re.IGNORECASE)
+# in trailing whitespace, and would survive a `.replace()`. Spacing is theirs to
+# change, as the region book's is; the classification is not, and `_year_sheets`
+# refuses a newer year under another one.
+_SECTOR_SHEET_RE_EN = re.compile(r"^(\d{4})\s*Nace\s*Rev\.?\s*2$", re.IGNORECASE)
+_SECTOR_SHEET_RE_BG = re.compile(r"^(\d{4})\s*КИД[\s-]*2008$", re.IGNORECASE)
 
 # Column 0 of the row that opens a block, per edition. The same string opens the
 # MONTHLY block and the QUARTERLY one, so it never identifies a block by itself —
@@ -561,22 +586,15 @@ def _parse_sector_sheet(ws, sheet_re, activity_label: str, quarterly_marker: str
     return {"year": year, "is_preliminary": is_preliminary, "sectors": sectors}
 
 
-def _parse_sector_edition(raw: bytes, sheet_re, activity_label: str, quarterly_marker: str) -> dict:
+def _parse_sector_edition(url: str, sheet_re, activity_label: str, quarterly_marker: str) -> dict:
     """One language edition -> row-ordered names plus a period-keyed series each."""
-    import io
-
-    wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
-    sheets = [n for n in wb.sheetnames if sheet_re.match(str(n).strip())]
-    if not sheets:
-        raise ValueError(
-            f"No per-year sector sheet matching {sheet_re.pattern} found. "
-            f"Available sheets: {wb.sheetnames}"
-        )
+    wb = openpyxl.load_workbook(io.BytesIO(_get_xlsx(url)), data_only=True)
+    sheets = _year_sheets(wb.sheetnames, sheet_re, "sector", url)
 
     names: list[str] = []
     series: list[dict[str, float]] = []
     prelim_by_period: dict[str, bool] = {}
-    for name in sorted(sheets):
+    for name in sheets:
         parsed = _parse_sector_sheet(wb[name], sheet_re, activity_label, quarterly_marker)
         year = parsed["year"]
         sheet_names = [n for n, _ in parsed["sectors"]]
@@ -624,10 +642,10 @@ def fetch_sector_salary_eu(
                           regression guard tripped
     """
     en = _parse_sector_edition(
-        _get_xlsx(url_en), _SECTOR_SHEET_RE_EN, _ACTIVITY_LABEL_EN, _QUARTERLY_MARKER_EN
+        url_en, _SECTOR_SHEET_RE_EN, _ACTIVITY_LABEL_EN, _QUARTERLY_MARKER_EN
     )
     bg = _parse_sector_edition(
-        _get_xlsx(url_bg), _SECTOR_SHEET_RE_BG, _ACTIVITY_LABEL_BG, _QUARTERLY_MARKER_BG
+        url_bg, _SECTOR_SHEET_RE_BG, _ACTIVITY_LABEL_BG, _QUARTERLY_MARKER_BG
     )
 
     if len(en["names"]) != len(bg["names"]):
@@ -692,9 +710,6 @@ def fetch_sector_salary_eu(
         "ref_period": ref_period,
         "is_preliminary": en["prelim_by_period"].get(ref_period, False),
         "sectors": sectors,
-        # НСИ publish no explicit as_of on the workbook; the CLI stamps the
-        # payload from the pipeline's own date.today().
-        "fetched_at": None,
     }
 
 
@@ -869,7 +884,15 @@ def _parse_housing_sheet(ws, has_geography: bool) -> dict[str, dict[str, dict[st
         year = _housing_year(ws.cell(header_year_row, col).value) or year
         quarter = _housing_quarter(ws.cell(header_quarter_row, col).value)
         if year and quarter:
-            columns[col] = f"{year}-Q{quarter}"
+            period = f"{year}-Q{quarter}"
+            # A year header this cannot read leaves its quarters under the year
+            # before, over figures already read for it.
+            if period in columns.values():
+                raise ValueError(
+                    f"housing workbook: two columns read as {period}, so a year header "
+                    f"between them was not recognised."
+                )
+            columns[col] = period
     if not columns:
         raise ValueError(
             "housing workbook: no quarter columns found. The year header carries "

@@ -114,6 +114,12 @@ city publishes in the current year**, and the published window is the **unbroken
 run of qualifying years ending at the current one. All three parts are computed
 per city at refresh time; none is a constant.
 
+**The current year is the snapshot's**, and the run's only where the page gave no
+date. A refresh on the first days of January still reads December's prices, and
+the archive serves that December's year already, so dated by the run they would
+stand beside themselves as a year without a change. `validate_city_price` refuses
+a newest year that is not its snapshot's.
+
 **The thin early years are wrong rather than merely imprecise.** имот.bg's
 coverage grew over two decades, and a median over four districts is not the same
 measurement as a median over thirteen: inside the thin years a city's median

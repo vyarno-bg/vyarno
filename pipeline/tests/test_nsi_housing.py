@@ -218,6 +218,16 @@ def test_a_sheet_with_no_recognisable_period_raises():
         _parse_housing_sheet(blank, has_geography=True)
 
 
+def test_a_year_header_that_does_not_parse_is_refused():
+    """Its quarters would be filed under the year before, over that year's own."""
+    ws = _sheet("nsi_HPI_2.6.xlsx")
+    newest = max(c for c in range(1, ws.max_column + 1) if _housing_year(ws.cell(4, c).value))
+    ws.cell(4, newest).value = f"г. {ws.cell(4, newest).value}"
+
+    with pytest.raises(ValueError, match="year header"):
+        _parse_housing_sheet(ws, has_geography=True)
+
+
 def test_a_sheet_whose_row_codes_moved_raises():
     """The other half of the same failure: periods parse, no row matches.
 

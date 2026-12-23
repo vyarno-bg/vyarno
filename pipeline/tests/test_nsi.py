@@ -1183,3 +1183,69 @@ def test_the_transform_carries_the_preliminary_flag_into_the_payload(
     built = _payload(True)
     assert [s["value_eur"] for s in built["sectors"]] == [s["value_eur"] for s in scrape["sectors"]]
     assert built["ref_period"] == scrape["ref_period"]
+
+
+# ---------------------------------------------------------------------------
+# A year НСИ named differently
+# ---------------------------------------------------------------------------
+
+
+def _retitled(raw: bytes, was: str, now: str) -> bytes:
+    """The same workbook with one of its per-year sheets renamed."""
+    wb = openpyxl.load_workbook(io.BytesIO(raw))
+    (sheet,) = [name for name in wb.sheetnames if name.strip() == was]
+    wb[sheet].title = now
+    return _saved(wb)
+
+
+def _both_retitled(monkeypatch: pytest.MonkeyPatch, table: str, now_en: str, now_bg: str):
+    """Both editions of one table with their newest year's sheet renamed, read."""
+    year = _LATEST_YEAR
+    if table == "region":
+        _serve(
+            monkeypatch,
+            en=_retitled(_build_edition(), f"{year}trimes", now_en),
+            bg=_retitled(_build_edition(bulgarian=True), f"{year} trimes", now_bg),
+        )
+        return fetch_region_salaries_eu()
+    _serve_sector_fixtures(
+        monkeypatch,
+        en=_retitled(_build_sector_xlsx(), f"{year}NaceRev2", now_en),
+        bg=_retitled(_build_sector_xlsx(bulgarian=True), f"{year}КИД2008", now_bg),
+    )
+    return nsi.fetch_sector_salary_eu()
+
+
+@pytest.mark.parametrize(
+    ("table", "now_en", "now_bg"),
+    [
+        ("region", f"{_LATEST_YEAR} quarters", f"{_LATEST_YEAR} тримесечия"),
+        ("sector", f"{_LATEST_YEAR}NaceRev2.1", f"{_LATEST_YEAR}КИД2025"),
+    ],
+)
+def test_a_newer_year_under_another_sheet_name_is_refused(
+    monkeypatch: pytest.MonkeyPatch, table: str, now_en: str, now_bg: str
+) -> None:
+    """Skipped, it leaves last year's sheet the newest one read.
+
+    Every figure would be a cell НСИ published and every gate would pass, so
+    the wage the whole site compares with goes back three quarters in silence.
+    """
+    with pytest.raises(ValueError, match=rf"{_LATEST_YEAR}.*newer than the {_PRIOR_YEAR} sheet"):
+        _both_retitled(monkeypatch, table, now_en, now_bg)
+
+
+@pytest.mark.parametrize(
+    ("table", "now_en", "now_bg"),
+    [
+        ("region", f"{_LATEST_YEAR}  Trimes", f"{_LATEST_YEAR}trimes"),
+        ("sector", f"{_LATEST_YEAR} Nace Rev. 2", f"{_LATEST_YEAR} КИД-2008"),
+    ],
+)
+def test_a_sheet_name_spaced_differently_is_the_same_sheet(
+    monkeypatch: pytest.MonkeyPatch, table: str, now_en: str, now_bg: str
+) -> None:
+    """The two editions already space it two ways, so a space is no reason to
+    stop a refresh nobody is watching."""
+    result = _both_retitled(monkeypatch, table, now_en, now_bg)
+    assert result["ref_period"] == f"{_LATEST_YEAR}-Q1"

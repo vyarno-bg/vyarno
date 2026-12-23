@@ -1,11 +1,14 @@
 # Validation gates
 
 Seven gates block the HICP publish, five more hold its item list (§"Item
-gates"), and three more guard the by-sector wage, unemployment and EU comparison payloads. Every other arm carries its own, listed in §"Which gates
-run for which `--source`", and two run across arms: no curve skips a period, and
-no figure carries float noise. They run in order, short-circuit
-on the first failure, and never pass silently. On any failure the CLI exits **before** that arm's
-publish, so no payload on disk is the output of a run that failed its gates.
+gates"), and three more guard the by-sector wage, unemployment and EU comparison
+payloads. Every other arm carries its own, listed in §"Which gates run for which
+`--source`", and two run across arms: no curve skips a period, and no figure
+carries float noise. They run in order, short-circuit on the first failure, and
+never pass silently. On any failure the CLI exits **before** that arm's publish,
+so no payload on disk is the output of a run that failed its gates. One more
+looks at what was written, before anything is committed: no period goes back
+(§"The period gate").
 
 **`--source all` is per arm, not per run.** The arms run in sequence and each
 publishes on success, so a failure at the eighth leaves the first seven written
@@ -722,6 +725,27 @@ the series' `DECIMALS` of 2, and the HICP weights to 3 dp, being per-thousand at
 2. The `hicp`, `mortgage` and `credit` arms run the gate before they write, and
 `test_published_contracts.py` runs it over every committed payload, which is
 what holds the other arms' files.
+
+## The period gate
+
+`refresh_report.py#gone_back`, for every arm. **No refresh publishes a period
+older than the one committed.** An older table read as the newest passes every
+gate above: each figure is one the publisher printed, and only its age is wrong.
+НСИ renaming one year's sheet is enough to make the year before it the latest
+there is.
+
+It compares each `ref_period`, `snapshot_date` and the newest key of each series
+with the same place in the committed file, by the day the period ends, and names
+both. A revision keeps its period and goes through. A flag Eurostat clear is not
+a period, and neither is an act's date, which comes from our own dated table.
+
+It runs in `refresh-report` rather than in the arm, because both ways a refresh
+can merge itself pass through there and nothing has been committed yet. Exit 3,
+no branch, no pull request, and the committed figures stay.
+
+**When it trips:** open the publisher's own table. If the newest period is there,
+the connector read the wrong sheet, column or copy: fix that. If the publisher
+withdrew it, a person commits the older payload by hand, with the reason.
 
 ## Mortgage gates (`--source mortgage`)
 

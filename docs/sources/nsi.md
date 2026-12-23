@@ -25,6 +25,14 @@ ourselves. `test_no_figure_is_computed_only_selected` fails if a connector start
 averaging — a change that would move no number a reader could check, so nothing
 else would notice it.
 
+**A year's sheet under a name the reader does not know stops the run**
+(`nsi.py#_year_sheets`), in both wage workbooks and both editions. The sector
+sheets are named for «NaceRev2» and «КИД2008», a classification with a
+successor, and a sheet skipped for its name leaves the year before it the newest
+there is. The housing workbooks keep their years in one header instead: a year
+there that does not parse puts two columns under one quarter, which stops the
+run the same way.
+
 ## `Labour_1.1.2.2` — quarterly gross wage by област, both editions
 
 Title, read 2026-08-13: `AVERAGE GROSS MONTHLY WAGES … BY STATISTICAL REGIONS

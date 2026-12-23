@@ -463,7 +463,8 @@ are on stay as they were, and what runs is `main`'s code and data. In order:
    around 650 requests at 200 ms spacing, **about two and a half minutes**;
 3. checks what it wrote (below), and stops on a hard failure;
 4. asks `refresh_report` whether anything but the run date moved, and exits 0
-   with "Nothing new" if not, which is the cached-page case;
+   with "Nothing new" if not, which is the cached-page case, or 3 if a period
+   went back;
 5. runs the pytest and node suites whose source names the payload;
 6. commits under **your** git identity with `--signoff`, the was → now table
    and the soft flags in the body and a `Refresh-Flags:` trailer, and pushes
@@ -482,7 +483,7 @@ pull request").
 | City pages | a page served but not read (a 403 from a flaky connection: re-run) | a city имот.bg stopped serving, or started |
 | District counts | under 60% of `regions.py#imot_districts`, the arm's own gate | down 10% or more on the committed payload |
 | `n_dropped` | | non-zero on a current-year row |
-| `snapshot_date` | null on every city: their markup changed | null on one city, or older than the committed one |
+| `snapshot_date` | null on every city: their markup changed; older than the committed one on any (step 4) | null on one city |
 | `baseline_year` | moved by 10 years or more: their archive changed shape | moved by 2 to 9 years |
 
 `local_refresh.py#city_price_checks` is the table; the thresholds carry the

@@ -242,7 +242,7 @@ def test_eurostat_ver2_weights_still_sum_to_the_full_basket():
     A basket that stops summing means Eurostat reshuffled the divisions, and
     the chain-reconciliation gate would start failing on the next refresh.
     """
-    cube = fetch_hicp_weights_bg(geo="BG", last_periods=1)
+    cube = fetch_hicp_weights_bg(geo="BG")
     latest_year = max(str(r["time"]) for r in cube.rows)
     by_code = {r["coicop"]: float(r["value"]) for r in cube.rows if str(r["time"]) == latest_year}
     per_mille = sum(by_code[cp] for cp in CP_DIVISIONS)
@@ -268,7 +268,7 @@ def test_eurostat_weights_and_rates_still_agree_on_what_each_code_means():
     """
     from vyarno_pipeline.validate import validate_classification_agreement
 
-    weights = fetch_hicp_weights_bg(geo="BG", last_periods=1)
+    weights = fetch_hicp_weights_bg(geo="BG")
     # Labels are dimension metadata and do not vary by month, so the window is
     # not about what is compared — it is about the fetch completing at all.
     # `fetch_hicp_rates_bg` requires every division to be present in what comes
@@ -300,7 +300,7 @@ def test_eurostat_still_publishes_group_level_detail_for_bg():
     the newest month full stop, because during a flash window those are not the
     same month and only one of them is a claim about Eurostat.
     """
-    weights = fetch_hicp_weights_bg(geo="BG", last_periods=1)
+    weights = fetch_hicp_weights_bg(geo="BG")
     groups = group_codes_in_basket(weights)
     assert len(groups) >= 40, f"only {len(groups)} groups in BG's basket"
     parents = {g[:4] for g in groups}

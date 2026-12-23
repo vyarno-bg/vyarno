@@ -33,17 +33,24 @@ from vyarno_pipeline.sources.eurostat import (
     fetch_hicp_index_bg,
     fetch_hicp_rates_bg,
     fetch_hicp_weights_bg,
+    fetch_housing_structure_bg,
     fetch_ses_earnings_bg,
     group_codes_in_basket,
     ses_api_url,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
-IW = json.loads((FIXTURES / "eurostat_hicp_iw_bg.json").read_text(encoding="utf-8"))
-RCH = json.loads((FIXTURES / "eurostat_hicp_rch_bg.json").read_text(encoding="utf-8"))
-I15 = json.loads((FIXTURES / "eurostat_hicp_i15_bg.json").read_text(encoding="utf-8"))
-INW_V1 = json.loads((FIXTURES / "eurostat_hicp_inw_v1_bg.json").read_text(encoding="utf-8"))
-SES = json.loads((FIXTURES / "eurostat_ses_monthly_bg.json").read_text(encoding="utf-8"))
+
+
+def _fixture(name: str) -> dict:
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+IW = _fixture("eurostat_hicp_iw_bg.json")
+RCH = _fixture("eurostat_hicp_rch_bg.json")
+I15 = _fixture("eurostat_hicp_i15_bg.json")
+INW_V1 = _fixture("eurostat_hicp_inw_v1_bg.json")
+SES = _fixture("eurostat_ses_monthly_bg.json")
 
 MINR_URL = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{MINR_DATASET}"
 IW_URL = f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{IW_DATASET}"
@@ -208,13 +215,17 @@ def test_the_ses_slice_is_pinned_and_read_in_euro_rather_than_pps():
 
 @respx.mock
 def test_the_ses_link_is_the_query_the_figures_came_from():
-    """`api_url` is published as the four rungs' link, so it has to be the
-    request itself: a link to the cube's default table shows other slices."""
+    """`api_url` is published as the four rungs' link, so it is the request
+    itself with the wave named: a link to the newest one empties the day
+    another country's is loaded."""
     route = respx.get(SES_URL).mock(return_value=httpx.Response(200, json=SES))
 
     ses = fetch_ses_earnings_bg(geo="BG")
 
-    assert ses["api_url"] == str(route.calls.last.request.url) == ses_api_url("BG")
+    assert ses["api_url"] == ses_api_url("2022")
+    asked, printed = route.calls.last.request.url.params, httpx.URL(ses["api_url"]).params
+    assert printed["time"] == "2022" and "lastTimePeriod" not in printed
+    assert dict(printed.remove("time")) == dict(asked.remove("lastTimePeriod"))
     assert "10 or more employees" in ses["population"]
     assert "B-S_X_O" in ses["population"] and "worktime=FT" in ses["population"]
 
@@ -231,8 +242,56 @@ def test_the_ses_fetch_raises_when_a_rung_is_missing():
     del holed["value"]["6"]  # D9_E_EUR
     respx.get(SES_URL).mock(return_value=httpx.Response(200, json=holed))
 
-    with pytest.raises(ValueError, match=r"missing \['d9'\]"):
+    with pytest.raises(ValueError, match=r"lacks .*D9_E_EUR"):
         fetch_ses_earnings_bg(geo="BG")
+
+
+def _a_year_later(cube: dict, carried: int) -> dict:
+    """`cube` once Eurostat have added the next period and loaded `carried` of our cells."""
+    out = json.loads(json.dumps(cube))
+    assert out["id"][-1] == "time" and out["size"][-1] == 1
+    (period,) = out["dimension"]["time"]["category"]["index"]
+    out["size"][-1] = 2
+    out["dimension"]["time"]["category"] = {"index": {period: 0, str(int(period) + 1): 1}}
+    cells = sorted((int(i), v) for i, v in cube["value"].items())
+    out["value"] = {str(2 * i): v for i, v in cells}
+    out["value"] |= {str(2 * i + 1): v + 1 for i, v in cells[:carried]}
+    out.pop("status", None)
+    return out
+
+
+@respx.mock
+@pytest.mark.parametrize("carried", [0, 2])
+def test_a_period_loaded_for_others_first_is_not_our_newest(carried: int):
+    """Eurostat load the members one by one, so the newest period of a cube can
+    hold every country but Bulgaria for weeks, and then a part of its row.
+
+    Asked for the cube's newest period alone, each of these three answers 200
+    with nothing in it: the pay ladder, the basket and, through tenure, every
+    quarterly price in the same arm stop publishing until Bulgaria is loaded.
+    """
+    base, asked = IW_URL.rsplit("/", 1)[0], {}
+    for dataset, cube in (
+        (IW_DATASET, _a_year_later(IW, carried)),
+        ("earn_ses_monthly", _a_year_later(SES, carried)),
+        ("ilc_lvho02", _a_year_later(_fixture("eurostat_tenure_bg.json"), carried)),
+        ("cens_21dwob_r3", _fixture("eurostat_census_dwellings_bg.json")),
+        ("ilc_lvho07a", _fixture("eurostat_housing_overburden_bg.json")),
+    ):
+        route = respx.get(f"{base}/{dataset}").mock(return_value=httpx.Response(200, json=cube))
+        asked[dataset] = route
+
+    (weights_year,) = {r["time"] for r in fetch_hicp_weights_bg(geo="BG").rows}
+    assert weights_year == "2026"
+    ses = fetch_ses_earnings_bg(geo="BG")
+    assert (ses["ref_year"], ses["d1"], ses["d9"]) == ("2022", 376.0, 1700.0)
+    homes = fetch_housing_structure_bg(geo="BG")["ilc_lvho02"]
+    (year,) = {r["time"] for r in homes.rows}
+    assert f"time={year}" in homes.api_url and "lastTimePeriod" not in homes.api_url
+    assert {r["tenure"]: r["value"] for r in homes.rows}["TOTAL"] == 100.0
+    # The mock answers with both periods whatever was asked; Eurostat would not.
+    for dataset in (IW_DATASET, "earn_ses_monthly", "ilc_lvho02"):
+        assert int(asked[dataset].calls.last.request.url.params["lastTimePeriod"]) > 1
 
 
 # ---------------------------------------------------------------------------

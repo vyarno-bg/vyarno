@@ -22,6 +22,7 @@ for itself.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from datetime import date, timedelta
 from pathlib import Path
@@ -33,7 +34,10 @@ from vyarno_pipeline.refresh_report import (
     RUN_STAMPED,
     build_report,
     committed_reader,
+    gone_back,
     has_real_change,
+    owns,
+    periods,
     step_summary,
     strip_run_stamps,
 )
@@ -142,6 +146,94 @@ def test_a_limit_bnb_moved_is_a_refresh_in_a_month_no_rate_moves() -> None:
     assert has_real_change(eve, unannounced)
     assert has_real_change(built(day), eve)
     assert not has_real_change(built(day + timedelta(days=1)), built(day))
+
+
+def _dated(payload: dict, when: str, today: str) -> dict:
+    """`payload` with everything after the period `when` taken out of it."""
+
+    def cut(node: object, key: str = "") -> object:
+        if isinstance(node, dict):
+            return {
+                k: cut(v, k)
+                for k, v in node.items()
+                if not (re.fullmatch(r"\d{4}-Q\d", k) and k > when)
+            }
+        if isinstance(node, list):
+            return [cut(v) for v in node]
+        return when if key == "ref_period" else node
+
+    return {**cut(payload), "as_of": today}
+
+
+def test_last_year_s_wages_read_as_the_newest_are_refused(tmp_path: Path) -> None:
+    """НСИ name a sheet for each year, and one renamed leaves the year before it
+    the newest there is: their own cells, every gate green, three quarters old.
+
+    A real change to the comparison above, so without this it is committed,
+    opened and merged by nobody. The revision beside it is what must still pass:
+    the same quarter with another figure in it.
+    """
+    committed = _load(PUBLISHED / "sector_salary.json")
+    newest = committed["ref_period"]
+    before = f"{int(newest[:4]) - 1}-Q4"
+    older = _dated(committed, before, "2027-03-01")
+    revised = json.loads(json.dumps({**committed, "as_of": "2027-03-01"}))
+    revised["sectors"][0]["series_by_period"][newest] += 5
+
+    def report(payload: dict):
+        (tmp_path / "sector_salary.json").write_text(json.dumps(payload), "utf-8")
+        return build_report(tmp_path, "sector-salary", {}, lambda _: committed, date(2027, 3, 1))
+
+    refused = report(older)
+    assert has_real_change(older, committed)
+    assert refused.older[0].startswith(f"sector_salary.json: ref_period {newest} -> {before}")
+    assert before in step_summary(refused, "sector-salary")
+    assert report(revised).older == ()
+    assert report(revised).real_change
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "older"),
+    [
+        ("2026-11", "2026-10", True),
+        ("2026-Q3", "2025-Q4", True),
+        ("2026-S2", "2026-S1", True),
+        ("2025", "2024", True),
+        ("12.11.2026", "5.11.2026", True),
+        ("2026-12", "2027-01", False),
+        ("2025-Q4", "2026-Q1", False),
+        ("28.12.2026", "4.1.2027", False),
+        # A series that changed its step: the year that ends with the quarter.
+        ("2025-Q4", "2025", False),
+        ("2026-Q1", "2025", True),
+    ],
+)
+def test_periods_compare_by_when_they_end(was: str, now: str, older: bool) -> None:
+    key = "snapshot_date" if "." in was else "ref_period"
+    assert bool(gone_back({key: now}, {key: was})) is older
+
+
+def test_every_arm_s_payload_is_held_to_its_period() -> None:
+    """A payload that names its period some new way is one this never compares.
+
+    The law arm is the exception: its dates come out of our own tables. The
+    newest key of a series counts as well, because the deflated index is a cube
+    of its own under a period the other one sets.
+    """
+    for path in sorted(PUBLISHED.glob("*.json")):
+        named = dict(periods(_load(path)))
+        assert bool(named) is not owns("payroll", path.stem), path.name
+    market = dict(periods(_load(PUBLISHED / "house_market.json")))
+    assert {"price_index_real.series_by_period", "deals.series_by_period"} <= market.keys()
+
+
+def test_a_flag_a_revision_clears_is_not_a_period_gone_back() -> None:
+    """Eurostat take the `p` off a quarter when they settle it, and the newest
+    quarter still flagged is then an earlier one."""
+    series = {"2026-Q1": 1.0, "2026-Q2": 2.0}
+    was = {"series_by_period": series, "status_by_period": {"2026-Q1": "p", "2026-Q2": "p"}}
+    now = {"series_by_period": series, "status_by_period": {"2026-Q1": "p"}}
+    assert not gone_back(now, was)
 
 
 def test_no_committed_payload_carries_a_run_stamp_the_comparison_keeps() -> None:

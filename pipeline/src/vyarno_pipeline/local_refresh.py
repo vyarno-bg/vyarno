@@ -24,8 +24,9 @@ before anything is committed. Soft flags travel in the commit body and in a
 the pull request it opens from this push.
 
 Exit codes follow `cli.py`: 0 pushed or nothing new, the arm's own 2/3/4 passed
-through, 3 for a hard check, 4 for a push the remote refused, 1 for anything
-the person has to fix on their side (no git identity, no `make setup`).
+through, 3 for a hard check or an older period, 4 for a push the remote refused,
+1 for anything the person has to fix on their side (no git identity, no `make
+setup`).
 """
 
 from __future__ import annotations
@@ -76,8 +77,9 @@ class Checks:
 def city_price_checks(new: dict[str, Any], old: dict[str, Any] | None) -> Checks:
     """The six checks local-development.md lists, as far as a program can make them.
 
-    Check 2, "moved nothing but `as_of`", is `refresh_report`'s, and the 60%
-    district floor is the arm's own gate; both run elsewhere in this module.
+    Check 2, "moved nothing but `as_of`", and a snapshot older than the committed
+    one are `refresh_report`'s, and the 60% district floor is the arm's own gate;
+    both run elsewhere in this module.
     """
     out = Checks()
     cities = {c["code"]: c for c in new.get("cities", [])}
@@ -126,18 +128,7 @@ def city_price_checks(new: dict[str, Any], old: dict[str, Any] | None) -> Checks
                 )
             elif shift >= BASELINE_SHIFT_FLAG:
                 out.soft.append(f"{code}: baseline_year {b_was} -> {b_now}")
-        now_day, was_day = _day(city.get("snapshot_date")), _day(prev.get("snapshot_date"))
-        if now_day and was_day and now_day < was_day:
-            out.soft.append(
-                f"{code}: snapshot went back, {prev['snapshot_date']} -> {city['snapshot_date']}"
-            )
     return out
-
-
-def _day(text: object) -> tuple[int, int, int] | None:
-    """имот.bg's `d.m.yyyy`, as a sortable tuple."""
-    match = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", str(text or ""))
-    return (int(match[3]), int(match[2]), int(match[1])) if match else None
 
 
 def diff_table(source: str, new: dict[str, Any], old: dict[str, Any] | None) -> list[str]:
@@ -365,7 +356,7 @@ def _report(worktree: Path, source: str, base: str, env: dict[str, str]) -> dict
     )
     if done.returncode != 0:
         shutil.rmtree(scratch, ignore_errors=True)
-        raise RuntimeError(f"refresh-report exited {done.returncode}: {done.stderr.strip()}")
+        raise subprocess.CalledProcessError(done.returncode, cmd, stderr=done.stderr)
     parsed: dict[str, str] = {}
     heredoc: str | None = None
     for line in output.read_text("utf-8").splitlines():
@@ -475,9 +466,9 @@ def refresh_local(
 
         try:
             verdict = _report(worktree, source, base, env)
-        except RuntimeError as exc:
-            print(f"STOPPED: {exc}")
-            return 1
+        except subprocess.CalledProcessError as exc:
+            print(f"STOPPED: refresh-report exited {exc.returncode}: {exc.stderr.strip()}")
+            return 3 if exc.returncode == 3 else 1
         if verdict.get("real_change") != "yes":
             print(f"Nothing new: {source} on origin/main already carries these figures.")
             return 0

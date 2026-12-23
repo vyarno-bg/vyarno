@@ -78,6 +78,7 @@ from vyarno_pipeline.sources.eurostat import (
     PRICE_TO_INCOME_INDEX_UNIT,
     PRICE_TO_INCOME_UNIT,
     TENURE_DATASET,
+    TENURE_REQUIRED,
     WITH_PARENTS_SLICES,
     ConstructionCubes,
     CubeFetch,
@@ -1533,7 +1534,7 @@ def build_house_market_structure_payload(
         for r in tenure_rows
         if str(r.get("time")) == tenure_period and r.get("value") is not None
     }
-    for code in ("TOTAL", "OWN", "OWN_L", "RENT", "RENT_MKT"):
+    for code in TENURE_REQUIRED:
         if code not in tenure:
             raise ValueError(
                 f"housing structure: tenure cube is missing {code!r} at "

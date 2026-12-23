@@ -513,7 +513,8 @@ def refresh_report_command(
     `refresh.yml` gates its commit, push and pull-request steps on `real_change`.
     The decision itself is `refresh_report.py`, which says why it is not in the
     workflow. Exits 0 either way — a run that finds the same figures on a later
-    day has done its job.
+    day has done its job — and 3, writing no output, on a payload older than the
+    committed one, so no step after this one opens anything.
     """
     report = build_report(
         published_dir=published,
@@ -522,12 +523,20 @@ def refresh_report_command(
         committed=committed_reader(repo, against),
         today=clock.today(),
     )
-    if github_output_path:
-        with github_output_path.open("a", encoding="utf-8") as handle:
-            handle.write(github_output(report))
     if step_summary_path:
         with step_summary_path.open("a", encoding="utf-8") as handle:
             handle.write(step_summary(report, source))
+    if report.older:
+        click.echo(
+            f"ERROR: {source} read a period older than the committed one: "
+            f"{'; '.join(report.older)}. Nothing is published "
+            f'(docs/validation-gates.md §"The period gate").',
+            err=True,
+        )
+        sys.exit(3)
+    if github_output_path:
+        with github_output_path.open("a", encoding="utf-8") as handle:
+            handle.write(github_output(report))
     click.echo(github_output(report), nl=False)
     if not report.real_change:
         click.echo(
@@ -836,7 +845,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
     """
     try:
         click.echo(f"→ fetching item weights ({IW_DATASET}, latest year) for {geo}...")
-        weights_cube = fetch_hicp_weights_bg(geo=geo, last_periods=1)
+        weights_cube = fetch_hicp_weights_bg(geo=geo)
         weights_year = max(str(r["time"]) for r in weights_cube.rows)
         group_codes = group_codes_in_basket(weights_cube)
         click.echo(
@@ -1338,8 +1347,13 @@ def _refresh_city_price(out: Path, as_of: date) -> None:
             click.echo(f"WARNING: {region.code}: {e}; skipping this city.", err=True)
             continue
 
+        # The snapshot's year, not the run's: in the first days of January the
+        # page still carries December's prices, and filed under the new year
+        # they stand beside themselves as twelve months without a change.
+        snapshot = current["snapshot_date"]
+        this_year = int(snapshot[-4:]) if snapshot else as_of.year
         historical: list[dict] = []
-        for year in range(_ARCHIVE_EARLIEST_YEAR, as_of.year):
+        for year in range(_ARCHIVE_EARLIEST_YEAR, this_year):
             time.sleep(_IMOT_REQUEST_SPACING_S)
             try:
                 historical.append(fetch_city_prices_for_year(region, year))
@@ -1349,7 +1363,7 @@ def _refresh_city_price(out: Path, as_of: date) -> None:
                 # per-city summary below is worth an operator's attention.
                 continue
 
-        row = build_city_row(region, current, historical, as_of.year)
+        row = build_city_row(region, current, historical, this_year)
         cities.append(row)
         click.echo(
             f"  {region.code}: {row['eur_per_m2_median']} EUR/m2, "

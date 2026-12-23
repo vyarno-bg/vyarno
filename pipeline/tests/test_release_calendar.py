@@ -27,10 +27,12 @@ from zoneinfo import ZoneInfo
 import pytest
 from click.testing import CliRunner
 
+from vyarno_pipeline import cli
 from vyarno_pipeline.cli import main
 from vyarno_pipeline.refresh_report import owns
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
+    BNB_DOWNLOAD,
     ECB_BASE,
     ESTAT_BASE,
     HAND_READ,
@@ -47,6 +49,7 @@ from vyarno_pipeline.release_calendar import (
     sweep_due,
     utc_hours,
 )
+from vyarno_pipeline.sources import bnb
 from vyarno_pipeline.sources.ecb import (
     BSI_KEYS,
     CBD2_NPL_SCOPES,
@@ -306,6 +309,29 @@ def test_the_probe_reads_the_upstream_the_connector_fetches() -> None:
                 f"{source}: nothing under sources/ fetches {target!r}, which "
                 f"{release.label} is watched at."
             )
+
+
+def test_each_arm_watches_the_bnb_workbooks_it_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """БНБ upload their files minutes apart, so watching a neighbour's passes for
+    months. The day they re-issue one alone, the arm that reads it never starts.
+    """
+
+    def named_only(url: str) -> bytes:
+        raise LookupError(url)
+
+    monkeypatch.setattr(bnb, "_download", named_only)
+    readers = set()
+    for source, function in ARMS.items():
+        downloads = set()
+        for name in getattr(cli, function).__code__.co_names:
+            if getattr(getattr(cli, name, None), "__module__", "") == bnb.__name__:
+                with pytest.raises(LookupError) as reached:
+                    getattr(bnb, name)()
+                downloads.add(reached.value.args[0])
+        watched = {r.url for r in WATCHED.get(source, ()) if r.url.startswith(BNB_DOWNLOAD)}
+        assert watched == downloads, f"{source} downloads {downloads} and watches {watched}"
+        readers |= {source} if downloads else set()
+    assert readers == {"mortgage", "credit"}
 
 
 def test_the_calendar_and_the_connectors_agree_on_where_an_api_lives() -> None:

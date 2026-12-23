@@ -1,8 +1,9 @@
 """What a refresh run reports about `data/published/` once its arm has written.
 
-Three answers, and they live together because they turn on one rule: the date to
-commit under, whether anything but that date moved, and which other payloads have
-gone past their own cadence. The shared rule is which files the run owns.
+Four answers, and they live together because they turn on one rule: the date to
+commit under, whether anything but that date moved, whether any of it is older
+than what is committed, and which other payloads have gone past their own
+cadence. The shared rule is which files the run owns.
 
 ## Why the decision is here rather than in the workflow
 
@@ -27,14 +28,24 @@ leaves thirteen moved dates behind to read as a data refresh.
 not ours. A move in either IS the thing this file exists to detect, so neither
 may join the set — the test that holds the set to the payloads is
 `test_refresh_report.py`.
+
+## A period never goes back
+
+An older table read as the newest passes every gate: each figure in it is one
+the publisher printed, and only its age is wrong. So the comparison with what is
+committed refuses it, here and for every arm, because both ways a refresh can
+merge itself (`refresh.yml` and `local_refresh.py`) ask this file first. A
+revision keeps its period and goes through. An act's dates are not periods: they
+come from our own dated tables, which no publisher can serve an old copy of.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -65,6 +76,66 @@ def has_real_change(published: dict, committed: dict | None) -> bool:
     return strip_run_stamps(published) != strip_run_stamps(committed)
 
 
+def _ended(period: object) -> tuple[int, int, int] | None:
+    """The day a period ends, so a month, a quarter and a year compare."""
+    text = str(period)
+    if day := re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", text):  # имот.bg's
+        return int(day[3]), int(day[2]), int(day[1])
+    if span := re.fullmatch(r"(\d{4})(?:-(Q|S)?(\d{1,2}))?", text):
+        months = {"Q": 3, "S": 6, None: 1}[span[2]]
+        return int(span[1]), int(span[3]) * months if span[3] else 12, 31
+    return None
+
+
+def _is_period(key: str) -> bool:
+    return key.endswith("ref_period") or key in {
+        "snapshot_date",
+        "time",
+        "ref_year",
+        "weights_ref_year",
+    }
+
+
+def _is_series(key: str) -> bool:
+    """A figure per period. A flag per period is not: a revision clears one."""
+    return key.endswith(("_by_period", "_by_year")) and "status" not in key
+
+
+def periods(node: object, path: str = "") -> Iterator[tuple[str, str]]:
+    """Every period a payload names: where it stands and what it says.
+
+    The newest key of a series counts as one, for a line drawn beside a figure
+    from another cube. Rows are found by their code, so one that leaves the
+    list moves nothing under it.
+    """
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{path}.{key}".lstrip(".")
+            if _is_period(key) and _ended(value):
+                yield here, str(value)
+            elif _is_series(key) and isinstance(value, dict):
+                lines = {"": value} if any(map(_ended, value)) else value
+                for name, line in lines.items():
+                    if dated := [k for k in line if _ended(k)]:
+                        yield f"{here}.{name}".rstrip("."), max(dated, key=_ended)
+            else:
+                yield from periods(value, here)
+    elif isinstance(node, list):
+        for i, row in enumerate(node):
+            row_id = row.get("code") or row.get("cp_code") if isinstance(row, dict) else None
+            yield from periods(row, f"{path}[{row_id or i}]")
+
+
+def gone_back(published: dict, committed: dict | None) -> list[str]:
+    """Where `published` is older than `committed`: the place and both periods."""
+    before = dict(periods(committed or {}))
+    return [
+        f"{path} {before[path]} -> {now}"
+        for path, now in periods(published)
+        if path in before and _ended(now) < _ended(before[path])
+    ]
+
+
 def owns(source: str, stem: str) -> bool:
     """Does `--source <source>` write `<stem>.json`?
 
@@ -86,6 +157,9 @@ class Report:
     changed: tuple[str, ...]
     #: Other payloads past their own cadence, each with the numbers behind it.
     stale: tuple[str, ...]
+    #: Payloads this arm owns that are older than what is committed, each with
+    #: both periods. Any at all and the run publishes nothing.
+    older: tuple[str, ...] = ()
 
 
 def committed_reader(repo: Path, ref: str) -> Callable[[Path], dict | None]:
@@ -136,10 +210,12 @@ def build_report(
     stamped = [value for value in dates if value]
     as_of = max(stamped) if stamped else "unknown"
 
-    changed = tuple(
-        path.name
-        for path in mine
-        if has_real_change(json.loads(path.read_text("utf-8")), committed(path))
+    read = {path.name: (json.loads(path.read_text("utf-8")), committed(path)) for path in mine}
+    changed = tuple(name for name, (now, was) in read.items() if has_real_change(now, was))
+    older = tuple(
+        f"{name}: {back[0]}" + (f" and {len(back) - 1} more" if len(back) > 1 else "")
+        for name, (now, was) in read.items()
+        if (back := gone_back(now, was))
     )
 
     stale = []
@@ -159,7 +235,9 @@ def build_report(
         if days > threshold:
             stale.append(f"{path.stem} ({days}d, cadence {threshold}d)")
 
-    return Report(as_of=as_of, real_change=bool(changed), changed=changed, stale=tuple(stale))
+    return Report(
+        as_of=as_of, real_change=bool(changed), changed=changed, stale=tuple(stale), older=older
+    )
 
 
 def github_output(report: Report) -> str:
@@ -182,6 +260,13 @@ def step_summary(report: Report, source: str) -> str:
     the one nobody can confirm without reading the log of a job that did nothing.
     A step summary renders on the run page itself.
     """
+    if report.older:
+        return (
+            f"### {source} — refused, older than what is published\n\n"
+            + "".join(f"- {line}\n" for line in report.older)
+            + '\nThe committed figures stay. `docs/validation-gates.md` §"The period '
+            'gate" says what to look for.\n'
+        )
     if not report.real_change:
         return (
             f"### {source} — nothing republished\n\n"

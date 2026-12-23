@@ -59,13 +59,25 @@ Every request carries `sources.USER_AGENT`
   intend to publish must be present or the fetch raises, so a truncated or
   reshaped response fails loudly rather than publishing a partial basket.
 
+## The newest period is the cube's, not Bulgaria's
+
+`lastTimePeriod=1` asks for the newest period of the whole cube, and Eurostat
+load the members one by one: on 2026-12-23 `ilc_lvho02` answered 200 with an
+empty `value` for Switzerland, whose 2024 was whole, because others had a 2025.
+So the three cubes read at one annual period (tenure, the pay survey, the basket
+weights) are asked for five and read at the newest that carries every code the
+payload needs (`_newest_filled`), and a published `api_url` names that period.
+Asked the other way, one country's early survey stops every quarterly price in
+the house-market arm.
+
 ## `prc_hicp_iw` — basket weights (ECOICOP ver.2)
 
-`geo=BG&lastTimePeriod=1`. 5D cube `freq × coicop18 × statinfo × geo × time`, one
-`statinfo` member (`IW`). Values are **per-thousand** (CP01..CP13 ≈ 1000, TOTAL =
-1000); the CLI divides by 10. The dimension is `coicop18`, the same one
-`prc_hicp_minr` uses, and that is what lets a weight and a rate for one code be
-about the same bucket.
+`geo=BG&lastTimePeriod=5`, read at the newest whole vintage (§"The newest
+period is the cube's, not Bulgaria's"). 5D cube `freq × coicop18 × statinfo ×
+geo × time`, one `statinfo` member (`IW`). Values are **per-thousand** (CP01..CP13
+≈ 1000, TOTAL = 1000); the CLI divides by 10. The dimension is `coicop18`, the
+same one `prc_hicp_minr` uses, and that is what lets a weight and a rate for one
+code be about the same bucket.
 
 **A weight is a share of what all households spend, not of what one of them
 does.** `prc_hicp_esms`, read 2026-08-13: «The main data source for the HFMCE
@@ -92,12 +104,11 @@ Eurostat «сглобява» the Bulgarian index credits them with НСИ's wor
 `verify_copy.mjs` §"no surface says Eurostat build Bulgaria's index" bans the
 construction in both languages.
 
-`lastTimePeriod=1` takes the latest vintage and the connector returns the weight
-year alongside. HICP re-weights every January, and the new weights come with
-January's full release: 25 February 2026, 24 February 2027. Until that day the
-divisions published are December's, on December's weights. Should the rates load
-before the weights on it, the chain gate fails the publish rather than mixing
-vintages, and the arm runs again.
+The connector returns the weight year beside the rows. HICP re-weights every
+January, and the new weights come with January's full release: 25 February 2026,
+24 February 2027. Until that day the divisions published are December's, on
+December's weights. Should the rates load before the weights on it, the chain
+gate fails the publish rather than mixing vintages, and the arm runs again.
 History runs 1996→ on ver.2, back-recalculated, so the whole index history
 reconciles on one classification.
 
@@ -196,14 +207,15 @@ not 05.5.2.2. НСИ publish no list of the goods they price inside each class.
 
 ## `earn_ses_monthly` — the ladder's shape
 
-`geo=BG&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T&lastTimePeriod=1`.
+`geo=BG&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T&lastTimePeriod=5`.
 Multi-dimension **single-value** filters work together. `indic_se` carries the
 four points we use — `D1_E_EUR`, `MED_E_EUR`, `MEAN_E_EUR`, `D9_E_EUR`, gross
 EUR per month. That is the correct unit, individual employee gross earnings, but
 SES is 4-yearly, so it is stale in level and used only for the shape.
-`fetch_ses_earnings_bg` raises if any of the four is missing. The payload
-publishes that exact request as `shape.api_url`, so the link returns the four
-figures rather than the cube's default table, and the population below as
+`fetch_ses_earnings_bg` reads the newest wave carrying all four and raises where
+none does. The payload publishes that request with the wave named in place of
+the window as `shape.api_url`, so the link goes on returning the
+four figures after the next wave, and the population below as
 `shape.population`.
 
 **That slice is narrower than "what people earn in Bulgaria", and the caveat has

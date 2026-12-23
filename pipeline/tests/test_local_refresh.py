@@ -231,6 +231,21 @@ def test_a_hard_failure_commits_and_pushes_nothing(repos, capsys):
     assert snapshot(repos["person"]) == before
 
 
+def test_an_older_snapshot_is_refused_and_named_with_both_dates(repos, capsys):
+    """имот.bg's CDN can hand one city last month's page. Compared as text,
+    «5.11» is newer than «12.11», so this day is the one that tells."""
+    older = payload(
+        city("vidin", n=18, snap="5.11.2026"), city("gabrovo", n=17), as_of=DAY.isoformat()
+    )
+    code = lr.refresh_local(
+        repos["person"], "city-price", today=DAY, run_arm=arm_writing(older), run_suites=suites_pass
+    )
+    out = capsys.readouterr().out
+    assert code == 3
+    assert "cities[vidin].snapshot_date 12.11.2026 -> 5.11.2026" in out
+    assert remote_branches(repos["origin"]) == ["main"]
+
+
 def test_a_failing_suite_pushes_nothing(repos):
     fresh = payload(city("vidin", price=1100.0, n=18), city("gabrovo", n=17), as_of=DAY.isoformat())
     code = lr.refresh_local(
@@ -301,7 +316,6 @@ def test_no_git_identity_is_refused_before_anything_runs(repos):
             ["vidin: snapshot_date"],
         ),
         (payload(city("vidin", snap=None), city("gabrovo", snap=None)), ["no city carries"], []),
-        (payload(city("vidin", n=18, snap="1.11.2026"), city("gabrovo", n=17)), [], ["went back"]),
         (payload(city("vidin", n=18, baseline=2011), city("gabrovo", n=17)), [], []),
         (payload(city("vidin", n=18, baseline=2013), city("gabrovo", n=17)), [], ["2010 -> 2013"]),
         (payload(city("vidin", n=18, baseline=2020), city("gabrovo", n=17)), ["archive"], []),
