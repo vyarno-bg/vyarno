@@ -1943,12 +1943,13 @@ test("the country page says the НСИ series is selected, never averaged", () =
   // compute over them. The quarterly wage table is the one place on the site
   // that prints a whole НСИ series, so the page says out loud which of the two
   // it is doing — and `view/country.js#seriesCells` is what makes the sentence true.
+  const said = HOW.replace(/\s+/g, " ");
   for (const claim of [
-    "избираме клетка, не смятаме средни",
-    "a cell is selected, never averaged",
+    "избираме ги от таблицата му и не смятаме средни от тях",
+    "we pick them from its table and never average them",
   ]) {
     assert.ok(
-      HOW.includes(claim),
+      said.includes(claim),
       `the country page no longer states «${claim}» beside НСИ's own series`
     );
   }

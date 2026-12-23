@@ -1,6 +1,6 @@
 /**
  * What `/kalendar/` does with its rows in the reader's tab: their order, the
- * entries of «Следващите», whether one is late or expected now, its days in
+ * entries of «Какво предстои», whether one is late or expected now, its days in
  * words, and where the feed of «Последно обновени» lives.
  *
  * The rows themselves are `view/releases.js#releaseRows`, worked out at build
@@ -46,7 +46,7 @@ export const latestByDay = (rows) => grouped(latestFirst(rows), (row) => row.asO
 const byDay = (a, b) => (a && b ? (a < b ? -1 : a > b ? 1 : 0) : Boolean(b) - Boolean(a));
 
 /**
- * «Следващите»: one entry per release still to come, soonest first.
+ * «Какво предстои»: one entry per release still to come, soonest first.
  *
  * Rows whose entries would print the same period and days share one: two
  * files of one release for one month would otherwise be two identical lines.
@@ -81,7 +81,7 @@ export const officialCalendars = (rows) => [
   ).values(),
 ];
 
-/** «Следващите» under the month each entry's days open in, undated ones last. */
+/** «Какво предстои» under the month each entry's days open in, undated ones last. */
 export const aheadByMonth = (entries) =>
   grouped(entries, (entry) => entry.days[0]?.from.slice(0, 7) ?? null);
 

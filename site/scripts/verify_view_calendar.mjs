@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * What `/kalendar/` does with its rows in the reader's tab: the days under
- * «Последно обновени», the entries of «Следващите» and the months they stand
+ * «Последно обновени», the entries of «Какво предстои» and the months they stand
  * under, which is late or expected now, and an entry's days in words.
  *
  * The words are pinned whole for each shape a stretch of days takes, so a

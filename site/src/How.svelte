@@ -673,7 +673,7 @@
   <section id="inflation" class="desk">
     <div class="say">
       <h2>
-        <span class="l-bg">Колко поскъпна животът</span>
+        <span class="l-bg">С колко поскъпна животът</span>
         <span class="l-en">How much the cost of living went up</span>
       </h2>
       {#if yearOn}
@@ -710,13 +710,13 @@
             Откакто плащаме в евро, цените {#if euros === "up"}се вдигнаха с {abs1(
                 first.sinceEuro.value
               )}%{:else if euros === "down"}паднаха с {abs1(first.sinceEuro.value)}%{:else}останаха
-              на нивото си{/if}. Дали е заради него, числото не казва.
+              на нивото си{/if}. Тези данни не показват каква част е заради самото евро.
           </span>
           <span class="l-en">
             Since we began paying in euros prices have {#if euros === "up"}risen {abs1(
                 first.sinceEuro.value
               )}%{:else if euros === "down"}fallen {abs1(first.sinceEuro.value)}%{:else}held level{/if}.
-            The figure does not say whether the euro is the reason.
+            These figures do not show how much of it is down to the euro itself.
           </span>
         </p>
         <p class="cap">
@@ -837,9 +837,9 @@
         <div>
           <p>
             <span class="l-bg">
-              Твоята инфлация е същата сметка с твоите разходи. Ако за храна даваш една трета от
-              парите си, а средното домакинство една пета, поскъпването на храната тежи повече при
-              теб.
+              Твоята инфлация се смята по същия начин, но с твоите разходи. Ако за храна ти отива
+              една трета от парите, а на средното домакинство една пета, поскъпването на храната те
+              удря повече.
             </span>
             <span class="l-en">
               Your own inflation is the same sum with your spending in it. If a third of your money
@@ -849,16 +849,15 @@
           </p>
           <p>
             <span class="l-bg">
-              Цените ги събира НСИ всеки месец и смята от тях българския индекс по общите европейски
-              правила. Евростат проверява правилата и публикува резултата, а Вярно го взима без
-              промяна. Годините в графиката са сметнати от него: всеки декември, разделен на
-              предишния.
+              НСИ събира цените всеки месец и смята от тях българския индекс по общите европейски
+              правила. Евростат следи правилата да се спазват и публикува индекса, а ние го взимаме
+              без промяна. За всяка година в графиката сравняваме декември с предишния декември.
             </span>
             <span class="l-en">
               NSI collects the prices every month and works out Bulgaria's index from them, by the
-              common European rules. Eurostat checks the rules and publishes the result, and Vyarno
-              takes it unchanged. The years on the chart are worked out from it: each December
-              divided by the one before.
+              common European rules. Eurostat checks that the rules are kept and publishes the
+              index, and we take it unchanged. For each year on the chart we compare December with
+              the December before.
             </span>
           </p>
           {#if years}
@@ -956,10 +955,11 @@
       {#if fastest && divisionRateState(fastest.annual_rate_pct) === "up"}
         <p class="answer">
           <span class="l-bg">
-            „{fastest.bg_name}“: с <b>{fmt(fastest.annual_rate_pct)}%</b> за 12 месеца.
+            Най-много се вдигнаха цените в „{fastest.bg_name}“: с
+            <b>{fmt(fastest.annual_rate_pct)}%</b> за 12 месеца.
           </span>
           <span class="l-en">
-            “{fastest.en_name}”: up <b>{fmt(fastest.annual_rate_pct)}%</b> in 12 months.
+            Prices rose most in “{fastest.en_name}”: by <b>{fmt(fastest.annual_rate_pct)}%</b> in 12 months.
           </span>
         </p>
       {/if}
@@ -967,7 +967,7 @@
         {@const moved = divisionRateState(heaviest.annual_rate_pct)}
         <p>
           <span class="l-bg">
-            Най-много домакинствата харчат за „{heaviest.bg_name}“: около {money(
+            Домакинствата харчат най-много за „{heaviest.bg_name}“: около {money(
               heaviest.weight_pct
             )} от всеки 100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха с {abs1(
                 heaviest.annual_rate_pct
@@ -1250,11 +1250,11 @@
           <div>
             <p>
               <span class="l-bg">
-                Числата идват от две места. Изследването на Евростат казва <b>
-                  колко далеч една от друга са заплатите
-                </b>, но излиза веднъж на четири години. НСИ публикува
-                <b>днешната средна заплата</b> всяко тримесечие. Прилагаме разликите от първото върху
-                днешната средна.
+                Числата идват от две места. Изследването на Евростат показва
+                <b>колко се различават заплатите</b>, но излиза веднъж на четири години. НСИ
+                публикува
+                <b>днешната средна заплата</b> всяко тримесечие. Затова взимаме разликите от изследването
+                и ги прилагаме върху днешната средна.
               </span>
               <span class="l-en">
                 The figures come from two places. Eurostat's survey says <b>
@@ -1284,7 +1284,7 @@
               <p>
                 <span class="l-bg">
                   От {calc.payLadderRows.shapeYear} г. насам минималната заплата се вдигна по-бързо от
-                  средната. Най-долните заплати, преизчислени към днешната средна, излизат под нея, а
+                  средната. Най-ниските заплати, преизчислени към днешната средна, излизат под нея, а
                   на пълен работен ден не е законно да се плаща по-малко. Затова там стои самата минимална
                   заплата.
                 </span>
@@ -1428,13 +1428,13 @@
             <div>
               <p>
                 <span class="l-bg">
-                  Това са числата на НСИ, така както са публикувани: избираме клетка, не смятаме
-                  средни от тях. {#if wagesArePreliminary}
+                  Това са числата на НСИ, както са публикувани: избираме ги от таблицата му и не
+                  смятаме средни от тях. {#if wagesArePreliminary}
                     „Предварителни данни“ значи, че НСИ още може да ги поправи.{/if}
                 </span>
                 <span class="l-en">
-                  These are NSI's own figures, exactly as published: a cell is selected, never
-                  averaged. {#if wagesArePreliminary}
+                  These are NSI's own figures, exactly as published: we pick them from its table and
+                  never average them. {#if wagesArePreliminary}
                     “Preliminary” means NSI may still correct them.{/if}
                 </span>
               </p>
@@ -1455,10 +1455,10 @@
       {#if split}
         <p class="answer">
           <span class="l-bg">
-            От всеки 100&nbsp;€ заплата до теб стигат <b>{money(split.net, 2)}</b>.
+            От всеки 100&nbsp;€ заплата ти остават <b>{money(split.net, 2)}</b>.
           </span>
           <span class="l-en">
-            Of every €100 of pay, <b>{money(split.net, 2)}</b> reaches you.
+            Of every €100 of pay, you keep <b>{money(split.net, 2)}</b>.
           </span>
         </p>
         <p>
@@ -1644,8 +1644,8 @@
           <div class="pair">
             <div>
               <h3>
-                <span class="l-bg">Колко струва един работник</span>
-                <span class="l-en">What a worker costs</span>
+                <span class="l-bg">Колко струва на фирмата един работник</span>
+                <span class="l-en">What a worker costs the firm</span>
               </h3>
               <!-- The share holds the worker's own contributions and tax, which are
                  inside the gross, so it is what never reaches their hand: said as

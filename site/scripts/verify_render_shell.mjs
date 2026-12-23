@@ -1709,7 +1709,7 @@ for (const [route, counterpart, stopAbove, settle] of [
   // arrives with that chart's own chunk. Waited for rather than assumed: it is
   // the element this case exists to prove is skipped, so clicking before it
   // lands tests a page it is not on.
-  ["/how/", "/en/how/", "#ladder", "#lc-hatch"],
+  ["/how/", "/en/how/", "#pay", "#lc-hatch"],
 ]) {
   test(`the language control keeps the reader's place on ${route}`, { skip }, async () => {
     // `/legal/` is twenty-four screens and `/market/` sixteen, and switching

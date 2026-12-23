@@ -389,7 +389,9 @@ test("no entry says what donations pay for in words support.js#line does not use
       text = text.split(flat(said)).join(" ");
     }
     const left =
-      text.match(/[^.;"<>]*(?:(?:от|с|чрез) дарения|by donations|donations pay)[^.;"<>]*/gi) ?? [];
+      text.match(
+        /[^.;"<>]*(?:(?:от|с|чрез) дарения|дарения(?:та)? (?:отиват|покриват|плащат)|by donations|donations pay)[^.;"<>]*/gi
+      ) ?? [];
     assert.deepEqual(
       left,
       [],
