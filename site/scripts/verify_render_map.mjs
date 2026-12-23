@@ -81,7 +81,7 @@ test(
           const shape = page.locator(".country svg g[data-code]");
           assert.equal(await shape.getAttribute("aria-hidden"), "true");
           const blank = await page.locator(".country .key .blank").innerText();
-          assert.match(blank, lang === "en" ? /^Sofia oblast: has no/ : /^Софийска област: няма/);
+          assert.match(blank, lang === "en" ? /^Sofia region: has no/ : /^Софийска област: няма/);
         },
         path,
         { javaScriptEnabled: false }

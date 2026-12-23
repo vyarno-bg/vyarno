@@ -94,7 +94,7 @@ test(
         links: [...document.querySelectorAll("#compare a")].map((a) => a.getAttribute("href")),
         caption: document.querySelector("#pay table caption")?.textContent.trim() ?? "",
       }));
-      // The English capital is the case the wording is built for: "Sofia oblast"
+      // The English capital is the case the wording is built for: "Sofia region"
       // is this site's name for Софийска област, which is neither the count shown
       // nor the pay the years of pay are worked from.
       const count = block.series_by_region.sofiya.TOTAL[block.ref_period];
