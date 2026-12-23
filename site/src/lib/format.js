@@ -137,9 +137,24 @@ const THOUSANDS = /^([1-9]\d{0,2})((?:([.,])\d{3})(?:\3\d{3})*)(?:([.,])(\d{1,2}
  * a percentage has no cents to tell the two apart by.
  *
  * Negative is refused rather than clamped: a salary of −500 is a typo, and
- * showing 500 puts a figure in the box the reader did not type.
+ * showing 500 puts a figure in the box the reader did not type. A sum past
+ * `AMOUNT_MAX` is refused for the same reason.
  */
 export function parseAmount(raw) {
+  const value = readAmount(raw);
+  return value > AMOUNT_MAX ? null : value;
+}
+
+/**
+ * The largest sum of money a box takes. Past it stands a key held down or two
+ * figures pasted as one, and an answer to that is wider than a phone.
+ */
+export const AMOUNT_MAX = 99_999_999;
+
+/** Whether what is typed is an amount, and past the largest one. */
+export const amountTooBig = (raw) => readAmount(raw) > AMOUNT_MAX;
+
+function readAmount(raw) {
   const text = String(raw ?? "")
     .replace(/€|euros?|eur|евро/gi, "")
     .replace(/\s/g, "");

@@ -205,7 +205,7 @@
             <span class="num r-big" style="color: {verdict.ink}">{rate(calc.pi)}</span>
           </span>
         </div>
-        <div class="track">
+        <div class="track" class:beside={calc.average.url}>
           <div
             class="fill"
             style="width:{calc.pi > 0
@@ -238,7 +238,7 @@
       </div>
       <!-- One bar alone is a length with nothing to compare it to. -->
       {#if calc.basketIsOwn}
-        <div class="track">
+        <div class="track" class:beside={calc.average.url}>
           <div
             class="fill"
             style="width:{100 * barShare(calc.average.pct, ceiling)}%;background: var(--muted)"
@@ -364,7 +364,7 @@
   }
   /* The reader's own rate has no table to open, and keeps the column of the one
      under it that has. */
-  .vbars .beside {
+  .vbars .val.beside {
     padding-right: 44px;
   }
   .vbars .num {
@@ -382,6 +382,10 @@
     background: var(--track);
     border-radius: 2px;
     margin-top: 5px;
+  }
+  /* It ends under the figures, as the bars of the groups below do. */
+  .vbars .track.beside {
+    margin-right: 44px;
   }
   .vbars .fill {
     position: absolute;

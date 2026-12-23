@@ -39,6 +39,15 @@
    */
   const { calc, regionChoices = [], cityPriceDated = "", served = false } = $props();
 
+  // Which card the reader is in, and only its answer is read aloud. A digit of
+  // pay moves every row here, and a screen reader's user hears the rent and the
+  // home of somebody who has filled in neither before the answer they asked
+  // for. `input` as well as focus: Safari gives a clicked checkbox none.
+  let askedIn = $state("");
+  const entered = ({ target }) => {
+    askedIn = target.closest("[data-card]")?.dataset.card ?? "";
+  };
+
   // The box says how long the money has lain there, or a sum saved last month
   // is told that a third of it is gone.
   const cashLabel = {
@@ -47,10 +56,12 @@
   };
 </script>
 
+<svelte:document onfocusin={entered} oninput={entered} />
+
 <!-- One card: its question, what it needs and answers, and the page that says
      more about the same thing. -->
 {#snippet card(name, copy, body, links = [])}
-  <section class="m-card q-{name}" aria-labelledby="q-{name}-h">
+  <section class="m-card q-{name}" data-card={name} aria-labelledby="q-{name}-h">
     <h3 id="q-{name}-h">
       <span class="l-bg">{copy.bg}</span>
       <span class="l-en">{copy.en}</span>
@@ -71,21 +82,21 @@
 
 {#snippet raise()}
   <RaiseFields {calc} />
-  <PocketRow {calc} />
+  <PocketRow {calc} aloud={askedIn === "raise"} />
 {/snippet}
 
 {#snippet place()}
-  <PercentileRow {calc} {regionChoices} />
+  <PercentileRow {calc} {regionChoices} aloud={askedIn === "place"} />
 {/snippet}
 
 {#snippet cash()}
   <AmountField {calc} field="cash" id="inCash" label={cashLabel} />
-  <SavingsRow {calc} />
+  <SavingsRow {calc} aloud={askedIn === "cash"} />
 {/snippet}
 
 {#snippet rent()}
   <AmountField {calc} field="rent" id="inRent" label={COPY.rent} />
-  <RentRow {calc} />
+  <RentRow {calc} aloud={askedIn === "rent"} />
 {/snippet}
 
 {#snippet home()}
@@ -98,6 +109,7 @@
     <HomeFields {calc} />
   {/if}
   <HomeRow
+    aloud={askedIn === "home"}
     homeOn={calc.homeOn}
     payTyped={calc.earnersDirty}
     householdNet={calc.householdNet}

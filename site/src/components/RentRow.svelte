@@ -5,8 +5,8 @@
   import { COPY, t } from "../lib/content.js";
   import JumpTo from "./JumpTo.svelte";
 
-  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
-  const { calc } = $props();
+  /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator, aloud?: boolean }} */
+  const { calc, aloud = false } = $props();
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
@@ -23,7 +23,7 @@
 <!-- A share of pay needs a pay: against the example wage it would be a verdict
      about somebody else's rent (P7). With no rent yet the card says the line the
      answer will be measured against, in money. -->
-<div class="r-row" aria-live="polite">
+<div class="r-row" aria-live={aloud ? "polite" : "off"}>
   {#if calc.rent > 0 && !paid}
     <div class="rr-t">
       <JumpTo to="inSalary">

@@ -28,6 +28,8 @@ import {
   spaced,
   httpUrl,
   ordinalDay,
+  AMOUNT_MAX,
+  amountTooBig,
   parseAmount,
   parseDecimal,
   parsePercent,
@@ -264,6 +266,12 @@ test("an amount nobody answered is null, and a negative one is refused", () => {
   // figure in the box the reader did not type.
   assert.equal(parseAmount("-500"), null);
   assert.equal(parseAmount("0"), 0);
+  // And so is one past what a box takes, with a sentence of its own: told «a
+  // number goes here», a reader with a key held down looks for a letter.
+  assert.equal(parseAmount(String(AMOUNT_MAX)), AMOUNT_MAX);
+  assert.equal(parseAmount(String(AMOUNT_MAX + 1)), null);
+  assert.equal(amountTooBig("1850,50"), false);
+  assert.equal(amountTooBig("185050185050"), true);
 });
 
 test("whatever the page prints reads back in the field it belongs in", () => {

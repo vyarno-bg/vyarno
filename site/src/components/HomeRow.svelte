@@ -24,6 +24,8 @@
   import JumpTo from "./JumpTo.svelte";
 
   const {
+    /** Whether the reader is in this card, and so hears its answer change. */
+    aloud = false,
     /** The row renders only when the home block is switched on. */
     homeOn = false,
     /** Whether a pay is the reader's own. Years of somebody's pay and a share
@@ -120,7 +122,7 @@
 
 <!-- One live row whatever it says, since a region that arrives with its text is
      not read out; the 30% bar and its working are for the eye. -->
-<div class="r-row" aria-live="polite">
+<div class="r-row" aria-live={aloud ? "polite" : "off"}>
   {#if !homeOn && householdNet > 0 && maxAffordPrice > 0}
     <!-- What a pay reaches, before a home is named: the payment on our 30% line
        run back to a price, at the rate, term and deposit the fields open on.
@@ -250,26 +252,18 @@
          price above came from. Under a price the reader typed it sources
          nothing on screen — the comparison against their €/m² is on the input
          itself, beside the box they typed it into. -->
-    {#if !basisIsOwn}
+    {#if !basisIsOwn && cityNDistricts}
       <div class="rr-note">
         <span class="l-bg">
           {@html COPY.homeYearsSrc.bg.replace(
             "{src}",
-            $lang === "bg"
-              ? cityNDistricts
-                ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}`
-                : "очакваме данни"
-              : ""
+            $lang === "bg" ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}` : ""
           )}
         </span>
         <span class="l-en">
           {@html COPY.homeYearsSrc.en.replace(
             "{src}",
-            $lang === "bg"
-              ? ""
-              : cityNDistricts
-                ? `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
-                : "loading"
+            $lang === "bg" ? "" : `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
           )}
         </span>
       </div>

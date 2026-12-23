@@ -41,6 +41,14 @@
         <span class="l-en">{COPY.noScript.en}</span>
       </p>
     </noscript>
+    <!-- Shown by the stylesheet alone, so that it also reaches a reader whose
+         script is what never came, and drawn by it for the bars' reason. -->
+    {#if !waiting}
+      <p class="late">
+        <span class="l-bg" data-k={COPY.calcLate.bg}></span>
+        <span class="l-en" data-k={COPY.calcLate.en}></span>
+      </p>
+    {/if}
   </div>
   <div class="m-card answer ghost" aria-hidden="true">
     <span class="shape figure"></span>
@@ -86,9 +94,7 @@
     border-radius: 3px;
     background: var(--line);
   }
-  /* After the pay card, which a phone's `order` moves past what has none. */
   .answer {
-    order: 1;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -111,8 +117,27 @@
     line-height: 1.5;
     color: var(--ink);
   }
+  /* `!important`, or a reader who asked for less motion is told nothing
+     (`tokens.css`): this moves once, and is not there to be watched. */
+  .late {
+    max-height: 0;
+    margin: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-size: var(--fs-small);
+    animation: late 0s 4s forwards !important;
+  }
+  .late span::before {
+    content: attr(data-k);
+  }
+  @keyframes late {
+    to {
+      max-height: none;
+      margin-top: 10px;
+      visibility: visible;
+    }
+  }
   .status {
-    order: 1;
     grid-column: 1 / -1;
     margin: 0;
     font-size: var(--fs-small);
@@ -127,7 +152,8 @@
     .wait {
       min-height: 0;
     }
-    .ghost {
+    .ghost,
+    .late {
       display: none;
     }
   }

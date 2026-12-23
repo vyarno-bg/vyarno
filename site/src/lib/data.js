@@ -32,6 +32,13 @@ export const payloadUrl = (name) => `${BASE}/${name}.json`;
  */
 export const FETCH_TIMEOUT_MS = 15_000;
 
+/**
+ * How long the browser's own copy may take. It is on the device or it is not;
+ * but a request for it queues behind the stalled one for the same address, and
+ * on the network's limit the page waited for that one twice.
+ */
+const COPY_TIMEOUT_MS = 1000;
+
 /** Before a server that answered with its own error is asked again. */
 const RETRY_AFTER_MS = 600;
 
@@ -43,15 +50,15 @@ const RETRY_AFTER_MS = 600;
  * one costs the reader the card. A server's own error passes in a moment. A
  * 404 and a file that is not JSON are the same the second time.
  */
-async function fetchJson(name, timeoutMs) {
-  const first = await ask(name, timeoutMs, { cache: "no-cache" });
+async function fetchJson(name) {
+  const first = await ask(name, FETCH_TIMEOUT_MS, { cache: "no-cache" });
   if (first.body !== undefined) return first.body;
   let again = null;
   if (first.status >= 500) {
     await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
-    again = await ask(name, timeoutMs, { cache: "no-cache" });
+    again = await ask(name, FETCH_TIMEOUT_MS, { cache: "no-cache" });
   } else if (first.lost) {
-    again = await ask(name, timeoutMs, { cache: "only-if-cached", mode: "same-origin" });
+    again = await ask(name, COPY_TIMEOUT_MS, { cache: "only-if-cached", mode: "same-origin" });
   }
   if (again?.body !== undefined) return again.body;
   console.warn(`[vyarno] ${name}.json: ${first.why}`);
@@ -112,12 +119,11 @@ async function ask(name, timeoutMs, how) {
  *   percent. `ilc_di01` is the wrong unit for this and is not published.
  *
  * @param {string} page  the route key, matched against each row's `pages`
- * @param {{timeoutMs?: number}} [options]  the per-payload limit; a test shortens it
  * @returns {Promise<Record<string, object|null>>} keyed by `PAYLOADS[].key`
  */
-export async function loadAll(page, { timeoutMs = FETCH_TIMEOUT_MS } = {}) {
+export async function loadAll(page) {
   const wanted = payloadsFor(page);
-  const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file, timeoutMs)));
+  const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file)));
   return Object.fromEntries(wanted.map((entry, i) => [entry.key, loaded[i]]));
 }
 

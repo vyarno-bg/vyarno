@@ -26,9 +26,10 @@
    * @type {{
    *   calc: import("../lib/calculator.svelte.js").Calculator,
    *   regionChoices?: Array<{code: string, name: string, coverage: string}>,
+   *   aloud?: boolean,
    * }}
    */
-  const { calc, regionChoices = [] } = $props();
+  const { calc, regionChoices = [], aloud = false } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
 
@@ -72,7 +73,7 @@
 {/snippet}
 
 <div class="r-row">
-  <div aria-live="polite">
+  <div aria-live={aloud ? "polite" : "off"}>
     {#if answered}
       <p class="lead-money">
         <b>{cornerText}</b>

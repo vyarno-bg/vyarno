@@ -1139,18 +1139,26 @@ test(
             assert.ok((await tables.nth(i).locator("tbody tr").count()) > 4, `table ${i}`);
             assert.match(await tables.nth(i).locator("summary").innerText(), /\d/, `table ${i}`);
           }
-          // Painted in the series' token: an SVG rect with no rule is black, and
-          // on the dark theme's paper that is a chart nobody can see.
+          // A year prices rose in is drawn as what it is to the reader, money
+          // lost, and one they fell in as money kept. In green, 14,3% read as
+          // the good year. A rect with no rule at all is black.
           const paint = await page.evaluate(() => {
             const probe = document.createElement("span");
-            probe.style.color = "var(--real)";
             document.body.append(probe);
-            const real = getComputedStyle(probe).color;
+            const token = (name) => {
+              probe.style.color = `var(${name})`;
+              return getComputedStyle(probe).color;
+            };
+            const [rose, fell] = [token("--erode"), token("--real")];
+            const bars = [...document.querySelectorAll("main.national .plot-bar")].map((bar) => {
+              const says = bar.querySelector("title").textContent;
+              return { says, fill: getComputedStyle(bar).fill };
+            });
             probe.remove();
-            const bars = [...document.querySelectorAll("main.national .plot-bar")];
-            return { real, fills: [...new Set(bars.map((b) => getComputedStyle(b).fill))] };
+            return { rose, fell, bars };
           });
-          assert.deepEqual(paint.fills, [paint.real], "the columns are not drawn in --real");
+          for (const { says, fill } of paint.bars)
+            assert.equal(fill, / [−-]/.test(says) ? paint.fell : paint.rose, says);
           // The inflation years, unemployment, and the two pay curves.
           await chartsRead(page, { main: "main.national", width, charts: 4 });
           // The pay curves are read on their own scale (`readout.js#nearest`),
@@ -1223,6 +1231,65 @@ test(
     }
   }
 );
+
+test("a chart's own words stay apart when its series turns", { skip }, async () => {
+  // Today the peaks are years back and the newest year rose. With a peak a few
+  // months ago its label lay on today's figure, and a year of falling prices
+  // was the one the chart did not name.
+  const prices = structuredClone(published("hicp_headline"));
+  const [before, newest] = Object.keys(prices.index_by_year).slice(-2);
+  prices.index_by_year[newest] = prices.index_by_year[before] * 0.98;
+  const jobless = structuredClone(published("unemployment"));
+  const months = Object.keys(jobless.series_by_period);
+  const values = Object.values(jobless.series_by_period).reverse();
+  jobless.series_by_period = Object.fromEntries(months.map((month, i) => [month, values[i]]));
+  jobless.value = values.at(-1);
+  for (const width of [360, 1280]) {
+    await withApp(
+      async (page, errors) => {
+        const charts = await page.locator(".plot > .marks").evaluateAll((all) =>
+          all.map((marks) => {
+            const plot = marks.parentElement.getBoundingClientRect();
+            const labels = [...marks.children].map((el) => ({
+              text: el.textContent,
+              box: el.getBoundingClientRect(),
+            }));
+            const over = (a, b) =>
+              a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+            return {
+              said: labels.map(({ text }) => text),
+              crossed: labels
+                .filter(({ box }, i) => labels.some((b, j) => j !== i && over(box, b.box)))
+                .map(({ text }) => text),
+              out: labels
+                .filter(({ box }) => box.left < plot.left - 1 || box.right > plot.right + 1)
+                .map(({ text }) => text),
+            };
+          })
+        );
+        for (const { said, crossed, out } of charts) {
+          assert.deepEqual(crossed, [], `${width}px: one over another in ${said}`);
+          assert.deepEqual(out, [], `${width}px: past the plot's edge in ${said}`);
+        }
+        assert.ok(
+          charts.some(({ said }) => said.includes(`${newest}: −2,0%`)),
+          JSON.stringify(charts)
+        );
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/how/",
+      { viewport: { width, height: 844 } },
+      async (page) => {
+        await page.route("**/data/published/hicp_headline.json", (r) =>
+          r.fulfill({ json: prices })
+        );
+        await page.route("**/data/published/unemployment.json", (r) =>
+          r.fulfill({ json: jobless })
+        );
+      }
+    );
+  }
+});
 
 test(
   "the country page offers Eurostat's tables as files, and nobody else's",

@@ -65,10 +65,11 @@ export const COPY = {
   // What the page answers, in the words somebody would ask it in. Not the search
   // title's words: `docs/seo.md` puts the query there and the promise here.
   h1: { bg: "С колко ти поскъпна животът?", en: "How much more is life costing you?" },
-  // The one thing to do and the one thing it gives back.
+  // The one thing to do and the one thing it gives back, in one line of a phone:
+  // a second one puts the answer under the tab bar.
   lede: {
-    bg: "Напиши заплатата или пенсията си и виж с колко евро повече ти излиза месецът.",
-    en: "Type your pay or pension and see how many more euros a month the same life costs you.",
+    bg: "Напиши заплата или пенсия и виж с колко евро.",
+    en: "Type your pay or pension and see it in euros.",
   },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY: a reader's figures never
   // leave their device, which `mirror.js` makes so. This is the one place a
@@ -668,6 +669,10 @@ export const COPY = {
     bg: "Тук трябва число. Напиши сумата в евро, само с цифри, например 1200 или 1200,50.",
     en: "A number goes here. Type the sum in euros, in digits alone, for example 1200 or 1200.50.",
   },
+  fieldTooBig: {
+    bg: "Тази сума е твърде голяма. Провери дали няма цифра в повече.",
+    en: "That sum is too large. Check it for a digit too many.",
+  },
   fieldNotArea: {
     bg: "Тук трябва число. Напиши квадратите само с цифри, например 65 или 65,5.",
     en: "A number goes here. Type the square metres in digits alone, for example 65 or 65.5.",
@@ -752,7 +757,7 @@ export const COPY = {
   // Whose pay the figure stands on (P7): theirs once they type it, and until
   // then the published average, named as the example it is.
   costOnPay: { bg: "при {s} € на ръка на месец", en: "on €{s} take-home a month" },
-  costEg: { bg: "Пример при заплата {s} € на ръка", en: "An example, on €{s} take-home" },
+  costEg: { bg: "Пример при заплата {s} €", en: "An example, on €{s} take-home" },
   costExample: {
     bg: "Средната заплата в България по НСИ за {p} е {s} € на ръка.",
     en: "The average wage in Bulgaria, from NSI, the national statistics office, for {p}, is €{s} take-home.",
@@ -2056,6 +2061,12 @@ export const COPY = {
   // theirs was lost or sent anywhere, and a way to try again. A bare "reload
   // the page" is the voice of a debug string and says none of them.
   loadingK: { bg: "Зареждаме данните…", en: "Loading the data…" },
+  // Over the calculator's outlines, once they have stood for four seconds: a
+  // slow line, or a script that never came. It says both and what to do.
+  calcLate: {
+    bg: "Калкулаторът още се зарежда. Ако не се появи, презареди страницата.",
+    en: "The calculator is still loading. If it does not appear, reload the page.",
+  },
   // Drawn where the calculator is missing from, for a reader without scripts.
   // It says what still works, because the country's figures under it are
   // served as text and that reader can read every one of them.

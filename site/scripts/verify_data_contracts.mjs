@@ -528,7 +528,19 @@ test(
       globalThis.fetch = originalFetch;
       console.warn = originalWarn;
     });
-    const loaded = await loadAll("home", { timeoutMs: 50 });
+    // On the page's own limits, with the clock turned by hand: the copy asked
+    // for second stalls behind the first request, and waited for as long the
+    // page is empty for twice what the limit says.
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const settled = () => new Promise((resolve) => setImmediate(resolve));
+    let loaded = null;
+    loadAll("home").then((payloads) => (loaded = payloads));
+    await settled();
+    t.mock.timers.tick(FETCH_TIMEOUT_MS);
+    await settled();
+    t.mock.timers.tick(1500);
+    await settled();
+    assert.ok(loaded, `still waiting ${FETCH_TIMEOUT_MS / 1000 + 1.5} s after the first request`);
     assert.equal(loaded[stalled.key], null, `${stalled.file}.json never answered and was not null`);
     for (const entry of rest) {
       assert.ok(

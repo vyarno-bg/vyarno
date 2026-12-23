@@ -47,7 +47,7 @@
  * this is a rule without one.
  */
 import { HOME, PRESETS } from "./content.js";
-import { parseAmount, parsePercent } from "./format.js";
+import { AMOUNT_MAX, parseAmount, parsePercent } from "./format.js";
 import { loadAll, mortgageDefaultRate, mortgageAprc, mortgageLendingLimits } from "./data.js";
 import { payloadsFor } from "./payloads.js";
 import {
@@ -1600,7 +1600,7 @@ export class Calculator {
 
   onSliderInput = (i, val) => {
     if (this.spendMode === "eur") {
-      this.weights[i] = +val;
+      this.weights[i] = Math.min(Math.max(0, +val), AMOUNT_MAX);
     } else {
       const moved = moveShare({
         weights: this.weights,

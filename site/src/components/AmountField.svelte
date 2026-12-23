@@ -36,7 +36,8 @@
   const note = $derived.by(() => {
     const wrong = amountNote(calc[`${field}Text`]);
     if (field !== "m2") return wrong;
-    return wrong ? COPY.fieldNotArea : calc.m2 > MAX_HOME_M2 ? COPY.fieldAreaTooBig : null;
+    if (wrong === COPY.fieldTooBig || calc.m2 > MAX_HOME_M2) return COPY.fieldAreaTooBig;
+    return wrong && COPY.fieldNotArea;
   });
 </script>
 

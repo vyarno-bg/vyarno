@@ -30,7 +30,7 @@
   // attribution and the legal links cannot be present on one page and missing
   // from another. See lib/SiteFooter.svelte.
   import SiteFooter from "./lib/SiteFooter.svelte";
-  // The masthead is shared with the same five, for a different reason — a
+  // The masthead is shared with every page, for a different reason — a
   // control bar that behaves differently per page is one a reader learns twice.
   // See lib/SiteHeader.svelte.
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -214,13 +214,14 @@
 
 <SiteHeader page="/" tagline={COPY.brandSmall} />
 
-<!-- One strip in one of two places: under the masthead where the page is wide,
+<!-- One strip in one of two places: over the calculator where the page is wide,
      and on a phone under the answer, so that nothing stands between a stranger
-     and the page's one question. The served page cannot know which, so a phone
-     hides the one it was sent until the scripts have put it in its place. -->
-{#snippet dated(inset)}
+     and the page's one question. Not beside the answer on a wide page: that
+     column is stuck to the window, and the open panel is taller than one. The
+     served page cannot know which, so a phone hides the one it was sent until
+     the scripts have put it in its place. -->
+{#snippet dated()}
   <DataBanner
-    {inset}
     dataReady={calc.dataReady}
     asOfDisplay={calc.asOfDisplay}
     headline={calc.headline}
@@ -233,12 +234,6 @@
   />
 {/snippet}
 
-{#if prerender}
-  <div class="on-wide">{@render dated(false)}</div>
-{:else if !phone.current}
-  {@render dated(false)}
-{/if}
-
 <main id="main">
   <section class="calc wrap">
     <h1>
@@ -249,6 +244,10 @@
       <span class="l-bg">{COPY.lede.bg}</span>
       <span class="l-en">{COPY.lede.en}</span>
     </p>
+
+    {#if prerender || !phone.current}
+      <div class="on-wide">{@render dated()}</div>
+    {/if}
 
     {#if prerender || !calc.dataReady}
       <!-- Every branch below is a statement about the reader, and the build has
@@ -282,20 +281,15 @@
         </p>
       </div>
     {:else}
-      <!-- What the reader changes, and what it changes: two columns on a wide
-           screen. A phone reads ask, answer, what the page is dated by, the
-           basket (`card.css`). -->
+      <!-- In the order they are read and tabbed through: ask, answer, refine.
+           A wide screen puts the answer beside the other two (`card.css`). -->
       <div class="m-grid">
-        <div class="m-col">
-          <PayField {calc} />
-          <InputsCard {calc} />
-        </div>
+        <PayField {calc} />
         <div class="m-side">
           <ResultsCard {calc} />
-          {#if phone.current}
-            <div class="m-dated">{@render dated(true)}</div>
-          {/if}
+          {#if phone.current}{@render dated()}{/if}
         </div>
+        <InputsCard {calc} />
       </div>
       <MoreAnswers {calc} {regionChoices} {cityPriceDated} />
       <!-- Inside this branch, above everything the build serves: what is drawn
@@ -388,6 +382,9 @@
   .calc > :global(.m-others) {
     margin-top: 30px;
   }
+  .on-wide {
+    margin-bottom: 14px;
+  }
   @media (max-width: 820px) and (scripting: enabled) {
     .on-wide {
       display: none;
@@ -434,7 +431,7 @@
     cursor: default;
   }
 
-  /* As far under the day's inflation as another page's title is under its row. */
+  /* As far under the masthead as another page's title is under its own. */
   .calc {
     padding-top: 20px;
   }
@@ -448,7 +445,7 @@
      it without a scroll, so the gap above the title is the one to give up. */
   @media (max-width: 820px) {
     .calc {
-      padding-top: 16px;
+      padding-top: 12px;
     }
     .lede {
       font-size: var(--fs-body);
