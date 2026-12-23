@@ -50,39 +50,23 @@
     </span>
     <span class="plus mono">+</span>
   </summary>
-  <!-- Each item is a plain sentence and a worked example in round
-       numbers. NO ALGEBRA: this is the reader's first explanation of
-       their own number, and four «виж формулата» toggles standing
-       between them and it bought nothing — the people this page is
-       written for do not check our maths, and being right is our job
-       rather than theirs. The formulas are not gone — docs/principles.md
-       §"Publish the method" keeps the method published: all four moved
-       into one closed
-       block at the end of the explainer band, `COPY.explainMath`. -->
+  <!-- Each item is a plain sentence and a worked example in round numbers. The
+       algebra is `COPY.explainMath`, at the end of the explainer band. -->
   <ol>
     <li>
-      <!-- «2 пункта» / "2 points" is the statistician's unit for exactly this
-           quantity and it is the wrong word here. A percentage point is a
-           difference between two percentages, which is a second idea a reader
-           has to hold on the first line of the first explanation they open —
-           and the sentence needs none of it: the contribution is said, and the
-           arithmetic that produced it is said beside it, so «една четвърт от
-           8» carries what the unit was there to disambiguate. -->
       <span class="l-bg">
-        <b>Твоята инфлация.</b> Всяка от 13-те групи си има поскъпване и то идва наготово от
-        Евростат. Ние само го претегляме според това колко от парите си даваш за групата.
+        <b>Твоята инфлация.</b> Колко е поскъпнала всяка от 13-те групи идва наготово от Евростат.
+        По него намираме колко е струвало преди това, което купуваш сега.
         <i>Пример:</i>
-        храната е поскъпнала с 8% и ти яде една четвърт от парите, значи в твоето число храната слага
-        <b>2%</b> (една четвърт от 8). Същото за другите 12 групи; сборът е твоята инфлация. Плъзгачите
-        променят само дяловете: поскъпванията са на Евростат и не ги пипаме.
+        даваш 300 € на месец за храна, а тя е поскъпнала с 8%. Преди същото е струвало 278 € (300 ÷ 1,08),
+        значи плащаш с <b>22 €</b> повече. Събираме така всичките 13 групи.
       </span>
       <span class="l-en">
-        <b>Your inflation.</b> Each of the 13 groups has its own price rise, taken as published from
-        Eurostat. All we do is weigh it by how much of your money goes to that group.
+        <b>Your inflation.</b> How much each of the 13 groups rose is taken as published from
+        Eurostat. We use it to find what the things you buy now used to cost.
         <i>Example:</i>
-        food is up 8% and takes a quarter of your money, so food puts <b>2%</b> into your number (a quarter
-        of 8). Same for the other 12 groups; the total is your inflation. The sliders change only the
-        shares: the price rises are Eurostat's and we never touch them.
+        you spend €300 a month on food and it is up 8%. The same food used to cost €278 (300 ÷ 1.08),
+        so you pay <b>€22</b> more. All 13 groups are added up that way.
       </span>
     </li>
     <li>
@@ -112,34 +96,21 @@
       </span>
     </li>
     <li>
-      <!-- WHAT THIS NUMBER IS, exactly, and it is not "the country's
-           overall official price rise" / «общото официално поскъпване
-           за страната». It is the same «средната кошница за България»
-           the results card already names: Σ w·(Iᵢ(now)/Iᵢ(2020) − 1)
-           at Eurostat's current weights, which on today's data is
-           ~41.8% where Eurostat's own chain-linked all-items index
-           over the same span is ~39.9%. Both are built from
-           Eurostat's published figures; only one of them IS
-           Eurostat's published figure, and the copy has to say which.
-           docs/site.md §"A correct formula fed the wrong number"
-           rule 4 — a sentence can be false while the arithmetic
-           behind it is right, and this is the sentence. -->
       <span class="l-bg">
         <b>Спестеното.</b> Парите, оставени настрана в края на 2020 г., днес купуват по-малко стока.
         <i>Пример:</i>
         ако цените са се вдигнали общо с 30%, <b>1000 €</b>
         днес купуват толкова, колкото <b>769 €</b> тогава. {#if cashEroded.basis === "all_items"}Тук
           нарочно ползваме общия ценови индекс на Евростат за цялата страна, а не твоята кошница.{:else}Общият
-          индекс на Евростат не се зареди, затова смятаме със средната кошница за България (всичките
-          13 групи с официалните тегла), а не с твоята.{/if}
+          индекс на Евростат не се зареди, затова събираме 13-те групи с официалните им тегла.{/if}
       </span>
       <span class="l-en">
         <b>Your savings.</b> Money set aside at the end of 2020 buys less today.
         <i>Example:</i>
         if prices are up 30% overall, <b>€1,000</b> today buys what <b>€769</b> bought back then. {#if cashEroded.basis === "all_items"}Here
           we deliberately use Eurostat's all-items price index for the whole country, not your
-          basket.{:else}Eurostat's all-items index didn't load, so we use the average Bulgarian
-          basket instead (all 13 groups at the official weights) rather than your own.{/if}
+          basket.{:else}Eurostat's all-items index didn't load, so we add up the 13 groups at their
+          official weights instead.{/if}
       </span>
     </li>
     <li>
@@ -222,8 +193,8 @@
               : anchorKind(anchor) === "euro"
                 ? COPY.sinceEuro[$lang]
                 : $lang === "bg"
-                  ? `от ${anchor}`
-                  : `since ${anchor}`})
+                  ? `от края на ${anchor}`
+                  : `since the end of ${anchor}`})
           </th>
           <th><span class="l-bg">провери</span><span class="l-en">verify</span></th>
         </tr>
@@ -348,7 +319,10 @@
       {COPY.srcNsiWages[$lang] ?? COPY.srcNsiWages.en}
     </a>
     ·
-    <a href="https://www.imot.bg/sredni-ceni" target="_blank" rel="noopener">imot.bg</a> ·
+    <a href="https://www.imot.bg/sredni-ceni" target="_blank" rel="noopener">
+      <span class="l-bg">имот.bg</span><span class="l-en">imot.bg</span>
+    </a>
+    ·
     <a
       href="https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata"
       target="_blank"

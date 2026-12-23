@@ -8,7 +8,7 @@
    *
    * **The comparison is gated on `calc.basketIsOwn`, and the arithmetic is
    * why.** Every visitor arrives on the official basket, so until a row moves
-   * `pi` and `off` are one number: two bars of identical width and a verdict
+   * `pi` and `average` are one number: two bars of identical width and a verdict
    * over them would be claims about a comparison nobody has made.
    *
    * `aria-live` is scoped to the amount and NOT to the card: announcing every
@@ -38,7 +38,7 @@
   // into the two `style=` expressions: the share image draws the same pair, and
   // a scale computed in a template is a scale no test can reach.
   const ceiling = $derived(
-    barCeiling({ piPct: calc.pi, officialPct: calc.off, anchor: calc.anchor })
+    barCeiling({ piPct: calc.pi, officialPct: calc.average.pct, anchor: calc.anchor })
   );
 
   const fmt = (x, d = 1) => number(x, d, $lang);
@@ -61,15 +61,12 @@
 
   // The colour follows the basket-vs-average GAP, not the level: a high but
   // typical basket is not painted as a loss. The bar's fill takes the same.
-  const mineInk = $derived(
-    calc.nearOfficial ? "var(--ink)" : calc.dpi > 0 ? "var(--erode)" : "var(--real-ink)"
-  );
-  const averageName = $derived(
-    calc.averageSince?.reweighted ? COPY.averageBasketToday : COPY.averageBasket
-  );
-  const verdict = $derived(
-    calc.nearOfficial ? COPY.verdictSame : calc.dpi > 0 ? COPY.verdictDearer : COPY.verdictCheaper
-  );
+  const VERDICT = {
+    dearer: { words: COPY.verdictDearer, ink: "var(--erode)", fill: "var(--erode)" },
+    cheaper: { words: COPY.verdictCheaper, ink: "var(--real-ink)", fill: "var(--real)" },
+    close: { words: COPY.verdictSame, ink: "var(--ink)", fill: "var(--real)" },
+  };
+  const verdict = $derived(VERDICT[calc.verdict]);
 
   // The four non-official chips are hand-made illustrations, not survey data,
   // and a derived figure inherits the obligation to name its source where the
@@ -82,14 +79,14 @@
   };
   const presetLabel = $derived(PRESET_LABEL[calc.activePreset] ?? null);
 
-  // The route from the average basket's rate to the paragraph reconciling it
-  // with the official one. Two steps, because the destination is inside a
+  // The route from the average basket's rate to the paragraph saying why the
+  // strip up top is at another month. Two steps, because the destination is inside a
   // closed `<details>` and not every browser opens one for a fragment. No
   // focus(): this takes the reader somewhere to read, not to answer.
   function openReconciliation() {
     const band = document.querySelector(".explain-band details.explain");
     if (band) band.open = true;
-    document.getElementById("two-official")?.scrollIntoView({ block: "center" });
+    document.getElementById("official-figure")?.scrollIntoView({ block: "center" });
   }
 </script>
 
@@ -103,7 +100,7 @@
 <div class="r-cost" aria-live="polite" aria-atomic="true">
   {#if cost}
     {#if cost.dir !== "flat"}
-      <b class="r-eur mono">≈ {euro(cost.eur, $lang)}</b>
+      <b class="r-eur">≈ {euro(cost.eur, $lang)}</b>
     {/if}
     <p class="r-said" class:alone={cost.dir === "flat"}>
       <span class="l-bg">{COST_WORDS[cost.dir].bg}</span>
@@ -146,19 +143,12 @@
     onchange={calc.onAnchorChange}
   >
     <option value="y1">{t(COPY.winY1, $lang)}</option>
-    <!-- Second, and outside the decades: it is the window a reader arrives
-         asking about, and filed under «2020-те» it is a year among years. -->
+    <!-- Second: it is the window a reader arrives asking about. -->
     {#if calc.euroWindow}
       <option value={String(EURO_BASE_YEAR)}>{t(COPY.winEuro, $lang)}</option>
     {/if}
-    <!-- Grouped by decade, because the list is two dozen long and a phone's
-         picker shows five rows of it. `view/basket.js#anchorYearDecades`. -->
-    {#each calc.anchorDecades as group (group.decade)}
-      <optgroup label={t(COPY.anchorDecade, $lang, { decade: group.decade })}>
-        {#each group.years as y (y)}
-          <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
-        {/each}
-      </optgroup>
+    {#each calc.anchorYears as y (y)}
+      <option value={String(y)}>{t(COPY.winYear, $lang, { y: yearText(y) })}</option>
     {/each}
   </select>
   <p class="when">
@@ -184,15 +174,14 @@
             <span class="l-bg">{COPY.yourBasket.bg}</span>
             <span class="l-en">{COPY.yourBasket.en}</span>
           </span>
-          <span class="num r-big mono" style="color: {mineInk}">{fmt(calc.pi)}%</span>
+          <span class="val" class:beside={calc.average.url}>
+            <span class="num r-big mono" style="color: {verdict.ink}">{fmt(calc.pi)}%</span>
+          </span>
         </div>
         <div class="track">
           <div
             class="fill"
-            style="width:{Math.max(
-              2,
-              (100 * calc.pi) / ceiling
-            )}%;background: {!calc.nearOfficial && calc.dpi > 0 ? 'var(--erode)' : 'var(--real)'}"
+            style="width:{Math.max(2, (100 * calc.pi) / ceiling)}%;background: {verdict.fill}"
           ></div>
         </div>
       </div>
@@ -200,17 +189,30 @@
     <div>
       <div class="gm">
         <span class="lab" class:r-lbl={!calc.basketIsOwn}>
-          <span class="l-bg">{averageName.bg}</span>
-          <span class="l-en">{averageName.en}</span>
+          <span class="l-bg">{COPY.averageBasket.bg}</span>
+          <span class="l-en">{COPY.averageBasket.en}</span>
         </span>
-        <span class="num mono" class:r-big={!calc.basketIsOwn}>{fmt(calc.off)}%</span>
+        <span class="val">
+          <span class="num mono" class:r-big={!calc.basketIsOwn}>{fmt(calc.average.pct)}%</span>
+          {#if calc.average.url}
+            <a
+              class="vlink tap"
+              href={httpUrl(calc.average.url)}
+              target="_blank"
+              rel="noopener"
+              aria-label={t(COPY.detailEstatK, $lang, { d: COPY.averageBasket[$lang] })}
+            >
+              <span class="src-mark"></span>
+            </a>
+          {/if}
+        </span>
       </div>
       <!-- One bar alone is a length with nothing to compare it to. -->
       {#if calc.basketIsOwn}
         <div class="track">
           <div
             class="fill"
-            style="width:{(100 * calc.off) / ceiling}%;background: var(--muted)"
+            style="width:{(100 * calc.average.pct) / ceiling}%;background: var(--muted)"
           ></div>
         </div>
       {/if}
@@ -220,8 +222,8 @@
        calling one. No figure in it, since both are a line above. -->
   {#if calc.basketIsOwn}
     <p class="m-verdict">
-      <span class="l-bg">{verdict.bg}</span>
-      <span class="l-en">{verdict.en}</span>
+      <span class="l-bg">{verdict.words.bg}</span>
+      <span class="l-en">{verdict.words.en}</span>
     </p>
   {/if}
   {#if presetLabel || !calc.basketIsOwn}
@@ -247,35 +249,13 @@
     </p>
   {/if}
 
-  <!-- The bridge to Eurostat's own rate. At a since-anchor no figure on the
-       page is theirs for this window, so the sentence prints it, with the link
-       that returns its two readings. Over the 12 months theirs is in the strip
-       up top, so this carries a route and no third rate, and only while the
-       two print differently: an offer to explain a gap nobody can see is a
-       false sentence over two equal figures. -->
-  {#if calc.averageSince?.allItems}
-    {@const allItems = calc.averageSince.allItems}
+  <!-- What the index cannot say, beside the figure it would be read into. -->
+  {#if calc.anchorKind === "euro"}
     <p class="m-gap-note">
-      <span class="l-bg">
-        {#if calc.averageSince.reweighted}
-          {@html t(COPY.allItemsSinceApart, "bg", { p: fmt(allItems.pct) })}
-        {:else}
-          {@html t(COPY.allItemsSinceSame, "bg", { p: fmt(allItems.pct) })}
-        {/if}
-        <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.bg}</a>
-        {#if calc.anchorKind === "euro"}{COPY.anchorEuroHint.bg}{/if}
-      </span>
-      <span class="l-en">
-        {#if calc.averageSince.reweighted}
-          {@html t(COPY.allItemsSinceApart, "en", { p: fmt(allItems.pct) })}
-        {:else}
-          {@html t(COPY.allItemsSinceSame, "en", { p: fmt(allItems.pct) })}
-        {/if}
-        <a href={httpUrl(allItems.url)} target="_blank" rel="noopener">{COPY.allItemsCheck.en}</a>
-        {#if calc.anchorKind === "euro"}{COPY.anchorEuroHint.en}{/if}
-      </span>
+      <span class="l-bg">{COPY.anchorEuroHint.bg}</span>
+      <span class="l-en">{COPY.anchorEuroHint.en}</span>
     </p>
-  {:else if calc.anchor === "y1" && ratesPrintApart(calc.headline, calc.off)}
+  {:else if calc.anchor === "y1" && ratesPrintApart(calc.headline, calc.average.pct)}
     <p class="m-gap-route">
       <button type="button" class="tap" onclick={openReconciliation}>
         <span class="l-bg">{COPY.explainGapRoute.bg}</span>
@@ -305,9 +285,9 @@
   .r-eur {
     display: block;
     font-size: var(--fs-hero);
-    font-weight: 600;
-    letter-spacing: -0.045em;
-    word-spacing: -0.22em;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     line-height: 1;
     color: var(--ink);
     white-space: nowrap;
@@ -352,10 +332,7 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 2px 14px;
-    /* The figure drops under its label rather than out of the card: at 200%
-       text the label alone fills a 390px phone. */
-    flex-wrap: wrap;
+    column-gap: 8px;
   }
   .vbars .lab {
     font-size: var(--fs-body);
@@ -364,8 +341,17 @@
        than the card. */
     min-width: 0;
   }
+  .vbars .val {
+    display: flex;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  /* The reader's own rate has no table to open, and keeps the column of the one
+     under it that has. */
+  .vbars .beside {
+    padding-right: 52px;
+  }
   .vbars .num {
-    margin-left: auto;
     font-weight: 600;
     letter-spacing: -0.02em;
   }

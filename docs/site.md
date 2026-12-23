@@ -697,8 +697,7 @@ opens it later; `labelFrom` puts the day after a bare label.
 does not move on the reader's date, because that wage is a past quarter's.
 
 [`math.md`](./math.md) is the provenance contract for every formula here,
-including why `officialInflation` lands ~0.16 pp off the headline rate and why
-the UI shows both. Which suite a change belongs in is
+including why `officialInflation` lands ~0.16 pp off the headline rate. Which suite a change belongs in is
 [`testing-strategy.md`](./testing-strategy.md); the standard it has to meet is
 to break the function on purpose and watch the test go red.
 
@@ -864,7 +863,7 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `headlineRate(payload)`                        | Eurostat's all-items rate, verbatim                                                                                                 | the strip rendering our Σ(w·r) reconstruction instead of the official figure                                                                                                                                                                                                                                                                                         |
 | `pctAhead(rank)`                               | display position, 1–99, from the bottom                                                                                             | "top 63%" for a below-median income                                                                                                                                                                                                                                                                                                                                  |
 | `savingsSince2020(cash, headline, categories)` | `{valueToday, eaten, cumulativePct, basis}`                                                                                         | deflating by the 12-month rate (~5%) instead of the since-2020 cumulative (~40%) — and, since it prefers the published all-items index, showing our ~41.8% reconstruction under a sentence naming Eurostat                                                                                                                                                           |
-| `housingCarveOut({…})`                         | `{housingCost, spendable}`                                                                                                          | the per-division € column ignoring rent or the mortgage                                                                                                                                                                                                                                                                                                              |
+| `housingCarveOut({…})`                         | `{housingCost, spendable}`: take-home less the rent                                                                                 | the per-division € column ignoring the rent, or losing a payment on a home nobody has bought                                                                                                                                                                                                                                                                         |
 | `basketBudget({…})`                            | `{entered, spendBase, leftover, over, …}`                                                                                           | **a basket rescaled up to the whole salary** — thirteen euro figures nobody typed, and a headline charged on money nobody spends                                                                                                                                                                                                                                     |
 | `clampSpendShare(pct)`                         | the stated spend share, 0–100                                                                                                       | an unreadable answer read as "spends nothing", emptying every € figure on the page                                                                                                                                                                                                                                                                                   |
 | `exposedSpend({…})`                            | €/month the price rise is charged on                                                                                                | "what the same life costs" billed against money that was never spent                                                                                                                                                                                                                                                                                                 |
@@ -879,11 +878,14 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `sectorOptions(payload, hints)`                | the picker's rows, in НСИ's classification order, each leading with the everyday words for the work and ending with НСИ's own label | «Общо» offered as somebody's industry — the all-activities row is what the sections are read _against_, and in a list headed «Твоят сектор» it collects every reader who cannot find their own line. Sorting by wage is the second one: a league table is a claim the ordering makes on its own. The third is our words _replacing_ НСИ's rather than preceding them |
 | `verifyUrl(row, anchor)`                       | the link target for one row                                                                                                         | linking to the index cube while showing a rate                                                                                                                                                                                                                                                                                                                       |
 | `fastestRisingDivision(categories)`            | the highest-rate division                                                                                                           | advertising the _slowest_-rising division as the fastest                                                                                                                                                                                                                                                                                                             |
-| `anchorYears(categories)`                      | the year anchors the dropdown offers, newest first                                                                                  | an anchor a GROUP's history cannot reach — the detailed mode divides by that group's own index, so BG's `CP122` (eleven years shorter than the basket) renders `undefined` as a percentage                                                                                                                                                                           |
+| `anchorYears(categories)`                      | the year anchors the dropdown offers, 2020 on, newest first                                                                         | an anchor a GROUP's history cannot reach — the detailed mode divides by that group's own index, so a short one renders `undefined` as a percentage                                                                                                                                                                                                                   |
 | `euroWindow(categories)`                       | the two months the since-the-euro figure is read at, or null                                                                        | «от еврото насам» over a figure with no months beside it, which a reader takes for a year; or the option offered where one group has no December to divide by                                                                                                                                                                                                        |
 | `anchorKind(anchor)`                           | `y1`, `euro` or `year`: which words name the window                                                                                 | the months since December 2025 labelled «от 2025 насам»                                                                                                                                                                                                                                                                                                              |
-| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded remainder**                                                                        | a short list under a sentence promising the column adds up — 5.1 points on screen against a stated 5.4                                                                                                                                                                                                                                                               |
-| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                                                   |
+| `rankedSplit(ranked, limit)`                   | the rows the ranked list draws **plus the folded groups' sum**                                                                      | a column that stops short of the amount it is read under                                                                                                                                                                                                                                                                                                            |
+| `averageRate({…})` | `{pct, url}`: Eurostat's all-items figure for the window | two figures for the country's prices on two pages |
+| `basketVerdict({…})` | `dearer`, `cheaper` or `close` | «повече от средната» over two figures that print alike, or a basket blamed for Eurostat's January re-weighting |
+| `moveShare({…})` | the thirteen shares after one is moved | a rail at its end beside another number than the one dragged to |
+| `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                |
 | `sharePayload({…})`                            | the closed set of fields a share surface may carry                                                                                  | **a € figure beside the percentage, which inverts to the salary**                                                                                                                                                                                                                                                                                                    |
 | `shareSentence({share, copy, lang})`           | the message a reader copies or hands to the share sheet                                                                             | a shared number with no national figure beside it, which nobody can place                                                                                                                                                                                                                                                                                            |
 | `shareWindowLabel({share, copy, lang})`        | the window a shared figure covers, in words                                                                                         | the sentence and the picture naming different windows over one number                                                                                                                                                                                                                                                                                                |
@@ -992,25 +994,21 @@ number input and shows a running tally against take-home. Both modes write to th
 rather than resets — flipping the toggle cannot move the user's inflation
 number. That property is why the toggle is safe to offer.
 
-**The ranked groups are in euro a month, and the points are one tap away.** The
-reader's question is where the money goes, so a row is a group, a bar and
-«16 €», under one heading that says what the column is in. A control for the
+**The ranked groups are in euro a month.** The reader's question is where the
+money goes, so a row is a group, a bar and «16 €», under one heading that says
+what the column is in. A control for the
 whole column opens the working on every row at once:
 
 ```
 Transport & fuel                                      €16  (link)
 ████████████████████████████████████
-+1.6 pp of 6.0%: you spend ≈ €147, prices +11.0%
+now ≈ €147, before ≈ €131, prices +11.0%
 ```
 
-- **The euro column is never totalled.** Each figure is priced off its row's own
-  spend, so the column does not sum to the answer above it (`docs/math.md`), and
-  no sentence may say it does.
-- **The points do add up** (`Σ contributionPp === π`), so the sentence that says
-  so opens together with them, and so does the remainder of the groups the list
-  leaves out. `view/results.js#rankedSplit` returns that tail with the rows and
-  `verify_view_results.mjs` asserts `Σshown + restPp === π`: a short list under
-  «събери парчетата и излизат точно 6,0%» is only true while the tail is drawn.
+- **The column adds up to the amount at the top of the card**, whatever is folded
+  and with the rent in it, and the sentence over it tells the reader to try
+  (`docs/math.md` §"The user's own basket"). `view/results.js#rankedSplit` returns
+  the folded groups' sum with the rows, and one group is never folded alone.
 - **Five rows, and a control for the rest.** The card has to stay in view beside
   the basket on a desk, so its height is a budget.
 - **Groups that got cheaper go negative**, coloured the other way, and say so.
@@ -1375,7 +1373,7 @@ data/published/hicp_categories.json          ← published by the pipeline
 view/results.js decides WHICH number this formula gets
    │ e.g. savingsSince2020 takes the CATEGORIES, not a rate
    ▼
-mirror.js#personalInflation(weights, categories, anchor, fallback)
+mirror.js#personalInflation(amounts, divisions, splits, anchor, fallback)
    │ reads categories[*].weight_pct and rateFor(c, anchor)
    ▼
 the rendered number

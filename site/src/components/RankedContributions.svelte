@@ -1,74 +1,38 @@
 <!--
   Where the reader's rise comes from: the groups that cost them the most more a
-  month, dearest first, in euro.
-
-  Two readings of one list. In euro each row is right on its own and no total is
-  drawn, because the rows do not add up to the amount at the top of the card:
-  `spend × r / (100 + r)` per group is not the whole basket's
-  (`mirror.js#contributions`). «Как е сметнато» turns on the reading that does
-  add up, each group's piece of the per cent, and with it the remainder that
-  makes its sentence true.
+  month, dearest first, in euro. The column adds up to the amount at the top of
+  the card, whatever is folded: `mirror.js#contributions` splits that amount.
 -->
 <script>
   import { unfold } from "../lib/fragment.js";
   import { lang, langHref } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { euro, number, integer, signed } from "$lib/format.js";
-  import { divisionRateState } from "$lib/view/basket.js";
+  import { euro, integer, percentSigned } from "$lib/format.js";
+  import { rankedSplit } from "$lib/view/results.js";
   import { groupQuery } from "$lib/view/prices.js";
-
-  // The working under a row, one sentence per direction. The STATE is decided
-  // in `view/basket.js`; the words are picked here. The rate goes in unsigned,
-  // because «надолу» beside a minus states the direction twice.
-  const RANK_ROW = {
-    up: COPY.rankRow,
-    down: COPY.rankRowDown,
-    flat: COPY.rankRowFlat,
-    unsaid: COPY.rankRowFlat,
-  };
-  const RANK_ROW_NO_PAY = {
-    up: COPY.rankRowNoPay,
-    down: COPY.rankRowNoPayDown,
-    flat: COPY.rankRowNoPayFlat,
-    unsaid: COPY.rankRowNoPayFlat,
-  };
+  import { jumpTo } from "./JumpTo.svelte";
 
   const {
     /** Rows from mirror.js#contributions, already ordered by size. */
     ranked = [],
-    /** `view/results.js#rankedSplit`: the rows drawn, and what they leave out. */
-    rankedSplit = () => ({ shown: [], restN: 0, restPp: 0 }),
     /** Sum of the basket entries; the list is hidden when nothing is entered. */
     enteredTotal = 0,
-    /** Monthly take-home; without it the euro column has no basis. */
+    /** Monthly take-home; without it a row has nothing to be a sum of. */
     householdNet = 0,
-    /** Whether a rent or a loan payment was set aside before the rows. */
-    housing = false,
-    /** Personal inflation, in percent: the total the pieces add up to. */
-    pi = 0,
+    /** The rent's own part of the amount at the top, and 0 without one. */
+    rentExtra = 0,
     /** Builds a category's Eurostat verify link. */
     estatCatUrl,
   } = $props();
 
-  const fmt = (x, d = 1) => number(x, d, $lang);
-  // A piece of the per cent, so no unit here: the words round it name the whole.
-  const signedPp = (x) => signed(x, 1, $lang);
   const fmt0 = (x) => integer(x, $lang);
+  const signedPct = (x) => percentSigned(x, 1, $lang);
 
   let expanded = $state(false);
   let whyOpen = $state(false);
-  const limit = $derived(expanded ? ranked.length : undefined);
 
-  const inEuro = $derived(householdNet > 0);
-  // What a row is measured in, and the bar beside it is drawn on the same.
-  const size = (r) => Math.abs(inEuro ? r.eurPerMonth : r.contributionPp);
-  function amount(r) {
-    if (!inEuro) return `${signedPp(r.contributionPp)}%`;
-    if (r.eurPerMonth !== 0 && Math.round(Math.abs(r.eurPerMonth)) === 0) {
-      return t(COPY.rankUnder, $lang);
-    }
-    return euro(r.eurPerMonth, $lang);
-  }
+  // Whole euros, and a row that rounds to none says so under either sign.
+  const amount = (eur) => (Math.round(eur) === 0 ? "≈ " : "") + euro(eur, $lang);
 
   /**
    * The row's own name, as the route to the slider behind it: the list answers
@@ -87,30 +51,28 @@
   }
 </script>
 
-{#if ranked.length > 0 && enteredTotal > 0}
-  {@const { shown, restN, restPp } = rankedSplit(ranked, limit)}
-  {@const span = Math.max(...ranked.map(size), 0.1)}
+{#if ranked.length > 0 && enteredTotal > 0 && householdNet > 0}
+  {@const { shown, count, rest } = rankedSplit(ranked, expanded ? ranked.length : undefined)}
+  {@const span = Math.max(...ranked.map((r) => Math.abs(r.eurPerMonth)), Math.abs(rentExtra), 0.1)}
   <section class="rank" aria-labelledby="rank-h">
     <div class="rank-top">
       <h2 id="rank-h">
         <span class="l-bg">{COPY.rankHead.bg}</span>
         <span class="l-en">{COPY.rankHead.en}</span>
       </h2>
-      {#if inEuro}
-        <span class="unit-k">
-          <span class="l-bg">{(housing ? COPY.rankUnitHousing : COPY.rankUnit).bg}</span>
-          <span class="l-en">{(housing ? COPY.rankUnitHousing : COPY.rankUnit).en}</span>
-        </span>
-      {/if}
+      <span class="unit-k">
+        <span class="l-bg">{COPY.rankUnit.bg}</span>
+        <span class="l-en">{COPY.rankUnit.en}</span>
+      </span>
     </div>
     {#if whyOpen}
       <p class="leg">
-        <span class="l-bg">{t(COPY.rankLead, "bg", { pi: fmt(pi) })}</span>
-        <span class="l-en">{t(COPY.rankLead, "en", { pi: fmt(pi) })}</span>
+        <span class="l-bg">{COPY.rankLead.bg}</span>
+        <span class="l-en">{COPY.rankLead.en}</span>
       </p>
     {/if}
     {#each shown as r (r.division.cp_code)}
-      <div class="rankrow" class:down={r.contributionPp < 0}>
+      <div class="rankrow" class:down={r.eurPerMonth < 0}>
         <div class="rankhead">
           <!-- Two destinations on one row: the name goes down this page, the
                link mark leaves for Eurostat. No arrow on either, because an
@@ -128,7 +90,7 @@
               {r.division.en_name}
             </span>
           </button>
-          <span class="rv mono">{amount(r)}</span>
+          <span class="rv mono">{amount(r.eurPerMonth)}</span>
           <a
             class="vlink tap"
             href={estatCatUrl(r.division)}
@@ -143,65 +105,64 @@
           </a>
         </div>
         <div class="track">
-          <div class="fill" style="width:{Math.max(1, (100 * size(r)) / span)}%"></div>
+          <div
+            class="fill"
+            style="width:{Math.max(1, (100 * Math.abs(r.eurPerMonth)) / span)}%"
+          ></div>
         </div>
         {#if whyOpen}
           <div class="rankwhy">
-            <span class="pp mono">{signedPp(r.contributionPp)}</span>
-            <span class="l-bg">{t(COPY.rankPp, "bg", { pi: fmt(pi) })}:</span>
-            <span class="l-en">{t(COPY.rankPp, "en", { pi: fmt(pi) })}:</span>
-            {#if inEuro}
-              <span class="l-bg">
-                {@html t(RANK_ROW[divisionRateState(r.rate)], "bg", {
-                  s: fmt0(r.spendEur),
-                  r: fmt(Math.abs(r.rate)),
-                })}
-              </span>
-              <span class="l-en">
-                {@html t(RANK_ROW[divisionRateState(r.rate)], "en", {
-                  s: fmt0(r.spendEur),
-                  r: fmt(Math.abs(r.rate)),
-                })}
-              </span>
-            {:else}
-              <span class="l-bg">
-                {@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "bg", {
-                  r: fmt(Math.abs(r.rate)),
-                  w: fmt0(100 * r.share),
-                })}
-              </span>
-              <span class="l-en">
-                {@html t(RANK_ROW_NO_PAY[divisionRateState(r.rate)], "en", {
-                  r: fmt(Math.abs(r.rate)),
-                  w: fmt0(100 * r.share),
-                })}
-              </span>
-            {/if}
+            <span class="l-bg">
+              {@html t(COPY.rankRow, "bg", {
+                s: fmt0(r.spendEur),
+                b: fmt0(r.thenEur),
+                r: signedPct(r.rate),
+              })}
+            </span>
+            <span class="l-en">
+              {@html t(COPY.rankRow, "en", {
+                s: fmt0(r.spendEur),
+                b: fmt0(r.thenEur),
+                r: signedPct(r.rate),
+              })}
+            </span>
           </div>
         {/if}
       </div>
     {/each}
-    {#if whyOpen && restN > 0}
-      <div class="rankrest">
-        {#if restN === 1}
-          <span class="l-bg">
-            {t(COPY.rankRestOne, "bg", { pp: signedPp(restPp), pi: fmt(pi) })}
+    {#if rest.n > 0}
+      <div class="rankrow rankrest" class:down={rest.eurPerMonth < 0}>
+        <div class="rankhead">
+          <span class="rk-name">
+            <span class="l-bg">{t(COPY.rankRest, "bg", { n: rest.n })}</span>
+            <span class="l-en">{t(COPY.rankRest, "en", { n: rest.n })}</span>
           </span>
-          <span class="l-en">
-            {t(COPY.rankRestOne, "en", { pp: signedPp(restPp), pi: fmt(pi) })}
-          </span>
-        {:else}
-          <span class="l-bg">
-            {t(COPY.rankRest, "bg", { n: restN, pp: signedPp(restPp), pi: fmt(pi) })}
-          </span>
-          <span class="l-en">
-            {t(COPY.rankRest, "en", { n: restN, pp: signedPp(restPp), pi: fmt(pi) })}
-          </span>
-        {/if}
+          <span class="rv mono">{amount(rest.eurPerMonth)}</span>
+        </div>
+      </div>
+    {/if}
+    {#if rentExtra !== 0}
+      <div class="rankrow rankrent" class:down={rentExtra < 0}>
+        <div class="rankhead">
+          <button
+            type="button"
+            class="rk-to tap tap-up"
+            data-prints
+            data-jump="inRent"
+            onclick={() => jumpTo("inRent")}
+          >
+            <span class="l-bg">{COPY.rankRent.bg}</span>
+            <span class="l-en">{COPY.rankRent.en}</span>
+          </button>
+          <span class="rv mono">{amount(rentExtra)}</span>
+        </div>
+        <div class="track">
+          <div class="fill" style="width:{Math.max(1, (100 * Math.abs(rentExtra)) / span)}%"></div>
+        </div>
       </div>
     {/if}
     <div class="rank-controls">
-      {#if restN > 0 || expanded}
+      {#if rest.n > 0 || expanded}
         <button
           type="button"
           class="rank-more rank-all tap"
@@ -212,8 +173,8 @@
             <span class="l-bg">{COPY.rankShowFewer.bg}</span>
             <span class="l-en">{COPY.rankShowFewer.en}</span>
           {:else}
-            <span class="l-bg">{t(COPY.rankShowAll, "bg", { n: ranked.length })}</span>
-            <span class="l-en">{t(COPY.rankShowAll, "en", { n: ranked.length })}</span>
+            <span class="l-bg">{t(COPY.rankShowAll, "bg", { n: count })}</span>
+            <span class="l-en">{t(COPY.rankShowAll, "en", { n: count })}</span>
           {/if}
         </button>
       {/if}
@@ -343,25 +304,21 @@
   .rankrow.down .fill {
     background: var(--real);
   }
-  .rankwhy,
-  .rankrest {
+  .rankwhy {
+    margin-top: 3px;
     font-size: var(--fs-small);
     color: var(--ink-2);
     line-height: 1.45;
   }
-  .rankwhy {
-    margin-top: 3px;
+  /* The rows with no source link of their own keep its column, so every figure
+     stands under the one above. */
+  .rankrest .rankhead,
+  .rankrent .rankhead {
+    padding-right: 44px;
   }
-  .rankwhy .pp {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  /* Deliberately plain: bookkeeping that makes the pieces add up, not a
-     fourteenth finding. */
-  .rankrest {
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px dashed var(--line);
+  .rk-name {
+    min-width: 0;
+    color: var(--ink-2);
   }
   /* `.rank-all` and `.rank-why` carry no styling and exist to be named: two
      buttons under one class is a selector that matches both. */

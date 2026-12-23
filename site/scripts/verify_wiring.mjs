@@ -141,7 +141,7 @@ const VIEW = VIEW_MODULES.map((f) => read("lib", "view", f)).join("\n");
  * explainer and ABSENT from the drawer — one place, deliberately.
  */
 const MATH_FRAGMENTS = [
-  "\u03c0 = \u03a3 (w", // personal inflation
+  "\u03c0 = \u03a3 w", // personal inflation
   "(1 + \u03c0) \u2212 1", // the real-income division
   "\u00f7 (1 + ", // cash erosion
   "P = L \u00d7 m \u00f7 (1 \u2212 (1 + m)", // the annuity
@@ -432,14 +432,13 @@ test("every published contribution line gets a labelled row", () => {
 // ---------------------------------------------------------------------------
 
 test("the ranked view is wired to the exact decomposition", () => {
-  // The copy tells the reader "they add up to exactly your number". Built from
-  // some other ordering or a re-derived rate, that sentence becomes false with
+  // The copy tells the reader to add the rows up. Handed another total, or
+  // without the rent the headline counts, that sentence becomes false with
   // nothing failing.
   assert.ok(LIVE.includes("contributions({"), "the ranked view must use mirror.js#contributions");
-  assert.ok(
-    LIVE.includes("contributionPp"),
-    "the ranked rows no longer carry their pp contribution"
-  );
+  const ranked = /ranked = \$derived\(([\s\S]*?)\n {2}\);/.exec(LIVE)?.[1] ?? "";
+  assert.ok(ranked.includes("total: pi"), "the rows add up to another figure than the headline");
+  assert.match(LIVE, /rentExtra=\{rentExtra\}/, "the rent's part of the sum has no row");
   assert.ok(
     CONTENT.includes("rankHead") && CONTENT.includes("rankRow"),
     "the ranked view's copy keys are gone"
@@ -608,9 +607,8 @@ test("the figure's window is two months off the data, under the select that sets
 });
 
 test("the share card carries the reader's rate, the official one and the month both describe", () => {
-  // Both percentages on the card are Σ(w·r) over `hicp_categories.json`, so the
-  // date drawn beneath them — «Инфлация по данни на Евростат (HICP), юни
-  // 2026 г.» — has to be the divisions' month. Eurostat's flash publishes the
+  // The date drawn beneath the two percentages — «Инфлация по данни на Евростат
+  // (HICP), юни 2026 г.» — has to be the divisions' month. Eurostat's flash publishes the
   // all-items rate about two weeks ahead of them, and for that fortnight
   // `headlineRefPeriod` names a month the basket figures do not cover: the card
   // then read «юли 2026 г.»
@@ -639,7 +637,7 @@ test("the share card carries the reader's rate, the official one and the month b
   assert.match(flatCall, /\bpi:\s*pi\b/, `the shared card's own-basket rate is not π: ${flatCall}`);
   assert.match(
     flatCall,
-    /\bofficial:\s*off\b/,
+    /\bofficial:\s*average\.pct\b/,
     `the shared card's official rate is not the official one: ${flatCall}`
   );
 });
@@ -655,10 +653,10 @@ test("the basket's pinned strip states the headline's two rates and computes not
   assert.match(strip, /const fmt = \(x\) => number\(x, 1, \$lang\);/, "not the headline's format");
   assert.deepEqual(
     [...markup.matchAll(/\{fmt\(([^)]*)\)\}%/g)].map((m) => m[1].trim()).sort(),
-    ["off", "pi", "pi"],
+    ["average.pct", "pi", "pi"],
     "the strip prints a figure other than the headline's π and the average bar's rate"
   );
-  assert.match(markup, /class="fig average mono">\{fmt\(off\)\}%/, "the average cell is not `off`");
+  assert.match(markup, /class="fig average mono">\{fmt\(average\.pct\)\}%/);
   for (const [, expression] of markup.matchAll(/\{([^{}]+)\}/g)) {
     const code = expression.replace(/(["'])(?:(?!\1).)*\1/g, "");
     assert.doesNotMatch(
@@ -849,27 +847,10 @@ test("the source line credits the non-Eurostat upstreams too", () => {
 });
 
 test("the ranked column draws the remainder its sentence promises", () => {
-  // `rankLead` promises the rows sum to the reader's number, and the list is
-  // capped at five. On the default Bulgarian basket twelve divisions clear the
-  // drawing threshold, so without the rest the pieces add up to less than the
-  // sentence says while `mirror.js#contributions` is exactly right. The arithmetic lives in `view/results.js#rankedSplit`
-  // (verify_view_results.mjs asserts Σshown + rest === π); this asserts the
-  // template actually draws the remainder it is handed.
-  // Two halves, because the row cap is no longer one number. A narrow column
-  // draws five rows and a wide one eight, so the call carries a limit — which
-  // `rankedSplit` has always taken and `verify_view_results.mjs` already
-  // exercises at 3 and at 8. What must not change is WHERE the slicing happens,
-  // so the check is now the property the exact-string match stood in for: the
-  // split goes through view/results.js, and the template does none of its own. That is
-  // strictly more than the old assertion caught — a template that called
-  // `rankedSplit(ranked)` and then sliced the result again passed it.
-  assert.match(
-    LIVE,
-    /rankedSplit\(ranked(,\s*[A-Za-z_$][\w$]*)?\)/,
-    "the ranked list no longer goes through view/results.js#rankedSplit — the slicing " +
-      "arithmetic has moved back into the template, where nothing can test that " +
-      "the column still sums to π"
-  );
+  // `rankLead` tells the reader to add the rows up, and the list is folded, so
+  // without the rest the column stops short of the sum over it. The arithmetic
+  // is `view/results.js#rankedSplit`'s, and the template does none of its own.
+  assert.match(LIVE, /rankedSplit\(ranked, expanded \? ranked\.length : undefined\)/);
   const slicing = [...LIVE.matchAll(/\b(ranked|shown|rows)\s*\.\s*slice\(/g)].map((m) => m[0]);
   assert.deepEqual(
     slicing,
@@ -880,13 +861,13 @@ test("the ranked column draws the remainder its sentence promises", () => {
   );
   assert.ok(
     LIVE.includes("COPY.rankRest"),
-    "the remainder row is gone. Either render it or stop claiming in " +
-      "COPY.rankLead that the rows add up to exactly the reader's number."
+    "the remainder row is gone. Either render it or stop telling the reader in " +
+      "COPY.rankLead to add the rows up."
   );
   assert.match(
     LIVE,
-    /\{#if whyOpen && restN > 0\}/,
-    "the remainder is not drawn with the reading its sentence belongs to"
+    /\{#if rest\.n > 0\}\s*<div class="rankrow rankrest"/,
+    "the remainder is drawn only sometimes: the column has to add up whenever it is read"
   );
   for (const lang of ["bg", "en"]) {
     assert.match(

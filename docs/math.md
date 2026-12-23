@@ -181,17 +181,16 @@ rounding on a chain-linked index looks like rather than a defect.
 Σ (weight_pct × annual_rate_pct) / 100   vs   headline_rate_pct
 ```
 
-This is the arithmetic the SPA does for the user's own basket, so it is worth
-checking, but it is **not** an identity: a 12-month window straddles December's
-chain link and the official aggregate re-weights mid-flight, so it sits a
-fraction of a point from the headline — a real methodological gap.
-`validate_reconciliation` allows **0.5 pp**. Tightening it would fail on
-correct data; the precise check is gate 2, which catches strictly more.
+`/how/` prints this sum beside the headline, so it is worth checking, but it is
+**not** an identity: a 12-month window straddles December's chain link and the
+official aggregate re-weights mid-flight, so it sits a fraction of a point from
+the headline — a real methodological gap. `validate_reconciliation` allows
+**0.5 pp**. Tightening it would fail on correct data; the precise check is gate
+2, which catches strictly more.
 
-**The UI shows both numbers and says why.** The results card puts the user's
-basket next to the average basket (Σ(w·r) at official weights); the national
-strip shows Eurostat's headline, and `/how/` §инфлацията prints the two side by
-side. Three shapes keep that honest:
+**The calculator never prints it.** What stands beside a reader's basket as «средната
+кошница» is Eurostat's own all-items figure (`view/results.js#averageRate`), the
+one in the strip and on `/inflacia/`. Three shapes keep that honest:
 
 - The sliders are seeded with the **exact** published `weight_pct`
   (`view/basket.js#officialBasketWeights`), never rounded — rounding makes the
@@ -200,21 +199,16 @@ side. Three shapes keep that honest:
 - The strip headline comes from `view/results.js#headlineRate`, which takes only
   `hicp_headline.json`, so it cannot be handed the categories and quietly
   become Σ(w·r).
-- **The prose that explains the gap branches on the two months**
-  (`view/results.js#monthsSplit`), because the methodological gap above is a
-  SAME-MONTH figure. During Eurostat's flash the headline is a month ahead of
-  every division and the two on screen are several times further apart, with
-  almost all of the extra being the fortnight. Copy that names the re-weighting
-  either way is true and is not the reason for what a reader is looking at, in
-  the one paragraph they opened to check. Both surfaces call the same function
-  rather than each comparing the two strings, so a correction cannot land on one
-  and miss the other.
+- **The prose that explains a gap branches on the two months**
+  (`view/results.js#monthsSplit`). During Eurostat's flash the headline is a month
+  ahead of every division, and a paragraph that names the re-weighting is then
+  true and is not the reason for what a reader is looking at. The calculator's
+  explainer and `/how/` call the same function.
 
 ## Two since-2020 cumulatives, and which card gets which
 
-The 12-month gap between the headline and Σ(w·r) is a fraction of a point. Over
-the years since the anchor the same distinction compounds into whole points, and
-at that size it stops being a footnote:
+The gap between the headline and Σ(w·r) is a fraction of a point over 12 months,
+and whole points over the years since the anchor:
 
 ```
 allItemsCumulativeSince2020 = latest_index / index_by_year["2020"] − 1
@@ -229,31 +223,13 @@ Eurostat publishes: an annually re-chained index is not the same object as one
 set of current weights applied across the whole span, and the fixed-weight
 version runs high.
 
-**The savings card takes the first.** `view/results.js#savingsSince2020` reads
-`hicp_headline.json`'s TOTAL index and falls back to the divisions
-reconstruction only if that payload has no index — returning `basis` so the
-copy can say which it used. The two differ by real money on a real balance, and
-the card's sentence names Eurostat, so it has to *be* Eurostat's number.
-
-`officialCumulativeSince2020` stays, because the anchor selector legitimately
-wants a basket-weighted cumulative per division. It is simply not what the
-savings sentence points at, and pointing it there is the failure above.
-
-**At a since-anchor the results card prints both, and names ours by its
-weights.** The average-basket bar is Σ(w·r) at the anchor, which carries this
-year's weights back over every year of the window. Where that window starts
-before the December those weights are chained to, the bar is «днешната средна
-кошница за България» / "today's average Bulgarian basket", and a sentence under it
-gives Eurostat's all-items change over the same months, `latest_index /
-index_by_year[anchor] − 1` off `hicp_headline.json`, with the reason the two
-differ: 45.0% against 43.1% since 2020, 162.0% against 132.2% since 2003, on the
-November 2026 release. Its link is a division's own `api_url_index` with
-`coicop18=TOTAL`, and it returns both readings the figure divides. From the
-December the weights are chained to, the chain identity above makes the two one
-figure, so the bar keeps its name and the sentence says they agree. Where the
-headline is at another month, on another base, or lacks that December, the link
-could not return the figure, so it is not printed
-(`view/results.js#averageBasketSince`).
+**Every figure the calculator calls the country's takes the first**: the savings
+card (`view/results.js#savingsSince2020`) and the average basket
+(`averageRate`), which are the same division `/inflacia/` makes. Each falls back
+to the divisions only where the headline payload cannot answer, and says so: the
+savings copy reads `basis`, and the average basket's figure loses its verify
+link. For the twelve months that fallback is a fortnight long every month,
+because Eurostat publishes the all-items rate before the groups.
 
 **The base was verified against НСИ's own press release**, which is the check
 that proves it rather than assuming it — a 12-month rate is base-invariant and
@@ -336,35 +312,48 @@ two months it compared in one sentence under the answer.
 
 ## The user's own basket
 
-The personal number is the same weighted average with two refinements
-(`mirror.js`):
+The reader says what they spend **now**, so the personal number is today's basket
+over what the same basket cost at the anchor (`mirror.js#personalInflation`):
 
 ```
-π = Σ (a_i / Σa) × R_i
+π = Σ a_i ÷ Σ (a_i ÷ (1 + R_i)) − 1
 ```
+
+Weighting the rises by today's money instead, Σ(a·R) ÷ Σa, multiplies a share of
+today's budget by a rise measured on yesterday's, and overstates every rise:
+45.0% against 41.3% since 2020 at the official weights on the November 2026
+release.
 
 - `a_i` is what the user entered for division `i` — a percentage share or a
   €/month amount. Both normalise by Σa, which is why the input-mode toggle
   cannot move the number.
 - `R_i` is the division's effective rate: its own published rate `r_i` while
-  untouched, and `Σ_g (s_g / Σs) × r_g` over its groups once the user splits it.
+  untouched, and the same formula over its groups once the user splits it.
 
 Untouched means the *published division rate*, not a recombination of its groups
 at the official split — those differ slightly by the same chain-link effect, so
 using the published rate is what makes "open a division to look inside" a no-op
 on the user's number.
 
-**Contributions** are the exact decomposition the ranked view renders:
+**Contributions** are the exact decomposition the ranked view renders. Spending
+`X` on something that rose `r%` means the same goods cost `X/(1+r/100)` before,
+so the rise costs `X · r/(100+r)` a month, and because π is built from the same
+sums the rows add up to the amount at the top of the card:
 
 ```
-c_i = (a_i / Σa) × R_i        and       Σ c_i = π   exactly
+Σ X_i · R_i/(100+R_i) = S · π/(100+π)        S = Σ X_i     (extraPerMonth)
 ```
 
-The per-row € figure is priced off that row's own spend: spending `X` on
-something that rose `r%` means the same goods cost `X/(1+r/100)` a year ago, so
-the rise costs `X · r/(100+r)` a month. Those do **not** sum to the whole-basket
-€ figure (`extraPerMonth` answers a different question with one blended rate),
-so the UI never totals the column.
+The rent has no published rate for this reader's flat, so it is charged π and has
+a row of its own. Until a basket is the reader's, π is Eurostat's all-items
+figure and the thirteen rows come to about 3% more or less than it;
+`contributions` spreads that difference over the rows by what is spent on each,
+so the column still reaches the figure over it.
+
+**Why the select stops at 2020** (`view/basket.js#FIRST_ANCHOR_YEAR`). Taking
+today's shopping back to 2005 answers nothing about a household that bought other
+things then. What an old sum is worth is `/inflacia/`'s question, on Eurostat's
+index.
 
 **What `a_i` is a share of, and what the whole-basket € figure is charged on.**
 `π` normalises by `Σa`, so it does not care whether the basket is in percent or
@@ -399,9 +388,10 @@ not said otherwise, and is smaller, and truer, only for someone who has.
 `s` moves no percentage. It scales the pot, not the division of it, so `π`,
 every row's share and every contribution in percentage points are identical
 before and after — which is what keeps the toggle and the control both safe to
-touch. Housing stays inside `exposed`: rent and a mortgage payment are spending,
-carved out of the *basket* column so the thirteen divisions describe what is
-left, not because they sit outside the outlay.
+touch. The rent stays inside `exposed`: it is spending, carved out of the *basket*
+column so the thirteen divisions describe what is left, not because it sits
+outside the outlay. The payment on a home being priced further down the page is
+in neither: nobody owes it yet.
 
 ## Mortgage math
 
@@ -1045,13 +1035,18 @@ Bulgaria has two official inflation gauges:
 
 - **HICP** (ХИПЦ) — the EU-harmonised index Eurostat publishes
   (`prc_hicp_minr`). This is what vyarno.bg shows, everywhere.
-- **National CPI** (ИПЦ) — НСИ's domestic index, on a different basket, with a
-  different treatment of owner-occupied housing, covering resident households
-  only.
+- **National CPI** (ИПЦ) — НСИ's domestic index.
 
-The two land a little apart at the headline and further apart in some divisions
-— a genuine methodological difference, not an error, and one that leaves the
-*ranking* of the divisions broadly agreeing.
+**What parts them is the weights, and only the weights.** НСИ says it in the
+method note of every monthly release: «Двата индекса се изчисляват от една и съща
+кошница от стоки и услуги и от едни и същи цени, но се различават по използваните
+тегла». The ХИПЦ weights are the consumption of all households on Bulgaria's
+territory, foreigners' and institutions' included, out of the national accounts;
+the ИПЦ weights are the money spending of Bulgarian households, out of the
+household budget survey
+([November 2026](https://www.nsi.bg/press-release/inflaciya-i-indeksi-na-potrebitelskite-ceni-noemvri-2026-godina-9252)).
+The gap moves: 5.9% against 6.0% in that
+release, and wider in months when what visitors buy moves apart from the rest.
 
 **We keep one headline number.** A second competing figure confuses; instead
 the in-app explainer says in plain language why НСИ's number can differ. We do
@@ -1750,7 +1745,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | savings erosion is since-2020, not the user's rate | `view/results.js#savingsSince2020` takes the payloads, not a rate |
 | the savings card deflates by Eurostat's own all-items index | `view/results.js#savingsSince2020` prefers `hicp_headline.json`'s TOTAL index and returns `basis` |
 | a sum from an earlier year moves by the savings card's rate | `view/oldmoney.js#oldMoney` goes through `mirror.js#rateFor` on the same payload; `verify_view_oldmoney.mjs` holds the two to one figure at 2020 |
-| a since-anchor's average basket is named by its weights, beside Eurostat's own figure for the window | `view/results.js#averageBasketSince` returns `reweighted` and the all-items change with its link, or no figure where the link could not return it |
+| the average basket's rate is Eurostat's own over every window | `view/results.js#averageRate` reads `hicp_headline.json` and returns the extract's address with it, and no address where the groups had to stand in |
 | the loan is bounded by regulation | `mortgagePanel` reads `lending_limits`; it does not accept a down payment |
 | the side of the line is read off the share as printed | `view/results.js#lineVerdict` returns the shown percent with its side; `mortgagePanel`'s `capVerdict` and `rentVerdict` are the only verdicts either row reads |
 | a verify link resolves to the number beside it | `view/basket.js#verifyUrl(row, anchor)` |

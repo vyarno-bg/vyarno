@@ -94,8 +94,8 @@ export const SHARE_FIELDS = Object.freeze([
  * published national rate, a category name, a contribution in percentage
  * points, and dates.
  *
- * `near` is passed in rather than recomputed: it is the same boolean the
- * results card colours its verdict with, so the sentence on the image and the
+ * `verdict` is passed in rather than recomputed: it is the same word the
+ * results card colours its sentence with, so the sentence on the image and the
  * sentence on the screen cannot come to opposite conclusions about the same
  * basket.
  *
@@ -105,14 +105,14 @@ export const SHARE_FIELDS = Object.freeze([
  * the two bars say which is longer without arithmetic the reader has to trust.
  *
  * **`activePreset` decides `ownBasket` HERE, not at the call site**, so both
- * share surfaces read one flag — the failure `near` is passed in to prevent,
+ * share surfaces read one flag — the failure `verdict` is passed in to prevent,
  * one state further back. The four presets count as the reader's own: clicking
  * one is a claim somebody makes, arriving at the default is not.
  *
  * @param {object} args
  * @param {number} args.pi         the reader's own rate, percent
  * @param {number} args.official   the same window on the official basket, percent
- * @param {boolean} args.near      the results card's own "close to average" verdict
+ * @param {'dearer'|'cheaper'|'close'} args.verdict  the results card's own
  * @param {string|null} args.activePreset  the loaded basket, or null once hand-edited
  * @param {'y1'|number} args.anchor
  * @param {{from:string, to:string}|null} [args.euroWindow]  `view/basket.js#euroWindow`
@@ -123,7 +123,7 @@ export const SHARE_FIELDS = Object.freeze([
 export function sharePayload({
   pi,
   official,
-  near,
+  verdict,
   activePreset = null,
   anchor,
   euroWindow = null,
@@ -145,7 +145,7 @@ export function sharePayload({
   return {
     piPct: pi,
     officialPct: official,
-    verdict: near ? "close" : pi > official ? "dearer" : "cheaper",
+    verdict,
     ownBasket: activePreset !== "official",
     anchor,
     windowFrom: named?.from ?? "",

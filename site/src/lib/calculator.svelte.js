@@ -66,7 +66,7 @@ import {
   divisionRate,
   officialSplit,
   contributions,
-  personalInflationDetailed,
+  personalInflation,
   householdNet as sumHouseholdNet,
 } from "./mirror.js";
 // The derived values below live in $lib/view as pure functions, so the wiring
@@ -75,10 +75,11 @@ import {
 // module, and docs/site.md §"`src/lib/view/` — one module per subject".
 import {
   anchorKind as kindOfAnchor,
-  anchorYearDecades,
+  EURO_BASE_YEAR,
   anchorYears as offeredAnchorYears,
   euroWindow as publishedEuroWindow,
   basketSumQuery,
+  moveShare,
   officialBasketWeights,
   restoredBasket,
   verifyUrl,
@@ -129,7 +130,8 @@ import {
   SOFIA_CITY_CODE,
 } from "./view/region.js";
 import {
-  averageBasketSince,
+  averageRate,
+  basketVerdict,
   SAVINGS_EXAMPLE_EUR,
   headlineIsFlash,
   headlineRate,
@@ -581,7 +583,11 @@ export class Calculator {
 
     this.#restorePay(saved);
     this.raiseDirty = saved.raiseDirty;
-    this.anchor = saved.anchor;
+    // A year the list has stopped offering would leave the select blank.
+    this.anchor =
+      saved.anchor === EURO_BASE_YEAR || this.anchorYears.includes(saved.anchor)
+        ? saved.anchor
+        : "y1";
     this.rent = saved.rent;
     this.cash = saved.cash;
     this.homeOn = saved.homeOn;
@@ -1087,11 +1093,22 @@ export class Calculator {
   // ---------------------------------------------------------------------
   // Derived: inflation
   // ---------------------------------------------------------------------
+  /** The thirteen published groups at their published weights, for `/how/`. */
   off = $derived(this.categories.length > 0 ? officialInflation(this.categories, this.anchor) : 0);
+  /** The country's own figure over the window, and its Eurostat extract. */
+  average = $derived(
+    averageRate({
+      headline: this.data.hicpHeadline,
+      categories: this.categories,
+      anchor: this.anchor,
+    })
+  );
+  // Until a basket is the reader's, theirs IS the average one, and the figure
+  // for that is Eurostat's.
   pi = $derived(
-    this.categories.length > 0
-      ? personalInflationDetailed(this.weights, this.categories, this.splits, this.anchor, this.off)
-      : 0
+    this.basketIsOwn
+      ? personalInflation(this.weights, this.categories, this.splits, this.anchor)
+      : this.average.pct
   );
   /**
    * The household's nominal change in take-home, and who has not said theirs.
@@ -1113,18 +1130,10 @@ export class Calculator {
   missingRaises = $derived(this.raiseState.missing);
   pocket = $derived(Number.isFinite(this.raise) ? pocketReal(this.raise, this.pi) : NaN);
 
-  // What the per-group € column is carved out of: take-home minus the housing
-  // payments that are already committed (mortgage when the home block is on,
-  // plus rent whenever it's non-zero). A person can have both — buying while
-  // still renting until the deal closes.
-  carveOut = $derived(
-    housingCarveOut({
-      salary: this.householdNet,
-      homeOn: this.homeOn,
-      monthlyMortgage: this.monthlyMort,
-      rent: this.rent,
-    })
-  );
+  // What the per-group € column is carved out of: take-home minus the rent. The
+  // payment on a home being priced further down the page is nobody's bill yet,
+  // so it stays out of the basket and of the headline.
+  carveOut = $derived(housingCarveOut({ salary: this.householdNet, rent: this.rent }));
   housingCost = $derived(this.carveOut.housingCost);
   spendable = $derived(this.carveOut.spendable);
 
@@ -1158,6 +1167,13 @@ export class Calculator {
       this.pi
     )
   );
+  /** The rent's part of `extra`, on the same assumption: that it rose too. */
+  rentExtra = $derived(
+    extraPerMonth(
+      exposedSpend({ salary: this.householdNet, housingCost: this.housingCost, spendBase: 0 }),
+      this.pi
+    )
+  );
   // The pocket verdict in euro. Rounded here, once, because the copy is CHOSEN
   // by whether it rounds to zero: «≈ €0 повече всеки месец» is noise, so at
   // that size the row says the percentage and stops.
@@ -1178,11 +1194,7 @@ export class Calculator {
     })
   );
 
-  /**
-   * The exact, additive decomposition of `pi`: Σ ranked[i].contributionPp === pi.
-   * Drives both the ranked view and the "biggest bite" line, so the two can
-   * never disagree about which group hurts most.
-   */
+  /** Where `extra` comes from: the rows and `rentExtra` add up to it exactly. */
   ranked = $derived(
     this.categories.length > 0
       ? contributions({
@@ -1191,43 +1203,30 @@ export class Calculator {
           splits: this.splits,
           anchor: this.anchor,
           spendable: this.budget.spendBase,
+          total: this.pi,
         })
       : []
   );
-  bite = $derived(
-    this.ranked.length > 0 && this.householdNet > 0
-      ? {
-          index: this.ranked[0].index,
-          category: this.ranked[0].division,
-          eurPerMonth: this.ranked[0].eurPerMonth,
-        }
-      : { index: -1, category: null, eurPerMonth: 0 }
-  );
 
-  // dpi: gap between the user's basket-weighted rate and the basket-weighted
-  // rate using official weights. This is "how different is your basket from
-  // the average Bulgarian's?" — a question the user can immediately act on.
-  dpi = $derived(this.pi - this.off);
-  // Not compared to the headline: the headline is the all-items official rate
-  // and now shares the basket's time window, so the only remaining difference
-  // is basket mix — which is exactly what this card shows.
-  nearOfficial = $derived(
-    Math.abs(this.dpi) < (this.anchor === "y1" ? 0.8 : Math.max(1.2, this.off * 0.08))
+  /** "dearer", "cheaper" or "close": see view/results.js#basketVerdict. */
+  verdict = $derived(
+    basketVerdict({
+      mine: this.pi,
+      average: this.average.pct,
+      alike: this.categories.length
+        ? personalInflation(
+            officialBasketWeights(this.categories),
+            this.categories,
+            [],
+            this.anchor
+          )
+        : 0,
+    })
   );
   /**
    * Whether the basket on screen is anything other than the country's own.
-   *
-   * `dpi` cannot answer this: it is 0 here for the reason a hand-made basket
-   * landing on the national average is also 0, and those two want opposite
-   * sentences.
-   *
-   * **A basket of nothing is not a basket of theirs.** Dragging all thirteen
-   * sliders to zero leaves Σw = 0, where `mirror.js#personalInflationDetailed`
-   * has nothing to weight and hands back the official rate it was given as a
-   * fallback — correctly, since there is no personal rate to compute. What was
-   * wrong was the label: the page put «твоята инфлация» on the country's own
-   * 4,4% while every row of the editor beside it read «0% ≈ €0». The number is
-   * the country's, so it is named as the country's.
+   * Thirteen rows dragged to zero are not: there is nothing to weigh, so the
+   * figure stays the country's and is named as the country's.
    */
   basketIsOwn = $derived(this.activePreset !== "official" && this.enteredTotal > 0);
 
@@ -1236,25 +1235,21 @@ export class Calculator {
    *
    * `sharePayload` takes no salary, so no € figure can be derived from what
    * this hands to `ShareCard.svelte` — the inversion `salary × π/(100+π)` has
-   * nothing to invert (docs/principles.md P2). `nearOfficial` is passed rather
-   * than recomputed so the picture and the verdict above it cannot disagree
+   * nothing to invert (docs/principles.md P2). `verdict` is passed rather than
+   * recomputed so the picture and the verdict above it cannot disagree
    * about the same basket.
    *
-   * `basketRefPeriod`, because both percentages on the card are Σ(w·r) over
-   * `hicp_categories.json` and the date drawn under them says which month they
-   * describe. The headline's own period runs up to a month ahead during
-   * Eurostat's flash — the rule `headlineRefPeriod` states below is that it
-   * dates the strip and the panel and NOTHING in the basket — so taking it here
-   * stamps July over a picture built from June. The card is the one surface
-   * that leaves the device, so a wrong month on it is in somebody else's chat
-   * before it can be corrected (P4).
+   * `basketRefPeriod`, because the date drawn under both percentages is the
+   * month of the thirteen groups. The headline's own period runs up to a month
+   * ahead during Eurostat's flash, and taking it here stamps July over a
+   * picture built from June, in somebody else's chat (P4).
    */
   share = $derived(
     this.dataReady
       ? sharePayload({
           pi: this.pi,
-          official: this.off,
-          near: this.nearOfficial,
+          official: this.average.pct,
+          verdict: this.verdict,
           // The string, not a comparison of it: the rule lives where
           // `verify_view_share.mjs` can exercise it.
           activePreset: this.activePreset,
@@ -1478,8 +1473,6 @@ export class Calculator {
   });
   /** Completed years available as anchors, newest first. */
   anchorYears = $derived(offeredAnchorYears(this.categories));
-  /** The same years as the dropdown's decade groups. */
-  anchorDecades = $derived(anchorYearDecades(this.anchorYears));
   /** "y1", "year" or "euro": which sentence a component words the window with. */
   anchorKind = $derived(kindOfAnchor(this.anchor));
   /** The since-the-euro window's two months, or null where it is not offered. */
@@ -1541,15 +1534,6 @@ export class Calculator {
    * is written into the front end.
    */
   basketSumUrl = $derived(basketSumQuery(this.categories));
-
-  /** At a since-anchor: which basket `off` is, and Eurostat's figure beside it. */
-  averageSince = $derived(
-    averageBasketSince({
-      headline: this.data.hicpHeadline,
-      categories: this.categories,
-      anchor: this.anchor,
-    })
-  );
 
   // ---------------------------------------------------------------------
   // Handlers. Arrow fields, per the rule in this file's header.
@@ -1686,7 +1670,19 @@ export class Calculator {
   };
 
   onSliderInput = (i, val) => {
-    this.weights[i] = +val;
+    if (this.spendMode === "eur") {
+      this.weights[i] = +val;
+    } else {
+      const moved = moveShare({
+        weights: this.weights,
+        splits: this.splits,
+        index: i,
+        to: +val,
+        official: officialBasketWeights(this.categories),
+      });
+      this.weights = moved.weights;
+      this.splits = moved.splits;
+    }
     this.activePreset = null;
     this.basketStash = null;
   };

@@ -491,7 +491,7 @@ test(
 
       const control = page.locator(".spendshare input[type=range]");
       assert.equal(await control.count(), 1, "there is no spend-share control in share mode");
-      // The base is `spendable`, so with no housing entered it IS the net pay
+      // The base is `spendable`, so with no rent entered it IS the net pay
       // and the label may say so plainly. The housing branch is asserted at the
       // end, after a rent has been typed.
       assert.match(await page.locator(".ss-lab").innerText(), /от парите, които взимам/);
@@ -557,7 +557,7 @@ test(
       assert.equal(await leftover.count(), 1, "the unplaced money is not reported anywhere");
       assert.match(await leftover.innerText(), /600/, "the unplaced card does not name the €600");
 
-      // Housing changes what the claim is a claim ABOUT. €450 of rent puts the
+      // The rent changes what the claim is a claim ABOUT. €450 of rent puts the
       // base at €1,050, and a label still naming the net pay alone would say
       // the reader spends 60% of €1,500 over figures carved out of €1,050.
       await page.locator("#inRent").fill("450");
@@ -565,7 +565,7 @@ test(
       const labelled = await page.locator(".ss-lab").innerText();
       assert.match(
         labelled,
-        /след\s*€?\s*450\s*€?\s*за жилище/,
+        /след\s*450\s*€\s*наем/,
         `the label reads "${labelled}" with €450 of rent entered — it names a base ` +
           "€450 larger than the one every figure under it is carved out of"
       );
@@ -575,39 +575,20 @@ test(
   }
 );
 
-test("rent and a mortgage together get one carve-out sentence", { skip }, async () => {
-  // Both housing costs live at once is a state the app invites — the home
-  // block is for somebody renting now and pricing a purchase. Two sentences
-  // there each say the € column is what is left after their own payment and
-  // neither mentions the other, so the reader is choosing between three bases
-  // and only the sum is the one the arithmetic used.
+test("a home somebody is only pricing takes nothing out of their basket", { skip }, async () => {
+  // The home card asks about a flat nobody has bought. Its payment carved out of
+  // the basket moved every € figure and the headline over them, for a debt the
+  // reader does not have.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2200");
     await page.locator("#inRent").fill("650");
+    await page.waitForTimeout(300);
+    const read = () => page.locator(".r-eur, .m-inputs p.carved, #sliders .cat").allInnerTexts();
+    const before = await read();
     await page.locator(".homeTog input").check();
     await page.waitForTimeout(400);
-
-    const carved = page.locator(".m-inputs p.carved");
-    assert.equal(
-      await carved.count(),
-      1,
-      "the basket states its base more than once with rent and a mortgage both on"
-    );
-    const line = await carved.innerText();
-
-    // The sum the € column is genuinely drawn from, read off the page's own
-    // leftover row rather than added up here — the two sentences describe one
-    // arithmetic, so a test that recomputes it would pass while they disagreed.
-    const housing = (await page.locator(".ss-lab").innerText()).match(
-      /€?\s*([\d\s ]+?)\s*€?\s*за жилище/
-    );
-    assert.ok(housing, "the leftover row stopped naming the housing total");
-    const total = housing[1].trim();
-    assert.ok(
-      line.includes(total),
-      `the carve-out sentence reads «${line}» while the € figures are drawn from ` +
-        `what is left after ${total} — the reader is given no base that is true`
-    );
+    assert.deepEqual(await read(), before);
+    assert.match(await page.locator(".m-inputs p.carved").innerText(), /след наема от\s*650\s*€/);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });

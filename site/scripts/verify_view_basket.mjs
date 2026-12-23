@@ -20,15 +20,16 @@ import assert from "node:assert/strict";
 import {
   officialBasketWeights,
   restoredBasket,
+  moveShare,
+  RAIL_MAX_PCT,
   verifyUrl,
   basketByRise,
   basketSumQuery,
-  allItemsIndexQuery,
   fastestRisingDivision,
   heaviestDivision,
   divisionRateState,
   anchorYears,
-  anchorYearDecades,
+  FIRST_ANCHOR_YEAR,
   anchorKind,
   euroWindow,
   EURO_BASE_YEAR,
@@ -186,23 +187,6 @@ test("basketSumQuery takes the endpoint from the payload, never from this repo",
   assert.equal(url, "https://example.test/x?geo=XX&coicop18=CP01&unit=Q&coicop18=CP02");
 });
 
-test("allItemsIndexQuery swaps only the code on a division's own index extract", () => {
-  // The figure it sits under is TOTAL's index over the same months the rows'
-  // since-anchor rates are read at, so unit, window and geography stay theirs.
-  const cats = read("hicp_categories")?.categories;
-  if (cats) {
-    const url = allItemsIndexQuery(cats);
-    assert.equal(url, cats[0].api_url_index.replace("coicop18=CP01", "coicop18=TOTAL"));
-    assert.equal((url.match(/coicop18=/g) ?? []).length, 1);
-  }
-  assert.equal(
-    allItemsIndexQuery([{ api_url_index: "https://example.test/x?geo=XX&coicop18=CP05&unit=I99" }]),
-    "https://example.test/x?geo=XX&coicop18=TOTAL&unit=I99"
-  );
-  assert.equal(allItemsIndexQuery([{ api_url_index: "https://example.test/x?geo=XX" }]), "");
-  assert.equal(allItemsIndexQuery([{ api_url: "https://example.test/x?coicop18=CP01" }]), "");
-});
-
 test("basketSumQuery returns nothing rather than a link to nowhere", () => {
   // The caller renders no «провери» at all on an empty string. A fallback URL
   // here would be a link that does not reproduce the figure above it, which is
@@ -358,26 +342,28 @@ const withYears = (cp, years, latest = 200) => ({
 });
 
 test("anchorYears offers only years EVERY published code can answer", () => {
-  // Bulgaria's `CP122` (banking and financial services) starts eleven years
-  // after most of the basket, and the detailed mode divides by a GROUP's own
-  // index. An anchor offered above a group's first year renders `undefined` as
-  // a percentage: no error, no blank, a figure that is simply not a number.
+  // Some of the basket starts years after the rest of it, and the detailed mode
+  // divides by a GROUP's own index. An anchor offered above a group's first year
+  // renders `undefined` as a percentage: no error, no blank, a figure that is
+  // simply not a number.
   const years = anchorYears([
     {
-      ...withYears("CP01", [2003, 2004, 2005, 2006]),
-      groups: [withYears("CP011", [2003, 2004, 2005, 2006])],
+      ...withYears("CP01", [2020, 2021, 2022, 2023]),
+      groups: [withYears("CP011", [2020, 2021, 2022, 2023])],
     },
-    { ...withYears("CP12", [2003, 2004, 2005, 2006]), groups: [withYears("CP122", [2005, 2006])] },
+    { ...withYears("CP12", [2020, 2021, 2022, 2023]), groups: [withYears("CP122", [2022, 2023])] },
   ]);
-  assert.deepEqual(years, [2005], "a year the short group cannot answer reached the dropdown");
+  assert.deepEqual(years, [2022], "a year the short group cannot answer reached the dropdown");
 });
 
-test("anchorYears excludes the newest year-end, which is the numerator's own year", () => {
-  // Every option divides `latest_index` by its year. Against the newest
-  // December that answers "the months since it" under a label naming the whole
-  // year — a different question wearing the same words.
-  const years = anchorYears([{ ...withYears("CP01", [2003, 2004, 2005]), groups: [] }]);
-  assert.deepEqual(years, [2004, 2003], "newest first, and the numerator's year is not an option");
+test("anchorYears starts at the year a basket of today still says something about", () => {
+  // Newest first. The newest December is the numerator's own year, and against
+  // it the answer is the months since under a label naming a whole year. Before
+  // 2020 the question is `/inflacia/`'s, on Eurostat's index and not on what
+  // this household buys now.
+  const years = anchorYears([{ ...withYears("CP01", [2003, 2019, 2020, 2021, 2022]), groups: [] }]);
+  assert.deepEqual(years, [2021, FIRST_ANCHOR_YEAR]);
+  assert.equal(FIRST_ANCHOR_YEAR, 2020);
 });
 
 test("anchorYears says nothing rather than guessing where there is no payload", () => {
@@ -413,8 +399,8 @@ test("the oldest anchor on offer answers for every division AND every group", ()
     // An index is a positive level, so −100% is the arithmetic floor: prices
     // reaching zero. Anything at or below it means the two readings are not one
     // series. There is deliberately no ceiling — measured on BG's shipped
-    // payload the divisions and groups run from −79% to +596% since 2003, and a
-    // band loose enough to hold tobacco would not catch a rescaled series.
+    // payload the groups run from a fall of four fifths to a rise past double, and a
+    // band loose enough to hold them would not catch a rescaled series.
     // What catches that is the base pair in `verify_data_contracts.mjs`.
     assert.ok(pct > -100, `${row.cp_code} since ${oldest} is ${pct}%, at or below a zero price`);
   }
@@ -501,34 +487,35 @@ test("the shipped payload answers since the euro for every division and group", 
   }
 });
 
-test("anchorYearDecades groups the years without losing or reordering one", () => {
-  // A rule over the whole list rather than an example: the dropdown renders
-  // these and nothing else, so a year dropped here is an anchor a reader can no
-  // longer pick, and a reordering puts 2011 above 2019.
-  const years = [2026, 2025, 2020, 2019, 2010, 2009, 2003];
-  const groups = anchorYearDecades(years);
-  assert.deepEqual(
-    groups.map((g) => g.decade),
-    [2020, 2010, 2000]
-  );
-  assert.deepEqual(
-    groups.flatMap((g) => g.years),
-    years,
-    "the grouping moved or lost a year"
-  );
-  for (const g of groups) {
-    for (const y of g.years) {
-      assert.equal(Math.floor(y / 10) * 10, g.decade, `${y} is filed under ${g.decade}`);
-    }
+// ---------------------------------------------------------------------------
+// A share under the thumb
+// ---------------------------------------------------------------------------
+
+test("a moved share is the figure beside it, and the thirteen stay a hundred", () => {
+  // Thirteen independent rails normalised on the way out print another number
+  // than the one dragged to: food at the end of its rail read 37%.
+  const cats = read("hicp_categories")?.categories;
+  if (!cats) return;
+  const official = officialBasketWeights(cats);
+  const splits = cats.map(() => null);
+  splits[1] = [1, 3];
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  for (const to of [0, 1, 37, RAIL_MAX_PCT]) {
+    const next = moveShare({ weights: official, splits, index: 0, to, official });
+    assert.equal(next.weights[0], to);
+    assert.ok(near(sum(next.weights), 100, 1e-9), `${to}: ${sum(next.weights)}`);
+    // The others keep their proportions, and so does the split inside one.
+    assert.ok(near(next.weights[2] / next.weights[3], official[2] / official[3], 1e-9));
+    assert.ok(near(sum(next.splits[1]), next.weights[1], 1e-9));
+    assert.ok(near(next.splits[1][1] / next.splits[1][0], 3, 1e-9));
   }
 });
 
-test("anchorYearDecades opens no empty group", () => {
-  // An `<optgroup>` with nothing in it renders as a heading a reader cannot
-  // choose from — a decade that looks unavailable rather than absent.
-  for (const years of [[], null, undefined, [2003]]) {
-    for (const g of anchorYearDecades(years)) {
-      assert.ok(g.years.length > 0, `${g.decade} is an empty heading`);
-    }
-  }
+test("a basket that is all one thing can still be shared out again", () => {
+  // At 100% the other twelve hold nothing to keep the proportions of, and
+  // scaling nothing leaves a rail that jumps back under the thumb.
+  const args = { splits: [null, null, null], index: 0, official: [50, 30, 20] };
+  assert.deepEqual(moveShare({ ...args, weights: [100, 0, 0], to: 50 }).weights, [50, 30, 20]);
+  assert.deepEqual(moveShare({ ...args, weights: [0, 0, 0], to: 0 }).weights, [0, 60, 40]);
+  assert.deepEqual(moveShare({ ...args, weights: [50, 30, 20], to: NaN }).weights, [0, 60, 40]);
 });

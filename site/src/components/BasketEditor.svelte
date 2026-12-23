@@ -15,6 +15,7 @@
   import { euro, integer, percentSigned } from "../lib/format.js";
   import { COPY } from "../lib/content.js";
   import { rateFor } from "../lib/mirror.js";
+  import { RAIL_MAX_PCT } from "../lib/view/basket.js";
   import { groupQuery } from "../lib/view/prices.js";
   import { t } from "../lib/content.js";
 
@@ -57,24 +58,9 @@
     flushSync();
   }
 
-  // Which spend-share sentence is true of this reader. `spendable` is the
-  // household's net pay minus whatever rent or mortgage they entered, so the
-  // variant that names only the net pay is exact at zero housing and overstates
-  // the base by the housing payment above it. Same gate, same reason, as
-  // LeftoverRow.
+  // Which spend-share sentence is true of this reader: `spendable` is the net
+  // pay less the rent, so naming the pay alone overstates the base by it.
   const hasHousing = $derived(calc.housingCost > 0);
-
-  // Every figure the carve-out sentence can name, formatted once. Each of the
-  // three strings takes the slots it needs and bolds the one it is about, so a
-  // shared set cannot hand a sentence a figure formatted a different way from
-  // its neighbour's. `housingCost` is view/spend.js#housingCarveOut's — the amount
-  // the € column is genuinely carved out of, and the same total the leftover
-  // row states one control further down.
-  const carvedArgs = $derived({
-    rent: fmt0(calc.rent),
-    mort: fmt0(calc.monthlyMort),
-    total: fmt0(calc.housingCost),
-  });
 
   // What a rail says out loud, for the reader who has only the announcement.
   // A range input reports its raw `value` and nothing else, so the unit lives
@@ -224,24 +210,11 @@
     </p>
   {/if}
 
-  <!-- With a rent or a home entered, the € column is what is left after it. ONE
-     sentence whichever of the two are on: two, each claiming the figures are
-     what is left after its own payment, leave the reader unable to tell which
-     base is true. -->
-  {#if calc.homeOn && calc.monthlyMort > 0 && calc.rent > 0}
+  <!-- With a rent entered, the € column is what is left after it. -->
+  {#if calc.rent > 0}
     <p class="leg carved">
-      <span class="l-bg">{@html t(COPY.housingCarved, "bg", carvedArgs)}</span>
-      <span class="l-en">{@html t(COPY.housingCarved, "en", carvedArgs)}</span>
-    </p>
-  {:else if calc.rent > 0}
-    <p class="leg carved">
-      <span class="l-bg">{@html t(COPY.rentCarved, "bg", carvedArgs)}</span>
-      <span class="l-en">{@html t(COPY.rentCarved, "en", carvedArgs)}</span>
-    </p>
-  {:else if calc.homeOn && calc.monthlyMort > 0}
-    <p class="leg carved">
-      <span class="l-bg">{@html t(COPY.basketCarved, "bg", carvedArgs)}</span>
-      <span class="l-en">{@html t(COPY.basketCarved, "en", carvedArgs)}</span>
+      <span class="l-bg">{@html t(COPY.rentCarved, "bg", { rent: fmt0(calc.rent) })}</span>
+      <span class="l-en">{@html t(COPY.rentCarved, "en", { rent: fmt0(calc.rent) })}</span>
     </p>
   {/if}
 
@@ -337,11 +310,11 @@
           <input
             type="range"
             min="0"
-            max="45"
+            max={RAIL_MAX_PCT}
             step="1"
             value={calc.weights[i]}
             oninput={(e) => calc.onSliderInput(i, e.currentTarget.value)}
-            style="--f:{(100 * calc.weights[i]) / 45}%"
+            style="--f:{Math.min(100, (100 * calc.weights[i]) / RAIL_MAX_PCT)}%"
             aria-label={$lang === "bg" ? c.bg_name : c.en_name}
             aria-valuetext={divisionAnnounced(i)}
           />

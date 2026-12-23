@@ -6,10 +6,9 @@
  *
  * Basket-sum note: with the official `weight_pct` weights, Σ(w·r) lands
  * NEAR the headline HICP rate but does not equal it — HICP is chain-linked
- * at December, so a 12-month window re-weights mid-flight. On BG data at
- * 2026-06 the gap is ~0.16 pp, and the UI shows both numbers side by side
- * rather than pretending they are the same. The exact identity is checked
- * at publish time (`pipeline/.../validate.py#validate_chain_reconciliation`);
+ * at December, so a 12-month window re-weights mid-flight. The exact identity
+ * is checked at publish time
+ * (`pipeline/.../validate.py#validate_chain_reconciliation`);
  * see docs/math.md §"Two reconciliations".
  *
  * Index-base invariant (load-bearing): the category fields `latest_index`
@@ -68,35 +67,20 @@ export function latestIndexYear(idx) {
 // ---------------------------------------------------------------------------
 
 /**
- * Personal inflation: Σ (w_i / Σw) × rate_i. The denominator
- * normalisation means sliders at 0 don't crash and a partial basket is
- * fine. If Σw === 0, fall back to the official headline.
+ * The average basket put together from the thirteen divisions:
+ * Σ (official_weight × rate) / Σ official_weight.
  *
- * @param {number[]} weights  one per category, same length as categories
- * @param {Array<{annual_rate_pct:number, index_by_year:Record<string,number>}>} categories
- * @param {'y1' | number} anchor
- * @param {number} fallback  official figure to return if Σw === 0
- * @returns {number} percent
- */
-export function personalInflation(weights, categories, anchor, fallback = 0) {
-  const sumW = weights.reduce((s, x) => s + x, 0);
-  if (sumW === 0) return fallback;
-  return categories.reduce((s, c, i) => s + weights[i] * rateFor(c, anchor), 0) / sumW;
-}
-
-/**
- * The official figure — Σ (official_weight × rate) / Σ official_weight.
+ * It lands near Eurostat's own all-items rate and is not it, so a page that has
+ * theirs prints theirs (`view/results.js#averageRate`).
+ *
  * @param {Array<{weight_pct:number, annual_rate_pct:number, index_by_year:Record<string,number>}>} categories
  * @param {'y1' | number} anchor
  * @returns {number} percent
  */
 export function officialInflation(categories, anchor) {
-  return personalInflation(
-    categories.map((c) => c.weight_pct),
-    categories,
-    anchor,
-    0
-  );
+  const sum = categories.reduce((s, c) => s + c.weight_pct, 0);
+  if (sum === 0) return 0;
+  return categories.reduce((s, c) => s + c.weight_pct * rateFor(c, anchor), 0) / sum;
 }
 
 /**
@@ -236,18 +220,32 @@ export function standStillNet(salary, pocketPct) {
 // ---------------------------------------------------------------------------
 
 /**
+ * The part of today's price that is the rise: what cost 100 and rose 8% costs
+ * 108, and 8 of every 108 paid now were not paid before.
+ */
+const riseInPrice = (rate) => (rate > -100 ? rate / (100 + rate) : 0);
+
+/**
+ * How much dearer a list of today's sums got as a whole: the sums over what the
+ * same things cost at the anchor. A reader says what they spend NOW, so each sum
+ * is taken back by its own rate. Weighing the rates by today's sums instead
+ * overstates every rise, by four points since 2020.
+ */
+function dearerBy(sums, rates) {
+  const now = sums.reduce((s, x) => s + x, 0);
+  const then = sums.reduce((s, x, i) => s + x * (1 - riseInPrice(rates[i])), 0);
+  return 100 * (now / then - 1);
+}
+
+const entered = (x) => (x > 0 ? x : 0);
+
+/**
  * The rate to use for one division, given how the user has split it.
  *
- * `split == null` means "I haven't touched this division's inside" → use the
- * division's OWN published rate. That is deliberately not the same as the
- * weighted average of its groups at the official split: HICP is chain-linked,
- * so a division's published rate and the recombination of its groups differ
- * by a few hundredths of a point. Using the published rate when untouched
- * means opening a division to look at it never changes the user's number —
- * only editing it does.
- *
- * `split` present → the user has said how their own money divides inside the
- * division, so their inflation for it is Σ(share × group rate).
+ * `split == null` means "I haven't touched this division's inside", and the
+ * answer is the division's OWN published rate. Its groups put back together
+ * land a few hundredths away, and opening a division to look at it must not
+ * change the user's number; only editing it does.
  *
  * @param {{annual_rate_pct:number, index_by_year:Record<string,number>, latest_index:object, groups?:Array}} division
  * @param {number[] | null | undefined} split  one amount per group, any units
@@ -255,14 +253,12 @@ export function standStillNet(salary, pocketPct) {
  * @returns {number} percent
  */
 export function divisionRate(division, split, anchor) {
-  if (!split || !division.groups || division.groups.length === 0) {
-    return rateFor(division, anchor);
-  }
-  const sum = split.reduce((s, x) => s + (x > 0 ? x : 0), 0);
-  if (sum === 0) return rateFor(division, anchor);
-  return (
-    division.groups.reduce((s, g, i) => s + Math.max(0, split[i] ?? 0) * rateFor(g, anchor), 0) /
-    sum
+  const groups = division.groups ?? [];
+  const sums = groups.map((_, i) => entered(split?.[i]));
+  if (!sums.some(Boolean)) return rateFor(division, anchor);
+  return dearerBy(
+    sums,
+    groups.map((g) => rateFor(g, anchor))
   );
 }
 
@@ -294,18 +290,18 @@ export function officialSplit(division, total) {
 }
 
 /**
- * Per-division contribution to the user's personal inflation, ranked.
+ * Where a rise comes from, division by division, dearest first.
  *
- * The decomposition is exact and additive: `Σ contributionPp === π`. That is
- * what makes the ranked view honest — "transport is 1.6 of your 5.4 points"
- * is a statement the user can add up themselves.
+ * Spending €X on something that rose r% means the same goods cost X/(1+r/100)
+ * before, so the rise costs X·r/(100+r) a month. For a reader's own basket those
+ * rows add up to `extraPerMonth(spendable, π)` exactly, and `contributionPp` to
+ * π, because `personalInflation` is built from the same sums.
  *
- * `eurPerMonth` is per-row correct rather than a share of some total: if you
- * now spend €X on a group and that group rose r%, the same goods cost
- * X/(1+r/100) a year ago, so the rise costs you X·r/(100+r) a month. These
- * do NOT sum to `extraPerMonth(salary, π)` — that formula answers a different
- * question (what the same *whole* life costs given one blended rate), and the
- * UI never adds the column up.
+ * `total` is for the average basket, whose rate is Eurostat's own and about 3%
+ * from what its thirteen divisions come to. The difference is spread over the
+ * rows by what is spent on each, so the column still adds up to the figure over
+ * it. By share and not by a factor: where some prices rose and others fell the
+ * rows can add up to nothing, and nothing cannot be scaled.
  *
  * @param {object} args
  * @param {Array} args.divisions        published hicp_categories.json entries
@@ -313,50 +309,62 @@ export function officialSplit(division, total) {
  * @param {Array<number[]|null>} args.splits  per-division group split, or null
  * @param {'y1'|number} args.anchor
  * @param {number} args.spendable       €/month the shares are carved out of
+ * @param {number} [args.total]         the rate printed over the list, percent
  * @returns {Array<{index:number, division:object, share:number, rate:number,
- *                  contributionPp:number, spendEur:number, eurPerMonth:number}>}
- *          sorted by contributionPp, descending
+ *                  contributionPp:number, spendEur:number, thenEur:number,
+ *                  eurPerMonth:number}>}
  */
-export function contributions({ divisions, amounts, splits = [], anchor, spendable = 0 }) {
-  const sum = amounts.reduce((s, x) => s + (x > 0 ? x : 0), 0);
+export function contributions({
+  divisions,
+  amounts,
+  splits = [],
+  anchor,
+  spendable = 0,
+  total = personalInflation(amounts, divisions, splits, anchor),
+}) {
+  const sum = amounts.reduce((s, x) => s + entered(x), 0);
   if (sum === 0) return [];
-  return divisions
-    .map((d, i) => {
-      const share = Math.max(0, amounts[i] ?? 0) / sum;
-      const rate = divisionRate(d, splits[i], anchor);
-      const spendEur = spendable > 0 ? spendable * share : 0;
+  const rows = divisions.map((division, index) => {
+    const rate = divisionRate(division, splits[index], anchor);
+    const share = entered(amounts[index]) / sum;
+    return { index, division, share, rate, rise: share * riseInPrice(rate) };
+  });
+  const whole = riseInPrice(total);
+  const missing = whole - rows.reduce((s, r) => s + r.rise, 0);
+  return rows
+    .map(({ rise, ...row }) => {
+      const piece = rise + row.share * missing;
+      const spendEur = Math.max(0, spendable) * row.share;
+      const eurPerMonth = Math.max(0, spendable) * piece;
       return {
-        index: i,
-        division: d,
-        share,
-        rate,
-        contributionPp: share * rate,
+        ...row,
+        contributionPp: (100 * piece) / (1 - whole),
         spendEur,
-        eurPerMonth: rate > -100 ? (spendEur * rate) / (100 + rate) : 0,
+        thenEur: spendEur - eurPerMonth,
+        eurPerMonth,
       };
     })
     .sort((a, b) => b.contributionPp - a.contributionPp);
 }
 
 /**
- * Personal inflation with drill-down: Σ (amount_i / Σamount) × divisionRate_i.
+ * Personal inflation: today's basket over what the same basket cost at the
+ * anchor (`dearerBy`), with the reader's own split inside a division where they
+ * made one. The amounts may be shares or euros: only their proportions count.
  *
- * Identical to `personalInflation` when no division has been split — the
- * detailed mode is an extension of the simple one, not a second calculator.
- *
- * @param {number[]} amounts
+ * @param {number[]} amounts    one per division, what goes there now
  * @param {Array} divisions
  * @param {Array<number[]|null>} splits
  * @param {'y1'|number} anchor
  * @param {number} fallback  returned when nothing is allocated
  * @returns {number} percent
  */
-export function personalInflationDetailed(amounts, divisions, splits, anchor, fallback = 0) {
-  const sum = amounts.reduce((s, x) => s + (x > 0 ? x : 0), 0);
-  if (sum === 0) return fallback;
-  return divisions.reduce(
-    (s, d, i) => s + (Math.max(0, amounts[i] ?? 0) / sum) * divisionRate(d, splits[i], anchor),
-    0
+export function personalInflation(amounts, divisions, splits, anchor, fallback = 0) {
+  const sums = divisions.map((_, i) => entered(amounts[i]));
+  if (!sums.some(Boolean)) return fallback;
+  return dearerBy(
+    sums,
+    divisions.map((d, i) => divisionRate(d, splits?.[i], anchor))
   );
 }
 

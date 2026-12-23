@@ -14,20 +14,20 @@ import { join } from "node:path";
 import { DIST } from "./render-dist.mjs";
 import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
-import { COPY, PRESETS, t } from "../src/lib/content.js";
+import { COPY, PRESETS } from "../src/lib/content.js";
 import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import {
   bgGrossFromNet,
   bgNetSalary,
   homeYears,
-  officialInflation,
   payrollParams,
-  personalInflationDetailed,
+  personalInflation,
   pocketPerMonth,
   pocketReal,
   rentBurden,
 } from "../src/lib/mirror.js";
-import { allItemsIndexQuery, EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { EURO_BASE_YEAR, euroWindow } from "../src/lib/view/basket.js";
+import { averageRate } from "../src/lib/view/results.js";
 import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
 import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
 
@@ -233,118 +233,61 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
           `${path}: ${repeat} words the since-the-euro window as a year: "${text.trim()}"`
         );
       }
-      // And it is that window's figure: the default basket is the official
-      // one, so the rate is Σ(w·r) at the December before the changeover.
-      assert.equal(
-        (await page.locator(".r-big").innerText()).replace(/\s+/g, ""),
-        `${number(officialInflation(categories, EURO_BASE_YEAR), 1, lang)}%`,
-        `${path}: the figure under the since-the-euro label is another window's`
-      );
+      assert.equal(await said(page.locator(".m-gap-note")), COPY.anchorEuroHint[lang]);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, path);
   }
 });
 
-test(
-  "a since-anchor's bar names its weights, over Eurostat's own figure for the window",
-  { skip },
-  async () => {
-    // Since 2020 the average basket is today's weights carried back five years,
-    // 2 pp above Eurostat's index over the same months. The bar has to say whose
-    // weights it holds and the card has to print theirs, with a link returning
-    // the two index readings it divides; over the last 12 months the strip at
-    // the top already is that window's figure.
-    const read = async (name) =>
-      JSON.parse(await readFile(join(DIST, "data", "published", `${name}.json`), "utf8"));
-    const { categories } = await read("hicp_categories");
-    const head = await read("hicp_headline");
-    const since = (y) => 100 * (head.latest_index.value / head.index_by_year[String(y)] - 1);
-    const flat = (s) => s.replace(/\s+/g, " ").trim();
-
-    for (const [path, lang] of [
-      ["/", "bg"],
-      ["/en/", "en"],
-    ]) {
-      await withApp(async (page, errors) => {
-        // The sentence as the reader sees it, figure included: the browser's
-        // own reading of the markup, which is what `innerText` is compared to.
-        const line = async (key, y) => {
-          const html = t(key, lang, { p: number(since(y), 1, lang) });
-          const text = await page.evaluate((h) => {
-            const box = document.createElement("div");
-            box.innerHTML = h;
-            return box.textContent;
-          }, html);
-          return flat(`${text} ${COPY.allItemsCheck[lang]}`);
-        };
-        const bar = page.locator(".vbars .lab").last();
-        const note = page.locator(".m-gap-note");
-        assert.equal(
-          await note.count(),
-          0,
-          `${path}: the 12-month view carries a since-anchor note`
-        );
-
-        // The basket's strip repeats the bar's figure, in full and on one line,
-        // so it carries the bar's name, cut short where a cell is narrow.
-        const strip = () =>
-          page
-            .locator(`.readout .l-${lang}`)
-            .evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, " ")).join("|"));
-        const stripNames = async (full, short) => {
-          const text = await strip();
-          assert.ok(
-            text.includes(full[lang]) && text.includes(`${short[lang]} `),
-            `${path}: the basket's strip names the bar's figure otherwise: «${text}»`
-          );
-        };
-
-        await page.locator("#inAnchor").selectOption("2020");
-        await page.waitForTimeout(400);
-        assert.equal(flat(await bar.innerText()), COPY.averageBasketToday[lang]);
-        assert.ok(
-          flat(await page.locator(".r-lbl").innerText()).includes(COPY.averageBasketToday[lang]),
-          `${path}: the rate is labelled with other weights than its own`
-        );
-        await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
-        assert.equal(flat(await note.innerText()), await line(COPY.allItemsSinceApart, 2020));
-        assert.deepEqual(
-          await note.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))),
-          [allItemsIndexQuery(categories), allItemsIndexQuery(categories)],
-          `${path}: the check link does not return the all-items index`
-        );
-        assert.equal(
-          await page.locator(".m-gap-route").count(),
-          0,
-          `${path}: the 12-month route stayed`
-        );
-
-        // From the weights' own December the two are one figure, and the bar
-        // keeps its name. The euro's is that of 2026's weights and of no others.
-        const own = Number(head.latest_index.time.slice(0, 4)) - 1 === EURO_BASE_YEAR;
-        await page.locator("#inAnchor").selectOption(String(EURO_BASE_YEAR));
-        await page.waitForTimeout(400);
-        const name = own ? COPY.averageBasket : COPY.averageBasketToday;
-        assert.equal(flat(await bar.innerText()), name[lang]);
-        const said = own ? COPY.allItemsSinceSame : COPY.allItemsSinceApart;
-        assert.equal(
-          flat(await note.innerText()),
-          `${await line(said, EURO_BASE_YEAR)} ${COPY.anchorEuroHint[lang]}`
-        );
-        if (own) await stripNames(COPY.readoutAverage, COPY.readoutLineAverage);
-        else await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
-
-        // With a row moved the strip holds two figures, and the second is still the bar's.
-        await page.locator("#inAnchor").selectOption("2020");
-        await page.locator("#sliders input[type=range]").first().focus();
-        for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-        await page.waitForTimeout(300);
-        await stripNames(COPY.readoutAverageToday, COPY.readoutAverageToday);
-        assert.deepEqual(errors, [], errors.join(" | "));
-      }, path);
+test("the average basket's rate is one figure, whichever page is asked", { skip }, async () => {
+  // The strip, this card and `/inflacia/` are read minutes apart and all three
+  // are asked what the country's prices did. Eurostat has published the answer,
+  // so the card prints theirs over every window it offers, beside the address
+  // that returns it.
+  const headline = published("hicp_headline");
+  const { categories } = published("hicp_categories");
+  await withApp(async (page, errors) => {
+    const windows = await page
+      .locator("#inAnchor option")
+      .evaluateAll((os) => os.map((o) => o.value));
+    assert.ok(windows.length > 3, `the select offers only ${windows.join(", ")}`);
+    for (const value of windows) {
+      await page.locator("#inAnchor").selectOption(value);
+      const anchor = value === "y1" ? value : Number(value);
+      const { pct, url } = averageRate({ headline, categories, anchor });
+      assert.equal(await said(page.locator(".r-big")), `${number(pct, 1, "bg")}%`, value);
+      const link = page.locator(".vbars a.vlink");
+      assert.equal(await link.count(), url ? 1 : 0, `${value}: no way to check the figure`);
+      if (url) assert.equal(await link.getAttribute("href"), url);
     }
-  }
-);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a rent is a row of the sum it is part of", { skip }, async () => {
+  // The headline charges the rise on the rent as on everything else. Without a
+  // row of its own the column stops short by whatever the rent brought, with
+  // every other figure in it right.
+  await withApp(async (page, errors) => {
+    assert.equal(await page.locator(".rankrent").count(), 0, "a rent nobody typed has a row");
+    const euros = async (sel) =>
+      (await page.locator(sel).allInnerTexts()).map((s) =>
+        Number(s.replace(/[^\d−]/g, "").replace("−", "-"))
+      );
+    for (const rent of ["", "400"]) {
+      await page.locator("#inRent").fill(rent);
+      await page.waitForTimeout(300);
+      const rows = await euros(".rank .rv");
+      const [top] = await euros(".r-eur");
+      const sum = rows.reduce((a, b) => a + b, 0);
+      // Each row is printed to the euro, so the column can miss by half of one a row.
+      assert.ok(Math.abs(sum - top) <= rows.length / 2, `rent «${rent}»: ${rows} is not ${top}`);
+    }
+    await page.locator(".rankrent button").click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), "inRent");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
 
 test(
   "the verdict names the comparison in words, over bars that keep both figures",
@@ -677,19 +620,22 @@ test("a ranked row draws no arrow, and its source link sits in a column", { skip
   }
 });
 
-test("two official rates that print apart have a route between them", { skip }, async () => {
-  // The strip's official rate and the average basket's are on screen together
-  // and can differ for two compounding reasons: a flash month against the
-  // divisions' month, and Σ(w·r) against the chain-linked all-items. The
-  // explainer reconciles them inside a closed disclosure at the foot of the
-  // page, so a reader who has decided one figure is wrong needs a way there,
-  // and a route rather than a third rate beside the two.
-  //
-  // The pair is served four tenths apart rather than waited for: in most months
-  // they round to one figure, and then there is nothing to explain.
+test("a strip a month ahead of the groups has a route to why", { skip }, async () => {
+  // For two weeks a month Eurostat's all-items rate is out and its groups are
+  // not, and the strip's figure and the average basket's, on screen together,
+  // are of two months. The explainer says so inside a closed disclosure at the
+  // foot of the page, so the reader needs a way there, and a route rather than
+  // a third rate beside the two.
   const path = "**/data/published/hicp_headline.json";
   const head = published("hicp_headline");
-  const apart = { ...head, headline_rate_pct: head.headline_rate_pct + 0.4 };
+  const [year, month] = head.ref_period.split("-").map(Number);
+  const next = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, "0")}`;
+  const ahead = {
+    ...head,
+    headline_rate_pct: head.headline_rate_pct + 0.9,
+    ref_period: next,
+    is_flash: true,
+  };
   await withApp(
     async (page, errors) => {
       const route = page.locator(".m-gap-route button");
@@ -710,8 +656,9 @@ test("two official rates that print apart have a route between them", { skip }, 
       await route.click();
       await page.waitForTimeout(400);
       assert.equal(await band.evaluate((el) => el.open), true, "the route left the band closed");
-      const heading = await page.locator("#two-official").boundingBox();
-      assert.ok(heading, "the reconciliation heading is not on the page");
+      const heading = await page.locator("#official-figure").boundingBox();
+      assert.ok(heading, "the paragraph the route promises is not on the page");
+      assert.ok((await said(band)).includes(periodLong(next, "bg").replace(/\s+/g, " ")));
       assert.ok(
         heading.y >= 0 && heading.y <= 1000,
         `the route opened the band but left the answer at y=${Math.round(heading.y)}`
@@ -720,20 +667,13 @@ test("two official rates that print apart have a route between them", { skip }, 
     },
     "/",
     { viewport: { width: 1100, height: 1000 } },
-    (page) => page.route(path, (route) => route.fulfill({ json: apart }))
+    (page) => page.route(path, (route) => route.fulfill({ json: ahead }))
   );
   // Over two equal figures the offer is a false sentence.
-  const { categories } = published("hicp_categories");
-  const level = { ...head, headline_rate_pct: officialInflation(categories, "y1") };
-  await withApp(
-    async (page) => {
-      await page.locator(".r-eur").waitFor();
-      assert.equal(await page.locator(".m-gap-route").count(), 0, "it explains a gap of nothing");
-    },
-    "/",
-    {},
-    (page) => page.route(path, (route) => route.fulfill({ json: level }))
-  );
+  await withApp(async (page) => {
+    await page.locator(".r-eur").waitFor();
+    assert.equal(await page.locator(".m-gap-route").count(), 0, "it explains a gap of nothing");
+  });
 });
 
 test("the ladder ranks nobody who has not typed a salary", { skip }, async () => {
@@ -1239,7 +1179,7 @@ test("every figure a receipt row emphasises is painted like an emphasis", { skip
 test("each row is worked out from the figure it is about", { skip }, async () => {
   // **A row fed its neighbour's number is still a plausible row.** On first
   // paint the reader's inflation IS the official rate and what is left after
-  // housing IS the take-home, so a row passes on either. This reader differs
+  // the rent IS the take-home, so a row passes on either. This reader differs
   // on every axis, and each figure is held to its own pure function run on
   // the published payloads, so no expectation here is a number written down.
   const GROSS = 3000;
@@ -1255,14 +1195,10 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const net = bgNetSalary(GROSS, payrollParams(payroll)).net;
   const raise = householdRaise({ pay, raises: [RAISE], payroll }).pct;
   const weights = PRESETS.pensioner;
-  const off = officialInflation(categories, ANCHOR);
-  const pi = personalInflationDetailed(
-    weights,
-    categories,
-    weights.map(() => null),
-    ANCHOR,
-    off
-  );
+  const headline = published("hicp_headline");
+  const averageAt = (anchor) => averageRate({ headline, categories, anchor }).pct;
+  const off = averageAt(ANCHOR);
+  const pi = personalInflation(weights, categories, null, ANCHOR);
   const pocket = pocketReal(raise, pi);
   const pocketEur = Math.round(pocketPerMonth(net, pocket));
   const ask = standStillPay({ payroll, pay, pocketPct: pocket });
@@ -1282,7 +1218,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   // the rows below would pass on the wrong figure, so that is a failure here.
   const pct = (x) => percentSigned(x, 1, "bg");
   assert.notEqual(pct(pocket), pct(pocketReal(raise, off)), "this basket now tracks the official");
-  assert.notEqual(pct(off), pct(officialInflation(categories, "y1")), "both windows print alike");
+  assert.notEqual(pct(off), pct(averageAt("y1")), "both windows print alike");
   assert.ok(pocketEur < 0 && ask.grossGap >= 1, "this reader is no longer behind their prices");
   assert.ok(budget.hasLeftover && Math.round(cash.eaten) > 0, "nothing is left unplaced");
 
@@ -1303,11 +1239,9 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     await page.getByLabel(COPY.spendShareAria.bg).fill(String(SPEND_SHARE));
     await page.waitForTimeout(400);
 
-    // Named for its weights: the window opens before the December today's
-    // weights are chained to (`view/results.js#averageBasketSince`).
     const official = page
       .locator(".gm")
-      .filter({ has: page.locator(".lab", { hasText: COPY.averageBasketToday.bg }) });
+      .filter({ has: page.locator(".lab", { hasText: COPY.averageBasket.bg }) });
     assert.equal(
       (await official.locator(".num").innerText()).trim(),
       `${number(off, 1, "bg")}%`,
@@ -1349,9 +1283,9 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
         `and the row says «${held.join(" ").replace(/\s+/g, " ")}»`
     );
 
-    // A home, at a price the reader typed: the mortgage now comes out of what
-    // is left after housing and has a share of its own, and neither is what a
-    // home or a rent is measured against.
+    // A home, at a price the reader typed: its payment has a share of its own,
+    // and neither that nor what is left is what a home or a rent is measured
+    // against.
     await page.locator(".homeTog input").check();
     await page.locator('input[name="priceMode"][value="manual"]').check();
     await page.locator("#inManualPrice").fill(String(PRICE));

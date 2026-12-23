@@ -6,8 +6,8 @@
  * the divisions — the two differ by the chain link, and a card that derives it
  * prints a rate no publisher stands behind. Savings are deflated by Eurostat's
  * own index rather than by the reader's basket, so «what your cash lost» stays
- * a fact about the currency. The ranked column has to add up to what the
- * sentence above it claims, folded tail included. And the answer in euro keeps
+ * a fact about the currency. The ranked column has to add up to the sum above it,
+ * folded tail included. And the answer in euro keeps
  * the sign out of the digits, where the words already carry it.
  *
  * One of the `verify_view_*.mjs` suites; `docs/testing-strategy.md` §"Where a
@@ -17,7 +17,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  averageBasketSince,
+  averageRate,
+  basketVerdict,
   headlineIsFlash,
   headlineRate,
   monthsSplit,
@@ -30,8 +31,13 @@ import {
   rentVerdict,
   RANK_ROWS_SHOWN,
 } from "../src/lib/view/results.js";
-import { contributions, officialInflation, personalInflationDetailed } from "../src/lib/mirror.js";
-import { allItemsIndexQuery, EURO_BASE_YEAR } from "../src/lib/view/basket.js";
+import {
+  contributions,
+  extraPerMonth,
+  officialInflation,
+  personalInflation,
+} from "../src/lib/mirror.js";
+import { anchorYears, EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { number } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -195,141 +201,128 @@ test("savingsSince2020 eats nothing with no payloads or no cash", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The average basket at a since-anchor, and Eurostat's figure for its window
+// The average basket, and what a reader's is told against it
 // ---------------------------------------------------------------------------
 
-test("a since-anchor's average basket is named by its weights, beside Eurostat's own", () => {
-  // Σ(w·r) carries this year's weights back over every year of the window, so
-  // since 2020 it prints 45% where Eurostat's index prints 43%, under a label
-  // a reader takes for the country's figure. Two facts fix that: which basket
-  // it is, and the all-items change over the same months, off the headline.
+test("the average basket's figure is Eurostat's own, over every window on offer", () => {
+  // The same months on `/inflacia/` and in the strip are Eurostat's all-items
+  // index. The thirteen groups at this year's weights read two points higher
+  // since 2020, and two answers to one question is a reader's reason to leave.
   const head = read("hicp_headline");
   const cats = read("hicp_categories")?.categories;
   if (!head || !cats) return;
-  const latestYear = Number(cats[0].latest_index.time.slice(0, 4));
-
-  const since2020 = averageBasketSince({ headline: head, categories: cats, anchor: 2020 });
-  assert.equal(since2020.reweighted, true, "a window across five Januaries reads as one weighting");
-  const expected = 100 * (head.latest_index.value / head.index_by_year["2020"] - 1);
-  assert.ok(
-    near(since2020.allItems.pct, expected, 1e-9),
-    `${since2020.allItems.pct} vs ${expected}`
-  );
-  assert.equal(since2020.allItems.url, allItemsIndexQuery(cats));
-  assert.ok(
-    Math.abs(officialInflation(cats, 2020) - since2020.allItems.pct) > 1,
-    "the all-items figure is within a point of the basket sum: this cannot tell which it printed"
-  );
-
-  // From the December this year's weights are chained to, the chain identity
-  // makes the two one calculation, which is what the copy there says.
-  const euro = averageBasketSince({ headline: head, categories: cats, anchor: EURO_BASE_YEAR });
-  assert.equal(euro.reweighted, EURO_BASE_YEAR < latestYear - 1);
-  if (!euro.reweighted) {
-    const gap = officialInflation(cats, EURO_BASE_YEAR) - euro.allItems.pct;
-    assert.ok(Math.abs(gap) < 0.05, `one weighting, yet the two are ${gap} pp apart`);
+  const flash = head.ref_period !== cats[0].ref_period;
+  const y1 = averageRate({ headline: head, categories: cats, anchor: "y1" });
+  assert.equal(y1.pct, flash ? officialInflation(cats, "y1") : head.headline_rate_pct);
+  assert.equal(y1.url, flash ? "" : head.api_url);
+  for (const anchor of [EURO_BASE_YEAR, ...anchorYears(cats)]) {
+    const since = averageRate({ headline: head, categories: cats, anchor });
+    const expected = 100 * (head.latest_index.value / head.index_by_year[anchor] - 1);
+    assert.ok(near(since.pct, expected, 1e-9), `since ${anchor}: ${since.pct} vs ${expected}`);
+    assert.equal(since.url, head.api_url_index);
   }
-  assert.equal(averageBasketSince({ headline: head, categories: cats, anchor: "y1" }), null);
 });
 
-test("Eurostat's figure for the window is left out where its link would not return it", () => {
-  const row = (over = {}) => ({
-    index_base_year: 2015,
-    latest_index: { time: "2026-11", value: 150 },
-    api_url_index: "https://example.test/x?geo=BG&coicop18=CP01&unit=I15",
-    ...over,
-  });
+test("the average basket falls back to its groups where Eurostat's figure is another month's", () => {
+  const cats = [
+    {
+      weight_pct: 100,
+      annual_rate_pct: 4,
+      ref_period: "2026-11",
+      index_by_year: { 2020: 100 },
+      latest_index: { time: "2026-11", value: 125 },
+    },
+  ];
   const head = (over = {}) => ({
-    index_base_year: 2015,
-    index_by_year: { 2020: 100, 2024: 140, 2025: 145 },
+    headline_rate_pct: 6,
+    ref_period: "2026-11",
+    api_url: "https://example.test/rate",
+    api_url_index: "https://example.test/index",
+    index_by_year: { 2020: 100 },
     latest_index: { time: "2026-11", value: 150 },
     ...over,
   });
-  const at = (anchor, h = head(), cats = [row()]) =>
-    averageBasketSince({ headline: h, categories: cats, anchor });
+  const at = (anchor, headline) => averageRate({ headline, categories: cats, anchor });
 
-  assert.deepEqual(at(2020).allItems, {
-    pct: 50,
-    url: "https://example.test/x?geo=BG&coicop18=TOTAL&unit=I15",
-  });
-  assert.equal(at(2024).reweighted, true, "a window across January 2025 reads as one weighting");
-  assert.equal(at(2025).reweighted, false, "the window from the weights' own December");
-  for (const [why, h, cats] of [
-    ["the headline is a month behind", head({ latest_index: { time: "2026-10", value: 149 } })],
-    ["the headline is on another base", head({ index_base_year: 2025 })],
-    ["the headline has no such December", head({ index_by_year: {} })],
-    ["no headline at all", null],
-    ["no row carries an index extract", head(), [row({ api_url_index: undefined })]],
+  assert.deepEqual(at("y1", head()), { pct: 6, url: "https://example.test/rate" });
+  assert.deepEqual(at(2020, head()), { pct: 50, url: "https://example.test/index" });
+  // The flash: a rate a month ahead, over an index that is not. A link that
+  // returned another month's digits would be worse than none.
+  assert.deepEqual(at("y1", head({ ref_period: "2026-12" })), { pct: 4, url: "" });
+  assert.deepEqual(at(2020, head({ ref_period: "2026-12" })).pct, 50);
+  for (const h of [
+    null,
+    head({ latest_index: { time: "2026-10", value: 149 } }),
+    head({ index_by_year: {} }),
   ]) {
-    const r = at(2020, h, cats);
-    assert.equal(r.allItems, null, why);
-    assert.equal(r.reweighted, true, `${why}: the basket's name does not depend on the headline`);
+    assert.deepEqual(at(2020, h), { pct: 25, url: "" });
   }
+  assert.deepEqual(averageRate({ headline: head(), categories: [], anchor: "y1" }), {
+    pct: 0,
+    url: "",
+  });
+});
+
+test("the verdict judges the basket, and never against the two figures it stands over", () => {
+  const say = (mine, average, alike = average) => basketVerdict({ mine, average, alike });
+  assert.equal(say(7, 6, 5.8), "dearer");
+  assert.equal(say(4.2, 6, 5.8), "cheaper");
+  assert.equal(say(6.1, 6, 5.8), "close");
+  assert.equal(say(5.4, 6, 5.8), "close", "0.4 points either way is nothing a reader can feel");
+  // Since 2020 Eurostat's re-weighted index sits two points over the same
+  // basket priced one way, and that is no reader's doing.
+  assert.equal(say(41.3, 43, 41.2), "close");
+  assert.equal(say(42.5, 43, 38), "close", "«повече» over a figure that is lower");
+  assert.equal(say(6.01, 6.02, 5.2), "close", "«повече» over two equal figures");
+  assert.equal(say(46, 43, 41.2), "dearer");
 });
 
 // ---------------------------------------------------------------------------
 // THE RANKED LIST — the column has to add up to what the sentence claims
 // ---------------------------------------------------------------------------
 
-test("rankedSplit keeps Σ(shown) + rest === π exactly", () => {
-  // `contributions` is an exact decomposition of the user's inflation, and
-  // COPY.rankLead tells the reader so. The list is capped at eight rows, so
-  // without the remainder the visible column stops short — which is what it
-  // did: 5.1 points on screen under a sentence promising 5.4.
+test("the ranked column reaches the sum over it, folded or not", () => {
+  // The heading says «€ на месец» under «≈ 63 € повече на месец», and somebody
+  // will add the column up. The average basket's rows are the harder case: their
+  // headline is Eurostat's and not their own sum.
   const cats = read("hicp_categories")?.categories;
-  if (!cats) return;
+  const head = read("hicp_headline");
+  if (!cats || !head) return;
   const amounts = cats.map((c) => c.weight_pct);
-  const ranked = contributions({
-    divisions: cats,
-    amounts,
-    splits: [],
-    anchor: "y1",
-    spendable: 900,
-  });
-  const pi = personalInflationDetailed(amounts, cats, [], "y1", 0);
-  const { shown, restN, restPp } = rankedSplit(ranked);
-
-  const drawn = shown.reduce((s, r) => s + r.contributionPp, 0);
-  assert.ok(
-    near(drawn + restPp, pi, 1e-9),
-    `shown ${drawn} + rest ${restPp} = ${drawn + restPp}, but the sentence says ${pi}`
-  );
-  // The bug this replaces: enough divisions score that rows really are folded.
-  assert.ok(restN > 0, "the default BG basket must exercise the remainder path");
-  assert.ok(shown.length <= RANK_ROWS_SHOWN);
+  const mine = amounts.map((w, i) => (i % 2 ? w * 2 : w / 2));
+  const spendable = 900;
+  for (const anchor of ["y1", EURO_BASE_YEAR, ...anchorYears(cats)]) {
+    for (const [basket, total] of [
+      [amounts, averageRate({ headline: head, categories: cats, anchor }).pct],
+      [mine, personalInflation(mine, cats, [], anchor)],
+    ]) {
+      const ranked = contributions({
+        divisions: cats,
+        amounts: basket,
+        anchor,
+        spendable,
+        total,
+      });
+      const { shown, count, rest } = rankedSplit(ranked);
+      const column = shown.reduce((s, r) => s + r.eurPerMonth, 0) + rest.eurPerMonth;
+      assert.ok(near(column, extraPerMonth(spendable, total), 1e-9), `${anchor}: ${column}`);
+      assert.equal(shown.length, RANK_ROWS_SHOWN);
+      assert.equal(count, shown.length + rest.n);
+    }
+  }
 });
 
-test("rankedSplit folds sub-threshold rows into the remainder, never off the page", () => {
-  // A row too small to draw still carries points. Computing the remainder
-  // from the *drawable* rows instead of all of them re-opens the same hole
-  // one decimal further down.
-  const rows = [
-    { contributionPp: 3 },
-    { contributionPp: 2 },
-    { contributionPp: 1 },
-    { contributionPp: 0.001 },
-    { contributionPp: 0.002 },
-  ];
-  const { shown, restN, restPp } = rankedSplit(rows, 3);
-  assert.equal(shown.length, 3);
-  assert.equal(restN, 2);
-  assert.ok(near(restPp, 0.003, 1e-12), `sub-threshold points vanished: ${restPp}`);
-});
-
-test("rankedSplit is a no-op tail when everything fits", () => {
-  const rows = [{ contributionPp: 2 }, { contributionPp: 1 }];
-  const { shown, restN, restPp } = rankedSplit(rows, 8);
-  assert.equal(shown.length, 2);
-  assert.equal(restN, 0);
-  assert.ok(near(restPp, 0, 1e-12));
-});
-
-test("rankedSplit survives an empty or missing list", () => {
+test("rankedSplit never folds one group alone, and draws no group nobody buys", () => {
+  const rows = (n) => Array.from({ length: n }, (_, i) => ({ share: 0.1, eurPerMonth: n - i }));
+  assert.equal(rankedSplit(rows(4), 3).shown.length, 4, "«останалите 1 групи»");
+  assert.equal(rankedSplit(rows(4), 3).rest.n, 0);
+  assert.equal(rankedSplit(rows(5), 3).shown.length, 3);
+  assert.deepEqual(rankedSplit(rows(5), 3).rest, { n: 2, eurPerMonth: 3 });
+  assert.equal(rankedSplit(rows(2), 3).shown.length, 2);
+  const unspent = [...rows(2), { share: 0, eurPerMonth: 0 }];
+  assert.equal(rankedSplit(unspent, 5).count, 2);
   for (const input of [[], null, undefined]) {
-    const { shown, restN, restPp } = rankedSplit(input);
-    assert.deepEqual(shown, []);
-    assert.equal(restN, 0);
-    assert.equal(restPp, 0);
+    assert.deepEqual(rankedSplit(input), { shown: [], count: 0, rest: { n: 0, eurPerMonth: 0 } });
   }
 });
 
