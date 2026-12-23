@@ -2956,7 +2956,7 @@ test("the index's base year is never called the start of the series", () => {
 
   // And the two clarifications the chart cannot do without, in both languages.
   //
-  // The first is the page-level one — the base is a yardstick, not a beginning.
+  // The first is the page-level one: the data starts before the base year.
   // It is asserted loosely, over the whole page, because more than one section
   // says it and any of them serves a reader who lands there.
   //
@@ -2966,15 +2966,17 @@ test("the index's base year is never called the start of the series", () => {
   // leaves the left third of the plot unreadable, because a reading under the
   // reference line means nothing to somebody who thinks the line is the origin.
   for (const [lang, says] of [
-    ["BG", /мерилото,?\s*а\s*не\s*начало/iu],
-    ["EN", /yardstick\s+(?:rather\s+than|and\s+not|not)\s+the\s+(?:start|beginning)/i],
+    ["BG", /средното за .{0,60}, но[^\p{L}]+данните[^\p{L}]+започват[^\p{L}]+по-рано/iu],
+    [
+      "EN",
+      /the average for .{0,60}, but[^\p{L}]+the[^\p{L}]+data[^\p{L}]+starts[^\p{L}]+earlier/iu,
+    ],
   ]) {
     assert.match(
       MARKET_FLAT,
       says,
-      `the ${lang} copy no longer says the base year is the yardstick rather than the ` +
-        "start of the series. Without it a reader takes the base for the first year the " +
-        "data exists."
+      `the ${lang} copy no longer says the data starts before the base year. ` +
+        "Without it a reader takes the base for the first year the data exists."
     );
   }
 

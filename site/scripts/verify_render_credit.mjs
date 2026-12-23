@@ -526,13 +526,13 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     assert.ok(Math.abs(interest - (total - 100000)) < 0.011, `the interest line is ${interest}`);
     // The receipt names the published rate as the average it is, and under the
     // box somebody borrowing for a car is told that loan's own average.
-    assert.match(await rateRow(page), /^Лихва, средната за/);
+    assert.match(await rateRow(page), /^Средна лихва за/);
     const beside = await page.locator("#crRate-src").innerText();
     assert.equal(figure(/[\d,]+%/.exec(beside)[0]), published("credit").consumer.value_pct, beside);
     // A press under it says which of an offer's two numbers belongs in the box.
     const kind = await rateKind(page);
-    assert.match(kind, /Тук пиши лихвата\. Другият, ГПР,/, `the line under the box: «${kind}»`);
-    assert.doesNotMatch(kind, /делена на 12/);
+    assert.match(kind, /Тук напиши лихвата\. Другият, ГПР,/, `the line under the box: «${kind}»`);
+    assert.doesNotMatch(kind, /една дванадесета/);
     // The split under it reads year by year from the keyboard, the newest
     // year first, and every column is one year.
     const pane = page.locator(".split-fig svg.pane");
@@ -739,7 +739,7 @@ test("the two questions invert each other, at either kind of rate", { skip }, as
     await page.fill("#crRate", "2,43");
     assert.ok(Math.abs((await answer(page)) - 445.0996) < 0.006, `${await answer(page)}`);
     const kind = await rateKind(page);
-    assert.match(kind, /делена на 12/, `the line under the box: «${kind}»`);
+    assert.match(kind, /една дванадесета/, `the line under the box: «${kind}»`);
     assert.match(await rateRow(page), /^Лихвата по твоя договор/);
     await inverts(page, "at the reader's own rate");
     await page.fill("#crRate", "3,1");
@@ -748,7 +748,7 @@ test("the two questions invert each other, at either kind of rate", { skip }, as
     await page.locator(".ask button.back").click();
     assert.equal(figure(await page.inputValue("#crRate")), PUBLISHED_RATE);
     assert.ok(Math.abs((await answer(page)) - annuity(100000, PUBLISHED_RATE, 25)) < 0.006);
-    assert.match(await rateRow(page), /^Лихва, средната за/);
+    assert.match(await rateRow(page), /^Средна лихва за/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
