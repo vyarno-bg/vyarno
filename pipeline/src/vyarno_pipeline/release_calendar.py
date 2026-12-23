@@ -491,6 +491,16 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             bands=SOFIA_BANDS,
             observed="2026-07-27 11:40 Sofia",
         ),
+        Release(
+            label="БНБ s_ir_loan_nbf_hh_bg.xlsx — new housing loans by rate fixation",
+            url=f"{BNB_DOWNLOAD}/s_ir_loan_nbf_hh_bg.xlsx",
+            marker=HTTP_LAST_MODIFIED,
+            tz=EET,
+            months=(),
+            days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
+            bands=SOFIA_BANDS,
+            observed="2026-07-27 11:36 Sofia",
+        ),
     ),
     "credit": (
         Release(
@@ -540,14 +550,14 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             observed="2026-07-27 11:41 Sofia",
         ),
         Release(
-            label="БНБ s_ir_loan_nbf_hh_bg.xlsx — non-financial household loans",
-            url=f"{BNB_DOWNLOAD}/s_ir_loan_nbf_hh_bg.xlsx",
+            label="БНБ s_ir_loan_oa_hh_bg.xlsx — household balances by purpose",
+            url=f"{BNB_DOWNLOAD}/s_ir_loan_oa_hh_bg.xlsx",
             marker=HTTP_LAST_MODIFIED,
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=SOFIA_BANDS,
-            observed="2026-07-27 11:36 Sofia",
+            observed="2026-07-27 11:40 Sofia",
         ),
     ),
     "region-salary": (

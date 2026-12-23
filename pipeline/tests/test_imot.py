@@ -15,12 +15,14 @@ silently.
 
 from __future__ import annotations
 
+import json
 import re
+from datetime import date
 from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import clock
+from vyarno_pipeline import cli, clock
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS_BY_CODE, SOFIA_OBLAST_CODE
 from vyarno_pipeline.sources import imot
 from vyarno_pipeline.sources.imot import (
@@ -470,6 +472,35 @@ def _row(region, years: dict[int, int]):
         if y != THIS_YEAR
     ]
     return build_city_row(region, current, historical, THIS_YEAR)
+
+
+@pytest.mark.parametrize(
+    ("snapshot", "newest"),
+    [("30.12.2026", 2026), ("4.1.2027", 2027), (None, 2027)],
+)
+def test_the_newest_year_is_the_snapshot_s_and_not_the_run_s(
+    snapshot: str | None, newest: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run on 2 January still reads December's prices, and the archive already
+    serves that December's year: filed under the new one, every city shows a
+    year in which nothing moved."""
+    asked = []
+
+    def archive(region, year: int) -> dict:
+        asked.append(year)
+        return {"year": year, "districts": _districts(20, base=year), "n_dropped": 0}
+
+    page = {"url": city_url(RUSE), "districts": _districts(20, base=3000), "n_dropped": 0}
+    monkeypatch.setattr(cli, "PRICED_REGIONS", [RUSE])
+    monkeypatch.setattr(cli, "_IMOT_REQUEST_SPACING_S", 0)
+    monkeypatch.setattr(cli, "fetch_city_prices", lambda _: {**page, "snapshot_date": snapshot})
+    monkeypatch.setattr(cli, "fetch_city_prices_for_year", archive)
+
+    cli._refresh_city_price(tmp_path, date(2027, 1, 2))
+    row = json.loads((tmp_path / cli.CITY_PRICE_FILE).read_text("utf-8"))["cities"][0]
+    assert row["historical"][-1]["year"] == newest
+    assert row["historical"][-1]["eur_per_m2_median"] == row["eur_per_m2_median"]
+    assert max(asked) == newest - 1
 
 
 def test_the_city_row_carries_both_published_names_and_its_own_source_url() -> None:

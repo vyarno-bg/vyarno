@@ -861,7 +861,7 @@ def _city(code="varna", **over):
         "bg_name": "Варна",
         "en_name": "Varna",
         "source_url": "https://www.imot.bg/sredni-ceni/prodazhbi-varna",
-        "snapshot_date": "15.07.2026",
+        "snapshot_date": "15.07.2024",
         "n_districts": 65,
         "n_dropped": 0,
         "eur_per_m2_median": 1250.0,
@@ -979,6 +979,12 @@ def test_city_gate_rejects_a_headline_level_the_chart_disagrees_with():
     that agrees with itself too."""
     with pytest.raises(ValidationError, match="but its newest published year"):
         validate_city_price([_city(eur_per_m2_median=1450.0)], _COVERED)
+
+
+def test_city_gate_refuses_a_december_snapshot_filed_under_january_s_year():
+    with pytest.raises(ValidationError, match=r"28\.12\.2023 under 2024"):
+        validate_city_price([_city(snapshot_date="28.12.2023")], _COVERED)
+    validate_city_price([_city(snapshot_date=None)], _COVERED)
 
 
 def test_city_gate_admits_a_city_with_no_history_at_all():

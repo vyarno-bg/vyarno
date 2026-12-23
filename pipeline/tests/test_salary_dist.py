@@ -42,7 +42,7 @@ SES_BG_2022 = {
     "ref_year": "2022",
     "dataset": "earn_ses_monthly",
     "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
-    "api_url": ses_api_url("BG"),
+    "api_url": ses_api_url("2022"),
     "population": SES_POPULATION,
     "d1": 376.0,
     "median": 705.0,

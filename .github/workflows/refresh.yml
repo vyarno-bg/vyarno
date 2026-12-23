@@ -16,7 +16,8 @@
 # The pipeline's exit codes drive the rest of the workflow:
 #   0 — published, JSON written
 #   2 — input/transform error (upstream shape changed)
-#   3 — a validation gate failed
+#   3 — a validation gate failed, or `refresh-report` found a period older than
+#       the one on main
 #   4 — network/HTTP that another attempt will not cure: a 404, a TLS chain
 #   5 — the publisher answered none of three attempts. The run ends GREEN with
 #       a warning, since nothing here is broken; `watch.py` reads the step that

@@ -340,7 +340,9 @@ figures on a later day writes the same payload with a later date on it, and
 `refresh_report.py` is what tells those two apart: it drops the fields the
 pipeline stamps with the run date, at every depth, and compares the rest against
 what is committed. A pull request that moves no
-number would spend a deploy, or a person's review, on nothing.
+number would spend a deploy, or a person's review, on nothing. The same
+comparison refuses a payload older than the committed one, with exit 3 and no
+branch ([`validation-gates.md`](./validation-gates.md) §"The period gate").
 
 **A published figure reaches a reader through a merge and no other way, and a
 green gate run plus green CI now makes that merge.** The refresh arms its own

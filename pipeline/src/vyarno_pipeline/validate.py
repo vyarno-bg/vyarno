@@ -787,6 +787,14 @@ def validate_city_price(cities: list[dict], covered_codes: list[str]) -> None:
                 f"different samples."
             )
         if history:
+            # December's prices filed under January's year read as twelve
+            # months in which nothing moved, in every city at once.
+            snapshot = c.get("snapshot_date")
+            if snapshot and int(snapshot[-4:]) != years[-1]:
+                raise ValidationError(
+                    f"city prices: {code!r} files имот.bg's snapshot of {snapshot} "
+                    f"under {years[-1]}, so its newest year is another year's prices."
+                )
             if c.get("baseline_year") != years[0]:
                 raise ValidationError(
                     f"city prices: {code!r} names {c.get('baseline_year')} as its "

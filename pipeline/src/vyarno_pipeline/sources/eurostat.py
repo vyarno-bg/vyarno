@@ -50,7 +50,7 @@ reshaped response fails loudly instead of publishing a partial basket.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any, NamedTuple
 
 import httpx
@@ -316,8 +316,8 @@ def fetch_hicp_index_bg(
     return cube
 
 
-def fetch_hicp_weights_bg(geo: str = "BG", last_periods: int = 1) -> HicpCube:
-    """Annual HICP **item weights** (per-thousand) for the most recent year.
+def fetch_hicp_weights_bg(geo: str = "BG") -> HicpCube:
+    """Annual HICP **item weights** (per-thousand) for the newest whole vintage.
 
     Source: `prc_hicp_iw` — the ECOICOP **ver.2** weights cube, keyed by
     `coicop18`, the same dimension `prc_hicp_minr` uses. This is the whole
@@ -328,16 +328,18 @@ def fetch_hicp_weights_bg(geo: str = "BG", last_periods: int = 1) -> HicpCube:
 
     Values are per-thousand (all divisions sum to 1000; CP00/TOTAL is 1000);
     the transform converts to percent. Rows carry `time` = the weight year,
-    which the reconciliation gate checks against the rate month's year.
+    which the reconciliation gate checks against the rate month's year, so a
+    vintage Bulgaria is late with stops a full release there and a flash not.
     """
     payload = _get(
         f"{BASE}/{IW_DATASET}",
-        {"format": "JSON", "lang": "EN", "geo": geo, "lastTimePeriod": last_periods},
+        {"format": "JSON", "lang": "EN", "geo": geo, "lastTimePeriod": FILLED_LOOKBACK},
         timeout=60.0,
     )
     cube = _to_cube(payload, IW_DATASET)
-    _require_codes(cube, ["CP00", *CP_DIVISIONS])
-    return cube
+    basket = ["CP00", *CP_DIVISIONS]
+    _require_codes(cube, basket)
+    return cube._replace(rows=_newest_filled(cube.rows, "coicop", basket, IW_DATASET))
 
 
 def group_codes_in_basket(weights: HicpCube) -> list[str]:
@@ -362,6 +364,37 @@ def _latest_time(rows: list[dict[str, Any]]) -> str:
     if not rows:
         raise ValueError("no rows to take a latest period from")
     return max(str(r["time"]) for r in rows)
+
+
+# `lastTimePeriod=1` is the newest period of the CUBE, and Eurostat load the
+# members one by one: for weeks that period holds other countries and not
+# Bulgaria, and the answer is 200 with an empty `value`. So a survey is asked
+# for its last few periods and read at the newest one that has our figures.
+FILLED_LOOKBACK = 5
+
+
+def _newest_filled(
+    rows: list[dict[str, Any]], dim: str, codes: Iterable[str], dataset: str
+) -> list[dict[str, Any]]:
+    """The rows of the newest period that carries every one of `codes` on `dim`.
+
+    A period with some of them is one still being loaded, so the last whole one
+    is read. None at all is a wrong filter or a split that moved, and raises.
+    """
+    wanted = set(codes)
+    have: dict[str, set[str]] = {}
+    for r in rows:
+        if r.get("value") is not None:
+            have.setdefault(str(r["time"]), set()).add(str(r[dim]))
+    filled = [period for period, carried in have.items() if wanted <= carried]
+    if not filled:
+        lacks = {period: sorted(wanted - carried) for period, carried in sorted(have.items())}
+        raise ValueError(
+            f"{dataset}: no period of the last {FILLED_LOOKBACK} carries every {dim} code this "
+            f"reads; each lacks {lacks or 'all of them'}. A filter that matches nothing "
+            f"answers 200, so this is a wrong code or a split Eurostat changed."
+        )
+    return [r for r in rows if str(r["time"]) == max(filled)]
 
 
 # -------------------------------------------------------------------
@@ -401,14 +434,16 @@ SES_POPULATION = (
 )
 
 
-def _ses_params(geo: str) -> dict[str, Any]:
-    return {"format": "JSON", "lang": "EN", "geo": geo, "lastTimePeriod": 1, **SES_MONTHLY_SLICE}
+def _ses_params(geo: str, when: dict[str, Any]) -> dict[str, Any]:
+    return {"format": "JSON", "lang": "EN", "geo": geo, **when, **SES_MONTHLY_SLICE}
 
 
-def ses_api_url(geo: str = "BG") -> str:
-    """The exact query `fetch_ses_earnings_bg` sends, so the payload's link
-    returns the four figures it prints rather than the cube's default table."""
-    return str(httpx.URL(f"{BASE}/{SES_MONTHLY_DATASET}", params=_ses_params(geo)))
+def ses_api_url(ref_year: str, geo: str = "BG") -> str:
+    """The query for the wave `fetch_ses_earnings_bg` read, named by its year:
+    the payload's link goes on returning the four figures it prints after the
+    next wave is loaded, where the cube's default table shows other slices."""
+    params = _ses_params(geo, {"time": ref_year})
+    return str(httpx.URL(f"{BASE}/{SES_MONTHLY_DATASET}", params=params))
 
 
 # indic_se code → our field name. EUR (not PPS) to match the rest of the SPA.
@@ -438,31 +473,26 @@ def fetch_ses_earnings_bg(geo: str = "BG") -> dict[str, Any]:
     `transform.build_ses_shape_ladder` fills the gaps between these three
     points and publishes the result at SES's own level; the re-level onto
     НСИ's national average happens in the reader's browser, so each published
-    file stays with one publisher. Raises if any of the four indicators is
-    missing for the latest year — loud beats silently wrong.
+    file stays with one publisher. Reads the newest wave that carries all four
+    indicators and raises where none does.
     """
-    rows = _cube_to_rows(_get(f"{BASE}/{SES_MONTHLY_DATASET}", _ses_params(geo)))
-    if not rows:
-        raise ValueError(f"SES {SES_MONTHLY_DATASET} returned no rows for {geo}")
-    latest = max(r["time"] for r in rows)
-    vals: dict[str, float] = {}
-    for r in rows:
-        if r.get("time") != latest:
-            continue
-        ind = r.get("indic_se")
-        if ind in SES_INDICATORS and r.get("value") is not None:
-            vals[SES_INDICATORS[ind]] = float(r["value"])
-    missing = [name for name in ("d1", "median", "mean", "d9") if name not in vals]
-    if missing:
-        raise ValueError(f"SES {SES_MONTHLY_DATASET} BG missing {missing} for {latest}")
+    params = _ses_params(geo, {"lastTimePeriod": FILLED_LOOKBACK})
+    rows = _cube_to_rows(_get(f"{BASE}/{SES_MONTHLY_DATASET}", params))
+    wave = _newest_filled(rows, "indic_se", SES_INDICATORS, SES_MONTHLY_DATASET)
+    ref_year = str(wave[0]["time"])
+    vals = {
+        SES_INDICATORS[r["indic_se"]]: float(r["value"])
+        for r in wave
+        if r["indic_se"] in SES_INDICATORS
+    }
     return {
-        "ref_year": str(latest),
+        "ref_year": ref_year,
         "dataset": SES_MONTHLY_DATASET,
         "source_url": (
             f"https://ec.europa.eu/eurostat/databrowser/view/{SES_MONTHLY_DATASET}"
             "/default/table?lang=en"
         ),
-        "api_url": ses_api_url(geo),
+        "api_url": ses_api_url(ref_year, geo),
         "population": SES_POPULATION,
         **vals,
     }
@@ -901,6 +931,9 @@ def fetch_construction_bg(geo: str = "BG") -> ConstructionCubes:
 # many people are paying more for housing than they can carry", which is the
 # half of the market the transaction series cannot see.
 TENURE_DATASET = "ilc_lvho02"  # own / own-with-mortgage / rent
+# What the payload cannot do without. `OWN_NL` and `RENT_FR` are published too,
+# and are null where Eurostat withhold them.
+TENURE_REQUIRED: tuple[str, ...] = ("TOTAL", "OWN", "OWN_L", "RENT", "RENT_MKT")
 CENSUS_DWELLINGS_DATASET = "cens_21dwob_r3"  # occupied vs unoccupied, 2021 census
 HOUSING_OVERBURDEN_DATASET = "ilc_lvho07a"  # households spending >40% of income on housing
 
@@ -916,7 +949,8 @@ def fetch_housing_structure_bg(geo: str = "BG") -> dict[str, CubeFetch]:
       `RENT`, `RENT_MKT`, `RENT_FR`) crossed with household composition and
       poverty status. `hhcomp=TOTAL` and `rskpovth=TOTAL` are the whole
       population; leaving either unpinned returns 357 cells and the transform
-      would have to guess which one is the country.
+      would have to guess which one is the country. It is asked for a few years
+      and read at the newest whole one, which the published query then names.
     - **the census** splits by occupancy AND building type, so `building=TOTAL`
       is what "all dwellings" means. `housing=DW_NOC` alone is the unoccupied
       count; against `DW` it is the share that stood empty.
@@ -932,7 +966,7 @@ def fetch_housing_structure_bg(geo: str = "BG") -> dict[str, CubeFetch]:
             "hhcomp": "TOTAL",
             "rskpovth": "TOTAL",
             "unit": "PC",
-            "lastTimePeriod": 1,
+            "lastTimePeriod": FILLED_LOOKBACK,
         },
         CENSUS_DWELLINGS_DATASET: {"geo": geo, "building": "TOTAL", "unit": "NR"},
         HOUSING_OVERBURDEN_DATASET: {
@@ -953,6 +987,10 @@ def fetch_housing_structure_bg(geo: str = "BG") -> dict[str, CubeFetch]:
                 f"that returns 200 with an empty cube, so an empty response here "
                 f"is a wrong dimension code rather than a country with no data."
             )
+        if dataset == TENURE_DATASET:
+            rows = _newest_filled(rows, "tenure", TENURE_REQUIRED, dataset)
+            del params["lastTimePeriod"]
+            params["time"] = str(rows[0]["time"])
         out[dataset] = CubeFetch(
             rows, dataset, house_api_url(dataset, params), house_dataset_url(dataset)
         )
