@@ -69,12 +69,23 @@ const HEAD = {
   disclaimer: { bg: "Уговорка", en: "Disclaimer" },
 };
 
+/**
+ * What parts two fields, and a number's whole from its decimals. A spreadsheet
+ * on a Bulgarian desktop splits on «;» and reads 43.1 as a word, which a sum or
+ * a chart then leaves out without saying so.
+ */
+const SIGNS = { bg: { field: ";", decimal: "," }, en: { field: ",", decimal: "." } };
+
 /** One CSV field: quoted when it has to be, its quotes doubled (RFC 4180). */
-export function csvField(value) {
+export function csvField(value, lang) {
   if (value === null || value === undefined) return "";
-  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  const { field, decimal } = SIGNS[lang];
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? String(value).replace(".", decimal) : "";
+  }
   const s = String(value);
-  return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  const quoted = [field, '"', "\r", "\n"].some((sign) => s.includes(sign));
+  return quoted ? `"${s.replaceAll('"', '""')}"` : s;
 }
 
 /**
@@ -121,12 +132,8 @@ export function csvText(doc, lang) {
     head.push([HEAD.changed[lang], doc.changed[lang]]);
     if (terms.disclaimer) head.push([HEAD.disclaimer[lang], terms.disclaimer[lang]]);
   }
-  const lines = [
-    ...head.map((row) => row.map(csvField).join(",")),
-    "",
-    doc.columns.map(csvField).join(","),
-    ...doc.rows.map((row) => row.map(csvField).join(",")),
-  ];
+  const line = (row) => row.map((value) => csvField(value, lang)).join(SIGNS[lang].field);
+  const lines = [...head.map(line), "", line(doc.columns), ...doc.rows.map(line)];
   return `${lines.join("\r\n")}\r\n`;
 }
 

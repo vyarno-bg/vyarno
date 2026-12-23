@@ -71,13 +71,14 @@ export async function chartsRead(page, { main, width, charts }) {
 }
 
 /** One CSV line's fields, quotes undone (RFC 4180). */
-function fields(line) {
+export function fields(line, lang) {
+  const sign = lang === "en" ? "," : ";";
   const out = [""];
   for (let i = 0, quoted = false; i < line.length; i++) {
     const c = line[i];
     if (quoted && c === '"' && line[i + 1] === '"') out[out.length - 1] += line[i++];
     else if (c === '"') quoted = !quoted;
-    else if (c === "," && !quoted) out.push("");
+    else if (c === sign && !quoted) out.push("");
     else out[out.length - 1] += c;
   }
   return out;
@@ -176,8 +177,8 @@ export async function filesOffered(page, { main, route, lang }) {
 
     const lines = file.text.split("\r\n");
     const gap = lines.indexOf("");
-    const head = Object.fromEntries(lines.slice(0, gap).map(fields));
-    const [columns, ...rows] = lines.slice(gap + 1, -1).map(fields);
+    const head = Object.fromEntries(lines.slice(0, gap).map((line) => fields(line, lang)));
+    const [columns, ...rows] = lines.slice(gap + 1, -1).map((line) => fields(line, lang));
     const label = (k) => LABEL[k][lang];
     assert.equal(head[label("publisher")], REUSE.eurostat.name[lang], `#${at.anchor}`);
     assert.match(head[label("dataset")] ?? "", /^[a-z0-9_]+( [a-z0-9_]+)*$/, `#${at.anchor}`);
@@ -197,7 +198,7 @@ export async function filesOffered(page, { main, route, lang }) {
     for (const row of rows) {
       assert.equal(row.length, columns.length, `#${at.anchor}: ${row.join(",")}`);
       assert.ok(
-        row.some((f) => /^-?\d+(\.\d+)?$/.test(f)),
+        row.some((f) => (lang === "en" ? /^-?\d+(\.\d+)?$/ : /^-?\d+(,\d+)?$/).test(f)),
         `#${at.anchor}: ${row.join(",")}`
       );
     }
