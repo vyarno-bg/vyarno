@@ -87,7 +87,6 @@
     pathOf,
     plotX,
     plotY,
-    sparkY,
     tickAt,
     yearTicks,
   } from "./lib/plot.js";
@@ -233,17 +232,11 @@
   });
   const unemployment = $derived(unemploymentHistory(calc.data.unemployment));
 
-  /**
-   * The sentence and the six tiles at the top, each read in
-   * `view/country.js#countryFirstScreen`, under the payroll law in force on the
-   * reader's day like every other payroll figure here.
-   */
+  /** The opening sentence and the answers, `view/country.js#countryFirstScreen`. */
   const first = $derived(
     countryFirstScreen({
       hicpHeadline: calc.data.hicpHeadline,
       sectorSalary: calc.data.sectorSalary,
-      salaryDist: calc.data.salaryDist,
-      payroll: calc.payrollNow,
       unemployment: calc.data.unemployment,
     })
   );
@@ -253,9 +246,13 @@
    */
   const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
   const abs1 = (x) => fmt(Math.abs(x));
-  /** «година по-рано: …» under a tile, or nothing where no cell was printed. */
-  const yearAgo = (cell, write) =>
-    cell ? both((l) => t(COPY.mktTileYearAgo, l, { v: write(cell.value, l) })) : null;
+  const leastWage = $derived(moneyExact(calc.systemWedge.minWageGross));
+  const leastPay = $derived(
+    labelFrom(
+      both((l) => t(COPY.howLeastPay, l, { v: leastWage })),
+      calc.payrollNote
+    )
+  );
   /** The gazette issue that prints a payroll figure, or the year it is in force for. */
   const dvIssue = (gazette, year) =>
     gazette
@@ -284,18 +281,6 @@
       minWage: cite(wedge.minWageGazette),
     };
   });
-
-  /** The sparkline box, drawn 1:1 like `/market/`'s. */
-  const SP_W = 108,
-    SP_H = 26;
-  const sparkOf = (series) =>
-    series.points
-      .map(
-        (p, i) =>
-          `${i ? "L" : "M"}${plotX(i, series.points.length, SP_W).toFixed(2)} ` +
-          `${sparkY(p.value, series, SP_H).toFixed(2)}`
-      )
-      .join(" ");
 
   /**
    * The sections, as the row of links under the sentence, in the order a
@@ -474,25 +459,13 @@
   assembled from `$lang` would reach it in one language. `period` is the one
   the figure DESCRIBES, never the day we fetched it (P3, P4).
 -->
-{#snippet stat(value, label, source, href, period, change = null, spark = null)}
+{#snippet stat(value, label, source, href, period)}
   <div class="stat">
     <div class="sv">{value}</div>
     <div class="sl">
       <span class="l-bg">{label.bg}</span>
       <span class="l-en">{label.en}</span>
     </div>
-    {#if change}
-      <div class="sd">
-        <span class="l-bg">{change.bg}</span>
-        <span class="l-en">{change.en}</span>
-      </div>
-    {/if}
-    <!-- Its figures are in the section below, so it is not announced here. -->
-    {#if spark?.points?.length > 2}
-      <svg class="spark" viewBox="0 0 {SP_W} {SP_H}" aria-hidden="true">
-        <path class="plot-line" d={sparkOf(spark)} />
-      </svg>
-    {/if}
     <div class="ss">
       <!-- Two elements, so WHOSE a figure is can be read down the page by its
            weight. The separator sits between them and not in a `::before`,
@@ -662,9 +635,8 @@
     <span class="l-en">Inflation, wages and tax in Bulgaria</span>
   </h1>
 
-  <!-- What a reader came to ask, out of the tiles under it, so the sentence and
-       a tile cannot quote two periods. The tile has the average before tax, as
-       НСИ publish it; this has what reaches the hand. -->
+  <!-- What a reader came to ask, in one breath; whose figure each is and for
+       when stands in its own section. -->
   {#if first.inflation}
     {@const prices = way(first.inflation.value)}
     <p class="lead">
@@ -672,150 +644,23 @@
         За една година, до {periodLong(first.inflation.refPeriod, "bg")}, цените {#if prices === "up"}се
           вдигнаха с <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}паднаха с
           <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
-        {#if ten}Средната заплата е <b>{euro(ten.average.net, "bg")}</b> на месец на ръка.{:else if first.wage}Средната
-          заплата е
-          <b>{euro(first.wage.value, "bg")}</b> на месец преди данъци и осигуровки.{/if}
+        {#if ten}Средната заплата е <b>{euro(ten.average.net, "bg")}</b> на месец на ръка.{/if}
+        {#if first.unemployment}Безработицата е <b>{fmt(first.unemployment.value)}%</b>.{/if}
       </span>
       <span class="l-en">
         In the year to {periodLong(first.inflation.refPeriod, "en")} prices {#if prices === "up"}rose
           <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell
           <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
-        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{:else if first.wage}The
-          average wage is
-          <b>{euro(first.wage.value, "en")}</b> a month before tax and contributions.{/if}
+        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{/if}
+        {#if first.unemployment}Unemployment is <b>{fmt(first.unemployment.value)}%</b>.{/if}
       </span>
     </p>
   {/if}
 
-  <!-- The sections before the tiles, `/market/`'s order: at 360px six tiles
-       run past the first screen, and the way to a section may not. -->
   <CityMove
     label={t(COPY.tocNavK, $lang)}
     links={SECTIONS.map((s) => ({ href: s.href, label: t(s.label, $lang) }))}
   />
-
-  <div class="stats tiles">
-    {#if first.inflation}
-      {@render stat(
-        `${fmt(first.inflation.value)}%`,
-        COPY.howKHeadline,
-        COPY.srcEurostat,
-        first.inflation.apiUrl || ESTAT_HEADLINE_URL,
-        first.inflation.isFlash
-          ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
-          : when(first.inflation.refPeriod)
-      )}
-    {/if}
-    {#if first.sinceEuro}
-      {@render stat(
-        percentSigned(first.sinceEuro.value, 1, $lang),
-        COPY.howKSinceEuro,
-        COPY.howSrcOurEstat,
-        first.sinceEuro.apiUrl,
-        both((l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`)
-      )}
-    {/if}
-    {#if first.wage}
-      {@render stat(
-        money(first.wage.value),
-        COPY.howKNationalWage,
-        COPY.srcNsiWages,
-        first.wage.sourceUrl,
-        when(first.wage.refPeriod, first.wage.isPreliminary),
-        yearAgo(first.wage.yearAgo, (v, l) => euro(v, l)),
-        first.wage.spark
-      )}
-    {/if}
-    {#if first.medianNet}
-      {@render stat(
-        money(first.medianNet.value),
-        COPY.howKMiddleNet,
-        COPY.howSrcOurLadder,
-        first.medianNet.shapeUrl || ESTAT_SES_URL,
-        when(first.medianNet.refPeriod, first.medianNet.isPreliminary)
-      )}
-    {/if}
-    {#if first.minWage}
-      <!-- Its first day is on the tile: the row has no other word of it, and
-           nobody is owed this wage before then. -->
-      {@render stat(
-        moneyExact(first.minWage.value),
-        labelFrom(COPY.howKMinWage, calc.payrollNote),
-        COPY.howSrcDv,
-        first.minWage.sourceUrl || DV_URL,
-        dvIssue(first.minWage.gazette, first.minWage.year)
-      )}
-    {/if}
-    {#if first.unemployment}
-      {@render stat(
-        `${fmt(first.unemployment.value)}%`,
-        COPY.howKUnempShare,
-        COPY.srcEurostat,
-        ESTAT_UNEMPLOYMENT_URL,
-        when(first.unemployment.refPeriod),
-        yearAgo(first.unemployment.yearAgo, (v, l) => `${number(v, 1, l)}%`),
-        first.unemployment.spark
-      )}
-    {/if}
-  </div>
-  <!-- «От еврото насам» is a time, never a cause, and the tile has no room to
-       say so; the line under the row is the nearest place that does. -->
-  {#if first.sinceEuro}
-    <p class="ours">
-      <span class="l-bg">{COPY.howSinceEuroCause.bg}</span>
-      <span class="l-en">{COPY.howSinceEuroCause.en}</span>
-    </p>
-  {/if}
-  <!-- The two tiles of ours, each by what it is worked from. -->
-  {#if first.sinceEuro || first.medianNet}
-    <details class="method" id="tiles-how">
-      {@render summary(COPY.howMoreTiles)}
-      <p>
-        <span class="l-bg">
-          Под всяко число пише кой го е публикувал и за кога. „Наша сметка“ значи, че числото сме го
-          сметнали ние от публикуваните.
-          {#if first.sinceEuro}
-            Цените от еврото насам са от
-            <a href={httpUrl(first.sinceEuro.apiUrl)} target="_blank" rel="noopener">
-              индекса на цените на Евростат
-            </a>, последният месец спрямо {periodLong(first.sinceEuro.from, "bg")}
-          {/if}
-          {#if first.medianNet}
-            Заплатата по средата е от
-            <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
-              изследването на Евростат за заплатите
-            </a>
-            и от
-            <a href={httpUrl(first.medianNet.sourceUrl)} target="_blank" rel="noopener">
-              средната заплата на НСИ
-            </a>.
-          {/if}
-          <a href="/legal/#sources">{COPY.oursMoreK.bg} →</a>
-        </span>
-        <span class="l-en">
-          Each figure says who published it and for when. “Our calculation” means we worked it out
-          from the published ones.
-          {#if first.sinceEuro}
-            Prices since the euro come from
-            <a href={httpUrl(first.sinceEuro.apiUrl)} target="_blank" rel="noopener">
-              Eurostat's price index
-            </a>, the latest month against {periodLong(first.sinceEuro.from, "en")}.
-          {/if}
-          {#if first.medianNet}
-            The pay in the middle comes from
-            <a href={httpUrl(first.medianNet.shapeUrl)} target="_blank" rel="noopener">
-              Eurostat's pay survey
-            </a>
-            and
-            <a href={httpUrl(first.medianNet.sourceUrl)} target="_blank" rel="noopener">
-              NSI's average wage
-            </a>.
-          {/if}
-          <a href="{langHref('/legal/', 'en')}#sources">{COPY.oursMoreK.en} →</a>
-        </span>
-      </p>
-    </details>
-  {/if}
 
   <!--
     Every section is a question a neighbour asks, its answer in a sentence and
@@ -843,6 +688,45 @@
             What cost €100 in {periodLong(yearOn.from, "en")} cost
             <b>{money(yearOn.now, yearOn.now % 1 ? 2 : 0)}</b> in {periodLong(yearOn.to, "en")}.
           </span>
+        </p>
+        <p class="cap">
+          {@render cited(
+            COPY.srcEurostat,
+            first.inflation.apiUrl || ESTAT_HEADLINE_URL,
+            first.inflation.isFlash
+              ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
+              : when(first.inflation.refPeriod)
+          )}
+        </p>
+        <!-- Whoever kept cash or lent money years ago comes to this page first,
+             and one year's rate is no answer to them. -->
+        {@render route("/inflacia/", COPY.howToOldMoney)}
+      {/if}
+      {#if first.sinceEuro}
+        {@const euros = way(first.sinceEuro.value)}
+        <!-- A time and never a cause, and the sentence says so itself. -->
+        <p>
+          <span class="l-bg">
+            Откакто плащаме в евро, цените {#if euros === "up"}се вдигнаха с {abs1(
+                first.sinceEuro.value
+              )}%{:else if euros === "down"}паднаха с {abs1(first.sinceEuro.value)}%{:else}останаха
+              на нивото си{/if}. Дали е заради него, числото не казва.
+          </span>
+          <span class="l-en">
+            Since we began paying in euros prices have {#if euros === "up"}risen {abs1(
+                first.sinceEuro.value
+              )}%{:else if euros === "down"}fallen {abs1(first.sinceEuro.value)}%{:else}held level{/if}.
+            The figure does not say whether the euro is the reason.
+          </span>
+        </p>
+        <p class="cap">
+          {@render cited(
+            COPY.howSrcOurEstat,
+            first.sinceEuro.apiUrl,
+            both(
+              (l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`
+            )
+          )}
         </p>
       {/if}
       {#if years && years.peak.value >= 0.05}
@@ -1240,15 +1124,36 @@
       {#if ten}
         <p class="answer">
           <span class="l-bg">
-            Средната заплата е <b>{money(ten.average.gross)}</b> преди данъци и осигуровки, или
+            Средната заплата е <b>{money(ten.average.gross)}</b> на месец преди данъци и осигуровки,
+            или
             {money(ten.average.net)} на ръка. Около половината хора взимат на ръка под
             <b>{money(ten.middleNet)}</b>.
           </span>
           <span class="l-en">
-            The average wage is <b>{money(ten.average.gross)}</b> before tax and contributions, or
+            The average wage is <b>{money(ten.average.gross)}</b> a month before tax and
+            contributions, or
             {money(ten.average.net)} take-home. About half of people take home less than
             <b>{money(ten.middleNet)}</b>.
           </span>
+        </p>
+        {#if first.wage?.yearAgo}
+          <p>
+            <span class="l-bg">
+              Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки.
+            </span>
+            <span class="l-en">
+              A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions.
+            </span>
+          </p>
+        {/if}
+        <!-- The day it starts, while that day is ahead: nobody is owed it before. -->
+        <p class="least">
+          <!-- A Bulgarian date ends in a full stop of its own. -->
+          <span class="l-bg">{leastPay.bg}{calc.payrollNote.ahead ? "" : "."}</span>
+          <span class="l-en">{leastPay.en}.</span>
+        </p>
+        <p class="cap">
+          {@render cited(COPY.howSrcDv, acts.minWage.url, acts.minWage.when)}
         </p>
         {#if ten.underAverage > 5}
           <p>
@@ -1645,8 +1550,8 @@
             acts.ceiling.when
           )}
           {@render stat(
-            moneyExact(calc.systemWedge.minWageGross),
-            COPY.howKMinWage,
+            leastWage,
+            labelFrom(COPY.howKMinWage, calc.payrollNote),
             COPY.howSrcDv,
             acts.minWage.url,
             acts.minWage.when
@@ -2142,6 +2047,11 @@
     /* Below the section row as well, where it stays stuck (`CityMove.svelte`). */
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
   }
+  /* The row of sections closes with a rule of its own. */
+  #inflation {
+    margin-top: 0;
+    border-top: 0;
+  }
   p {
     margin: 10px 0 0;
     max-width: var(--measure);
@@ -2536,7 +2446,6 @@
 
   .cap a,
   .ours a,
-  #tiles-how a,
   .tool a,
   .onward a {
     color: var(--real-ink);
@@ -2545,7 +2454,6 @@
   }
   .cap a:hover,
   .ours a:hover,
-  #tiles-how a:hover,
   .tool a:hover,
   .onward a:hover {
     border-bottom-color: var(--real);
@@ -2590,21 +2498,7 @@
   .stats:empty {
     display: none;
   }
-  /* The six tiles: two across on a phone, three on a tablet, one row on a desk. */
-  .tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(max(9.375rem, 28%), 1fr));
-    gap: 18px 22px;
-    margin-top: 18px;
-  }
   @media screen and (min-width: 64em) {
-    .tiles {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    /* Six across is narrower than the figure's own step expects. */
-    .tiles .stat .sv {
-      font-size: min(var(--fs-figure), 2.75vw);
-    }
     .rises .of {
       width: 5rem;
     }
@@ -2623,31 +2517,11 @@
       font-size: var(--fs-body);
     }
   }
-  .tiles .sl {
-    font-size: var(--fs-small);
-  }
-  /* How the figure moved, a step quieter than what it is. */
-  .stat .sd {
-    margin-top: 6px;
-    font-size: var(--fs-small);
-    color: var(--ink-2);
-  }
-  /* `height: auto` keeps the box 1:1 rather than stretched to the tile: a
-     sparkline scaled on one axis and not the other is a distortion. */
-  .spark {
-    width: 108px;
-    height: auto;
-    display: block;
-    margin-top: 8px;
-  }
   /* The years' columns, in the hue every series on these pages is drawn in: an
      SVG rect with no fill is painted black, and black on the dark theme's paper
      is no chart at all. */
   .plot-bar {
     fill: var(--real);
-  }
-  .spark .plot-line {
-    stroke-width: 1.5;
   }
   /* Hung from a rule rather than drawn as a box: `docs/design.md` §"A figure is
      hung from a rule, not drawn in a box". */

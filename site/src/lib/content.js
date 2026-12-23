@@ -2296,11 +2296,12 @@ export const COPY = {
     bg: "максимален осигурителен доход: над него няма осигуровки",
     en: "maximum insurable income: no contributions above it",
   },
-  howKMinWage: { bg: "минимална брутна заплата", en: "minimum gross wage" },
-  howKNationalWage: {
-    bg: "средна заплата на месец, преди данъка и осигуровките",
-    en: "average monthly pay, before tax and contributions",
+  // `labelFrom` closes it with the day it starts, while that day is ahead.
+  howLeastPay: {
+    bg: "Минималната заплата е {v} на месец преди данъци и осигуровки",
+    en: "The minimum wage is {v} a month before tax and contributions",
   },
+  howKMinWage: { bg: "минимална брутна заплата", en: "minimum gross wage" },
   // «Средна», as /credit/ and the tiles say it: a bare rate beside a loan reads
   // as the one a bank would offer the reader.
   howKAar: {
@@ -2314,27 +2315,9 @@ export const COPY = {
     bg: "безработни от всички, които работят или търсят работа",
     en: "out of work, of everyone working or looking for work",
   },
-  // The first screen's two figures of ours. The middle of the pay ladder is
-  // modelled from a survey four years apart, so its label says «около», and
-  // says what the middle is: beside the average it is otherwise read as a
-  // second average.
-  howKSinceEuro: { bg: "цените от еврото насам", en: "prices since the euro" },
-  howKMiddleNet: {
-    bg: "под толкова на ръка на месец взимат около половината хора на заплата",
-    en: "about half the people on a salary take home less than this a month",
-  },
   howSrcOurEstat: {
     bg: "наша сметка от числата на Евростат",
     en: "our calculation from Eurostat's figures",
-  },
-  howSrcOurLadder: {
-    bg: "наша сметка от Евростат и НСИ",
-    en: "our calculation from Eurostat and NSI figures",
-  },
-  // «От еврото насам» is a time, never a cause (docs/math.md §"since the euro").
-  howSinceEuroCause: {
-    bg: "„От еврото насам“ значи откакто плащаме в евро. Дали е заради него, числото не казва.",
-    en: "“Since the euro” means since we began paying in euro. The figure does not say whether the euro is the reason.",
   },
   // The yearly columns in §инфлацията, said in words with every figure the
   // picture is read for. Years only: «{peakAt} г.» is the copy's, so the
@@ -2431,7 +2414,6 @@ export const COPY = {
   },
   // The labels of the one disclosure each section closes on: the question it
   // answers, and the table it holds.
-  howMoreTiles: { bg: "Откъде са числата", en: "Where the figures come from" },
   howMoreBasket: { bg: "Как е разделена кошницата", en: "How the basket is divided" },
   howMoreNumbers: {
     bg: "Как е сметнато и числата в таблица",
@@ -4001,6 +3983,10 @@ export const COPY = {
     en: "Why the deductions are what they are, and why a smaller part is taken from high pay",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
+  howToOldMoney: {
+    bg: "Колко струват днес парите отпреди години?",
+    en: "What is money from years ago worth today?",
+  },
   // `/how/`'s three sections with a counterpart on `/evropa/`, each to its
   // own ranking.
   howToEuInflation: {
