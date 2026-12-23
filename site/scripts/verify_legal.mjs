@@ -175,7 +175,7 @@ test("the release guard passes today, and goes red the day we take payment", () 
   assert.ok(
     !dueOnPayment.includes("vat"),
     "the VAT row fires on the first payment. ЗЕТ чл. 4, т. 8 is owed only " +
-      "while registered under ЗДДС, and the threshold is €51,130 a year."
+      "while registered under ЗДДС."
   );
   assert.ok(
     unpublishedIdentityFields({ ...paid, vatRegistered: true }, IDENTITY).includes("vat"),

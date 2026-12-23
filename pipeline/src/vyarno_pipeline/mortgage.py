@@ -463,7 +463,7 @@ def all_loans_in_euro(
 
     Before `euro_from` MIR count the loans made in lev and those made in euro
     apart. The euro ones grew to 119.64 m of 829.82 m in 2025-12, and 2025 read
-    from the lev series alone is 372 m of new lending short.
+    from the lev series alone is 432 m of new business short.
     """
     missing = sorted(p for p in lev if p < euro_from and p not in euro)
     if missing:
