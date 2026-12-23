@@ -221,7 +221,8 @@ the build asks for it.
    in the present tense on purpose: they state what is true today rather than
    promising a future, and that is what keeps them cheap to change.
 2. **A register entry needs something to enter.** `LEGAL_FORM.id` is
-   `natural_person`. ЗДДС registration is owed above €51,130 a year, which
+   `natural_person`. ЗДДС registration is owed above €60,000 a year from
+   1 January 2027, €70,000 from 2028 and €75,000 from 2029 (ДВ бр. 110/2026), which
    flips `vatRegistered` and publishes a ninth row.
 3. **The privacy notice covers the server before the feature reaches it.** A
    paid calculation running off the device processes what the reader typed,

@@ -422,8 +422,8 @@ export const UPSTREAMS = [
     // a source for data nobody can locate, which is the defect
     // `verify_wiring.mjs` guards from the method drawer's side.
     provides: {
-      bg: "Хармонизираният индекс на потребителските цени за България (ХИПЦ): официалната инфлация, 13-те групи на кошницата и техните тегла, индексът на цените по години и безработицата. Формата на разпределението на заплатите идва от изследването на структурата на заплатите.",
-      en: "Bulgaria's Harmonised Index of Consumer Prices (HICP): the official inflation figure, the 13 basket divisions with their weights, the price index by year and the unemployment rate. The shape of the pay distribution comes from the Structure of Earnings Survey.",
+      bg: "Инфлацията в България (хармонизираният индекс на потребителските цени, ХИПЦ): общата, по години, по 13-те групи и по отделни стоки и услуги, с теглата им. Безработицата. Сравненията с другите държави от ЕС. За жилищата: колко са купени и на каква цена, разрешителните за строеж, кой живее в свое, преброените жилища и населението по области. Средната заплата в по-стари години. Как се различават заплатите помежду си идва от изследването на структурата на заплатите.",
+      en: "Inflation in Bulgaria (the Harmonised Index of Consumer Prices, HICP): the total, by year, by the 13 groups and by single goods and services, with their weights. Unemployment. The comparisons with the other EU countries. On homes: how many were bought and at what price, building permits, who owns the home they live in, the homes counted in the census and the population by region. The average pay of earlier years. How far apart people's pay is comes from the Structure of Earnings Survey.",
     },
     requires: {
       bg: "Позволява възпроизвеждане и разпространение, включително с търговска цел, при посочване на Евростат като източник. Когато данните са адаптирани или преизчислени, това трябва ясно да е казано на крайния потребител и да е придружено от уговорка, че Евростат не носи отговорност. Затова показваме числата им непроменени, където може, описваме преработката до самото число, където не може, а уговорката стои по-долу.",
@@ -440,8 +440,8 @@ export const UPSTREAMS = [
     // disclosure saying «новоотпуснати» names a population the ЕЦБ do not
     // publish and the panel does not show.
     provides: {
-      bg: "Лихвата по новите споразумения за жилищни кредити в България (включително предоговарянето на съществуващ кредит) и годишният процент на разходите (ГПР) по същите споразумения: числата зад ипотечния панел.",
-      en: "The interest rate on new Bulgarian home-loan agreements, renegotiations of existing loans included, and the annual percentage rate of charge (APRC) on the same agreements: the figures behind the mortgage panel.",
+      bg: "Лихвата по новите споразумения за жилищни кредити в България (включително предоговарянето на съществуващ кредит) и годишният процент на разходите (ГПР) по тях. Също лихвите по потребителски кредити, овърдрафт, кредитни карти и депозити.",
+      en: "The interest rate on new Bulgarian home-loan agreements, renegotiations of existing loans included, and the annual percentage rate of charge (APRC) on them. Also the rates on consumer loans, overdrafts, credit cards and deposits.",
     },
     requires: {
       bg: "Информацията трябва да се възпроизвежда точно и ЕЦБ да е посочена като източник. Всяка промяна в нея се обявява. Данните са публично достъпни и безплатни на страницата на ЕЦБ.",
@@ -454,8 +454,8 @@ export const UPSTREAMS = [
     id: "bnb",
     name: { bg: "Българска народна банка (БНБ)", en: "Bulgarian National Bank (БНБ)" },
     provides: {
-      bg: "Средната лихва по действащия жилищен кредитен портфейл (независимото измерване, с което проверяваме числото на ЕЦБ) и надзорните ограничения за жилищните кредити: до 85% от цената на имота, до 50% от дохода за обслужване на дълга и до 30 години срок.",
-      en: "The average rate on the outstanding housing-loan book (the independent series we cross-check the ECB figure against) and the borrower-based limits on mortgages: up to 85% of the property price, up to 50% of income for debt service, and a 30-year maximum term.",
+      bg: "Средната лихва по жилищните кредити, които вече се изплащат (независимото измерване, с което проверяваме числото на ЕЦБ), за колко време е фиксирана лихвата по новите, колко дължат домакинствата и границите, в които банките дават жилищен кредит: каква част от цената на имота, каква част от дохода и за колко години най-много.",
+      en: "The average rate on the home loans already being repaid (the independent series we check the ECB figure against), how long the rate on new ones is fixed for, how much households owe, and the limits on mortgages: how much of the property's price, how much of the borrower's income and for how many years at most.",
     },
     requires: {
       bg: "Изрично разрешава разпространяване и възпроизвеждане на данни при условие, че се посочва източникът и материалът не се променя или изопачава.",
@@ -471,12 +471,12 @@ export const UPSTREAMS = [
       en: "National Statistical Institute of Bulgaria (НСИ)",
     },
     provides: {
-      bg: "Средната месечна брутна работна заплата за всяка от 28-те области и средната по икономически дейности. Общата за всички дейности в страната е числото, по което преизчисляваме сумите в подредбата на заплатите, за да отговарят на днешните нива.",
-      en: "The average monthly gross wage for each of the 28 oblasts, and the average by economic activity. The all-activities figure for the country is the one the amounts on the pay ladder are set from, so that they match today's levels.",
+      bg: "Средната месечна брутна работна заплата за всяка от 28-те области и средната по икономически дейности. Общата за всички дейности в страната е числото, по което преизчисляваме сумите в подредбата на заплатите, за да отговарят на днешните нива. Също с колко са се променили цените на жилищата, за страната и по градове, и продажбите по градове.",
+      en: "The average monthly gross wage for each of the 28 regions, and the average by economic activity. The all-activities figure for the country is the one the amounts on the pay ladder are set from, so that they match today's levels. Also how much home prices have changed, for the country and by city, and home sales by city.",
     },
     requires: {
-      bg: "Позволява възпроизвеждане, разпространяване и използване, включително с търговска цел, при условие че НСИ е посочен при всяко използване, и забранява разпространяването на производни и сборни произведения. Затова показваме числата на НСИ така, както са публикувани: средната заплата за тримесечие е тяхното число, а не наша сметка.",
-      en: "Permits reproduction, distribution and use, commercial included, provided NSI is named at every use, and forbids distributing derived and composite works. So we show NSI's figures exactly as published: the quarterly average wage is theirs, not one we computed.",
+      bg: "Позволява възпроизвеждане, разпространяване и използване, включително с търговска цел, при условие че НСИ е посочен при всяко използване, и забранява разпространяването на производни и сборни произведения. Затова показваме числата на НСИ така, както са публикувани. Сумите на ръка и годините заплата до тях са наша сметка.",
+      en: "Permits reproduction, distribution and use, commercial included, provided NSI is named at every use, and forbids distributing derived and composite works. So we show NSI's figures as published. The take-home sums and the years of pay beside them are our own arithmetic.",
     },
     url: "https://www.nsi.bg/en/statistical-data/179/569",
     termsUrl:
@@ -491,8 +491,8 @@ export const UPSTREAMS = [
     // started reading ЗБДОО's ТЗПБ appendix rather than transcribing it, the
     // honest answer for the labour-cost figures is «от акта».
     provides: {
-      bg: "Осигурителната вноска за фонд „Трудова злополука и професионална болест“ по икономически дейности, от приложението към Закона за бюджета на държавното обществено осигуряване, което я определя за годината. Тя е изцяло за сметка на работодателя и е единствената ставка в сметката за разхода за труд, която не е една и съща за всички. Също всяка такса и всеки данък на страницата за сделката с имот: тарифите за нотариалните такси и за таксите на Агенцията по вписванията, законите за ДДС, за местните данъци, за данъците върху доходите и за въвеждането на еврото, като всеки ред сочи текста, по който е сметнат.",
-      en: "The work-accident and occupational-disease contribution by economic activity, from the appendix to the State Social Insurance Budget Act that sets it for the year. It is the employer's alone, and the only rate in the labour-cost figures that is not the same for everybody. Also every fee and tax on the property deal page: the notary and Registry Agency tariffs, the VAT, local taxes, personal income tax and euro acts, each line linking the text it is worked out from.",
+      bg: "Минималната работна заплата, осигуровките, данъкът върху доходите, облекченията за деца и за хора с решение от ТЕЛК, обезщетенията от НОИ и удръжките от хонорар. Осигурителната вноска за фонд „Трудова злополука и професионална болест“ по икономически дейности, от приложението към Закона за бюджета на държавното обществено осигуряване, което я определя за годината. Тя е изцяло за сметка на работодателя и е единствената ставка в сметката за разхода за труд, която не е една и съща за всички. Също всяка такса и всеки данък на страницата за сделката с имот: тарифите за нотариалните такси и за таксите на Агенцията по вписванията, законите за ДДС, за местните данъци, за данъците върху доходите и за въвеждането на еврото, като всеки ред сочи текста, по който е сметнат.",
+      en: "The minimum wage, the social contributions, the income tax, the tax relief for children and for people with a TELK disability decision, the social insurance benefits and what is withheld from a fee. The work-accident and occupational-disease contribution by economic activity, from the appendix to the State Social Insurance Budget Act that sets it for the year. It is the employer's alone, and the only rate in the labour-cost figures that is not the same for everybody. Also every fee and tax on the property deal page: the notary and Registry Agency tariffs, the VAT, local taxes, personal income tax and euro acts, each line linking the text it is worked out from.",
     },
     requires: {
       bg: "Нищо. ЗАПСП чл. 4, т. 1 изключва нормативните актове от авторско право, така че текстът на закон не е ничий, за да се лицензира. Затова и редът „Данни от…“ в подножието не го изброява: той стои там, защото няколко от издателите го изискват като условие. Остава задължението към читателя, а не към издателя: числата сочат към самото приложение, с броя и датата на „Държавен вестник“, в който е обнародвано.",
@@ -701,8 +701,8 @@ const DOC_BODIES = [
             en: "The rest describes the site as it stands in this version of the document. Today the page loads nothing from anyone else's address. There is a visit counter and it is ours: it counts how many people came by in a day without learning who they are. There is no tracking script, no pixel and no cookie, neither ours nor anyone else's. The section “How visits are counted” below says exactly what the counter does. If we ever add anything else that runs in your browser or leaves anything in it, it gets its own section here and this document's version changes, in the same release, before the change reaches you, not after it.",
           },
           {
-            bg: "Затова страницата е кратка: описва малко, защото сайтът прави малко. Ако това се промени, страницата ще стане по-дълга, а не по-обща.",
-            en: "That is why this page is short: it describes little because the site does little. If that changes, this page gets longer rather than vaguer.",
+            bg: "Ако сайтът започне да прави нещо повече, ще го напишем тук.",
+            en: "If the site ever starts doing more, it will say so here.",
           },
         ],
       },
@@ -945,20 +945,20 @@ const DOC_BODIES = [
     sections: [
       {
         h: {
-          bg: "Пет източника и нито едно измислено число",
-          en: "Five sources and not one invented figure",
+          bg: "Пет източника, законът и нито едно измислено число",
+          en: "Five sources, the law and not one invented figure",
         },
         p: [
           {
-            bg: "Вярно не произвежда статистика. Взима публикувани данни от пет източника, проверява ги и ги показва с дата и връзка към първоизточника. Затова всяко число на сайта може да бъде проверено, включително срещу нас.",
-            en: "Vyarno produces no statistics. It takes published data from five sources, checks it, and shows it with a date and a link to the original. That is why every figure on the site can be checked, including against us.",
+            bg: "Вярно не произвежда статистика. Взима публикувани данни от пет източника и правилата от закона, проверява ги и ги показва с дата и връзка към първоизточника. Затова всяко число на сайта може да бъде проверено, включително срещу нас.",
+            en: "Vyarno produces no statistics. It takes published data from five sources and the rules from the law, checks them, and shows them with a date and a link to the original. That is why every figure on the site can be checked, including against us.",
           },
           {
-            // The last sentence points at the per-payload panel, not at a
-            // single date: one date across every payload can only describe one
-            // of them.
-            bg: "Данните не се дърпат от браузъра ти в момента, в който смяташ. Изтеглят се, преминават през проверки и се публикуват като файлове заедно със сайта, така че страницата да е бърза и числата да са едни и същи за всички. Горе на страницата има списък с всяко число, периода, за който се отнася, и деня, в който сме го изтеглили.",
-            en: "The data is not pulled from your browser at the moment of calculation. It is fetched, put through validation checks, and published as files alongside the site, so the page is fast and everyone sees the same figures. At the top of the page is a list of every figure, the period it refers to, and the day we fetched it.",
+            // The last sentence points at the page that dates each payload, not
+            // at one date: a date across all of them can only describe one.
+            html: true,
+            bg: 'Докато смяташ, браузърът ти не тегли нищо от Евростат и другите източници. Ние изтегляме данните предварително, проверяваме ги и ги публикуваме като файлове заедно със сайта, така че страницата да е бърза и числата да са едни и същи за всички. Кое число за кой период е и в кой ден сме го изтеглили, пише в <a href="/kalendar/">календара</a>.',
+            en: 'While you calculate, your browser fetches nothing from Eurostat or the other sources. We download the data beforehand, check it and publish it as files alongside the site, so the page is fast and everyone sees the same figures. The <a href="/en/kalendar/">calendar</a> says which period each figure is for and the day we fetched it.',
           },
         ],
         render: "upstreams",
@@ -990,8 +990,16 @@ const DOC_BODIES = [
         h: { bg: "Уговорка за преизчислените числа", en: "Disclaimer on the figures we recompute" },
         p: [
           {
-            bg: "Ценовият индекс на Евростат стои тук такъв, какъвто е публикуван: не го пребазираме и не го преизчисляваме. Наш е само изборът кои четения показваме: за всяка година вземаме декемврийското, а годините без декември изпадат. Едно число обаче е наистина преизчислено: подредбата на заплатите е моделирана от трите публикувани децила на изследването на структурата на заплатите, защото Евростат публикува само тях и нищо между тях. Обозначено е до самото число. Тежестите на групите в кошницата са на Евростат, но в проценти, а не в промилите, в които ги публикуват. Евростат не носи отговорност за тези наши преработки, нито за изводите, които някой прави от тях. Отговорността е наша. Числата на НСИ, БНБ и ЕЦБ се показват така, както са публикувани. Кварталните цени на имот.bg също, но имот.bg не публикува обща стойност за нито един град. Числото за града на тази страница е медианата на техните квартални цени, а промяната спрямо базовата година сравнява същата медиана с медианата за онази година. Двете числа са наши.",
-            en: "Eurostat's price index stands here as published: we do not rebase it and we do not recompute it. What is ours is only the choice of which readings to show: for each year we take the December one, and a year without a December drops out. One figure is genuinely recomputed: the pay ladder is modelled from the three published deciles of the Structure of Earnings Survey, because those three are all Eurostat publishes and there is nothing in between them. It is marked as such next to the figure. The basket weights are Eurostat's, shown in percent rather than the per-thousand they publish. Eurostat bears no responsibility for that work of ours, nor for any conclusion drawn from it. The responsibility is ours. The figures from NSI, BNB and the ECB are shown as published. So are imot.bg's per-district prices, but imot.bg publishes no city-wide figure for any city. The €/m² for a city on this page is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
+            bg: "Ценовият индекс на Евростат стои тук такъв, какъвто е публикуван: не го пребазираме и не го преизчисляваме. Наш е само изборът кои четения показваме: за всяка година вземаме декемврийското, а годините без декември изпадат. Теглата на групите в кошницата са на Евростат, но изчислени от 100, а не от 1000, както ги публикува.",
+            en: "Eurostat's price index stands here as published: we do not rebase it and we do not recompute it. What is ours is only the choice of which readings to show: for each year we take the December one, and a year without a December drops out. The basket weights are Eurostat's, shown out of 100 rather than out of the 1,000 it publishes them on.",
+          },
+          {
+            bg: "Всичко, до което пише „наша сметка“, сме пресметнали ние от публикуваните данни: промяната на цените от еврото насам, сумите в днешни пари, сравненията в евро със средното в ЕС, заплатите на ръка и подредбата им, годините заплата за едно жилище. Подредбата е моделирана от трите публикувани децила на изследването на структурата на заплатите, защото Евростат публикува само тях и нищо между тях. Евростат не носи отговорност за тези наши преработки, нито за изводите, които някой прави от тях. Отговорността е наша.",
+            en: "Everything marked as our own calculation we worked out from the published data: the change in prices since the euro, sums in today's money, the euro comparisons with the EU average, take-home pay and the pay ladder, the years of pay a home takes. The ladder is modelled from the three published deciles of the Structure of Earnings Survey, because those three are all Eurostat publishes and there is nothing in between them. Eurostat bears no responsibility for that work of ours, nor for any conclusion drawn from it. The responsibility is ours.",
+          },
+          {
+            bg: "Числата на НСИ, БНБ и ЕЦБ се показват така, както са публикувани. Кварталните цени на имот.bg също, но имот.bg не публикува обща стойност за нито един град. Числото за целия град е медианата на техните квартални цени, а промяната спрямо базовата година сравнява същата медиана с медианата за онази година. Двете числа са наши.",
+            en: "The figures from NSI, BNB and the ECB are shown as published. So are imot.bg's per-district prices, but imot.bg publishes no city-wide figure for any city. The €/m² for a whole city is the median across their districts, and the change since its baseline year compares that same median against the one for that year. Both of those figures are ours.",
           },
         ],
       },
