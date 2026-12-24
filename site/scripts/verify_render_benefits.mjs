@@ -18,6 +18,7 @@ import { payrollShown } from "../src/lib/view/payroll.js";
 import {
   CASES,
   EXAMPLE_PAY,
+  benefitsInForce,
   caseDay,
   maternityPanel,
   sickPanel,
@@ -341,8 +342,8 @@ for (const lang of ["bg", "en"]) {
       const text = flat(html.replace(/<[^>]*>/g, " "));
       const law = await shipped("payroll_benefits");
       // The build stands on its own day (`shipped`), so it is marked by that day.
-      const { ahead } = caseDay({ benefits: law, today: "" });
-      const set = ahead ? law.next : law;
+      const { day, ahead } = caseDay({ benefits: law, today: "" });
+      const set = benefitsInForce(law, day);
       if (ahead) {
         assert.ok(text.includes(say(COPY.lawFrom, lang, { from: dateLong(ahead.from, lang) })));
       }
