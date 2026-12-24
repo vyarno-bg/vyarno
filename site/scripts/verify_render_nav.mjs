@@ -1168,7 +1168,9 @@ test(
     const payloads = {};
     for (const { key, file } of payloadsFor("directory")) payloads[key] = await shipped(file);
     const figures = toolFigures(payloads, today);
-    const quoted = TOOLS.filter((tool) => tool.figure);
+    // «Стоки» quotes nothing for the two weeks its page is behind the headline.
+    const behind = payloads.hicpHeadline.is_flash ? "prices" : null;
+    const quoted = TOOLS.filter((tool) => tool.figure && tool.figure !== behind);
     for (const tool of quoted) {
       assert.ok(figures[tool.figure], `${tool.href} has no figure: is a payload late?`);
     }
