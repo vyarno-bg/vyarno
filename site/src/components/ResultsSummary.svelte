@@ -269,7 +269,7 @@
            to the rows it filled in. -->
       <button
         type="button"
-        class="act tap"
+        class="act tap tap-up"
         data-jump={presetLabel ? "fit" : "basket"}
         onclick={() => jumpTo(presetLabel ? "fit" : "basket", "start")}
       >
@@ -409,5 +409,9 @@
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--ink-2);
+  }
+  /* Clear of the button that may stand over it, whose taps end 2px under it. */
+  .m-gap-route {
+    margin-top: 16px;
   }
 </style>
