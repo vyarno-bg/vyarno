@@ -1033,6 +1033,7 @@
     color: var(--muted);
   }
   .nojs {
+    margin: 14px 0 0;
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
