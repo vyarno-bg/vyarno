@@ -219,52 +219,54 @@
   <DataLate {notice} inset />
 
   <section class="ask-grid" aria-labelledby="tbk-h">
-    <div class="m-card ask" class:hold={prerender}>
+    <div class="m-card ask">
+      <fieldset>
+        <legend>{says(COPY.tbkKidsK)}</legend>
+        {#if shown}
+          <p class="hint">{says(COPY.tbkKidsHint, { year: yearText(shown.year.income_year) })}</p>
+        {/if}
+        <div class="kids">
+          {#each KIDS as k (k.n)}
+            <button
+              type="button"
+              class="chip kid"
+              disabled={prerender}
+              data-prints={children === k.n || undefined}
+              aria-pressed={children === k.n}
+              onclick={() => (children = k.n)}
+            >
+              <b>{k.shown}</b>
+              <span>{says(k.unit)}</span>
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>{says(COPY.tbkDisK)}</legend>
+        <div class="seg">
+          <button
+            type="button"
+            class="segbtn"
+            disabled={prerender}
+            aria-pressed={!disability}
+            onclick={() => (disability = false)}
+          >
+            {says(COPY.tbkNo)}
+          </button>
+          <button
+            type="button"
+            class="segbtn"
+            disabled={prerender}
+            aria-pressed={disability}
+            onclick={() => (disability = true)}
+          >
+            {says(COPY.tbkYes)}
+          </button>
+        </div>
+      </fieldset>
       {#if prerender}
         <Unloaded />
         <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
-      {:else}
-        <fieldset>
-          <legend>{says(COPY.tbkKidsK)}</legend>
-          {#if shown}
-            <p class="hint">{says(COPY.tbkKidsHint, { year: yearText(shown.year.income_year) })}</p>
-          {/if}
-          <div class="kids">
-            {#each KIDS as k (k.n)}
-              <button
-                type="button"
-                class="chip kid"
-                data-prints={children === k.n || undefined}
-                aria-pressed={children === k.n}
-                onclick={() => (children = k.n)}
-              >
-                <b>{k.shown}</b>
-                <span>{says(k.unit)}</span>
-              </button>
-            {/each}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend>{says(COPY.tbkDisK)}</legend>
-          <div class="seg">
-            <button
-              type="button"
-              class="segbtn"
-              aria-pressed={!disability}
-              onclick={() => (disability = false)}
-            >
-              {says(COPY.tbkNo)}
-            </button>
-            <button
-              type="button"
-              class="segbtn"
-              aria-pressed={disability}
-              onclick={() => (disability = true)}
-            >
-              {says(COPY.tbkYes)}
-            </button>
-          </div>
-        </fieldset>
       {/if}
     </div>
 
@@ -347,6 +349,16 @@
               {/each}
             </select>
           </div>
+        </details>
+      </div>
+    {:else if now && data.payroll}
+      <!-- Its place, so what is under it stays where it is served. -->
+      <div class="more served" inert>
+        <details>
+          <summary class="disclose">
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {says(COPY.tbkExactK)}
+          </summary>
         </details>
       </div>
     {/if}
@@ -567,35 +579,6 @@
     font-size: var(--fs-small);
     color: var(--muted);
   }
-  /* What the two questions come to, so the served answer does not move when
-     they arrive. */
-  .hold {
-    min-height: 15.3rem;
-  }
-  :global(html[data-lang="en"]) .hold {
-    min-height: 18rem;
-  }
-  @media screen and (max-width: 24em) {
-    .hold {
-      min-height: 16.5rem;
-    }
-    :global(html[data-lang="en"]) .hold {
-      min-height: 19.3rem;
-    }
-  }
-  @media screen and (min-width: 40em) {
-    :global(html[data-lang]) .hold {
-      min-height: 16.25rem;
-    }
-  }
-  @media screen and (min-width: 64em) {
-    :global(html[data-lang]) .hold {
-      min-height: 18.3rem;
-    }
-    :global(html[data-lang="en"]) .hold {
-      min-height: 19.8rem;
-    }
-  }
   fieldset {
     border: 0;
     padding: 0;
@@ -718,6 +701,9 @@
   }
   .more > details > :global(:last-child) {
     margin-bottom: 0;
+  }
+  .more.served {
+    visibility: hidden;
   }
   .more .field {
     margin-bottom: 14px;

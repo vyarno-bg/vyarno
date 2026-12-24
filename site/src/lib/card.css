@@ -217,9 +217,16 @@
 }
 /* The one box a page asks for, on every calculator. Read across a room: the
    size of the answer it produces, a step down. */
-.field .first :is(input, select),
+.field .first :is(input, select, .place),
 .m-pay .box {
   height: 3.375rem;
+}
+/* Where a box will be, on the served page: one nobody can type in yet would be
+   offered to a reader whose browser runs no scripts at all. */
+.field .place {
+  display: block;
+  background: var(--paper-2);
+  border-radius: var(--radius);
 }
 .field .first :is(input, select) {
   font-size: var(--fs-h2);

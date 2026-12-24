@@ -306,37 +306,32 @@
          fill it, then the answer, beside them on a desk. The served page holds
          the box's height, so the bundle does not push the answer down. -->
     <section id="calc" class="ask-grid" aria-labelledby="salary-h">
-      <div class="m-card ask" class:hold={prerender} use:typing>
-        {#if prerender}
-          <Unloaded />
-          <noscript>
-            <p class="nojs">
-              <span class="l-bg">{COPY.noScript.bg}</span>
-              <span class="l-en">{COPY.noScript.en}</span>
-            </p>
-          </noscript>
-        {:else}
-          <div class="field">
-            <div class="over">
-              <label for="salPay">
-                <span class="l-bg">{COPY.salField.bg}</span>
-                <span class="l-en">{COPY.salField.en}</span>
-              </label>
-              <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-                <!-- In the order every page has them, whichever is on. -->
-                {#each [["net", COPY.salBasisNet], ["gross", COPY.basisGross]] as [side, word] (side)}
-                  <button
-                    class="segbtn"
-                    aria-pressed={basis === side}
-                    data-prints={basis === side || undefined}
-                    onclick={() => setBasis(side)}
-                  >
-                    {t(word, $lang)}
-                  </button>
-                {/each}
-              </div>
+      <div class="m-card ask" use:typing>
+        <div class="field">
+          <div class="over">
+            <label for={prerender ? undefined : "salPay"}>
+              <span class="l-bg">{COPY.salField.bg}</span>
+              <span class="l-en">{COPY.salField.en}</span>
+            </label>
+            <div class="seg basis" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+              <!-- In the order every page has them, whichever is on. -->
+              {#each [["net", COPY.salBasisNet], ["gross", COPY.basisGross]] as [side, word] (side)}
+                <button
+                  class="segbtn"
+                  disabled={prerender}
+                  aria-pressed={basis === side}
+                  data-prints={basis === side || undefined}
+                  onclick={() => setBasis(side)}
+                >
+                  {t(word, $lang)}
+                </button>
+              {/each}
             </div>
-            <span class="unit first" data-u="€">
+          </div>
+          <span class="unit first" data-u="€">
+            {#if prerender}
+              <span class="place"></span>
+            {:else}
               <input
                 id="salPay"
                 type="text"
@@ -350,26 +345,36 @@
                 aria-invalid={fieldNote ? "true" : undefined}
                 aria-describedby={fieldNote ? "salPay-note" : undefined}
               />
-            </span>
-            <FieldNote id="salPay-note" copy={fieldNote} />
-            <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
-              {#each presets as p (p.key)}
-                {@const on = basis === "gross" && amount === p.gross}
-                <li>
-                  <button
-                    type="button"
-                    class="chip preset"
-                    aria-pressed={on}
-                    data-prints={on || undefined}
-                    onclick={() => usePreset(p)}
-                  >
-                    {t(PRESET_LABEL[p.key], $lang)} <b>{sum(p.gross)}</b>
-                    <small>{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</small>
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          </div>
+            {/if}
+          </span>
+          <FieldNote id="salPay-note" copy={fieldNote} />
+          <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>
+            {#each presets as p (p.key)}
+              {@const on = basis === "gross" && amount === p.gross}
+              <li>
+                <button
+                  type="button"
+                  class="chip preset"
+                  disabled={prerender}
+                  aria-pressed={on}
+                  data-prints={on || undefined}
+                  onclick={() => usePreset(p)}
+                >
+                  {t(PRESET_LABEL[p.key], $lang)} <b>{sum(p.gross)}</b>
+                  <small>{t(COPY.salPresetNet, $lang, { net: cents(p.net) })}</small>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        </div>
+        {#if prerender}
+          <Unloaded />
+          <noscript>
+            <p class="nojs">
+              <span class="l-bg">{COPY.noScript.bg}</span>
+              <span class="l-en">{COPY.noScript.en}</span>
+            </p>
+          </noscript>
         {/if}
       </div>
 
@@ -397,15 +402,11 @@
                 </span>
                 <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>
               </p>
-              <div
-                class="seg period"
-                class:waits={prerender}
-                role="group"
-                aria-label={t(COPY.salPeriodK, $lang)}
-              >
+              <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
                 {#each [[1, COPY.salPerMonth], [12, COPY.salPerYear]] as [many, word] (many)}
                   <button
                     class="segbtn"
+                    disabled={prerender}
                     aria-pressed={months === many}
                     data-prints={months === many || undefined}
                     onclick={() => (months = many)}
@@ -426,7 +427,7 @@
       </div>
 
       <!-- What moves the answer for a few, and what becomes of what was typed. -->
-      <div class="m-card more" class:hold={prerender}>
+      <div class="m-card more">
         {#if reliefRows.length}
           <div class="telk">
             <label>
@@ -1035,24 +1036,6 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  /* What the box and its buttons come to, and the tick with the privacy line, so
-     what is under each is served where the bundle leaves it. */
-  .ask.hold {
-    min-height: 12.875rem;
-  }
-  .more.hold {
-    min-height: 8.375rem;
-  }
-  @media screen and (min-width: 48em) {
-    .more.hold {
-      min-height: 7.1rem;
-    }
-  }
-  @media screen and (min-width: 64em) {
-    .ask.hold {
-      min-height: 12.25rem;
-    }
-  }
   .field {
     margin: 0;
   }
@@ -1161,10 +1144,6 @@
   .period {
     flex: 0 1 auto;
     flex-wrap: wrap;
-  }
-  /* Served out of sight, so what is under it does not move once it works. */
-  .period.waits {
-    visibility: hidden;
   }
   .cost {
     margin: 12px 0 8px;

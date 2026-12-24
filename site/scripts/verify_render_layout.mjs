@@ -805,6 +805,51 @@ test("the first answer is whole on a phone's first screen", { skip }, async () =
   assert.deepEqual(cut, []);
 });
 
+test("a served calculator holds its answer where the live one has it", { skip }, async () => {
+  // The served page stands for seconds on a slow phone, and its answer is what a
+  // reader has their eye on when the live one takes its place. The loop over
+  // every page above refuses the web faces, which wrap a label at other widths.
+  const moved = [];
+  const top = (page, sel) =>
+    page.evaluate(async (first) => {
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return document.querySelector(first)?.getBoundingClientRect().top ?? null;
+    }, sel);
+  // The other four are served as an outline of the form: a home's price is typed.
+  const serving = Object.keys(OPENS_WITH).filter(
+    (route) => !["/", "/sdelka/", "/credit/", "/naem-ili-pokupka/"].includes(route)
+  );
+  for (const route of serving) {
+    for (const path of [route, `/en${route}`]) {
+      for (const width of [320, 390, 1280]) {
+        let served;
+        await withApp(
+          async (page) => {
+            const live = await top(page, OPENS_WITH[route]);
+            const by = Math.round(live - served);
+            if (served === null || by) moved.push(`${path} at ${width}: ${served} to ${live}`);
+          },
+          path,
+          { viewport: { width, height: 800 } },
+          async (page) => {
+            let measured;
+            const wait = new Promise((done) => (measured = done));
+            await page.route("**/data/published/*.json", async (r) => {
+              await wait;
+              await r.continue();
+            });
+            page.once("domcontentloaded", () =>
+              top(page, OPENS_WITH[route]).then((y) => measured((served = y)), measured)
+            );
+          }
+        );
+      }
+    }
+  }
+  assert.deepEqual(moved, []);
+});
+
 /** Where the masthead is drawn in the window, once it has finished moving. */
 async function mastheadBox(page) {
   await page.waitForTimeout(350);

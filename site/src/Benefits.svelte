@@ -296,48 +296,34 @@
           </button>
         {/each}
       </div>
-      {#if prerender}
-        <!-- The fields' place, held by the build at their height: an answer to
-             somebody has nobody to be about yet. -->
-        <div class="wait" aria-hidden="true">
-          <span class="shape label"></span>
-          <span class="shape box"></span>
-          <span class="shape label"></span>
-          <span class="shape box"></span>
-        </div>
-        <noscript>
-          <p class="nojs">
-            {@render both(
-              "За да сметнем с твоята заплата, браузърът ти трябва да пуска JavaScript. Примерът и правилата се виждат и без него.",
-              "The sum for your own pay is done in your browser and needs JavaScript. The example and the rules read without it."
-            )}
-          </p>
-        </noscript>
-        <Unloaded />
-      {:else}
-        <div class="field">
-          <div class="over">
-            <label for="benPay">{@render copy(COPY.benPayK)}</label>
-            <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
-              <button
-                type="button"
-                class="segbtn"
-                aria-pressed={basis === "net"}
-                onclick={() => setBasis("net")}
-              >
-                {@render copy(COPY.benPayNet)}
-              </button>
-              <button
-                type="button"
-                class="segbtn"
-                aria-pressed={basis === "gross"}
-                onclick={() => setBasis("gross")}
-              >
-                {@render copy(COPY.benPayGross)}
-              </button>
-            </div>
+      <div class="field">
+        <div class="over">
+          <label for={prerender ? undefined : "benPay"}>{@render copy(COPY.benPayK)}</label>
+          <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+            <button
+              type="button"
+              class="segbtn"
+              disabled={prerender}
+              aria-pressed={basis === "net"}
+              onclick={() => setBasis("net")}
+            >
+              {@render copy(COPY.benPayNet)}
+            </button>
+            <button
+              type="button"
+              class="segbtn"
+              disabled={prerender}
+              aria-pressed={basis === "gross"}
+              onclick={() => setBasis("gross")}
+            >
+              {@render copy(COPY.benPayGross)}
+            </button>
           </div>
-          <span class="unit first" data-u="€">
+        </div>
+        <span class="unit first" data-u="€">
+          {#if prerender}
+            <span class="place"></span>
+          {:else}
             <input
               id="benPay"
               type="text"
@@ -351,23 +337,27 @@
               aria-invalid={payNote ? "true" : undefined}
               aria-describedby={payNote ? "benPay-note" : undefined}
             />
-          </span>
-          <FieldNote id="benPay-note" copy={payNote} />
-        </div>
+          {/if}
+        </span>
+        <FieldNote id="benPay-note" copy={payNote} />
+      </div>
 
-        {#if kind === "sick"}
-          <div class="field">
-            <label for="benDays">{@render copy(COPY.benDaysK)}</label>
-            <div class="stepper">
-              <button
-                type="button"
-                class="btn"
-                aria-label={t(COPY.benDaysLess, $lang)}
-                disabled={days <= 1}
-                onclick={() => step(-1)}
-              >
-                −
-              </button>
+      {#if kind === "sick"}
+        <div class="field">
+          <label for={prerender ? undefined : "benDays"}>{@render copy(COPY.benDaysK)}</label>
+          <div class="stepper">
+            <button
+              type="button"
+              class="btn"
+              aria-label={t(COPY.benDaysLess, $lang)}
+              disabled={prerender || days <= 1}
+              onclick={() => step(-1)}
+            >
+              −
+            </button>
+            {#if prerender}
+              <span class="place"></span>
+            {:else}
               <input
                 id="benDays"
                 type="number"
@@ -380,76 +370,87 @@
                 aria-invalid={daysFit ? undefined : "true"}
                 aria-describedby={daysFit ? "benDays-hint" : "benDays-note benDays-hint"}
               />
-              <button
-                type="button"
-                class="btn"
-                aria-label={t(COPY.benDaysMore, $lang)}
-                disabled={days >= SICK_DAYS_MAX}
-                onclick={() => step(1)}
-              >
-                +
-              </button>
-              <p class="hint" id="benDays-hint">{@render copy(COPY.benDaysHint)}</p>
-            </div>
-            <FieldNote
-              id="benDays-note"
-              copy={daysFit ? null : COPY.benDaysNote}
-              args={{ n: SICK_DAYS_MAX }}
-            />
-          </div>
-        {:else if kind === "unemployment"}
-          <fieldset class="field">
-            <legend>
-              {@render both("Избери защо си без работа", "Pick why you are out of work")}
-            </legend>
-            <label class="pick tap">
-              <input id="benEnd" type="radio" name="benEnd" value="not-mine" bind:group={ended} />
-              <span>
-                {@render both(
-                  "Съкратиха ме, договорът изтече, напуснах заради забавена заплата или има друга причина",
-                  "I was laid off, the contract ran out, I left because my pay was late, or another reason"
-                )}
-              </span>
-            </label>
-            <label class="pick tap">
-              <input type="radio" name="benEnd" value="mine" bind:group={ended} />
-              <span>
-                {@render both(
-                  "Напуснах с предизвестие, разделихме се по взаимно съгласие или срещу обезщетение, или ме уволниха дисциплинарно",
-                  "I gave notice, we agreed to end it, I was paid to leave, or I was dismissed for misconduct"
-                )}
-              </span>
-            </label>
-          </fieldset>
-          <!-- Each is asked only while its answer still changes the sum. -->
-          {#if law && ended === "not-mine"}
-            <label class="pick tap alone">
-              <input type="checkbox" bind:checked={repeat} />
-              <span>
-                {@render copy(COPY.benRepeat, { n: law.unemployment.repeat_within_years })}
-              </span>
-            </label>
-            {#if !repeat}
-              <div class="field">
-                <label for="benYears">
-                  {@render both(
-                    "Колко години с осигуровки имаш",
-                    "How many years you have been insured"
-                  )}
-                  <span class="hint">
-                    {@render both("осигурителен стаж от 2002 г. насам", "since 2002")}
-                  </span>
-                </label>
-                <select id="benYears" bind:value={band}>
-                  <option value="">{t(COPY.benYearsPick, $lang)}</option>
-                  {#each bands as b (b.index)}
-                    <option value={String(b.index)}>{bandText(b)}</option>
-                  {/each}
-                </select>
-              </div>
             {/if}
+            <button
+              type="button"
+              class="btn"
+              aria-label={t(COPY.benDaysMore, $lang)}
+              disabled={prerender || days >= SICK_DAYS_MAX}
+              onclick={() => step(1)}
+            >
+              +
+            </button>
+            <p class="hint" id="benDays-hint">{@render copy(COPY.benDaysHint)}</p>
+          </div>
+          <FieldNote
+            id="benDays-note"
+            copy={daysFit ? null : COPY.benDaysNote}
+            args={{ n: SICK_DAYS_MAX }}
+          />
+        </div>
+      {:else if kind === "unemployment"}
+        <fieldset class="field">
+          <legend>
+            {@render both("Избери защо си без работа", "Pick why you are out of work")}
+          </legend>
+          <label class="pick tap">
+            <input id="benEnd" type="radio" name="benEnd" value="not-mine" bind:group={ended} />
+            <span>
+              {@render both(
+                "Съкратиха ме, договорът изтече, напуснах заради забавена заплата или има друга причина",
+                "I was laid off, the contract ran out, I left because my pay was late, or another reason"
+              )}
+            </span>
+          </label>
+          <label class="pick tap">
+            <input type="radio" name="benEnd" value="mine" bind:group={ended} />
+            <span>
+              {@render both(
+                "Напуснах с предизвестие, разделихме се по взаимно съгласие или срещу обезщетение, или ме уволниха дисциплинарно",
+                "I gave notice, we agreed to end it, I was paid to leave, or I was dismissed for misconduct"
+              )}
+            </span>
+          </label>
+        </fieldset>
+        <!-- Each is asked only while its answer still changes the sum. -->
+        {#if law && ended === "not-mine"}
+          <label class="pick tap alone">
+            <input type="checkbox" bind:checked={repeat} />
+            <span>
+              {@render copy(COPY.benRepeat, { n: law.unemployment.repeat_within_years })}
+            </span>
+          </label>
+          {#if !repeat}
+            <div class="field">
+              <label for="benYears">
+                {@render both(
+                  "Колко години с осигуровки имаш",
+                  "How many years you have been insured"
+                )}
+                <span class="hint">
+                  {@render both("осигурителен стаж от 2002 г. насам", "since 2002")}
+                </span>
+              </label>
+              <select id="benYears" bind:value={band}>
+                <option value="">{t(COPY.benYearsPick, $lang)}</option>
+                {#each bands as b (b.index)}
+                  <option value={String(b.index)}>{bandText(b)}</option>
+                {/each}
+              </select>
+            </div>
           {/if}
         {/if}
+      {/if}
+      {#if prerender}
+        <Unloaded />
+        <noscript>
+          <p class="nojs">
+            {@render both(
+              "За да сметнем с твоята заплата, браузърът ти трябва да пуска JavaScript. Примерът и правилата се виждат и без него.",
+              "The sum for your own pay is done in your browser and needs JavaScript. The example and the rules read without it."
+            )}
+          </p>
+        </noscript>
       {/if}
     </section>
 
@@ -725,7 +726,7 @@
   .ask-grid {
     margin-top: 14px;
   }
-  .ask .field:last-child {
+  .ask .field:is(:last-child, :has(+ :global([role="status"]))) {
     margin-bottom: 0;
   }
   .kept > :global(.keeps) {
@@ -800,6 +801,11 @@
     width: 4rem;
     text-align: center;
     appearance: textfield;
+  }
+  .stepper .place {
+    flex: none;
+    width: 4rem;
+    height: 2.5rem;
   }
   .stepper input::-webkit-inner-spin-button {
     appearance: none;
@@ -1032,32 +1038,6 @@
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
 
-  .wait {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-height: 11.7rem;
-  }
-  @media screen and (min-width: 48em) {
-    .wait {
-      min-height: 11.2rem;
-    }
-  }
-  @media screen and (min-width: 64em) {
-    .wait {
-      min-height: 14rem;
-    }
-  }
-  .shape {
-    display: block;
-    height: 40px;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-  }
-  .shape.label {
-    width: 140px;
-    height: 14px;
-  }
   .nojs {
     margin: 14px 0 0;
     font-size: var(--fs-small);

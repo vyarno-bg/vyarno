@@ -213,27 +213,12 @@
   {#if shown && chart}
     <section class="ask-grid tool" aria-labelledby="omSaid">
       <div class="m-card ask" use:typing>
-        {#if prerender}
-          <!-- The boxes' places: what goes in them is the reader's. -->
-          <div class="waits" aria-hidden="true">
-            <span class="shape label"></span><span class="shape box"></span>
-          </div>
-          <div class="waits" aria-hidden="true">
-            <span class="shape label"></span><span class="shape box"></span>
-          </div>
-          <noscript>
-            <p class="nojs">
-              <span class="l-bg">
-                За да сметнеш своя сума, трябва JavaScript. Без него виж таблицата.
-              </span>
-              <span class="l-en">Your own sum needs JavaScript. Without it, see the table.</span>
-            </p>
-          </noscript>
-          <Unloaded />
-        {:else}
-          <div class="field">
-            <label for="omSum">{t(COPY.omSumK, $lang)}</label>
-            <span class="unit first" data-u="€">
+        <div class="field">
+          <label for={prerender ? undefined : "omSum"}>{t(COPY.omSumK, $lang)}</label>
+          <span class="unit first" data-u="€">
+            {#if prerender}
+              <span class="place"></span>
+            {:else}
               <input
                 id="omSum"
                 type="text"
@@ -243,12 +228,16 @@
                 aria-invalid={note ? "true" : undefined}
                 aria-describedby={note ? "omSum-note" : undefined}
               />
-            </span>
-            <FieldNote id="omSum-note" copy={note} />
-          </div>
-          <div class="field">
-            <label for="omYear">{t(COPY.omYearK, $lang)}</label>
-            <span class="first">
+            {/if}
+          </span>
+          <FieldNote id="omSum-note" copy={note} />
+        </div>
+        <div class="field">
+          <label for={prerender ? undefined : "omYear"}>{t(COPY.omYearK, $lang)}</label>
+          <span class="first">
+            {#if prerender}
+              <span class="place"></span>
+            {:else}
               <select
                 id="omYear"
                 value={year}
@@ -258,8 +247,19 @@
                   <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
                 {/each}
               </select>
-            </span>
-          </div>
+            {/if}
+          </span>
+        </div>
+        {#if prerender}
+          <Unloaded />
+          <noscript>
+            <p class="nojs">
+              <span class="l-bg">
+                За да сметнеш своя сума, трябва JavaScript. Без него виж таблицата.
+              </span>
+              <span class="l-en">Your own sum needs JavaScript. Without it, see the table.</span>
+            </p>
+          </noscript>
         {/if}
       </div>
 
@@ -857,20 +857,6 @@
     max-width: 34rem;
   }
 
-  /* ---- the build's placeholders ------------------------------------------ */
-  .shape {
-    display: block;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-  }
-  .label {
-    width: 5rem;
-    height: 15px;
-    margin: 3px 0 9px;
-  }
-  .box {
-    height: 54px;
-  }
   .nojs {
     grid-column: 1 / -1;
     margin: 6px 0 0;
