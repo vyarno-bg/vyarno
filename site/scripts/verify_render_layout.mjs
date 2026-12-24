@@ -13,6 +13,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { shipped } from "./render-dist.mjs";
 import { COPY } from "../src/lib/content.js";
 import { AMOUNT_MAX } from "../src/lib/format.js";
 
@@ -809,6 +810,8 @@ test("a served calculator holds its answer where the live one has it", { skip },
   // The served page stands for seconds on a slow phone, and its answer is what a
   // reader has their eye on when the live one takes its place. The loop over
   // every page above refuses the web faces, which wrap a label at other widths.
+  // Both on the day of the build: a law that lapsed since puts a line over one.
+  const { read_on: built } = await shipped("payroll");
   const moved = [];
   const top = (page, sel) =>
     page.evaluate(async (first) => {
@@ -833,6 +836,7 @@ test("a served calculator holds its answer where the live one has it", { skip },
           path,
           { viewport: { width, height: 800 } },
           async (page) => {
+            await page.clock.setFixedTime(new Date(`${built}T10:00:00Z`));
             let measured;
             const wait = new Promise((done) => (measured = done));
             await page.route("**/data/published/*.json", async (r) => {

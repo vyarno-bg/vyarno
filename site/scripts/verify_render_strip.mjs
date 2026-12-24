@@ -10,6 +10,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { payrollToday, published } from "./published-payload.mjs";
+import { COPY } from "../src/lib/content.js";
 import { bgNetSalary, payrollParams } from "../src/lib/mirror.js";
 import { regionQuarter, regionRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { periodMonths } from "../src/lib/format.js";
@@ -300,7 +301,7 @@ test(
         assert.match(tiles, /0,0% за година при „[^“]+“: нито една от 13-те групи не е поскъпнала/);
         const body = (await page.locator("body").innerText()).replace(/\s+/g, " ");
         assert.match(body, /Инфлация[^.]{0,40}0,0%/, "the banner drops a rate of zero");
-        assert.match(body, /Цените при теб не са се вдигнали/, "the page asks for a raise of 0,0%");
+        assert.ok(body.includes(COPY.pocketNoNeed.bg), "the page asks for a raise of 0,0%");
       }
     );
     await seen(
