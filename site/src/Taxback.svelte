@@ -591,7 +591,7 @@
     min-width: 0;
   }
   fieldset + fieldset {
-    margin-top: 18px;
+    margin-top: 12px;
   }
   legend {
     padding: 0;

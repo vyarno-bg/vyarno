@@ -77,6 +77,8 @@
      widest descendant, and one wide table then widens every card on a phone. */
   .m-grid {
     grid-template-columns: minmax(0, 1fr);
+    /* As the other calculators' two cards: the answer is on the first screen. */
+    row-gap: 10px;
   }
   .m-side {
     grid-area: auto;

@@ -447,7 +447,7 @@
     }
     .lede {
       font-size: var(--fs-body);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
   }
 </style>
