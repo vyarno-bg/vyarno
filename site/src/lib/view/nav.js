@@ -25,6 +25,7 @@
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
 import {
+  moneyExact,
   dateLong,
   dateShort,
   decimalText,
@@ -149,7 +150,7 @@ function salaryFigure(payroll, today) {
     value: both((lang) => euro(min.net, lang, 2)),
     what: both((lang) =>
       t(ahead ? COPY.navFigSalaryFrom : COPY.navFigSalary, lang, {
-        gross: euro(min.gross, lang, min.gross % 1 ? 2 : 0),
+        gross: moneyExact(min.gross, lang),
         from: dateLong(ahead?.from, lang),
       })
     ),
@@ -193,7 +194,7 @@ function taxbackFigure(taxRules, today) {
   const cite = gazette(child?.act);
   if (!cite) return null;
   return {
-    value: both((lang) => euro(child.eur, lang, Number.isInteger(child.eur) ? 0 : 2)),
+    value: both((lang) => moneyExact(child.eur, lang)),
     what: both((lang) => t(COPY.navFigTaxback, lang, { year: yearText(child.year) })),
     source: cite,
   };

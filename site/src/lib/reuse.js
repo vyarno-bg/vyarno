@@ -15,6 +15,7 @@
  * origin for anything (`public/_headers`).
  */
 import { COPY, t } from "./content.js";
+import { listed } from "./words.js";
 
 /**
  * The publishers a file may carry, with the terms that let it.
@@ -143,7 +144,6 @@ const WORKED_OUT = {
     many ? `; колоните ${cols} са изчислени от Вярно` : `; колоната ${cols} е изчислена от Вярно`,
   en: (cols, many) => `, which worked out the column${many ? "s" : ""} ${cols}`,
 };
-const AND = { bg: " и ", en: " and " };
 
 /** Names in the page's own quotation marks. */
 const quote = (name, lang) => (lang === "en" ? `“${name}”` : `„${name}“`);
@@ -169,8 +169,7 @@ export function citation(c, lang) {
     lang === "bg" ? c.period.replace(/^(?:\d{4}\s?–\s?)?\d{4}$/, "$&\u00a0г.") : c.period;
   const stop = period.endsWith(".") ? "" : ".";
   const names = (c.ours ?? []).map((name) => quote(name, lang));
-  const cols = [names.slice(0, -1).join(", "), names.at(-1)].filter(Boolean).join(AND[lang]);
-  const ours = names.length ? WORKED_OUT[lang](cols, names.length > 1) : "";
+  const ours = names.length ? WORKED_OUT[lang](listed(names, lang), names.length > 1) : "";
   return `${c.what}, ${period}${stop} ${by}, ${via}${ours}: ${where}`;
 }
 

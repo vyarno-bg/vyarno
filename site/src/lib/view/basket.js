@@ -13,6 +13,7 @@
  * `scripts/verify_view_basket.mjs`; `docs/site.md` §"`src/lib/view/` — one
  * module per subject" says which one a new derived value goes in.
  */
+import { direction } from "../words.js";
 
 /**
  * The weights the sliders are seeded with, straight from the published
@@ -191,10 +192,7 @@ export function basketSharesQuery(payload) {
  * @returns {'up'|'down'|'flat'|'unsaid'}
  */
 export function divisionRateState(ratePct) {
-  if (!Number.isFinite(ratePct)) return "unsaid";
-  if (ratePct >= 0.05) return "up";
-  if (ratePct <= -0.05) return "down";
-  return "flat";
+  return direction(ratePct);
 }
 
 /**

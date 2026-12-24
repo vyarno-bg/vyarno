@@ -87,6 +87,7 @@
     signed,
     unreadable,
   } from "./lib/format.js";
+  import { listed } from "./lib/words.js";
   import {
     columnW,
     columnX,
@@ -1173,9 +1174,10 @@
             <table class="fig-table glance">
               <caption>
                 {t(COPY.crdGlanceCaption, $lang, {
-                  d: glance.fetched
-                    .map((d) => dateShort(d, $lang))
-                    .join($lang === "bg" ? " и " : " and "),
+                  d: listed(
+                    glance.fetched.map((d) => dateShort(d, $lang)),
+                    $lang
+                  ),
                 })}
                 <br />
                 <WhenNext lang={$lang} />

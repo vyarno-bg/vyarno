@@ -19,6 +19,7 @@
 import { COPY, t } from "../content.js";
 import { rankDescending } from "../mirror.js";
 import { euro, integer, percentShare, periodLong } from "../format.js";
+import { listed } from "../words.js";
 import { rankedWithAverages } from "./market.js";
 import { payrollShown } from "./payroll.js";
 
@@ -164,9 +165,8 @@ export const euGeo = (code) =>
 
 /** Members named in a sentence, in the reader's alphabet: «А, Б и В». */
 export function euNames(codes, lang) {
-  const list = codes.map((c) => euGeo(c)[lang]).sort((a, b) => a.localeCompare(b, lang));
-  if (list.length < 2) return list.join("");
-  return `${list.slice(0, -1).join(", ")} ${lang === "bg" ? "и" : "and"} ${list.at(-1)}`;
+  const names = codes.map((c) => euGeo(c)[lang]).sort((a, b) => a.localeCompare(b, lang));
+  return listed(names, lang);
 }
 
 /**

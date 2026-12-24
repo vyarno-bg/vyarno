@@ -81,6 +81,7 @@
     periodLong,
     periodMonths,
   } from "./lib/format.js";
+  import { direction, listed } from "./lib/words.js";
   import {
     plotY,
     plotX,
@@ -168,11 +169,6 @@
   const structure = $derived(marketStructure(data.houseMarketStructure));
   /** The sentence and the four tiles at the top, each read in `view/market.js`. */
   const first = $derived(marketFirstScreen(data));
-  /**
-   * Which way a change went, at the decimal it is printed at, so the sentence
-   * never calls a figure that prints as 0,0 a rise or a fall.
-   */
-  const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
   const abs1 = (x) => fmt(Math.abs(x));
 
   /**
@@ -225,8 +221,9 @@
   };
   const geo = (code) => GEO[code] ?? { bg: code, en: code };
   const geoNames = (codes, lang) =>
-    new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
-      codes.map((code) => geo(code)[lang])
+    listed(
+      codes.map((code) => geo(code)[lang]),
+      lang
     );
   const cities = $derived(marketCities(data.nsiHousing, data.houseMarket));
   /**
@@ -342,17 +339,10 @@
   const sinceCol = (from) => filled(COPY.mktColSince, () => ({ from }));
   /** A year as a column head, from the one key the track's key already fills. */
   const yearCol = (year) => filled(COPY.mktAffordKeyYear, () => ({ year }));
-  /**
-   * Names in a list, joined the way the reader's own language joins them.
-   *
-   * `Intl.ListFormat` rather than a comma and a hardcoded conjunction: «и» and
-   * "and" go in different places against a serial comma, and a conjunction
-   * written into a COPY string is grammar the string cannot carry — the rule
-   * `format.js#ordinalDay` exists for. Built in, so it adds no dependency.
-   */
   const namesJoined = (rows, lang) =>
-    new Intl.ListFormat(lang, { style: "long", type: "conjunction" }).format(
-      rows.map((row) => (lang === "bg" ? row.bgName : row.enName))
+    listed(
+      rows.map((row) => (lang === "bg" ? row.bgName : row.enName)),
+      lang
     );
   const nsiNational = $derived(marketNsiNationalRate(data.nsiHousing));
   const volumeSeries = $derived(marketVolumeSeries(data.houseMarket));
@@ -1373,7 +1363,7 @@
     <!-- What was PAID across the country, over a map of what is ASKED in each
        town: the verbs carry which is which, and the source line whose it is. -->
     {#if first.prices.value != null}
-      {@const price = way(first.prices.value)}
+      {@const price = direction(first.prices.value)}
       <p class="lead">
         <span class="l-bg">
           През {monthsOf(first.prices.period)} жилищата в страната се продаваха {#if price === "flat"}на
@@ -2188,13 +2178,15 @@
         <p class="answer">
           <span class="l-bg">
             През {periodMonths(volume.period, "bg")} хората купиха <b>{fmt0(volume.deals.value)}</b>
-            жилища{#if sold != null}, {#if way(sold) === "flat"}колкото{:else}{bgWith(abs1(sold))}
-                {abs1(sold)}% {way(sold) === "up" ? "повече" : "по-малко"}, отколкото{/if} година по-рано{/if}.
-            От тях {fmt0(volume.newBuild)} са нови.
+            жилища{#if sold != null}, {#if direction(sold) === "flat"}колкото{:else}{bgWith(
+                  abs1(sold)
+                )}
+                {abs1(sold)}% {direction(sold) === "up" ? "повече" : "по-малко"}, отколкото{/if} година
+              по-рано{/if}. От тях {fmt0(volume.newBuild)} са нови.
           </span>
           <span class="l-en">
             In {periodMonths(volume.period, "en")} people bought <b>{fmt0(volume.deals.value)}</b>
-            homes{#if sold != null}, {#if way(sold) === "flat"}as many as{:else}{abs1(sold)}% {way(
+            homes{#if sold != null}, {#if direction(sold) === "flat"}as many as{:else}{abs1(sold)}% {direction(
                   sold
                 ) === "up"
                   ? "more"
@@ -2456,8 +2448,8 @@
           <span class="l-bg">Наемите</span>
           <span class="l-en">Rents</span>
         </h2>
-        {#if rent}
-          {@const moved = way(rent.value)}
+        {#if rent?.value != null}
+          {@const moved = direction(rent.value)}
           <p class="answer">
             <span class="l-bg">
               За една година, до {periodMonths(rent.refPeriod, "bg")}, наемите за жилища и гаражи {#if moved === "flat"}не
@@ -2503,14 +2495,14 @@
           {#if quarter.value != null}
             <p>
               <span class="l-bg">
-                През {periodMonths(quarter.refPeriod, "bg")} разрешение получиха {#if way(quarter.value) === "flat"}толкова
+                През {periodMonths(quarter.refPeriod, "bg")} разрешение получиха {#if direction(quarter.value) === "flat"}толкова
                   жилища, колкото{:else}{bgWith(abs1(quarter.value))}
-                  {abs1(quarter.value)}% {way(quarter.value) === "up" ? "повече" : "по-малко"} жилища,
+                  {abs1(quarter.value)}% {direction(quarter.value) === "up" ? "повече" : "по-малко"} жилища,
                   отколкото{/if} година по-рано.
               </span>
               <span class="l-en">
-                In {periodMonths(quarter.refPeriod, "en")} permits were issued for {#if way(quarter.value) === "flat"}as
-                  many homes as{:else}{abs1(quarter.value)}% {way(quarter.value) === "up"
+                In {periodMonths(quarter.refPeriod, "en")} permits were issued for {#if direction(quarter.value) === "flat"}as
+                  many homes as{:else}{abs1(quarter.value)}% {direction(quarter.value) === "up"
                     ? "more"
                     : "fewer"} homes than{/if} a year earlier.
               </span>
@@ -3384,7 +3376,7 @@
        the page states it and stops (P6). -->
   {#if people.rows.length && people.national.population != null}
     {@const n = people.national}
-    {@const moved = way(n.changePct)}
+    {@const moved = direction(n.changePct)}
     {@const grew = people.grew}
     {@const named = grew.every((r) => r.bgName && r.enName)}
     {@const [all, working, old] = peopleLines.lines}

@@ -61,6 +61,7 @@
     percentSigned,
     periodLong,
   } from "./lib/format.js";
+  import { direction } from "./lib/words.js";
 
   const {
     payloads = null,
@@ -342,9 +343,7 @@
   }
   /** By the figure as printed: «0,0%» in the colour of a fall says two things. */
   function tone(v) {
-    if (!Number.isFinite(v)) return "gap";
-    const printed = Number(v.toFixed(1));
-    return printed > 0 ? "up" : printed < 0 ? "down" : "";
+    return { up: "up", down: "down", flat: "", unsaid: "gap" }[direction(v)];
   }
   const bar = (row, w) =>
     w === win ? (barLength(row.change[w], scale)?.toFixed(3) ?? null) : null;
