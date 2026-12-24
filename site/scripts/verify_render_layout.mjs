@@ -816,6 +816,8 @@ test("a served calculator holds its answer where the live one has it", { skip },
   const top = (page, sel) =>
     page.evaluate(async (first) => {
       await document.fonts.ready;
+      // A file that is late is a warning only the live page can give.
+      document.querySelector(".late.inset")?.remove();
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       return document.querySelector(first)?.getBoundingClientRect().top ?? null;
     }, sel);
