@@ -32,7 +32,7 @@
     line-height: 1.5;
     color: var(--ink);
   }
-  /* Under the outlines of the boxes where there are any. */
+  /* Under the boxes. */
   div:not(:first-child) > p {
     margin-top: 12px;
   }

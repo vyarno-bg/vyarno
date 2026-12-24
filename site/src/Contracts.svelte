@@ -172,28 +172,29 @@
          after the three figures the box is there for. -->
     <div class="ask">
       <div class="m-card box" use:typing>
-        <div class:hold={prerender}>
-          {#if prerender}
-            <Unloaded />
-            <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
-          {:else}
-            <div class="field">
-              <label for="ctrCost">{says(COPY.ctrField)}</label>
-              <span class="unit first" data-u="€">
-                <input
-                  id="ctrCost"
-                  type="text"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  bind:value={typed}
-                  aria-invalid={note ? "true" : undefined}
-                  aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
-                />
-              </span>
-              <FieldNote id="ctrCost-note" copy={note} />
-            </div>
-          {/if}
+        <div class="field">
+          <label for={prerender ? undefined : "ctrCost"}>{says(COPY.ctrField)}</label>
+          <span class="unit first" data-u="€">
+            {#if prerender}
+              <span class="place"></span>
+            {:else}
+              <input
+                id="ctrCost"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                bind:value={typed}
+                aria-invalid={note ? "true" : undefined}
+                aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
+              />
+            {/if}
+          </span>
+          <FieldNote id="ctrCost-note" copy={note} />
         </div>
+        {#if prerender}
+          <Unloaded />
+          <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
+        {/if}
       </div>
       <p class="note" id="ctrCost-hint">
         {says(COPY.ctrHint)}
@@ -379,16 +380,6 @@
 {/snippet}
 
 <style>
-  /* What the label and the box come to, so the served example does not move
-     when they arrive. */
-  .hold {
-    min-height: 6.75rem;
-  }
-  @media screen and (min-width: 40em) {
-    .hold {
-      min-height: 5.25rem;
-    }
-  }
   .field label {
     font-size: var(--fs-lead);
     color: var(--ink);

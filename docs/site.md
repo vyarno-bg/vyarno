@@ -1239,7 +1239,7 @@ code it constrains.
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
 | `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |
-| `Unloaded`            | Under a served calculator's outlines: says why nothing answers while `showPage` keeps the served page. The region is empty from the start, so the line is announced when it comes        |
+| `Unloaded`            | Under a served calculator's boxes: says why nothing answers while `showPage` keeps the served page. The region is empty from the start, so the line is announced when it comes           |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                              |
 | `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack              |
 
