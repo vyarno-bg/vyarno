@@ -199,25 +199,26 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the acts on benefits and tax relief, in `test_tax_rules.py`, to
-  // what Windows runs: it skips the four that need bash.
+  // Raised with the gates that hold each figure to its own index, to under what
+  // Windows runs: it skips the ones that need bash.
   pytest: {
-    floor: 1260,
+    floor: 1305,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the words' own rules in `verify_copy.mjs` and `verify_format.mjs`.
+  // Raised with the pages read from figures that are not today's, in
+  // `verify_worlds.mjs`.
   node: {
-    floor: 1235,
+    floor: 1265,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),
   },
-  // Raised with the menus' walk in `verify_render_nav.mjs`, which presses every
-  // entry on a phone and on a desk.
+  // Raised with the pages opened without a file of theirs, in
+  // `verify_render_swap.mjs`, and with the first answer on every one of them.
   render: {
-    floor: 745,
+    floor: 775,
     report: join(SITE, ".report-render.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("test:render")),
