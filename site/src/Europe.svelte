@@ -40,7 +40,16 @@
     euStandingText,
     europeView,
   } from "./lib/view/europe.js";
-  import { bgIn, bgWith, dateLong, euro, httpUrl, integer, number } from "./lib/format.js";
+  import {
+    bgIn,
+    bgWith,
+    dateLong,
+    euro,
+    httpUrl,
+    integer,
+    moneyExact,
+    number,
+  } from "./lib/format.js";
 
   const { payloads = null, servedLang = null } = $props();
 
@@ -296,7 +305,7 @@
   {@const v = (l) => fig(r, r.bg.value, l)}
   {@const eu = (l) => (r.eu ? fig(r, r.eu.value, l) : "")}
   {@const since = r.key === "minimum_wage" && r.unit === "eur" ? view.minimumWage : null}
-  {@const newer = (l) => euro(since.wage, l, Number.isInteger(since.wage) ? 0 : 2)}
+  {@const newer = (l) => moneyExact(since.wage, l)}
   {@const one = (codes) => codes.length === 1}
   <!-- Every country level at the top, and none when Bulgaria is one of them:
        set beside itself it compares nothing. -->

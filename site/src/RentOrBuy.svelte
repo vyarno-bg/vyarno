@@ -57,6 +57,7 @@
     periodMonths,
     unreadable,
   } from "./lib/format.js";
+  import { direction } from "./lib/words.js";
   import { hitW, hitX, niceTicks, pathOf, plotY, tickAt } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
   import { scrollCue } from "./lib/scrollCue.js";
@@ -208,15 +209,17 @@
   const by = (x, digits, l) =>
     `${l === "bg" ? bgWith(number(x, digits, l)) : "by"} ${number(x, digits, l)}%`;
   const digitsOf = (x) => (Number.isInteger(x) ? 0 : 1);
+  /** Whether it is printed as nought. */
+  const stays = (x) => direction(x, digitsOf(x)) === "flat";
   /** An assumption as a clause: «растат с 3%», or that nothing moves. */
   const moves = (x, l, still = COPY.rbStaying) =>
-    x === 0
+    stays(x)
       ? t(still, l)
       : `${t(x > 0 ? COPY.rbUp : COPY.rbDown, l)} ${by(Math.abs(x), digitsOf(x), l)}`;
   const movesAYear = (x, l, still) =>
-    x === 0 ? moves(x, l, still) : `${moves(x, l)} ${t(COPY.rbAYear, l)}`;
+    stays(x) ? moves(x, l, still) : `${moves(x, l)} ${t(COPY.rbAYear, l)}`;
   const assumed = (p, l) =>
-    p.pricePct === 0 && p.rentPct === 0
+    stays(p.pricePct) && stays(p.rentPct)
       ? t(COPY.rbIfBoth, l)
       : `${t(COPY.rbIfPrices, l)} ${movesAYear(p.pricePct, l, COPY.rbStay)}, ` +
         `${t(COPY.rbAndRents, l)} ${movesAYear(p.rentPct, l, COPY.rbStay)}.`;
@@ -998,7 +1001,7 @@
                 <tr>
                   <th scope="row">{t(COPY.rbPricesK, $lang)}, {t(COPY.rbAYear, $lang)}</th>
                   <td class="num">
-                    {shown.pricePct === 0
+                    {stays(shown.pricePct)
                       ? t(COPY.rbSame, $lang)
                       : percentSigned(shown.pricePct, digitsOf(shown.pricePct), $lang)}
                   </td>

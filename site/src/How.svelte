@@ -70,6 +70,7 @@
   import { groupQuery } from "./lib/view/prices.js";
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
+    moneyExact,
     bgWith,
     euro,
     number,
@@ -85,6 +86,7 @@
     provisionText,
     yearText,
   } from "./lib/format.js";
+  import { direction } from "./lib/words.js";
   import {
     columnW,
     columnX,
@@ -130,8 +132,6 @@
 
   const fmt = (x, d = 1) => number(x, d, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
-  /** An amount a law sets: to the cent where it has cents, bare where it has none. */
-  const moneyExact = (x) => money(x, Number.isInteger(x) ? 0 : 2);
 
   // Whether Eurostat's flash has the all-items rate a month ahead of the
   // divisions. §инфлацията prints both figures and then explains the gap
@@ -246,13 +246,8 @@
       unemployment: calc.data.unemployment,
     })
   );
-  /**
-   * Which way a change went, at the decimal it is printed at, so the sentence
-   * never calls a figure that prints as 0,0 a rise or a fall.
-   */
-  const way = (x) => (!Number.isFinite(x) || Math.abs(x) < 0.05 ? "flat" : x > 0 ? "up" : "down");
   const abs1 = (x) => fmt(Math.abs(x));
-  const leastWage = $derived(moneyExact(calc.systemWedge.minWageGross));
+  const leastWage = $derived(moneyExact(calc.systemWedge.minWageGross, $lang));
   const leastPay = $derived(
     labelFrom(
       both((l) => t(COPY.howLeastPay, l, { v: leastWage })),
@@ -650,7 +645,7 @@
   <!-- What a reader came to ask, in one breath; whose figure each is and for
        when stands in its own section. -->
   {#if first.inflation}
-    {@const prices = way(first.inflation.value)}
+    {@const prices = direction(first.inflation.value)}
     <p class="lead">
       <span class="l-bg">
         За една година цените {#if prices === "up"}се вдигнаха {bgWith(abs1(first.inflation.value))}
@@ -722,7 +717,7 @@
         {/if}
       {/if}
       {#if first.sinceEuro}
-        {@const euros = way(first.sinceEuro.value)}
+        {@const euros = direction(first.sinceEuro.value)}
         <!-- A time and never a cause, and the sentence says so itself. -->
         <p>
           <span class="l-bg">

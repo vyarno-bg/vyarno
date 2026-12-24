@@ -30,7 +30,15 @@
 import { COPY, t } from "../content.js";
 import { PAYLOADS } from "../payloads.js";
 import { PRICE_NAMES } from "../price-names.js";
-import { dateLong, euro, integer, percentShare, percentSigned, yearText } from "../format.js";
+import {
+  dateLong,
+  euro,
+  integer,
+  moneyExact,
+  percentShare,
+  percentSigned,
+  yearText,
+} from "../format.js";
 import { RELEASE_SLIP_DAYS, alertAfterDays } from "./freshness.js";
 import { benefitsRules } from "./benefits.js";
 import { oneChildBack, toolFigures } from "./nav.js";
@@ -103,9 +111,6 @@ function fastestGroup({ hicpCategories = null }) {
   };
 }
 
-/** An amount as its page prints it: cents only where it has some. */
-const amount = (x, lang) => euro(x, lang, Number.isInteger(x) ? 0 : 2);
-
 /**
  * A figure of a printed set, by the day it starts in place of its year: «2027 г.»
  * alone reads as paid already, and a day beside a year is two periods.
@@ -121,7 +126,7 @@ function minWage({ payroll = null, sectorSalary = null }) {
   if (!found) return null;
   return {
     of: COPY.calOfMinWage,
-    value: both((lang) => amount(found.gross, lang)),
+    value: both((lang) => moneyExact(found.gross, lang)),
     what: COPY.howKMinWage,
     ...startsOn(payrollNotice(payroll, "").ahead?.from),
   };
@@ -132,7 +137,7 @@ function oneChild({ taxRules = null }) {
   const child = oneChildBack(taxRules);
   if (!child) return null;
   return {
-    value: both((lang) => amount(child.eur, lang)),
+    value: both((lang) => moneyExact(child.eur, lang)),
     what: COPY.calFigOneChild,
     period: both((lang) => t(COPY.calFigIncomeOf, lang, { year: yearText(child.year) })),
   };
@@ -147,7 +152,7 @@ function childCare({ benefits = null }) {
   const law = benefitsRules({ benefits, today: "" });
   if (!law) return null;
   return {
-    value: both((lang) => amount(law.maternity.child_care_month_eur, lang)),
+    value: both((lang) => moneyExact(law.maternity.child_care_month_eur, lang)),
     what: COPY.calFigChildCare,
     ...startsOn(law.ahead?.from),
   };

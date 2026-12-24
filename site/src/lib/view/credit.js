@@ -468,7 +468,7 @@ export function creditBusinessSpread(credit, mortgage) {
   const points = shared.map((period) => {
     const value = businessBy[period] - homeBy[period];
     // Off the figure as printed: «с 0,00 € повече» is not more.
-    return { period, value, same: Math.abs(value) < 0.005 };
+    return { period, value, same: direction(value, 2) === "flat" };
   });
   const latest = points[points.length - 1];
   const widest = points.reduce((best, p) => (best.value > p.value ? best : p));
