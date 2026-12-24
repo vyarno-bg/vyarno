@@ -111,10 +111,14 @@ function inflationFigure(headline) {
   };
 }
 
-/** * What a year did to 100 €: `/ceni/`'s first row, «Всички стоки и услуги», over
+/**
+ * What a year did to 100 €: `/ceni/`'s first row, «Всички стоки и услуги», over
  * the window it opens on. In money, because the percent is the entry beside it.
+ * None on a first estimate: that is of the total alone, and until the rest comes
+ * `/ceni/` is a month behind it.
  */
 function pricesFigure(headline) {
+  if (headline?.is_flash) return null;
   const now = moneyAfter({ change: { y1: headline?.headline_rate_pct } }, "y1");
   if (now === null || !headline.ref_period) return null;
   return {
