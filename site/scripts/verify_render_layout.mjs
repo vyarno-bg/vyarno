@@ -1265,9 +1265,10 @@ test("the groups add up to the amount at the top, folded or not", { skip }, asyn
     const euros = (text) => Number(text.replace("−", "-").replace(/[^\d-]/g, ""));
     const adds = async (state) => {
       const parts = (await page.locator(".rank .rankhead .rv").allInnerTexts()).map(euros);
-      const total = euros(await page.locator(".r-big").innerText());
+      const total = euros(await page.locator(".r-cost .r-eur").innerText());
       assert.ok(total > 0 && parts.length > 1, `${state}: ${parts} against ${total}`);
-      const sum = parts.reduce((a, b) => a + b, 0);
+      // The answer says a fall in words, over the sum without its sign.
+      const sum = Math.abs(parts.reduce((a, b) => a + b, 0));
       assert.ok(
         Math.abs(sum - total) <= (parts.length + 1) / 2,
         `${state}: ${parts.join(" + ")} does not come to ${total}`
