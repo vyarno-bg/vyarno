@@ -674,16 +674,24 @@ export function creditGlance(mortgage, credit) {
  * **The mortgage rate comes off `mortgage.json` and the other two off
  * `credit.json`**, so this takes both payloads. They are one publisher's
  * figures — ЕЦБ MIR, the same table — which is what lets them share an axis at
- * all.
+ * all. The two files are read on different days, so for some of them one is a
+ * month ahead: the chart stops at the last month all three have.
  *
  * @param {object|null} credit
  * @param {object|null} mortgage
  */
 export function creditProductHistory(credit, mortgage) {
-  const card = plotLevels(credit?.card?.series_by_period);
-  const consumer = plotLevels(credit?.consumer?.series_by_period);
-  const mortgageRate = plotLevels(mortgage?.new_business?.series_by_period);
-  const drawn = [card, consumer, mortgageRate];
+  const lines = [credit?.card, credit?.consumer, mortgage?.new_business].map(
+    (line) => line?.series_by_period ?? {}
+  );
+  const drawn = lines.map((line) =>
+    plotLevels(
+      Object.fromEntries(
+        Object.entries(line).filter(([month]) => lines.every((other) => month in other))
+      )
+    )
+  );
+  const [card, consumer, mortgageRate] = drawn;
   if (drawn.some((series) => series.points.length < 2)) return null;
   return {
     series: { card, consumer, mortgage: mortgageRate },

@@ -1323,6 +1323,9 @@ test("the explainer names both inflation rates, and what really parts them", () 
   assert.doesNotMatch(said, /десети|a tenth|жилищ|housing/i);
 });
 
+/** A figure standing by itself: 0% is not the end of «10%». */
+const typedWhole = (figure) => new RegExp(`(?<![\\d.,])${figure.replaceAll(".", "\\.")}(?!\\d)`);
+
 test("the explainer writes no live figure into its prose", () => {
   // A headline-vs-basket section titled «А защо 5,2% и 5,4% не са едно и също
   // число?», quoting both figures in the body, is right on the day it is typed
@@ -1341,7 +1344,7 @@ test("the explainer writes no live figure into its prose", () => {
 
   for (const literal of [`${rate}%`, `${rate}%`.replace(".", ",")]) {
     assert.ok(
-      !band.includes(literal),
+      !typedWhole(literal).test(band),
       `the explainer writes ${literal} into its prose. That is today's published ` +
         "all-items rate, and the copy will keep asserting it after the next " +
         "refresh moves it. Point at where the figure is rendered instead of " +
@@ -1833,13 +1836,14 @@ test("no page writes a live figure into its prose", () => {
     ["the Sofia €/m² median", String(price.eur_per_m2_median)],
     ["the Sofia average wage", String(wage.value_eur)],
   ];
-  // Down to the stylesheet, which says no sentence: a rate that lands on a whole
-  // number is «6%», and so is the end of `width: 36%`.
-  const said = HOW.slice(0, HOW.indexOf("<style>"));
+  // The markup alone, since neither the script nor the stylesheet says a
+  // sentence: a wage of 2000 € is in an address of the ЕЦБ's, a rate of 6% in a
+  // width.
+  const said = HOW.slice(HOW.indexOf("</script>"), HOW.indexOf("<style>"));
   for (const [what, literal] of live) {
     for (const form of [literal, literal.replace(".", ",")]) {
       assert.ok(
-        !said.includes(form),
+        !typedWhole(form).test(said),
         `How.svelte writes ${form} into its markup — that is ${what} as ` +
           "published today, and the copy will keep asserting it after the next " +
           "refresh moves it. Render the figure beside the prose instead."

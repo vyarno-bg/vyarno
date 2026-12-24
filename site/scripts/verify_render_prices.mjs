@@ -64,6 +64,14 @@ const inDivision = (code) =>
 const expected = (query) =>
   new Set(ROWS.filter((r) => rowMatches(r, queryTerms(query))).map((r) => r.code.toLowerCase()));
 
+/** The last of the list, which only the whole of it holds. */
+const LAST = ROWS.at(-1)?.name.bg;
+/** A division long enough for the order box, with no bread in it. */
+const WIDE = [...new Set(ROWS.map((r) => r.division))]
+  .filter((d) => longList(ROWS, d) && !inDivision(d).some((id) => expected("хляб").has(id)))
+  .at(-1);
+const WIDE_NAME = PRICE_NAMES[WIDE]?.bg;
+
 /** The live page, after its bootstrap replaced the served one. */
 const live = async (page) => {
   await page.waitForFunction(() => "live" in document.getElementById("app").dataset);
@@ -178,7 +186,7 @@ test(
     await withApp(async (page, errors) => {
       await live(page);
       assert.equal(await page.locator(tools).count(), 2);
-      await page.fill("#prc-q", "ябълки");
+      await page.fill("#prc-q", LAST);
       const entry = (name) => page.locator("main.prices .groups a", { hasText: name });
       await entry("За всеки ден").click();
       assert.deepEqual(await visibleRows(page), DAILY);
@@ -244,9 +252,9 @@ test("search looks through every row, and says how many it found", { skip: noDat
     assert.doesNotMatch(await page.locator("main.prices").innerText(), /\b\d{2}(\.\d)+\b/);
     assert.doesNotMatch(await page.locator("#prc-q").getAttribute("placeholder"), /\d/);
 
-    // Cyrillic, the Latin a phone keyboard types it in, and a code. Apples
-    // are past the first rows, so finding them is finding the whole list.
-    for (const query of ["хляб", "hlyab", "07.2.2", "кафе", "ябълки"]) {
+    // Cyrillic, the Latin a phone keyboard types it in, and a code. The last
+    // is past the first rows, so finding it is finding the whole list.
+    for (const query of ["хляб", "hlyab", "07.2.2", "кафе", LAST]) {
       await page.fill("#prc-q", query);
       const shown = await visibleRows(page);
       assert.deepEqual(new Set(shown), expected(query), `«${query}» shows the wrong rows`);
@@ -770,19 +778,19 @@ test("an open group in the calculator leads to its items on /ceni/", { skip: noD
   // The calculator stops at the thirteen divisions and their groups; the level
   // under them is this page, narrowed to the division in Eurostat's order.
   await withApp(async (page, errors) => {
-    await page.locator("#cat-CP07 button.disc").click();
-    const link = page.locator('#cat-CP07 .toitems a[href^="/ceni/"]');
-    assert.equal(await link.getAttribute("href"), "/ceni/?g=cp07");
+    await page.locator(`#cat-${WIDE} button.disc`).click();
+    const link = page.locator(`#cat-${WIDE} .toitems a[href^="/ceni/"]`);
+    assert.equal(await link.getAttribute("href"), `/ceni/?g=${WIDE.toLowerCase()}`);
     // Both languages ship; the toggle has to leave only the reader's.
-    assert.equal(await page.locator("#cat-CP07 .toitems a:visible").count(), 1);
+    assert.equal(await page.locator(`#cat-${WIDE} .toitems a:visible`).count(), 1);
     await link.click();
-    await page.waitForURL("**/ceni/?g=cp07");
+    await page.waitForURL(`**/ceni/?g=${WIDE.toLowerCase()}`);
     await live(page);
     assert.equal(await page.locator("main.prices select").inputValue(), "tree");
-    assert.deepEqual(await visibleRows(page), inDivision("CP07"));
+    assert.deepEqual(await visibleRows(page), inDivision(WIDE));
     assert.equal(
       await page.locator('main.prices .groups a[aria-current="page"]').innerText(),
-      "Транспорт и гориво"
+      WIDE_NAME
     );
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/");
@@ -835,27 +843,27 @@ test(
         );
         assert.deepEqual(drawn, [], "an entry of the menu has no drawing");
 
-        const transport = chips.filter({ hasText: "Транспорт и гориво" });
-        await transport.click();
-        assert.equal(await transport.getAttribute("aria-current"), "page");
+        const wide = chips.filter({ hasText: WIDE_NAME });
+        await wide.click();
+        assert.equal(await wide.getAttribute("aria-current"), "page");
         assert.equal(await menu.locator("a[aria-current]").count(), 1);
-        assert.equal(new URL(page.url()).search, "?g=cp07");
-        assert.deepEqual(await visibleRows(page), inDivision("CP07"));
+        assert.equal(new URL(page.url()).search, `?g=${WIDE.toLowerCase()}`);
+        assert.deepEqual(await visibleRows(page), inDivision(WIDE));
         assert.equal(await page.locator("main.prices select").inputValue(), "tree");
         const count = page.locator("main.prices .count");
-        assert.equal(
-          await count.innerText(),
-          `${inDivision("CP07").length} реда в „Транспорт и гориво“`
-        );
+        assert.equal(await count.innerText(), `${inDivision(WIDE).length} реда в „${WIDE_NAME}“`);
         // The caption is what paper says the sheet was narrowed to.
-        assert.match(await page.locator("table.plist caption").innerText(), /„Транспорт и гориво“/);
+        assert.match(
+          await page.locator("table.plist caption").innerText(),
+          new RegExp(`„${WIDE_NAME}“`)
+        );
 
         // A word the division does not hold: the way on is every division.
         await page.fill("#prc-q", "хляб");
         assert.deepEqual(await visibleRows(page), []);
         assert.match(
           await count.innerText(),
-          /^В „Транспорт и гориво“ няма такава стока или услуга/
+          new RegExp(`^В „${WIDE_NAME}“ няма такава стока или услуга`)
         );
         const tall = await count
           .locator("button")
@@ -865,7 +873,10 @@ test(
         // On paper the menu is gone and the caption says what the sheet holds.
         await page.emulateMedia({ media: "print" });
         assert.equal(await menu.evaluate((el) => el.checkVisibility()), false, "the menu prints");
-        assert.match(await page.locator("table.plist caption").innerText(), /„Транспорт и гориво“/);
+        assert.match(
+          await page.locator("table.plist caption").innerText(),
+          new RegExp(`„${WIDE_NAME}“`)
+        );
         await page.emulateMedia({ media: "screen" });
 
         await count.locator("button").click();
