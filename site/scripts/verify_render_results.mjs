@@ -29,6 +29,7 @@ import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { averageRate } from "../src/lib/view/results.js";
 import { householdRaise, standStillPay } from "../src/lib/view/payroll.js";
 import { basketBudget, leftoverIfHeldAsCash } from "../src/lib/view/spend.js";
+import { direction } from "../src/lib/words.js";
 
 /** One of the question cards under the calculator, by what it asks. */
 const card = (page, name) => page.locator(`.m-more .q-${name}`);
@@ -1092,7 +1093,14 @@ test("a card with an empty box says what it would say, and never whose", { skip 
   // nothing (P7). So the boxes open EMPTY rather than on a zero, no card
   // carries a figure in a result's place, and what stands there instead is
   // general and says so. The rule is over all three, because a check naming one
-  // stays green when the next acquires a friendly default.
+  // stays green when the next acquires a friendly default. What a raise has to
+  // come to is a figure while prices rise, and there is none to name otherwise.
+  const { pct } = averageRate({
+    headline: published("hicp_headline"),
+    categories: published("hicp_categories").categories,
+    anchor: "y1",
+  });
+  const rose = direction(pct) === "up";
   await withApp(async (page, errors) => {
     const boxes = { rent: "#inRent", cash: "#inCash", raise: "#inRaise" };
     for (const [name, input] of Object.entries(boxes)) {
@@ -1100,7 +1108,8 @@ test("a card with an empty box says what it would say, and never whose", { skip 
       const q = card(page, name);
       assert.equal(await q.locator(".rr-v").count(), 0, `«${name}» states a result about nobody`);
       const text = await said(q.locator(".r-row"));
-      assert.match(text, /\d/, `«${name}» opens on nothing: ${text}`);
+      const none = name === "raise" && !rose;
+      assert.match(text, none ? /\p{L}{3}/u : /\d/, `«${name}» opens on nothing: ${text}`);
       assert.doesNotMatch(text, /(?<!\p{L})(ти|твоята|твоите)(?!\p{L})/iu, `whose? ${text}`);
     }
     await page.locator("#inSalary").fill("1500");

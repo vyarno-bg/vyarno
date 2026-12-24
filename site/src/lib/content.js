@@ -1308,10 +1308,11 @@ export const COPY = {
     bg: "За да купуваш колкото преди, увеличението трябва да е поне <b>{r}%</b>.",
     en: "To buy as much as before, your pay has to go up by at least <b>{r}%</b>.",
   },
-  // Their own prices stood still or fell, where the need above is a raise of 0.
+  // Prices stood still or fell, where the need above is a raise of 0. Not whose:
+  // it is said before a basket is typed as well.
   pocketNoNeed: {
-    bg: "Цените при теб не са се вдигнали, затова и без увеличение купуваш поне колкото преди.",
-    en: "Your prices have not risen, so even without a raise you can buy at least as much as before.",
+    bg: "Цените не са се вдигнали, затова и без увеличение купуваш поне колкото преди.",
+    en: "Prices have not risen, so even without a raise you can buy at least as much as before.",
   },
   pocketPrices: { bg: "цените при теб", en: "your prices" },
   // The verdict, one line per state the row can actually be in. The old set
