@@ -326,7 +326,11 @@ def build_benefits_payload(
     """
     entry = in_force_entry(as_of)
     following = next_entry(as_of)
-    months = [(y, m) for y in range(as_of.year - 2, as_of.year + 2) for m in range(1, 13)]
+    # A year more than an average needs today: on 1 January a page is still opened
+    # as of the December before (`site/scripts/render-clock.mjs`), and that
+    # month's average reaches the December two years behind it.
+    first = max(as_of.year - 3, int(_pay_steps()[0]["from"][:4]))
+    months = [(y, m) for y in range(first, as_of.year + 2) for m in range(1, 13)]
     sources: dict[str, list[dict[str, Any]]] = {
         case: [{"provision": p, "source_url": url} for p, url in rows]
         for case, rows in _SOURCES.items()
