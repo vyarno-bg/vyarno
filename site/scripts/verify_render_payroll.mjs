@@ -17,6 +17,7 @@ import {
   bgPayrollBreakdown,
   bgPayslipFromNet,
   buildLadder,
+  flooredCuts,
   payrollParams,
 } from "../src/lib/mirror.js";
 import { nationalQuarter } from "../src/lib/view/country.js";
@@ -310,15 +311,15 @@ test("the minimum wage gets one place, whichever box it is typed into", { skip }
   // and its own payslip's net, a cent above the unrounded rung, 90: one pay, two
   // answers.
   const params = payrollParams(payrollToday());
-  const ladder = buildLadder(
-    published("salary_dist"),
-    nationalQuarter(published("sector_salary")).value,
-    params
-  );
+  const dist = published("salary_dist");
+  const mean = nationalQuarter(published("sector_salary")).value;
   const slip = bgPayrollBreakdown(params.minWageGross, params).net;
-  const [r] = earnerRanks({ nets: [slip], ladder });
-  assert.equal(r?.more, 90, "the shipped ladder no longer floors its tenth cut at this wage");
+  const [r] = earnerRanks({ nets: [slip], ladder: buildLadder(dist, mean, params) });
+  // The highest cut the floor decided, which a new act or a new survey moves.
+  const floored = [...flooredCuts(dist, mean, params)];
+  if (floored.length) assert.equal(r?.more, 100 - Math.max(...floored));
 
+  const said = new Set();
   for (const [basis, amount] of [
     ["на ръка", slip],
     ["бруто", params.minWageGross],
@@ -328,14 +329,12 @@ test("the minimum wage gets one place, whichever box it is typed into", { skip }
       await page.locator("#inSalary").fill(String(amount).replace(".", ","));
       await page.waitForTimeout(400);
       const text = (await page.locator(".m-more .q-place").innerText()).replace(/\s+/g, " ");
-      assert.match(
-        text,
-        new RegExp(`${r.more} от 100 работещи в страната взимат повече`),
-        `${basis}: ${text}`
-      );
+      if (r) assert.match(text, new RegExp(`${r.more} от 100 работещи в страната взимат повече`));
+      said.add(text);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }
+  assert.equal(said.size, 1, `one pay, two answers: ${[...said].join(" / ")}`);
 });
 
 test("switching to gross moves the field and nothing else", { skip }, async () => {
