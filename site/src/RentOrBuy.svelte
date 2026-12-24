@@ -1416,7 +1416,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin: -4px 0 14px;
+    /* Any closer, a button standing first in it takes taps meant for the box. */
+    margin: 0 0 14px;
   }
   .offer .put {
     flex: 0 1 auto;
