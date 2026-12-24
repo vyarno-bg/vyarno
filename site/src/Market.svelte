@@ -899,7 +899,7 @@
   <p class="ours">
     <span class="l-bg">
       Наша сметка: {explain.bg} Евростат не отговаря за тази сметка. Откъде са данните:
-      {#each urls ?? [] as url, i (url)}{i ? ", " : ""}<a
+      {#each urls ?? [] as url, i (i)}{i ? ", " : ""}<a
           href={httpUrl(url)}
           target="_blank"
           rel="noopener"
@@ -909,7 +909,7 @@
     </span>
     <span class="l-en">
       Our arithmetic: {explain.en} Eurostat is not responsible for it. The figures it starts from:
-      {#each urls ?? [] as url, i (url)}{i ? ", " : ""}<a
+      {#each urls ?? [] as url, i (i)}{i ? ", " : ""}<a
           href={httpUrl(url)}
           target="_blank"
           rel="noopener"
@@ -985,7 +985,7 @@
 -->
 {#snippet yAxis(ticks)}
   <div class="yaxis" aria-hidden="true">
-    {#each ticks as tick (tick.label)}
+    {#each ticks as tick (tick.at)}
       <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
     {/each}
   </div>

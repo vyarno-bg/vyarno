@@ -10,6 +10,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  reliefActs,
   reliefAnswer,
   reliefRoads,
   reliefShown,
@@ -81,6 +82,19 @@ test("the year before is named until its return closes, as lower only where it i
   assert.deepEqual(at("2033-01-01"), [2032, false]);
   assert.equal(at("2033-05-01"), null);
   assert.equal(reliefShown(law("2031-06-01"), "2031-06-01").last, null);
+});
+
+test("two years under one act name it once", () => {
+  // The page lists the acts by their provision, and a key said twice stops it.
+  const year = RULES.child_relief.years.at(-1);
+  const years = [year, { ...year, income_year: year.income_year + 1 }];
+  const rules = { child_relief: { ...RULES.child_relief, years } };
+  const shown = reliefShown(rules, `${year.income_year + 1}-01-02`);
+  assert.equal(shown.last.year.source.provision, shown.year.source.provision);
+  const named = reliefActs(rules, shown).map((act) => act.provision);
+  assert.deepEqual(named, [...new Set(named)]);
+  assert.ok(named.includes(shown.year.source.provision));
+  assert.equal(reliefActs(null, null).length, 0);
 });
 
 test("a year's answer is its own act's, whichever pay set is in force", () => {
