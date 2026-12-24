@@ -346,23 +346,24 @@ test("the three prices share one scale, and it is the dearest of them", () => {
 test("the three prices end together, when one file has the next month and one has not", () => {
   // Both files land on their own day. The chart's cursor reads the three at one
   // month, and a line without it printed «—%» between two rates.
-  const { latest } = creditProductHistory(CREDIT, PUBLISHED).series.card;
-  const [year, month] = latest.period.split("-").map(Number);
-  const later = new Date(Date.UTC(year, month)).toISOString().slice(0, 7);
-  const ahead = (block) => ({
-    ...block,
-    series_by_period: { ...block.series_by_period, [later]: 9.99 },
-  });
-  for (const history of [
-    creditProductHistory(
-      { ...CREDIT, card: ahead(CREDIT.card), consumer: ahead(CREDIT.consumer) },
-      PUBLISHED
+  const upTo = (last) => ({
+    series_by_period: Object.fromEntries(
+      ["2026-08", "2026-09", "2026-10", "2026-11"].filter((m) => m <= last).map((m) => [m, 5])
     ),
-    creditProductHistory(CREDIT, { ...PUBLISHED, new_business: ahead(PUBLISHED.new_business) }),
-  ]) {
-    assert.equal(history.to, latest.period);
-    const months = Object.values(history.series).map((s) => s.points.map((p) => p.period));
-    assert.deepEqual(months, [months[0], months[0], months[0]]);
+  });
+  const files = (credit, mortgage) =>
+    creditProductHistory(
+      { card: upTo(credit), consumer: upTo(credit) },
+      { new_business: upTo(mortgage) }
+    );
+  for (const history of [files("2026-11", "2026-10"), files("2026-10", "2026-11")]) {
+    assert.equal(history.to, "2026-10");
+    for (const line of Object.values(history.series)) {
+      assert.deepEqual(
+        line.points.map((p) => p.period),
+        ["2026-08", "2026-09", "2026-10"]
+      );
+    }
   }
 });
 
