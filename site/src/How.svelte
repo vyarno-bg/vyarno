@@ -2229,6 +2229,15 @@
   .rises .rise {
     width: 36%;
   }
+  /* On the narrowest phones the bars go before a group's name is cut in two. */
+  @media screen and (max-width: 21.5em) {
+    .rises .rise {
+      width: 4.6rem;
+    }
+    .rises .track {
+      display: none;
+    }
+  }
   .drawn {
     display: flex;
     align-items: center;

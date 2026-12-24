@@ -2601,6 +2601,11 @@
     min-width: 0;
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
+  /* Two abreast in a third of the row: «57,8 млрд. €» at the full size is wider
+     than its half, and the one the section opens with is the one to read first. */
+  .bits .stats .sv {
+    font-size: var(--fs-h2);
+  }
   .bits h3 {
     margin: 0 0 8px;
     font-size: var(--fs-strong);
