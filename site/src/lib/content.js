@@ -4559,7 +4559,7 @@ export const COPY = {
     en: "a property bought for {from} and sold for {to}.",
   },
   dealEgSellAlone: { bg: "имот, продаден за {to}.", en: "a property sold for {to}." },
-  dealEgYours: { bg: "Напиши своята цена", en: "Type your own price" },
+  dealEgYours: { bg: "Напиши своята", en: "Type yours" },
   dealEgSellRule: {
     bg: "Ако имотът е твой повече от {n} години, данък няма.",
     en: "If the property has been yours for more than {n} years, there is no tax.",
