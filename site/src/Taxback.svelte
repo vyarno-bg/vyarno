@@ -266,7 +266,7 @@
       </fieldset>
       {#if prerender}
         <Unloaded />
-        <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
+        <noscript><p class="nojs">{says(COPY.noScript)}</p></noscript>
       {/if}
     </div>
 
@@ -578,6 +578,11 @@
   .note {
     font-size: var(--fs-small);
     color: var(--muted);
+  }
+  .nojs {
+    margin: 14px 0 0;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
   }
   fieldset {
     border: 0;

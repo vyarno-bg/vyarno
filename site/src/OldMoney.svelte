@@ -857,9 +857,11 @@
     max-width: 34rem;
   }
 
-  .nojs {
+  .ask noscript {
     grid-column: 1 / -1;
-    margin: 6px 0 0;
+  }
+  .nojs {
+    margin: 2px 0 0;
     font-size: var(--fs-small);
     color: var(--ink-2);
   }

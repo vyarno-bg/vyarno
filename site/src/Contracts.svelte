@@ -193,7 +193,7 @@
         </div>
         {#if prerender}
           <Unloaded />
-          <noscript><p class="note">{says(COPY.noScript)}</p></noscript>
+          <noscript><p class="nojs">{says(COPY.noScript)}</p></noscript>
         {/if}
       </div>
       <p class="note" id="ctrCost-hint">
@@ -389,6 +389,11 @@
     font-size: var(--fs-small);
     line-height: 1.45;
     color: var(--muted);
+  }
+  .nojs {
+    margin: 14px 0 0;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
   }
   .note a {
     color: var(--real-ink);
