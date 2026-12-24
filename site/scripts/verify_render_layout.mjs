@@ -1584,6 +1584,55 @@ test("a table folded on a desk opens whole, and moves nothing above it", { skip 
   }
 });
 
+test("no word is cut in two where its box ends", { skip }, async () => {
+  // «57,8 млр» over «д. €»: a figure or a name wider than its column breaks
+  // anywhere, and nothing overflows for another test to see. Tiles are narrowest
+  // where three stand abreast, a table's names on the smallest phone. An address
+  // may break anywhere.
+  for (const [path, width] of BAR_ROUTES.flatMap((p) => [320, 1280].map((w) => [p, w]))) {
+    await withApp(
+      async (page, errors) => {
+        const { read, cut } = await page.evaluate(() => {
+          for (const d of document.querySelectorAll("details")) d.open = true;
+          const out = (el) => {
+            for (let at = el; at; at = at.parentElement) {
+              if (at.matches("svg, code, script, style, .vh")) return true;
+              if (getComputedStyle(at).clipPath !== "none") return true;
+            }
+            return !el.getClientRects().length;
+          };
+          const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          const cut = [];
+          let read = 0;
+          while (texts.nextNode()) {
+            const { currentNode: text } = texts;
+            if (!text.data.trim() || out(text.parentElement)) continue;
+            for (const { 0: run, index } of text.data.matchAll(/[^\s\u00a0]+/g)) {
+              if (/[/@_#]/.test(run)) continue;
+              for (const { 0: word, index: from } of run.matchAll(/[^\u2010-\u2015-]+/g)) {
+                read++;
+                range.setStart(text, index + from);
+                range.setEnd(text, index + from + word.length);
+                const lines = [...range.getClientRects()].filter((r) => r.width > 0.5);
+                if (lines.length > 1 && lines.at(-1).top - lines[0].top > 4) {
+                  cut.push(`${word} in «${text.data.trim().slice(0, 40)}»`);
+                }
+              }
+            }
+          }
+          return { read, cut };
+        });
+        assert.ok(read > 100, `${path} was read as ${read} words`);
+        assert.deepEqual(cut, [], `${path} at ${width} cuts ${cut.join(" | ")}`);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width, height: 800 } }
+    );
+  }
+});
+
 test("the two halves of a long table have one head", { skip }, async () => {
   // The rows run down two columns under a repeated head, and a head drawn with
   // another rule or at another height reads as a second table.
