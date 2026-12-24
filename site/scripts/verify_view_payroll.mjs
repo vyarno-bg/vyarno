@@ -991,9 +991,12 @@ test("a row the page could not apply safely is left alone", () => {
 test("the reader is told the sums are a year behind, and the note clears itself", () => {
   if (!PAYROLL) return;
   const year = PAYROLL.effective_year;
-  // Nothing to say inside the year, and nothing at build.
+  // Nothing to say inside the year, and at build the day is the one the file was
+  // read on: read in January with no new act, the served page says so too.
+  const read = (day) => ({ ...PAYROLL, as_of: day });
   assert.equal(payrollNotice(PAYROLL, `${year}-12-31`).lag, null);
-  assert.deepEqual(payrollNotice(PAYROLL, ""), { lag: null, ahead: null });
+  assert.deepEqual(payrollNotice(read(`${year}-12-31`), ""), { lag: null, ahead: null });
+  assert.equal(payrollNotice(read(`${year + 1}-01-02`), "").lag.year, year);
   assert.deepEqual(payrollNotice(null, `${year + 1}-01-01`), { lag: null, ahead: null });
 
   // From the first day of the next year, on a payload nobody refreshed.
