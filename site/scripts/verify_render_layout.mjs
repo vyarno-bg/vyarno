@@ -777,7 +777,8 @@ const OPENS_WITH = {
 test("the first answer is whole on a phone's first screen", { skip }, async () => {
   // An iPhone with Safari's bars showing. Cut by the tab bar the page reads as
   // a form, and nothing says that there is an answer under it. On /honorar/ the
-  // answer is three sums side by side, so there all three.
+  // answer is three sums side by side, so there all three. The phone is 390 wide
+  // and ten are left out, for a machine that draws the same line a little longer.
   for (const [route] of TYPED) assert.ok(OPENS_WITH[route], `${route} names no answer here`);
   const cut = [];
   for (const [route, sel] of Object.entries(OPENS_WITH)) {
@@ -797,7 +798,7 @@ test("the first answer is whole on a phone's first screen", { skip }, async () =
           if (last > top) cut.push(`${path}: ends at y=${last}, the tab bar starts at ${top}`);
         },
         path,
-        { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }
+        { viewport: { width: 380, height: 664 }, hasTouch: true, isMobile: true }
       );
     }
   }

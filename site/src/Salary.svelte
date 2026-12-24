@@ -287,7 +287,7 @@
 <main id="main" class="salary wrap">
   <h1 id="salary-h">
     <span class="l-bg">
-      Колко остава на ръка от заплатата ти{rates ? ` през ${yearText(rates.year)} г.` : ""}?
+      Колко остава на ръка от заплатата{rates ? ` през ${yearText(rates.year)} г.` : ""}?
     </span>
     <span class="l-en">
       How much of your salary do you take home{rates ? ` in ${yearText(rates.year)}` : ""}?
