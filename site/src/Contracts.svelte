@@ -543,7 +543,8 @@
     .box {
       grid-area: 1 / 1 / 2 / -1;
     }
-    .box > div {
+    .box > div,
+    .nojs {
       max-width: var(--field);
     }
     .ask .note {
