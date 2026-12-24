@@ -105,7 +105,8 @@ them, about a euro on 1 000 €.
 ## The arithmetic
 
 For each month of the average, `pay_steps` gives the ceiling, the personal share
-and the tax, and `working_days_by_month` the days. With `D` their sum:
+and the tax, and `working_days_by_month` the days, from the year of the first
+step or three years back, whichever is later. With `D` their sum:
 
 - sick: `min(80% × Σ min(pay, ceiling) ÷ D, Σ min(net, ceiling) ÷ D)`, four
   decimals, times the working days after the second, to the cent, beside the

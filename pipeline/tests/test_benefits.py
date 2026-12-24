@@ -191,6 +191,18 @@ def test_a_year_nobody_entered_keeps_the_old_one_and_its_end() -> None:
     assert payload["effective_to"] == last["effective_to"].isoformat()
 
 
+def test_the_january_file_still_answers_for_the_december_before() -> None:
+    """A browser suite held before New Year by a late file averages back from there."""
+    for year in (2027, 2028, 2031):
+        payload = build_benefits_payload(date(year, 1, 1))
+        longest = max(payload[c]["average_months"] for c in ("sick", "maternity", "unemployment"))
+        first = (year - 1) * 12 + 11 - longest
+        for index in range(first, year * 12):
+            month = f"{index // 12}-{index % 12 + 1:02d}"
+            assert month in payload["working_days_by_month"], f"{year}: {month}"
+            assert month >= payload["pay_steps"][0]["from"]
+
+
 def _payload() -> dict:
     return build_benefits_payload(TODAY, verified=_verified(TODAY))
 
