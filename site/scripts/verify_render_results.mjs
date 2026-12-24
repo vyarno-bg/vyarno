@@ -872,10 +872,20 @@ test("a strip a month ahead of the groups has a route to why", { skip }, async (
     (page) => page.route(path, (route) => route.fulfill({ json: ahead }))
   );
   // Over two equal figures the offer is a false sentence.
-  await withApp(async (page) => {
-    await page.locator(".r-eur").waitFor();
-    assert.equal(await page.locator(".m-gap-route").count(), 0, "it explains a gap of nothing");
-  });
+  const level = {
+    ...head,
+    ref_period: published("hicp_categories").ref_period,
+    is_flash: false,
+  };
+  await withApp(
+    async (page) => {
+      await page.locator(".r-eur").waitFor();
+      assert.equal(await page.locator(".m-gap-route").count(), 0, "it explains a gap of nothing");
+    },
+    "/",
+    {},
+    (page) => page.route(path, (route) => route.fulfill({ json: level }))
+  );
 });
 
 test("the ladder ranks nobody who has not typed a salary", { skip }, async () => {

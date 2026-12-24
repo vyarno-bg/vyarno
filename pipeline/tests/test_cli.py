@@ -588,15 +588,22 @@ def test_refresh_aborts_on_coverage_failure(tmp_path: Path, cubes):
 
 
 @respx.mock
-def test_a_believable_rate_that_is_not_the_row_s_own_refuses_the_publish(tmp_path: Path, cubes):
-    """Half a point on one group moves no basket sum anybody would notice."""
-    _set_value(cubes["rch"], "CP011", 2.7)  # Eurostat print 2.2
+@pytest.mark.parametrize(
+    ("code", "half_a_point_off"),
+    # A group of the basket, and a row only the list on `/ceni/` carries.
+    [("CP011", 2.7), ("SERV", 8.9)],
+)
+def test_a_believable_rate_that_is_not_the_row_s_own_refuses_the_publish(
+    tmp_path: Path, cubes, code: str, half_a_point_off: float
+):
+    """Half a point on one row moves no basket sum anybody would notice."""
+    _set_value(cubes["rch"], code, half_a_point_off)
     _mock(cubes)
 
     result = _run(tmp_path, "--skip-link-check")
 
     assert result.exit_code == 3, result.output
-    assert "rate from index: CP011" in result.output
+    assert f"rate from index: {code}" in result.output
     assert not (tmp_path / "hicp_categories.json").exists()
 
 

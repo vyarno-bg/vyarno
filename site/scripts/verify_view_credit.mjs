@@ -330,9 +330,6 @@ test("the three prices share one scale, and it is the dearest of them", () => {
   // this exists to hold: the mortgage rate is `mortgage.json`'s new business
   // and the other two are `credit.json`'s, and swapping any pair draws a
   // correct line under the wrong key.
-  assert.equal(card.latest.value, CREDIT.card.value_pct);
-  assert.equal(consumer.latest.value, CREDIT.consumer.value_pct);
-  assert.equal(mortgage.latest.value, PUBLISHED.new_business.value_pct);
   // The peak is the line's own highest month, wherever in the window that is:
   // `peakWorthNaming` decides below whether the section may call it one.
   for (const [series, block] of [
@@ -340,8 +337,32 @@ test("the three prices share one scale, and it is the dearest of them", () => {
     [consumer, CREDIT.consumer],
     [mortgage, PUBLISHED.new_business],
   ]) {
+    assert.equal(series.latest.value, block.series_by_period[history.to]);
     assert.equal(series.peak.value, Math.max(...series.points.map((p) => p.value)));
     assert.equal(series.peak.value, block.series_by_period[series.peak.period]);
+  }
+});
+
+test("the three prices end together, when one file has the next month and one has not", () => {
+  // Both files land on their own day. The chart's cursor reads the three at one
+  // month, and a line without it printed «—%» between two rates.
+  const { latest } = creditProductHistory(CREDIT, PUBLISHED).series.card;
+  const [year, month] = latest.period.split("-").map(Number);
+  const later = new Date(Date.UTC(year, month)).toISOString().slice(0, 7);
+  const ahead = (block) => ({
+    ...block,
+    series_by_period: { ...block.series_by_period, [later]: 9.99 },
+  });
+  for (const history of [
+    creditProductHistory(
+      { ...CREDIT, card: ahead(CREDIT.card), consumer: ahead(CREDIT.consumer) },
+      PUBLISHED
+    ),
+    creditProductHistory(CREDIT, { ...PUBLISHED, new_business: ahead(PUBLISHED.new_business) }),
+  ]) {
+    assert.equal(history.to, latest.period);
+    const months = Object.values(history.series).map((s) => s.points.map((p) => p.period));
+    assert.deepEqual(months, [months[0], months[0], months[0]]);
   }
 });
 

@@ -195,7 +195,7 @@ test("inflation's next days hold the day Eurostat names, on the windows watched"
       ["hicpItems", full],
       ["euCompare", full],
     ]) {
-      const payload = { ...SHIPPED[key], ref_period: read, as_of: asOf };
+      const payload = { ...SHIPPED[key], ref_period: read, as_of: asOf, is_flash: false };
       const row = releaseRows({ ...SHIPPED, [key]: payload }, WINDOWS).find((r) => r.key === key);
       const [{ from, to }] = row.next.days;
       assert.ok(from <= day && day <= to, `${key} after ${read}: ${from}..${to}, not ${day}`);

@@ -186,10 +186,10 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
 test("a city whose price rests on few districts says so beside the price", { skip }, async () => {
   // Eight districts say what is asked today and not what a year did, so the page
   // prints no change and says why. The note is on the pages that need it alone.
-  const thin = PRICES.cities.find((c) => c.code === "silistra");
-  assert.ok(thin.n_districts <= 10, "Силистра no longer rests on few; pick another");
+  const thin = PRICES.cities.reduce((few, c) => (c.n_districts < few.n_districts ? c : few));
+  assert.ok(thin.n_districts <= 10, "no city rests on few districts now: stage one");
   for (const [path, want] of [
-    ["/market/silistra/", new RegExp(`\\b${thin.n_districts}\\b`)],
+    [`/market/${thin.code}/`, new RegExp(`\\b${thin.n_districts}\\b`)],
     ["/market/varna/", null],
   ]) {
     await withApp(async (page, errors) => {
