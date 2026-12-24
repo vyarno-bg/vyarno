@@ -531,7 +531,7 @@
      pointed at to be read. The plot's own name says them too. -->
 {#snippet marks(list)}
   <div class="marks" aria-hidden="true">
-    {#each list as m (m.text)}
+    {#each list as m, i (i)}
       <span
         class={m.side}
         class:rose={m.rose}
@@ -2039,7 +2039,7 @@
      to compute. -->
 {#snippet yAxis(ticks)}
   <div class="yaxis" aria-hidden="true">
-    {#each ticks as tick (tick.label)}
+    {#each ticks as tick (tick.at)}
       <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
     {/each}
   </div>

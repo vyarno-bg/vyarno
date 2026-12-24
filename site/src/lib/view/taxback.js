@@ -54,6 +54,24 @@ export function reliefShown(rules, today = "") {
   };
 }
 
+/**
+ * The acts the page rests on, each once: two years the law left alone name the
+ * same provision, and the list is keyed by it.
+ *
+ * @param {object} rules  payroll_tax_rules.json
+ * @param {ReturnType<typeof reliefShown>} shown
+ */
+export function reliefActs(rules, shown) {
+  if (!shown) return [];
+  const acts = [
+    shown.year.source,
+    ...Object.values(shown.year.spending?.rules ?? {}),
+    ...Object.values(rules.child_relief.rules),
+    ...(shown.last ? [shown.last.year.source] : []),
+  ];
+  return acts.filter((act, i) => acts.findIndex((a) => a.provision === act.provision) === i);
+}
+
 /** Before it opens, while it is open, after it closed; null with no reader. */
 const roadState = (from, until, today) => {
   if (!isDay(today)) return null;

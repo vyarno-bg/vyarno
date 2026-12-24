@@ -41,6 +41,7 @@
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { convertPay } from "./lib/view/payroll.js";
   import {
+    reliefActs,
     reliefAnswer,
     reliefRoads,
     reliefShown,
@@ -187,16 +188,7 @@
     c3: COPY.tbkRow3,
     disability: COPY.tbkRowDis,
   };
-  const acts = $derived(
-    shown
-      ? [
-          shown.year.source,
-          ...Object.values(shown.year.spending?.rules ?? {}),
-          ...Object.values(rules.child_relief.rules),
-          ...(shown.last ? [shown.last.year.source] : []),
-        ]
-      : []
-  );
+  const acts = $derived(reliefActs(rules, shown));
   const RULES = [
     ["limit", COPY.tbkRuleLimit],
     ["apart", COPY.tbkRuleApart],
