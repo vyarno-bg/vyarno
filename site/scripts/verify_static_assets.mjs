@@ -594,6 +594,17 @@ test("every build entry exists where vite.config.js expects it", () => {
   }
 });
 
+test("every page asks for its title's face, after its scripts", () => {
+  // Without the preload the title is in the fallback on any first view; at the
+  // priority a font has of its own it goes ahead of every script (`design.md`).
+  for (const file of [...ENTRIES.map(({ file }) => file), ...Object.values(CITY_TEMPLATES)]) {
+    const fonts = read(...file).match(/<link\s[^>]*as="font"[^>]*>/g) ?? [];
+    const [title, ...more] = fonts.filter((link) => link.includes("SourceSerif4-Bold"));
+    assert.ok(title && !more.length, `${file.join("/")} does not preload its title's face once`);
+    assert.match(title, /\sfetchpriority="low"/, `${file.join("/")}: ahead of the scripts`);
+  }
+});
+
 test("every icon a page declares is a file the build ships", () => {
   // A `<link rel="icon">` pointing at nothing is invisible from inside: the
   // page renders, every test passes, and what a reader sees in their history,

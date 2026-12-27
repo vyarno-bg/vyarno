@@ -200,7 +200,8 @@
     splits are shipped, and a browser fetches only the faces a page draws.
     Preloaded: the body and title faces, which are `optional` and so dropped
     for a first view that has to wait for them (tokens.css), and the SemiBold
-    the calculator's first screen draws.
+    the calculator's first screen draws. The title face is as large as a page's
+    scripts, so it is asked for after them (docs/design.md).
   -->
     <link
       rel="preload"
@@ -228,6 +229,7 @@
       href="/fonts/source-serif/SourceSerif4-Bold.ttf.woff2"
       as="font"
       type="font/woff2"
+      fetchpriority="low"
       crossorigin
     />
   </head>
