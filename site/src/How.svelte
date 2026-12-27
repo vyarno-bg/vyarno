@@ -310,12 +310,12 @@
   // inverse, through the same width, so the two land on the same column.
   const yearX = (at) => (at / 100) * CH_W;
   const xTicks = (series) => yearTicks(series, CH_W);
-  // A column from the zero line to its value, up or down, and never thinner
-  // than a hairline: a year of 0,0% is still a year on the axis.
+  // A column from the zero line to its value, up or down. A year of 0,0% stands
+  // three units over the line, or it reads as a year with no data.
   const colX = (i, n) => columnX(i, n, CH_W);
   const colW = (n) => columnW(n, CH_W);
-  const colTop = (v, axis) => Math.min(yOf(v, axis), yOf(0, axis));
-  const colH = (v, axis) => Math.max(0.8, Math.abs(yOf(v, axis) - yOf(0, axis)));
+  const colH = (v, axis) => Math.max(3, Math.abs(yOf(v, axis) - yOf(0, axis)));
+  const colTop = (v, axis) => yOf(0, axis) - (v < 0 ? 0 : colH(v, axis));
   // Where a figure written on a plot stands, as shares of the box: over the
   // middle of its column, or at its month on the line.
   const overColumn = (i, n) => columnX(i, n, 100) + columnW(n, 100) / 2;

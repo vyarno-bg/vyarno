@@ -371,6 +371,10 @@ export const COPY = {
     bg: "на ръка при минимална заплата {gross} бруто, от {from}",
     en: "take-home on a minimum wage of {gross} gross, from {from}",
   },
+  navFigAverage: {
+    bg: "средна брутна заплата на месец",
+    en: "average gross pay a month",
+  },
   navFigBenefits: {
     bg: "за {n} работни дни в болничен при заплата {pay} на ръка",
     en: "for {n} working days off sick on {pay} take-home pay",
@@ -384,6 +388,24 @@ export const COPY = {
     bg: "КСО, чл. 40 и 41",
     en: "Social Insurance Code, art. 40 and 41",
   },
+  navFigMaternity: {
+    bg: "на месец в майчинство при заплата {pay} на ръка",
+    en: "a month on maternity leave on {pay} take-home pay",
+  },
+  navFigMaternityFrom: {
+    bg: "на месец в майчинство при заплата {pay} на ръка, от {from}",
+    en: "a month on maternity leave on {pay} take-home pay, from {from}",
+  },
+  navFigMaternitySource: { bg: "КСО, чл. 49", en: "Social Insurance Code, art. 49" },
+  navFigJobless: {
+    bg: "на месец без работа след заплата {pay} на ръка",
+    en: "a month out of work after {pay} take-home pay",
+  },
+  navFigJoblessFrom: {
+    bg: "на месец без работа след заплата {pay} на ръка, от {from}",
+    en: "a month out of work after {pay} take-home pay, from {from}",
+  },
+  navFigJoblessSource: { bg: "КСО, чл. 54б", en: "Social Insurance Code, art. 54b" },
   navFigTaxback: {
     bg: "по-малко данък за едно дете, за доходите от {year} г.",
     en: "less tax for one child, on {year} income",
@@ -2951,6 +2973,10 @@ export const COPY = {
     bg: "Колко струва жилище, което през {year} г. струваше 100 €",
     en: "The price of a home that cost €100 in {year}",
   },
+  mktTitleRent100: {
+    bg: "Колко струва това, което през {year} г. струваше 100 €",
+    en: "The price of what cost €100 in {year}",
+  },
   mktTitleVolume: { bg: "Продадени жилища за три месеца", en: "Homes sold in three months" },
   mktTitleDeal: { bg: "Средно платено за едно жилище", en: "Average paid for a home" },
   mktTitleRate: {
@@ -2968,15 +2994,15 @@ export const COPY = {
     bg: "Средната лихва по новите жилищни кредити, по месеци",
     en: "Average interest on new home loans, by month",
   },
+  mktTblRentNumbers: {
+    bg: "Колко струва наем, който през {year} г. беше 100 €, по месеци",
+    en: "What €100 of rent in {year} costs, by month",
+  },
   mktOpenMonths: {
     bg: "виж данните за всички {n} месеца",
     en: "read the data for all {n} months",
   },
   mktChartRate: {
-  mktTitleRent100: {
-    bg: "Колко струва това, което през {year} г. струваше 100 €",
-    en: "The price of what cost €100 in {year}",
-  },
     bg: "Средната лихва по новите жилищни кредити от {from} до {to}, по месеци. Най-висока: {peak} през {peakAt}; най-ниска: {low} през {lowAt}; за {to}: {last}.",
     en: "Average interest on new home loans from {from} to {to}, by month. Highest: {peak} in {peakAt}; lowest: {low} in {lowAt}; for {to}: {last}.",
   },
@@ -2994,10 +3020,6 @@ export const COPY = {
   mktSrcPaid: { bg: "платеното общо", en: "the total paid" },
   mktSrcCrowded: { bg: "пренаселените жилища", en: "overcrowded homes" },
   mktSrcParents: { bg: "живеещите при родителите", en: "living with parents" },
-  mktTblRentNumbers: {
-    bg: "Колко струва наем, който през {year} г. беше 100 €, по месеци",
-    en: "What €100 of rent in {year} costs, by month",
-  },
   mktStockTable: { bg: "жилищата по преброяването", en: "homes at the census" },
   mktTblByYear: { bg: "разрешените жилища по години", en: "homes permitted by year" },
   mktTblByQuarter: { bg: "разрешените жилища по тримесечия", en: "homes permitted by quarter" },
@@ -3067,6 +3089,14 @@ export const COPY = {
     bg: "Колко струва жилище, което през {base} г. е струвало 100 €, по тримесечия от {from} до {to}: най-малко {low} през {lowAt}, а за {to} {last}.",
     en: "What a home that cost €100 in {base} costs, by quarter from {from} to {to}: the least was {low} in {lowAt}, and {last} for {to}.",
   },
+  mktChartRent: {
+    bg: "Колко струва наем, който през {base} г. беше 100 €, по месеци от {from} до {to}: последно {last}.",
+    en: "What €100 of rent in {base} costs, by month from {from} to {to}: {last} at the end.",
+  },
+  mktChartRentHomes: {
+    bg: " Жилище, което струваше 100 €, за {to} струва {last}.",
+    en: " A home that cost €100 costs {last} for {to}.",
+  },
   mktChartDeal: {
     bg: "Средно платено за жилище по тримесечия, от {from} до {to}, отделно за нови и за стари. За {to} са {new} евро за ново и {existing} евро за старо.",
     en: "Average paid for a home by quarter, {from} to {to}, new and resale apart. For {to} it is €{new} for a new home and €{existing} for a resale.",
@@ -3089,15 +3119,8 @@ export const COPY = {
   mktStockOccupied: { bg: "обитавани", en: "occupied" },
   mktStockUnoccupied: { bg: "необитавани", en: "unoccupied" },
   // The two columns of the price index's numbers table.
-  mktChartRent: {
-    bg: "Колко струва наем, който през {base} г. беше 100 €, по месеци от {from} до {to}: последно {last}.",
-    en: "What €100 of rent in {base} costs, by month from {from} to {to}: {last} at the end.",
-  },
-  mktChartRentHomes: {
-    bg: " Жилище, което струваше 100 €, за {to} струва {last}.",
-    en: " A home that cost €100 costs {last} for {to}.",
-  },
   mktKeyHomes: { bg: "жилищата", en: "homes" },
+  mktKeyRents: { bg: "наемите", en: "rents" },
   mktKeyHomesReal: {
     bg: "жилищата (без общото поскъпване)",
     en: "homes with the general price rise taken out",
@@ -3120,7 +3143,6 @@ export const COPY = {
   mktColIndexReal: {
     bg: "Без общото поскъпване, {year} г. = 100",
     en: "Without general price growth, {year} = 100",
-  mktKeyRents: { bg: "наемите", en: "rents" },
   },
   mktColFlag: { bg: "Бележка", en: "Note" },
   // Eurostat mark their own numbers and the letters mean nothing to a reader
@@ -4077,6 +4099,20 @@ export const COPY = {
     bg: "Колко е минималната заплата през {year} г.",
     en: "The minimum wage in {year}",
   },
+  salHistoryK: { bg: "Как расте средната заплата", en: "How the average wage has grown" },
+  salHistorySays: {
+    bg: "Средната заплата за {period} е {now} бруто на месец.",
+    en: "The average wage for {period} is {now} gross a month.",
+  },
+  salHistoryYearAgo: { bg: "Година по-рано беше {v}.", en: "A year earlier it was {v}." },
+  salHistoryBoth: {
+    bg: "Година по-рано беше {v}. През същите месеци на {year} г. беше {first}.",
+    en: "A year earlier it was {v}, and {first} in the same months of {year}.",
+  },
+  salHistoryTitle: {
+    bg: "Средна брутна заплата на месец, по тримесечия",
+    en: "Average gross pay a month, by quarter",
+  },
   salMinWageSays: {
     bg: "Минималната работна заплата (МРЗ) е {gross} бруто на месец за пълен работен ден. На ръка остават {net}, а в някои професии малко по-малко.",
     en: "The minimum wage is {gross} gross a month for full-time work. Take-home pay on it is {net}, and a little less in some occupations.",
@@ -4098,20 +4134,6 @@ export const COPY = {
   salToHowK: {
     bg: "Защо ти удържат толкова и защо от високите заплати взимат по-малка част",
     en: "Why the deductions are what they are, and why a smaller share is taken from high salaries",
-  },
-  salHistoryK: { bg: "Как расте средната заплата", en: "How the average wage has grown" },
-  salHistorySays: {
-    bg: "Средната заплата за {period} е {now} бруто на месец.",
-    en: "The average wage for {period} is {now} gross a month.",
-  },
-  salHistoryYearAgo: { bg: "Година по-рано беше {v}.", en: "A year earlier it was {v}." },
-  salHistoryBoth: {
-    bg: "Година по-рано беше {v}. През същите месеци на {year} г. беше {first}.",
-    en: "A year earlier it was {v}, and {first} in the same months of {year}.",
-  },
-  salHistoryTitle: {
-    bg: "Средна брутна заплата на месец, по тримесечия",
-    en: "Average gross pay a month, by quarter",
   },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   // One line at 360px, so it stays over the tab bar where the title takes two.

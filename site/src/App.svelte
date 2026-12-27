@@ -381,7 +381,7 @@
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   .calc > :global(.m-others) {
-    margin-top: 30px;
+    margin: 30px 0;
   }
   .on-wide {
     margin-bottom: 14px;
