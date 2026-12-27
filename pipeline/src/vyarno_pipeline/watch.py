@@ -401,8 +401,9 @@ def _said(run: dict[str, Any]) -> str:
 def _outage(source: str, runs: list[dict[str, Any]], now: datetime) -> tuple[datetime, str] | None:
     """The publisher has stopped answering this arm and the release is late.
 
-    Late is the arm's window running out with nothing read since the silence
-    began, or its backstop's longest gap where nothing is watched. Until then
+    Late is the end of the day its publisher's calendar names, or of the arm's
+    window where none is named, with nothing read since the silence began, or
+    its backstop's longest gap where nothing is watched. Until then
     an outage is a warning in a green tick: no figure is late, nothing here is
     broken, and the watcher is already asking on every tick.
     """
@@ -785,9 +786,9 @@ def start_arms(
 def awaited(now: datetime, until: datetime, markers: dict[str, str]) -> list[Release]:
     """The releases with a window open before `until` that nobody has seen out yet.
 
-    One whose marker moved inside its own window has come, and the rest of that
-    window is the four-hourly sweeps'. One that would not answer is still
-    awaited: that is how an outage ending mid-morning is noticed.
+    One that has come leaves the rest of its window to the four-hourly sweeps
+    (`Release.awaits`). One that would not answer is still awaited: that is how
+    an outage ending mid-morning is noticed.
     """
     return [
         release
@@ -796,7 +797,7 @@ def awaited(now: datetime, until: datetime, markers: dict[str, str]) -> list[Rel
         if release.due_between(now, until)
         and (
             release.label not in markers
-            or datetime.fromisoformat(markers[release.label]) < release.opened(until)
+            or release.awaits(datetime.fromisoformat(markers[release.label]), until)
         )
     ]
 

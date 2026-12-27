@@ -39,7 +39,7 @@ happens to a data pull request" is what makes that merge and what stops it.
 |---|---|---|
 | `pipeline/` | Python 3.11 ingest: `sources/*.py` → `transform.py` → `validate.py` → `publish.py`, driven by `cli.py`. Plus the dated legislative tables and the release calendar | [`pipeline/AGENTS.md`](../pipeline/AGENTS.md) |
 | `data/published/` | The payloads, committed. These ARE what the site serves | §"What `data/published/` carries" below |
-| `data/release_calendar.json` | The windows in `release_calendar.py`, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
+| `data/release_calendar.json` | The windows in `release_calendar.py` and the days the publishers name, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
 | `site/` | The Vite + Svelte SPA, five layers | [`site.md`](./site.md) §Layout, whose file tree `verify_docs_map.mjs` holds to the directory in both directions |
 | `docs/` | Everything else | [`README.md`](./README.md) |
 | `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `rerun-data-ci.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
@@ -251,9 +251,9 @@ the same reason they always were: run them from an ordinary network with
 ### What starts a refresh
 
 **`watch.yml`, on the first tick GitHub deliver after the upstream publishes.**
-A cron cannot be both safe and early on publishers who do not fix their day a
-month ahead, so the watcher polls a cheap marker per cube or file — a timestamp,
-never data — and dispatches the arm when a publisher serves a version it has not
+A cron set on the day a publisher names can read a file minutes before it is
+served, and one set after it is late every time, so the watcher polls a cheap
+marker per cube or file — a timestamp, never data — and dispatches the arm when a publisher serves a version it has not
 read. `watch.py` is stdlib-only and runs before anything is installed.
 `docs/data-sources.md` §"When each upstream publishes" is the table and the
 evidence behind it.
@@ -285,7 +285,9 @@ publisher is polled, which is what they are for.
 **A tick that does arrive stays for the release.** One that lands inside a
 daytime window, or up to three hours before one opens, asks again every twenty
 minutes until everything it is waiting for has come or the window has closed
-(`watch.py#stay`), and starts the arm at that look. Replayed over the ticks
+(`watch.py#stay`), and starts the arm at that look. Where the publisher's
+calendar names the day it waits on that day, and on the ones after it only while
+the figure is late. Replayed over the ticks
 GitHub delivered, the 26 releases published between August and December are found
 a median few minutes after they appear and 22 of them inside twenty; the same
 ticks without staying find them a median 3.5 hours late and 14 at worst. It
@@ -330,8 +332,8 @@ it by the step that says so and `watch.py` treats the arm as owed a run:
   every file it watches answers, whatever their markers say. A release uploaded
   behind the outage is older than the runs that met it, and НСИ's third-quarter
   housing prices were on their way to being missed like that in December 2026;
-- nobody is told while no release is late. Once the arm's window closes with
-  nothing read since the silence began, one tick fails and says who is not
+- nobody is told while no release is late. Once the day its publisher names is
+  over, or the window where none is named, with nothing read since the silence began, one tick fails and says who is not
   answering, since when, and what a person can do; the same is said again every
   seventh day the outage lasts. An outage a week past the payload's cadence is
   in `freshness-check.yml`'s report as well.

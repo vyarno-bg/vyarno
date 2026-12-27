@@ -10,11 +10,12 @@
  *     page's `view/` module so a reader who follows the link finds the same
  *     digits (`LEADS`; `verify_render_calendar.mjs` opens each page to check);
  *   - **which page that is**, also `LEADS`;
- *   - **when the next one is due**: the window `release_calendar.py` watches
- *     the cube, series or file named in the payload's `source_url`, exported to
- *     `data/release_calendar.json`, read forward to its next opening
- *     (`landingDays`). A window is where releases have landed so far, so the
- *     page says beside the list that the days are the usual ones.
+ *   - **when the next one is due**: the day the publisher's own calendar names
+ *     for that period (`namedDays`), or, where none does, the window
+ *     `release_calendar.py` watches the cube, series or file named in the
+ *     payload's `source_url`, read forward to its next opening (`landingDays`).
+ *     Both are in `data/release_calendar.json`. A window is where releases have
+ *     landed so far, so it prints as a stretch of days and a named day as one.
  *
  * **Nothing here reads a clock.** The rows are built once, at build time, into
  * the page. `lateAfter` is the last day a row is on time, counted from the
@@ -56,9 +57,9 @@ import { euFigureText, euPeriodText, europeFirstScreen } from "./europe.js";
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 
 /**
- * The publishers whose own release calendar dates a row here, by the payload's
- * `source`. НСИ's is left out until somebody has opened its address, because a
- * link nobody has followed is not a citation; БНБ's dates none of our rows.
+ * The publishers whose own release calendar dates a row here, by the
+ * `publisher` of the release that brings it. Each address opened on 27 December
+ * 2026; БНБ's names every month's «Лихвена статистика» at 14:00.
  */
 export const OFFICIAL_CALENDARS = Object.freeze({
   eurostat: Object.freeze({
@@ -68,12 +69,16 @@ export const OFFICIAL_CALENDARS = Object.freeze({
     },
     name: COPY.calOfficialEurostat,
   }),
-  ecb: Object.freeze({
+  nsi: Object.freeze({
+    href: { bg: "https://www.nsi.bg/calendar", en: "https://www.nsi.bg/en/calendar" },
+    name: COPY.srcNsi,
+  }),
+  bnb: Object.freeze({
     href: {
-      bg: "https://www.ecb.europa.eu/press/calendars/statscal/html/index.bg.html",
-      en: "https://www.ecb.europa.eu/press/calendars/statscal/html/index.en.html",
+      bg: "https://www.bnb.bg/AboutUs/PressOffice/POCalendar/index.htm",
+      en: "https://www.bnb.bg/AboutUs/PressOffice/POCalendar/index.htm?toLang=_EN",
     },
-    name: COPY.calOfficialEcb,
+    name: COPY.srcBnb,
   }),
 });
 
@@ -411,6 +416,17 @@ export function landingDays(release, period, asOf, { opens = 1, spans = 1 } = {}
   return found;
 }
 
+/**
+ * The days the publisher's own calendar names for `period`, each a stretch of
+ * one. A month's inflation has two, and every row but the headline waits for
+ * the second. Named days stand whatever we have read since: past one the
+ * figure is late, and not due in the next window.
+ */
+export const namedDays = (release, period, key) =>
+  (release?.dated?.[period] ?? [])
+    .slice(key === "hicpHeadline" ? 0 : -1)
+    .map((day) => ({ from: day, to: day }));
+
 /** The whole month `iso` falls in, for a figure due about then and on no day. */
 function monthOf(iso) {
   const month = iso.slice(0, 7);
@@ -503,18 +519,21 @@ export function releaseRows(payloads, windows) {
       : waitsFor(entry, period, Boolean(payload?.is_flash));
     // A statute is due the day after its last, whenever we read it.
     const due = lapse ? addDays(lapse, 1) : asOf ? addDays(asOf, entry.cadenceDays) : null;
+    const named = namedDays(release, next?.period, next?.as);
     // A survey taken every few years is out years after the year it is about,
     // and nothing here says how many, so it gets no month.
     const days =
       next?.step > 1
         ? []
-        : release
-          ? landingDays(release, next?.period, asOf, landsFor(next?.as, next?.period))
-          : lapse
-            ? [{ from: due, to: due }]
-            : due
-              ? [monthOf(due)]
-              : [];
+        : named.length
+          ? named
+          : release
+            ? landingDays(release, next?.period, asOf, landsFor(next?.as, next?.period))
+            : lapse
+              ? [{ from: due, to: due }]
+              : due
+                ? [monthOf(due)]
+                : [];
     return {
       key: entry.key,
       file: entry.file,
@@ -537,7 +556,7 @@ export function releaseRows(payloads, windows) {
         days,
         unwatched: arm && !arm.releases ? arm.arm : null,
         why: (arm && !arm.releases && UNWATCHED[arm.arm]) || null,
-        calendar: OFFICIAL_CALENDARS[String(payload?.source ?? "").split("+")[0]] ?? null,
+        calendar: OFFICIAL_CALENDARS[release?.publisher] ?? null,
       },
     };
   });

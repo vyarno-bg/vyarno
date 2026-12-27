@@ -1,25 +1,24 @@
 """When each upstream publishes, and the window we watch it in.
 
-**No arm may guess a day.** None of these five publishers fixes its release
-date a month ahead: Eurostat loaded the July unemployment rate on 2026-08-12,
-НСИ uploaded the 2026-Q2 wage workbooks on 2026-08-11 at 10:54 Sofia and the
-housing three on 2026-06-23, and the ЕЦБ's MIR release lands anywhere between
-the last day of M+1 and the 5th of M+2. A single scheduled shot set late enough
-to be safe is days behind a figure that is in every Bulgarian newsroom the
-morning it lands; set on the release it reads an upstream that has not moved
-and then publishes nothing for a whole period.
+**Four publishers name their days a year ahead, and none of them is a promise.**
+Each release they date carries those days (`Release.dated`), typed off the
+publisher's own page by a person, since fetching the page would be one more
+source. A single scheduled shot on the named hour would still read an upstream
+that is minutes late and publish nothing for a whole period, and their calendars
+name no day for the surveys, for a re-load or for a correction.
 
 So this table says, per upstream cube or file, what marker moves when its
 publisher releases, which timezone that publisher quotes its hour in, and which
-days of which months to expect it. `watch.py` probes those whose window has
-been open since the last tick that ran, and dispatches the arm whose marker has
-passed the arm's last run. **How soon that is depends on GitHub delivering a
+days of which months to expect it, named or not. `watch.py` probes those whose
+window has been open since the last tick that ran, and dispatches the arm that
+has not read what is served. **How soon that is depends on GitHub delivering a
 tick**, and `WATCH_CRON` below carries what was measured: hours, not minutes.
 The cron in each `refresh-<source>.yml` is a backstop for a broken watcher and
 nothing else, asked for on a day after the window has closed.
 
 **`observed` is evidence, not a promise.** It is an instant somebody watched a
-publisher hit, dated so the next reader knows how old the observation is. Widen
+publisher hit, dated so the next reader knows how old the observation is; for
+НСИ and БНБ, whose stamp is when a file was saved, it says both. Widen
 a window rather than trimming it to the one release that was seen: a probe
 costs a single HTTP request and a window that closes too early costs a period.
 """
@@ -31,7 +30,7 @@ import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from functools import cache
+from functools import cache, cached_property
 from itertools import pairwise
 from zoneinfo import ZoneInfo
 
@@ -79,6 +78,11 @@ BNB_BANDS = ((time(9, 0), time(15, 30)),)
 # which it puts at 15:00. A tick waits to the end of the working day for them.
 NSI_BANDS = ((time(9, 0), time(17, 0)),)
 
+# How long before its named day an НСИ or БНБ file may carry its stamp: they save
+# a Monday's on the Friday, and a holiday can stand in between. Eurostat and the
+# ЕЦБ stamp the release itself.
+SAVED_AHEAD = timedelta(days=5)
+
 # How far back `Release.due_between` walks. Every window in the table recurs
 # within a year, so a longer walk answers nothing a year's does not.
 LOOKBACK = timedelta(days=366)
@@ -102,6 +106,8 @@ class Release:
     days: tuple[int, ...]
     bands: tuple[tuple[time, time], ...]
     observed: str
+    # What the publisher's own calendar names: (period, the day and hour there).
+    dated: tuple[tuple[str, str], ...] = ()
     # Where the payload keeps the newest period we publish of this cube, for one
     # re-loaded on every member's report: its stamp counts only once Bulgaria's
     # own cell is past that period (`watch.py#brings_a_period`).
@@ -112,18 +118,45 @@ class Release:
         """The cube, series or file, as a payload's `source_url` and a run's stamps name it."""
         return name_of(self.url)
 
+    @property
+    def publisher(self) -> str:
+        """Whose upstream it is, as `CALENDARS` names them."""
+        bases = {
+            ESTAT_BASE: "eurostat",
+            ECB_BASE: "ecb",
+            NSI_TIMESERIES: "nsi",
+            BNB_DOWNLOAD: "bnb",
+        }
+        return next(who for base, who in bases.items() if self.url.startswith(base))
+
+    @cached_property
+    def named(self) -> tuple[datetime, ...]:
+        """The instants their calendar names, in order and on their own clock."""
+        zone = ZoneInfo(self.tz)
+        return tuple(
+            sorted(datetime.fromisoformat(at).replace(tzinfo=zone) for _, at in self.dated)
+        )
+
+    def days_named(self) -> dict[str, list[str]]:
+        """The days their calendar names for each period, a first count and the full one."""
+        found: dict[str, list[str]] = {}
+        for period, at in sorted(self.dated, key=lambda pair: pair[1]):
+            found.setdefault(period, []).append(at[:10])
+        return found
+
     def due(self, now: datetime) -> bool:
         """Is `now` inside this release's own window?"""
         local = now.astimezone(ZoneInfo(self.tz))
-        if self.months and local.month not in self.months:
-            return False
-        if local.day not in self.days:
+        if not self._in_window(local.date()):
             return False
         clock = local.time()
         return any(start <= clock < end for start, end in self.bands)
 
     def _in_window(self, day: date) -> bool:
-        return (not self.months or day.month in self.months) and day.day in self.days
+        """One of the window's days, or a day their calendar names outside them."""
+        if (not self.months or day.month in self.months) and day.day in self.days:
+            return True
+        return any(at.date() == day for at in self.named)
 
     def _window_days(self, since: datetime, now: datetime) -> Iterator[date]:
         """The window's days from `since` to `now`, in the publisher's own zone."""
@@ -159,14 +192,36 @@ class Release:
             day -= timedelta(days=1)
         return datetime.combine(day, self.bands[0][0], tzinfo=ZoneInfo(self.tz)).astimezone(UTC)
 
-    def ran_out(self, since: datetime, now: datetime) -> datetime | None:
-        """The first time this window closed for good after `since`, up to `now`.
+    def awaits(self, marker: datetime, now: datetime) -> bool:
+        """Is the release `now`'s window is for still to come, with `marker` served?
 
-        For good is the last band before two days the window leaves out
-        (`opened` says why two): a release nobody has read by then is late.
+        Where their calendar names days it is the newest that has begun, so a
+        window open a week early waits for nothing, and a first estimate six
+        days after a full release is not taken for it. Elsewhere, and once the
+        named days have run out, it is whatever moved since the window opened.
+        """
+        opened = self.opened(now)
+        zone = ZoneInfo(self.tz)
+        begun = [at for at in self.named if at.date() <= now.astimezone(zone).date()]
+        if not begun or self.named[-1] < opened:
+            return marker < opened
+        ahead = SAVED_AHEAD if self.tz == EET else timedelta(0)
+        return marker < datetime.combine(begun[-1].date(), time(0), tzinfo=zone) - ahead
+
+    def _last_day(self, day: date) -> bool:
+        """Is a release still to come after `day` late? A named day, or the window's end."""
+        if self.named and self.named[0].date() <= day <= self.named[-1].date():
+            return any(at.date() == day for at in self.named)
+        return not any(self._in_window(day + timedelta(days=on)) for on in (1, 2))
+
+    def ran_out(self, since: datetime, now: datetime) -> datetime | None:
+        """The first time after `since`, up to `now`, that a release nobody read was late.
+
+        That is the last band of the day their calendar names, or of the last
+        day before two the window leaves out (`opened` says why two).
         """
         for day in self._window_days(since, now):
-            if not any(self._in_window(day + timedelta(days=on)) for on in (1, 2)):
+            if self._last_day(day):
                 closes = max(end for _, end in self.bands)
                 shut = datetime.combine(day, closes, tzinfo=ZoneInfo(self.tz)).astimezone(UTC)
                 if since < shut <= now:
@@ -187,6 +242,227 @@ def _ecb(dataflow: str, series_key: str) -> str:
     """One observation of one series. Read with HEAD; only the header matters."""
     return f"{ECB_BASE}/{dataflow}/{series_key}?lastNObservations=1&format=jsondata"
 
+
+@dataclass(frozen=True)
+class Calendar:
+    """One publisher's own list of the days ahead, and the day a person read it."""
+
+    page: str
+    read: date
+
+
+CALENDARS: dict[str, Calendar] = {
+    "eurostat": Calendar("https://ec.europa.eu/eurostat/news/release-calendar", date(2026, 12, 27)),
+    "ecb": Calendar(
+        "https://www.ecb.europa.eu/press/calendars/statscal/html/index.en.html", date(2026, 12, 27)
+    ),
+    "nsi": Calendar("https://www.nsi.bg/calendar", date(2026, 12, 27)),
+    "bnb": Calendar(
+        "https://www.bnb.bg/AboutUs/PressOffice/POCalendar/index.htm", date(2026, 12, 27)
+    ),
+}
+
+
+def _at(hour: str, days: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    """What a calendar names, by the period released: at `hour`, or at the day's own."""
+    return tuple((period, day if "T" in day else f"{day}T{hour}") for period, day in days.items())
+
+
+# What the four calendars name, to the end of 2027, with the last release before
+# they were read. By the period, because that is what a reader waits for: a
+# month can come out twice, and the next one in the same week.
+#
+# Eurostat's Euro indicators and data releases, each at 11:00 Brussels.
+HICP_FIRST = _at(
+    "11:00",
+    {
+        "2026-11": "2026-12-01",
+        "2026-12": "2027-01-06",
+        "2027-01": "2027-02-02",
+        "2027-02": "2027-03-02",
+        "2027-03": "2027-04-01",
+        "2027-04": "2027-05-03",
+        "2027-05": "2027-06-01",
+        "2027-06": "2027-07-01",
+        "2027-07": "2027-08-03",
+        "2027-08": "2027-09-01",
+        "2027-09": "2027-10-01",
+        "2027-10": "2027-11-04",
+        "2027-11": "2027-12-01",
+    },
+)
+HICP_FULL = _at(
+    "11:00",
+    {
+        "2026-11": "2026-12-17",
+        "2026-12": "2027-01-19",
+        "2027-01": "2027-02-24",
+        "2027-02": "2027-03-17",
+        "2027-03": "2027-04-19",
+        "2027-04": "2027-05-20",
+        "2027-05": "2027-06-17",
+        "2027-06": "2027-07-19",
+        "2027-07": "2027-08-18",
+        "2027-08": "2027-09-17",
+        "2027-09": "2027-10-19",
+        "2027-10": "2027-11-17",
+        "2027-11": "2027-12-17",
+    },
+)
+# Under «Inflation (HICP)» for January, whose cubes there include the weights'.
+HICP_WEIGHTS = _at("11:00", {"2026": "2026-02-25", "2027": "2027-02-24"})
+UNEMPLOYMENT = _at(
+    "11:00",
+    {
+        "2026-10": "2026-12-02",
+        "2026-11": "2027-01-07",
+        "2026-12": "2027-02-01",
+        "2027-01": "2027-03-04",
+        "2027-02": "2027-04-02",
+        "2027-03": "2027-04-30",
+        "2027-04": "2027-06-01",
+        "2027-05": "2027-07-01",
+        "2027-06": "2027-07-30",
+        "2027-07": "2027-09-01",
+        "2027-08": "2027-09-30",
+        "2027-09": "2027-11-03",
+        "2027-10": "2027-12-02",
+    },
+)
+HOUSE_PRICES = _at(
+    "11:00",
+    {
+        "2026-Q2": "2026-10-01",
+        "2026-Q3": "2027-01-11",
+        "2026-Q4": "2027-04-05",
+        "2027-Q1": "2027-06-30",
+        "2027-Q2": "2027-09-29",
+    },
+)
+HOUSE_SALES = _at(
+    "11:00",
+    {
+        "2026-Q2": "2026-10-01",
+        "2026-Q3": "2027-01-11",
+        "2026-Q4": "2027-04-14",
+        "2027-Q1": "2027-07-08",
+        "2027-Q2": "2027-10-07",
+    },
+)
+PRICE_TO_INCOME = _at("11:00", {"2026": "2027-11-02"})
+POPULATION = _at("11:00", {"2027": "2027-07-12"})
+# «PPP results» for the year before last in December, «first estimates» in June.
+PURCHASING_POWER = (
+    *_at("11:00", {"2025": "2026-12-17", "2026": "2027-06-16"}),
+    *_at("11:00", {"2026": "2027-12-16"}),
+)
+NET_EARNINGS = _at("11:00", {"2026": "2027-03-31"})
+MINIMUM_WAGES = _at(
+    "11:00", {"2026-S2": "2026-07-31", "2027-S1": "2027-01-29", "2027-S2": "2027-07-30"}
+)
+# The ЕЦБ's, each at 10:00 Frankfurt. CBD2's are marked tentative there.
+ECB_RATES = _at(
+    "10:00",
+    {
+        "2026-10": "2026-12-02",
+        "2026-11": "2027-01-06",
+        "2026-12": "2027-02-04",
+        "2027-01": "2027-03-03",
+        "2027-02": "2027-04-02",
+        "2027-03": "2027-05-03",
+        "2027-04": "2027-06-04",
+        "2027-05": "2027-07-05",
+        "2027-06": "2027-08-02",
+        "2027-07": "2027-09-01",
+        "2027-08": "2027-10-01",
+        "2027-09": "2027-11-03",
+        "2027-10": "2027-12-02",
+        "2027-11": "2028-01-05",
+        "2027-12": "2028-02-04",
+    },
+)
+ECB_BALANCES = _at(
+    "10:00",
+    {
+        "2026-10": "2026-11-26",
+        "2026-11": "2026-12-30",
+        "2026-12": "2027-01-29",
+        "2027-01": "2027-02-25",
+        "2027-02": "2027-03-25",
+        "2027-03": "2027-04-27",
+        "2027-04": "2027-06-01",
+        "2027-05": "2027-06-25",
+        "2027-06": "2027-07-27",
+        "2027-07": "2027-08-26",
+        "2027-08": "2027-09-27",
+        "2027-09": "2027-10-27",
+        "2027-10": "2027-11-26",
+        "2027-11": "2027-12-29",
+        "2027-12": "2028-01-28",
+    },
+)
+ECB_BAD_LOANS = _at(
+    "10:00",
+    {
+        "2026-Q2": "2026-11-06",
+        "2026-Q3": "2027-02-12",
+        "2026-Q4": "2027-06-11",
+        "2027-Q1": "2027-08-06",
+        "2027-Q2": "2027-11-05",
+        "2027-Q3": "2028-02-11",
+    },
+)
+# БНБ's «Лихвена статистика», at 14:00 Sofia.
+BNB_RATES = _at(
+    "14:00",
+    {
+        "2026-10": "2026-11-26",
+        "2026-11": "2026-12-30",
+        "2026-12": "2027-01-29",
+        "2027-01": "2027-02-25",
+        "2027-02": "2027-03-25",
+        "2027-03": "2027-04-27",
+        "2027-04": "2027-06-01",
+        "2027-05": "2027-06-25",
+        "2027-06": "2027-07-27",
+        "2027-07": "2027-08-26",
+        "2027-08": "2027-09-27",
+        "2027-09": "2027-10-27",
+        "2027-10": "2027-11-26",
+        "2027-11": "2027-12-29",
+    },
+)
+# НСИ's, at 11:00 Sofia but for one.
+NSI_WAGES = _at(
+    "11:00",
+    {
+        "2026-Q3": "2026-11-13",
+        "2026-Q4": "2027-02-15",
+        "2027-Q1": "2027-05-17",
+        "2027-Q2": "2027-08-12T15:00",
+        "2027-Q3": "2027-11-12",
+    },
+)
+NSI_HOUSING = _at(
+    "11:00",
+    {
+        "2026-Q3": "2026-12-23",
+        "2026-Q4": "2027-03-26",
+        "2027-Q1": "2027-06-24",
+        "2027-Q2": "2027-09-23",
+        "2027-Q3": "2027-12-23",
+    },
+)
+NSI_PERMITS = _at(
+    "11:00",
+    {
+        "2026-Q3": "2026-11-03",
+        "2026-Q4": "2027-02-03",
+        "2027-Q1": "2027-05-05",
+        "2027-Q2": "2027-08-03",
+        "2027-Q3": "2027-11-03",
+    },
+)
 
 # The upstreams each arm depends on, and the window each is watched in.
 #
@@ -217,6 +493,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(*range(15, 21), *range(24, 32), *range(1, 8)),
             bands=ESTAT_BANDS,
+            dated=(*HICP_FIRST, *HICP_FULL),
             observed="2026-07-31 11:00 Brussels — July flash, the rate only",
         ),
         Release(
@@ -227,6 +504,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(*range(15, 21), 24, 25),
             bands=ESTAT_BANDS,
+            dated=HICP_WEIGHTS,
             # The vintage that matters arrives about late February, but the
             # cube is re-loaded through the year and a weight change moves
             # every category figure, so it is watched on the same days as the
@@ -245,6 +523,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # cube is loaded again as members report, to the middle of a month.
             days=(29, 30, 31, *range(1, 21)),
             bands=ESTAT_BANDS,
+            dated=UNEMPLOYMENT,
             observed="2026-08-12 23:00 Brussels — July rate",
         ),
     ),
@@ -257,6 +536,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(1, 4, 7, 10),
             days=tuple(range(1, 15)),
             bands=ESTAT_BANDS,
+            dated=HOUSE_SALES,
             observed="2026-07-02 11:00 Brussels — 2026-Q1",
         ),
         Release(
@@ -267,6 +547,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(1, 4, 7, 10),
             days=tuple(range(1, 15)),
             bands=ESTAT_BANDS,
+            dated=HOUSE_SALES,
             # A week behind the other two on the same quarter. Watching the
             # three cubes as one release would mean waiting for the slowest:
             # separately, the run on the 2nd finds the value cube still a
@@ -282,6 +563,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(1, 4, 7, 10),
             days=tuple(range(1, 15)),
             bands=ESTAT_BANDS,
+            dated=HOUSE_PRICES,
             observed="2026-07-02 11:00 Brussels — 2026-Q1",
         ),
         Release(
@@ -308,6 +590,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(11,),
             days=tuple(range(1, 15)),
             bands=ESTAT_BANDS,
+            dated=PRICE_TO_INCOME,
             observed="2026-11-03 11:00 Brussels — 2025",
         ),
         Release(
@@ -382,6 +665,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(7,),
             days=tuple(d for d in range(1, 32) if d != 15),
             bands=ESTAT_BANDS,
+            dated=POPULATION,
             observed="2026-11-26 11:00 Brussels — a re-load, carrying 1 January 2026",
         ),
         Release(
@@ -465,6 +749,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(*range(15, 21), 24, 25),
             bands=ESTAT_BANDS,
+            dated=HICP_FULL,
             observed="2026-12-17 11:00 Brussels — November, every member",
         ),
         Release(
@@ -475,6 +760,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(29, 30, 31, *range(1, 21)),
             bands=ESTAT_BANDS,
+            dated=UNEMPLOYMENT,
             observed="2026-12-18 23:00 Brussels — a re-load, three members' November",
         ),
         Release(
@@ -487,6 +773,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(6, 12),
             days=tuple(range(10, 21)),
             bands=ESTAT_BANDS,
+            dated=PURCHASING_POWER,
             observed="2026-12-17 11:00 Brussels — 2025",
         ),
         Release(
@@ -497,6 +784,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(6, 12),
             days=tuple(range(10, 21)),
             bands=ESTAT_BANDS,
+            dated=PURCHASING_POWER,
             observed="2026-12-17 11:00 Brussels — 2025, with tec00120",
         ),
         Release(
@@ -509,6 +797,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(11,),
             days=tuple(range(1, 21)),
             bands=ESTAT_BANDS,
+            dated=NET_EARNINGS,
             observed="2026-11-10 11:00 Brussels — 2025",
         ),
         Release(
@@ -521,6 +810,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(1, 2, 7, 8),
             days=tuple(d for d in range(1, 32) if d != 21),
             bands=ESTAT_BANDS,
+            dated=MINIMUM_WAGES,
             observed="2026-07-31 11:00 Brussels — 2026-S2",
         ),
     ),
@@ -533,6 +823,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=ECB_BANDS,
+            dated=ECB_RATES,
             # Month M lands between the last day of M+1 and the 5th of M+2.
             observed="2026-07-31 10:00 Frankfurt — June",
         ),
@@ -544,7 +835,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=BNB_BANDS,
-            observed="2026-07-27 11:40 Sofia",
+            dated=BNB_RATES,
+            observed="2026-11-26 14:00 Sofia — October; saved at 09:37",
         ),
         Release(
             label="БНБ s_ir_loan_nbf_hh_bg.xlsx — new housing loans by rate fixation",
@@ -554,7 +846,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=BNB_BANDS,
-            observed="2026-07-27 11:36 Sofia",
+            dated=BNB_RATES,
+            observed="2026-11-26 14:00 Sofia — October, six days ahead of MIR; saved at 09:33",
         ),
     ),
     "credit": (
@@ -566,6 +859,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=ECB_BANDS,
+            dated=ECB_RATES,
             observed="2026-07-31 10:00 Frankfurt — June",
         ),
         Release(
@@ -576,6 +870,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5),
             bands=ECB_BANDS,
+            dated=ECB_BALANCES,
             # Its own release, four days ahead of MIR's on the same month. The
             # arm gates BSI's reference period against MIR's, so catching one
             # without the other is a run that publishes nothing, not a payload
@@ -590,6 +885,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=tuple(range(1, 9)),
             bands=ECB_BANDS,
+            dated=ECB_BAD_LOANS,
             # Quarterly, and the ЕЦБ do not tie it to the MIR release, so it is
             # watched over the first week of every month instead.
             observed="2026-08-07 10:00 Frankfurt",
@@ -602,7 +898,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=BNB_BANDS,
-            observed="2026-07-27 11:41 Sofia",
+            dated=BNB_RATES,
+            observed="2026-11-26 14:00 Sofia — October; saved at 09:37",
         ),
         Release(
             label="БНБ s_ir_loan_nbf_hh_bg.xlsx — the rate on new consumer loans",
@@ -612,7 +909,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=BNB_BANDS,
-            observed="2026-11-24 13:57 Sofia — October, nine days ahead of MIR",
+            dated=BNB_RATES,
+            observed="2026-11-26 14:00 Sofia — October, six days ahead of MIR; saved at 09:33",
         ),
         Release(
             label="БНБ s_ir_loan_oa_hh_bg.xlsx — household balances by purpose",
@@ -622,7 +920,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
             bands=BNB_BANDS,
-            observed="2026-07-27 11:40 Sofia",
+            dated=BNB_RATES,
+            observed="2026-11-26 14:00 Sofia — October; saved at 09:37",
         ),
     ),
     "region-salary": (
@@ -634,9 +933,10 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
             bands=NSI_BANDS,
-            # About six weeks after the quarter closes, on a day НСИ's own
-            # calendar moves: the 11th for 2026-Q2, the 15th historically.
-            observed="2026-08-11 10:54 Sofia — 2026-Q2",
+            dated=NSI_WAGES,
+            # About six weeks after the quarter closes: their calendar's days
+            # have run from the 12th to the 17th.
+            observed="2026-11-13 11:00 Sofia — 2026-Q3; saved on the 12th at 11:44",
         ),
         Release(
             label="НСИ Labour_1.1.2.2_EUR_EN.xlsx — the English edition",
@@ -646,10 +946,11 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
             bands=NSI_BANDS,
-            # Both editions are read and they are uploaded 45 minutes apart, so
-            # the arm is watched on whichever moves first and the run reads the
-            # pair the connector already reconciles.
-            observed="2026-08-11 10:08 Sofia — 2026-Q2",
+            dated=NSI_WAGES,
+            # Both editions are read and they are saved an hour and a half apart,
+            # so the arm is watched on whichever moves first and the run reads
+            # the pair the connector already reconciles.
+            observed="2026-11-13 11:00 Sofia — 2026-Q3; saved on the 12th at 13:19",
         ),
     ),
     "sector-salary": (
@@ -661,7 +962,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
             bands=NSI_BANDS,
-            observed="2026-08-11 10:54 Sofia — 2026-Q2",
+            dated=NSI_WAGES,
+            observed="2026-11-13 11:00 Sofia — 2026-Q3; saved on the 12th at 11:44",
         ),
         Release(
             label="НСИ Labour_1.1.2.1_EUR_EN.xlsx — the English edition",
@@ -671,7 +973,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
             bands=NSI_BANDS,
-            observed="2026-08-11 10:08 Sofia — 2026-Q2",
+            dated=NSI_WAGES,
+            observed="2026-11-13 11:00 Sofia — 2026-Q3; saved on the 12th at 13:19",
         ),
     ),
     "nsi-housing": (
@@ -683,6 +986,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
             bands=NSI_BANDS,
+            dated=NSI_HOUSING,
             # About a week ahead of Eurostat disseminating the same statistic,
             # which is what the cross-publisher gate reconciles against at the
             # newest quarter both carry.
@@ -693,7 +997,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # probe and a red tick, which is the signal to go and look. A
             # CONNECTOR that guessed could resolve to a different vintage and
             # publish it, which is why it does not guess.
-            observed="2026-12-22 15:42 Sofia — 2026-Q3",
+            observed="2026-12-23 11:00 Sofia — 2026-Q3; saved on the 22nd at 15:42",
         ),
         Release(
             label="НСИ HPI_2.6.xlsx — six-city price index",
@@ -703,7 +1007,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
             bands=NSI_BANDS,
-            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+            dated=NSI_HOUSING,
+            observed="2026-12-23 11:00 Sofia — 2026-Q3; saved on the 22nd at 15:43",
         ),
         Release(
             label="НСИ HSI_2.4.5.xlsx — six-city sales count",
@@ -713,7 +1018,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
             bands=NSI_BANDS,
-            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+            dated=NSI_HOUSING,
+            observed="2026-12-23 11:00 Sofia — 2026-Q3; saved on the 22nd at 15:43",
         ),
         Release(
             label="НСИ HSI_2.3.2.xlsx — how many homes were sold",
@@ -723,7 +1029,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
             bands=NSI_BANDS,
-            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+            dated=NSI_HOUSING,
+            observed="2026-12-23 11:00 Sofia — 2026-Q3; saved on the 22nd at 15:43",
         ),
         Release(
             label="НСИ HSI_2.1.2.xlsx — what was paid for them",
@@ -733,7 +1040,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
             bands=NSI_BANDS,
-            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+            dated=NSI_HOUSING,
+            observed="2026-12-23 11:00 Sofia — 2026-Q3; saved on the 22nd at 15:43",
         ),
         Release(
             label="НСИ Construction_1_2.xlsx — homes given a building permit",
@@ -741,11 +1049,12 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             marker=HTTP_LAST_MODIFIED,
             tz=EET,
             # On a clock of its own, a month after the quarter and two before
-            # its sales. One upload seen, so the window runs into the next month.
+            # its sales: their calendar's days have run from the 3rd to the 5th.
             months=(1, 2, 4, 5, 7, 8, 10, 11),
             days=(*range(24, 32), *range(1, 11)),
             bands=NSI_BANDS,
-            observed="2026-10-30 12:29 Sofia — 2026-Q3",
+            dated=NSI_PERMITS,
+            observed="2026-11-03 11:00 Sofia — 2026-Q3; saved on 30 October",
         ),
     ),
 }
@@ -784,6 +1093,11 @@ HAND_READ: tuple[tuple[date, str], ...] = (
         'docs/legal.md §"Standing commitments"',
     ),
     (date(2027, 12, 1), "next year's declared days off: benefits.py#ONE_OFF_DAYS_OFF"),
+    (
+        date(2027, 12, 1),
+        "the four publishers' release days for next year, into the tables under "
+        "release_calendar.py#CALENDARS: /kalendar/ prints them",
+    ),
 )
 
 
@@ -964,7 +1278,8 @@ def site_export() -> str:
     and `test_release_calendar.py` fails while the committed file differs. A
     release goes by its URL's last segment, the cube, series or file a
     payload's `source_url` names, which is how the page finds the window that
-    dates each payload. Hours and probe URLs stay here: the page names days.
+    dates each payload, and the day a period is named for where one is. Hours
+    and probe URLs stay here: the page names days.
     """
     table = {
         "about": (
@@ -978,8 +1293,10 @@ def site_export() -> str:
                 "releases": [
                     {
                         "names": release.names,
+                        "publisher": release.publisher,
                         "months": sorted(release.months),
                         "days": sorted(release.days),
+                        "dated": release.days_named(),
                     }
                     for release in releases
                 ],
@@ -990,5 +1307,7 @@ def site_export() -> str:
     }
     text = json.dumps(table, indent=2, ensure_ascii=False)
     # Each list of days on one line, so a widened window is a one-line diff.
-    text = re.sub(r"\[[\d,\s]+\]", lambda m: "[" + ", ".join(re.findall(r"\d+", m[0])) + "]", text)
+    text = re.sub(
+        r'\[[\d",\s-]+\]', lambda m: "[" + ", ".join(re.findall(r'[\d"-]+', m[0])) + "]", text
+    )
     return text + "\n"

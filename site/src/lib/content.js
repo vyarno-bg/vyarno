@@ -471,8 +471,9 @@ export const COPY = {
     bg: "Колко искат за квадратен метър в твоя град",
     en: "What sellers ask for a square metre in your city",
   },
-  // `/kalendar/`. Its days are where a publisher's releases have landed so
-  // far, so one line under the two lists says so for all of them.
+  // `/kalendar/`. A single day is the one the publisher's calendar names, and a
+  // stretch is where releases have landed so far, so one line under the two
+  // lists says whose the single days are.
   calH1: { bg: "Нови данни", en: "New figures" },
   calLede: { bg: "Предстои: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
   calNextH: { bg: "Какво предстои", en: "Coming up" },
@@ -516,11 +517,10 @@ export const COPY = {
     en: "a first estimate, then the full figure",
   },
   calNote: {
-    bg: "Обикновено данните излизат в тези дни. Точния ден обявяват самите институции:",
-    en: "These are the days the figures usually come out. The exact day is set by the institutions:",
+    bg: "Точните дни са от календарите на самите институции:",
+    en: "The exact days are from the institutions' own calendars:",
   },
   calOfficialEurostat: { bg: "Евростат", en: "Eurostat" },
-  calOfficialEcb: { bg: "Европейска централна банка", en: "European Central Bank" },
   calWhyPayroll: {
     bg: "сменят се със закон, обикновено от този ден",
     en: "changed by law, usually from this day",
@@ -531,8 +531,8 @@ export const COPY = {
   },
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
-    bg: "Гледаме в кои дни са излизали данните досега. Новите може да излязат и по-рано, и по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата при всяко число е денят, в който се появи тук, а може да е излязло и по-рано. „Ново“ пише до него една седмица.",
-    en: "We go by the days each figure has come out on in the past. It may come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date by each figure is the day it first appeared here. It may have come out before that. It is marked “new” for a week.",
+    bg: "Евростат, НСИ и БНБ обявяват предварително в кои дни излизат данните им и ние пишем обявения ден. Където няма такъв, пишем дните, в които данните са излизали досега. Пак може да излязат по-рано или по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата при всяко число е денят, в който се появи тук, а може да е излязло и по-рано. „Ново“ пише до него една седмица.",
+    en: "Eurostat, NSI and BNB announce in advance the days their figures come out, and those are the days we give. Where they have named none, we give the days the figure has come out on in the past. It may still come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date by each figure is the day it first appeared here. It may have come out before that. It is marked “new” for a week.",
   },
   // The newest figures as Atom (`scripts/gen-feed.mjs`). The title is also
   // every entry's `<link rel="alternate">` title, which a feed client shows.

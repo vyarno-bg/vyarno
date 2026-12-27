@@ -223,11 +223,19 @@ function spanWords({ from, to }, lang) {
 }
 
 /**
- * An entry's days in words: «26 декември – 3 януари и 15–20 януари». Two
- * stretches are two releases, a first count and the full one, and both come.
+ * An entry's days in words: «26 декември – 3 януари и 15–20 януари», or
+ * «6 и 19 януари» where both are known to the day. Two of them are two
+ * releases, a first count and the full one, and both come.
  */
-export const daysWords = (days, lang) =>
-  days.map((span) => spanWords(span, lang)).join(` ${t(COPY.calAnd, lang)} `);
+export function daysWords(days, lang) {
+  const month = days.at(-1)?.to.slice(0, 7);
+  const oneMonth = days.every(({ from, to }) => from === to && to.slice(0, 7) === month);
+  return days
+    .map((span, i) =>
+      oneMonth && i < days.length - 1 ? String(Number(span.to.slice(8))) : spanWords(span, lang)
+    )
+    .join(` ${t(COPY.calAnd, lang)} `);
+}
 
 /** A period as a neighbour says it: a quarter by its months, a year with «г.». */
 export const forPeriod = (value, lang) =>

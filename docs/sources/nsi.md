@@ -222,5 +222,5 @@ read 2026-12-27.
   years on the page are Eurostat's.
 - **No year's sum is in the payload.** НСИ do not print one, and a sum would be
   ours (`docs/legal.md` §НСИ).
-- **A calendar of its own.** 2026-Q3 was uploaded on 30 October, two months
+- **A calendar of its own.** 2026-Q3 was due on 3 November, seven weeks
   before the same quarter's sales.

@@ -616,6 +616,24 @@ def test_a_tick_waits_for_nothing_it_has_seen_and_for_no_night_batch(monkeypatch
         assert len(looks) == 1, f"the tick at {at} waited"
 
 
+def test_a_tick_waits_on_the_day_that_is_named_and_not_through_the_week_before(
+    monkeypatch, tmp_path
+) -> None:
+    """БНБ's window opens on the 24th, and their calendar says the 30th at 14:00."""
+    served = {"prc_hicp_minr": ELEVEN, "НСИ H": "2026-12-22T13:43:00+00:00"}
+    _, looks, _ = _tick(monkeypatch, tmp_path, "2026-12-28T08:10:00+00:00", served)
+    assert len(looks) == 1, "a runner slept through a day nothing was due on"
+
+    out = {"ЕЦБ BSI": "2026-12-30T09:00:00+00:00", "БНБ": "2026-12-30T12:00:00+00:00"}
+    _, looks, started = _tick(monkeypatch, tmp_path, "2026-12-30T08:10:00+00:00", served | out)
+    assert [(at, source) for at, source in started if source in ("credit", "mortgage")] == [
+        (datetime(2026, 12, 30, 9, 10, tzinfo=UTC), "credit"),
+        (datetime(2026, 12, 30, 12, 10, tzinfo=UTC), "credit"),
+        (datetime(2026, 12, 30, 12, 10, tzinfo=UTC), "mortgage"),
+    ]
+    assert looks[-1] == datetime(2026, 12, 30, 12, 10, tzinfo=UTC)
+
+
 def test_two_ticks_do_not_wait_side_by_side(monkeypatch, tmp_path) -> None:
     """The second looks once and takes over when the first has to leave."""
     first = {"conclusion": None, "created_at": "2026-12-17T04:00:00Z", "event": "schedule"}
@@ -1142,13 +1160,14 @@ def test_an_outage_is_quiet_until_the_release_is_late_and_then_said_once_a_week(
 ) -> None:
     """«Some action failed. Investigate and fix», for a site showing its own 503 page.
 
-    НСИ's window closes on 28 December at 17:00 in Sofia. Before that nothing
-    is late and there is nothing to do; after it a person is told, with the one
-    command that may get past a refusal aimed at GitHub's machines.
+    НСИ's calendar names 23 December, and their day ends at 17:00 in Sofia.
+    Before that nothing is late and there is nothing to do; after it a person is
+    told, with the one command that may get past a refusal aimed at GitHub's
+    machines.
     """
-    closes = datetime(2026, 12, 28, 15, 0, tzinfo=UTC)
-    ticks, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 28, 6, 0, tzinfo=UTC))
-    assert quiet == [], "an outage that ended inside the window reached a person"
+    closes = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
+    ticks, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 23, 6, 0, tzinfo=UTC))
+    assert quiet == [], "an outage that ended before the release reached a person"
 
     ticks, _, raised = _play_outage(monkeypatch, tmp_path, datetime(2027, 1, 13, tzinfo=UTC))
     assert [at for at, _ in raised] == [
