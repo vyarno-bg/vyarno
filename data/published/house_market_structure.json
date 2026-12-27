@@ -1,17 +1,17 @@
 {
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-27",
   "first_read": "2026-08-12",
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho02/default/table?lang=en",
-  "notes": "The structure of Bulgarian housing, from seven Eurostat cubes on four different clocks: tenure, housing-cost overburden, overcrowding and young adults in the parental household are annual EU-SILC, the dwelling counts are a census snapshot, the price-to-income ratio is annual national accounts against the house price index, and the population of each област is counted on 1 January. Overcrowding, the parental household and the price-to-income ratio are for every EU member, the first two from 2015. Every figure is Eurostat's own, unmodified. Nothing here is derived — the unoccupied share and any comparison between these figures is computed in the reader's browser from the counts below.",
+  "notes": "The structure of Bulgarian housing, from eight Eurostat cubes on four different clocks: tenure, housing-cost overburden, overcrowding and young adults in the parental household are annual EU-SILC, the dwelling counts are a census snapshot, the price-to-income ratio is annual national accounts against the house price index, and the population of each област is counted on 1 January, the country's a year further where Eurostat have a first estimate. Overcrowding, the parental household and the price-to-income ratio are for every EU member, the first two from 2015. Every figure is Eurostat's own, unmodified. Nothing here is derived — the unoccupied share and any comparison between these figures is computed in the reader's browser from the counts below.",
   "payload_name": "house_market_structure",
   "ref_period": "2025",
   "tenure": {
     "_role": "TENURE: how the population lives, % of people",
     "dataset": "ilc_lvho02",
     "source_url": "https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho02/default/table?lang=en",
-    "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho02?format=JSON&lang=EN&geo=BG&hhcomp=TOTAL&rskpovth=TOTAL&unit=PC&lastTimePeriod=1",
+    "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho02?format=JSON&lang=EN&geo=BG&hhcomp=TOTAL&rskpovth=TOTAL&unit=PC&time=2025",
     "unit": "percent_of_population",
     "ref_period": "2025",
     "total_pct": 100.0,
@@ -5443,6 +5443,16 @@
       "pazardzhik": "BG423",
       "smolyan": "BG424",
       "kardzhali": "BG425"
+    },
+    "first_estimate": {
+      "dataset": "demo_gind",
+      "source_url": "https://ec.europa.eu/eurostat/databrowser/view/demo_gind/default/table?lang=en",
+      "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_gind?format=JSON&lang=EN&indic_de=JAN&sinceTimePeriod=2000&geo=BG",
+      "ref_period": "2026",
+      "series_by_period": {
+        "2026": 6423207
+      },
+      "status_by_period": {}
     },
     "note": "Usually resident population on 1 January of the year each figure is keyed by, as Eurostat publish it for Bulgaria and its 28 NUTS 3 regions, which are the области. The three age groups add up to the total, and the regions to the country."
   },

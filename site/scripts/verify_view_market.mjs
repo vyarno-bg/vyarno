@@ -2432,6 +2432,40 @@ test("one област's lines share a scale from zero and carry their own flags
   assert.deepEqual(marketRegionPopulation(null).rows, []);
 });
 
+test("a first estimate moves the country's sentence and line on, and nothing by област", () => {
+  const structure = population();
+  const plain = marketRegionPopulation(structure, POPULATION_NAMES);
+  assert.equal(plain.country.first, null);
+  assert.deepEqual(
+    [plain.country.year, plain.country.population, plain.country.changePct],
+    ["2025", plain.national.population, plain.national.changePct]
+  );
+
+  structure.population.first_estimate = {
+    dataset: "demo_gind",
+    source_url: "https://example.invalid/demo_gind",
+    api_url: "https://example.invalid/api/demo_gind",
+    ref_period: "2026",
+    series_by_period: { 2026: 1280 },
+    status_by_period: { 2026: "e" },
+  };
+  const p = marketRegionPopulation(structure, POPULATION_NAMES);
+  assert.equal(p.country.year, "2026");
+  assert.equal(p.country.population, 1280);
+  assert.ok(near(p.country.changePct, -20, 1e-9));
+  assert.equal(p.country.first.apiUrl, "https://example.invalid/api/demo_gind");
+  assert.deepEqual([p.year, p.national.population, p.rows], ["2025", 1320, plain.rows]);
+
+  const [all, working, old] = marketRegionPopulationLines(structure, "BG").lines;
+  assert.deepEqual([all.to, all.latest.value], ["2026", 1280]);
+  assert.deepEqual(all.flags, { 2024: "b", 2026: "e" });
+  assert.deepEqual([working.to, old.to], ["2025", "2025"]);
+  // Drawn a year short of the total's end, never stretched to it.
+  assert.deepEqual([working.grid, old.grid], [all.grid, all.grid]);
+  assert.equal(working.grid.n, all.points.length);
+  assert.equal(marketRegionPopulationLines(structure, "vidin").lines[0].to, "2025");
+});
+
 test("the published population ranks agree with an independent reading of the payload", () => {
   const structure = read("house_market_structure");
   if (!structure?.population) return; // no refresh in this checkout

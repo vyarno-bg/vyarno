@@ -1118,6 +1118,39 @@ def fetch_population_by_region_bg() -> CubeFetch:
     )
 
 
+# The country's total alone, most of a year before its regions and ages: «First
+# demographic estimates (of year T) are released in July of the following year
+# (T+1)» (`demo_gind_esms` §8.1).
+FIRST_POPULATION_DATASET = "demo_gind"
+FIRST_POPULATION_LABEL = "Population on 1 January - total"
+
+
+def fetch_first_population_bg() -> CubeFetch:
+    """Bulgaria's total on each 1 January, the newest of them a first estimate."""
+    params = {
+        "format": "JSON",
+        "lang": "EN",
+        "indic_de": "JAN",
+        "sinceTimePeriod": POPULATION_SINCE_YEAR,
+        "geo": "BG",
+    }
+    payload = _get(f"{BASE}/{FIRST_POPULATION_DATASET}", params)
+    label = _cube_labels(payload, "indic_de").get("JAN")
+    if label != FIRST_POPULATION_LABEL:
+        raise ValueError(
+            f"{FIRST_POPULATION_DATASET}: JAN reads {label!r}, not {FIRST_POPULATION_LABEL!r}. "
+            f"The cube's other counts are births and deaths."
+        )
+    rows = _cube_to_rows(payload)
+    _require_periods(rows, FIRST_POPULATION_DATASET, "indic_de=JAN", minimum=20)
+    return CubeFetch(
+        rows,
+        FIRST_POPULATION_DATASET,
+        house_api_url(FIRST_POPULATION_DATASET, params),
+        house_dataset_url(FIRST_POPULATION_DATASET),
+    )
+
+
 UNEMPLOYMENT_DATASET = "une_rt_m"
 
 # The first month `une_rt_m` carries for BG, so this asks for the whole series

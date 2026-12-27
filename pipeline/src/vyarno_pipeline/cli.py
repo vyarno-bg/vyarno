@@ -189,6 +189,7 @@ from vyarno_pipeline.sources.eurostat import (
     EuHousePrices,
     fetch_construction_bg,
     fetch_eu_compare,
+    fetch_first_population_bg,
     fetch_hicp_index_bg,
     fetch_hicp_rate_history,
     fetch_hicp_rates_bg,
@@ -2952,7 +2953,8 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
         click.echo(f"  got {sum(len(c.rows) for c in conditions)} housing-conditions rows")
         click.echo("→ fetching the population of every област...")
         population = fetch_population_by_region_bg()
-        click.echo(f"  got {len(population.rows)} population rows")
+        first_population = fetch_first_population_bg()
+        click.echo(f"  got {len(population.rows) + len(first_population.rows)} population rows")
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
@@ -2970,6 +2972,7 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
             price_to_income=price_to_income,
             conditions=conditions,
             population=population,
+            first_population=first_population,
         )
     except ValueError as e:
         click.echo(f"ERROR: transform failed: {e}", err=True)
@@ -3009,6 +3012,11 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
                 structure_payload["overcrowding"]["api_url"],
                 structure_payload["with_parents"]["api_url"],
                 structure_payload["population"]["api_url"],
+                *(
+                    [ahead["api_url"]]
+                    if (ahead := structure_payload["population"]["first_estimate"])
+                    else []
+                ),
             ]
             validate_link_status(urls, _is_real_estat_cube)
             click.echo(f"  gate: all {len(urls)} published api_urls return a real cube")

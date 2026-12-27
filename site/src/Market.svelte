@@ -347,6 +347,10 @@
       ? t(COPY.mktMillions, $lang, { n: number(v / 1e6, Number.isInteger(v / 1e6) ? 0 : 1, $lang) })
       : t(COPY.mktThousands, $lang, { n: integer(Math.round(v / 1e3), $lang) });
   const onJanFirst = (year) => filled(COPY.mktOnJanFirst, () => ({ year }));
+  const firstCount = (year) => ({
+    bg: onJanFirst(year).bg + COPY.srcFlash.bg,
+    en: onJanFirst(year).en + COPY.srcFlash.en,
+  });
   const sinceCol = (from) => filled(COPY.mktColSince, () => ({ from }));
   /** A year as a column head, from the one key the track's key already fills. */
   const yearCol = (year) => filled(COPY.mktAffordKeyYear, () => ({ year }));
@@ -3730,12 +3734,27 @@
        price above, which a buyer and a seller read in opposite directions, so
        the page states it and stops (P6). -->
   {#if people.rows.length && people.national.population != null}
-    {@const n = people.national}
+    {@const n = people.country}
     {@const moved = direction(n.changePct)}
     {@const grew = people.grew}
     {@const named = grew.every((r) => r.bgName && r.enName)}
     {@const [all, working, old] = peopleLines.lines}
     {@const millions = peopleLines.scale.max >= 2e6}
+    <!-- The age groups end a year before the country's total. -->
+    {@const upTo = (line) =>
+      `${fmt0(line.latest?.value)}${line.to === all.to ? "" : ` (${at(line.to)})`}`}
+    {@const peopleFrom = [
+      { who: COPY.srcEurostat, when: spanned(working ?? all), href: exact(people) },
+      ...(peoplePick === "BG" && n.first
+        ? [
+            {
+              who: COPY.srcEurostat,
+              when: firstCount(n.first.refPeriod),
+              href: exact(n.first),
+            },
+          ]
+        : []),
+    ]}
     <details class="fold" id="people">
       <summary>
         <span class="dc-caret" aria-hidden="true">›</span>
@@ -3752,7 +3771,7 @@
         <div class="say">
           <p class="answer">
             <span class="l-bg">
-              <b>{fmt0(n.population)}</b> души на 1&nbsp;януари {people.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
+              <b>{fmt0(n.population)}</b> души на 1&nbsp;януари {n.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
                   abs1(n.changePct)
                 )}
                 {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
@@ -3760,14 +3779,16 @@
                 тогава.{:else if named && grew.length}Само {bgIn(grew[0].bgName)}
                 {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
                 всяка област са по-малко, отколкото тогава.{/if}
+              {#if n.first}По области последният брой е от 1&nbsp;януари {people.year}&nbsp;г.{/if}
             </span>
             <span class="l-en">
-              <b>{fmt0(n.population)}</b> people on 1&nbsp;January {people.year}, {#if moved === "flat"}as
+              <b>{fmt0(n.population)}</b> people on 1&nbsp;January {n.year}, {#if moved === "flat"}as
                 many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
               {#if grew.length > 3}In {grew.length} of {people.of} regions there are more people than
                 then.{:else if named && grew.length}Only {namesJoined(grew, "en")}
                 {grew.length === 1 ? "has" : "have"} more people than then.{:else if !grew.length}Every
                 region has fewer than then.{/if}
+              {#if n.first}By region, the newest count is for 1&nbsp;January {people.year}.{/if}
             </span>
           </p>
           {#if all && working && old && all.points.length > 4}
@@ -3783,8 +3804,13 @@
               title: COPY.mktTitlePeople,
               lines: [
                 { series: all, key: COPY.mktKeyPeopleAll },
-                { series: working, key: COPY.mktKeyPeopleWorking, cls: "second" },
-                { series: old, key: COPY.mktKeyPeopleOld, cls: "second third" },
+                {
+                  series: working,
+                  key: COPY.mktKeyPeopleWorking,
+                  cls: "second",
+                  grid: working.grid,
+                },
+                { series: old, key: COPY.mktKeyPeopleOld, cls: "second third", grid: old.grid },
               ],
               axis: niceTicks(peopleLines.scale.min, peopleLines.scale.max, 4),
               show: fmt0,
@@ -3797,12 +3823,12 @@
                 allFrom: fmt0(all.points[0]?.value),
                 allTo: fmt0(all.latest?.value),
                 wFrom: fmt0(working.points[0]?.value),
-                wTo: fmt0(working.latest?.value),
+                wTo: upTo(working),
                 oFrom: fmt0(old.points[0]?.value),
-                oTo: fmt0(old.latest?.value),
+                oTo: upTo(old),
               }),
             })}
-            {@render src([{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }])}
+            {@render src(peopleFrom)}
           {/if}
         </div>
         <div class="show">
@@ -3864,10 +3890,14 @@
             {@render ourSum(
               {
                 bg:
-                  `промяната е броят на 1\u00a0януари ${people.year}\u00a0г. спрямо броя на ` +
+                  `промяната е броят на 1\u00a0януари ${people.year}\u00a0г.` +
+                  (n.first ? `, а в първото изречение на 1\u00a0януари ${n.year}\u00a0г.,` : "") +
+                  ` спрямо броя на ` +
                   `1\u00a0януари ${people.from}\u00a0г., а делът на 15–64-годишните е от всички в областта.`,
                 en:
-                  `the change is the count on 1\u00a0January ${people.year} against the count on 1\u00a0January ` +
+                  `the change is the count on 1\u00a0January ${people.year}` +
+                  (n.first ? `, and in the first sentence on 1\u00a0January ${n.year},` : "") +
+                  ` against the count on 1\u00a0January ` +
                   `${people.from}, and the share aged 15 to 64 is of everybody in the region.`,
               },
               people.derivedFrom
@@ -3881,7 +3911,7 @@
                 rows: rowsOf(all, [working, old]),
                 format: fmt0,
                 flagged: popKey.length > 0,
-                from: [{ who: COPY.srcEurostat, when: spanned(all), href: exact(people) }],
+                from: peopleFrom,
                 explain: popKey.length
                   ? {
                       bg: `${COPY.mktFlagsLead.bg} ${popKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
@@ -3890,7 +3920,10 @@
                   : null,
               })}
             {/if}
-            {@render tables([{ what: COPY.mktTitlePeople, href: people.sourceUrl }])}
+            {@render tables([
+              { what: COPY.mktTitlePeople, href: people.sourceUrl },
+              ...(n.first ? [{ what: COPY.mktTblPeopleFirst, href: n.first.sourceUrl }] : []),
+            ])}
           </details>
         </div>
       </div>

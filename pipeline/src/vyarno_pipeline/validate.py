@@ -1565,6 +1565,42 @@ def _validate_population(payload: dict) -> None:
             f"population: the newest 1 January is {years[-1]}, more than "
             f"{ANNUAL_AGE_YEARS_MAX} years before the payload's own date."
         )
+    if ahead := block.get("first_estimate"):
+        _validate_first_estimate(ahead, years[-1], national["TOTAL"][years[-1]])
+
+
+# The widest year in the regions' cube is 2002's, 3.4%, and it holds a census.
+POPULATION_STEP_MAX = 0.05
+
+
+def _validate_first_estimate(ahead: dict, last_year: str, last_total: int) -> None:
+    """The years follow the regions' own without a gap, and are the same quantity.
+
+    `demo_gind` holds births, deaths and mid-year averages under one dimension.
+    The first two are a hundredth of the population and the step catches them;
+    the average is not, which is why the fetch checks the label.
+    """
+    points = ahead.get("series_by_period") or {}
+    years = sorted(points)
+    if [int(y) for y in years] != [int(last_year) + i + 1 for i in range(len(years))] or not years:
+        raise ValidationError(
+            f"population: the country's first estimates are for {years}, which does not "
+            f"follow {last_year}"
+        )
+    if ahead.get("ref_period") != years[-1]:
+        raise ValidationError(
+            f"population: the first estimate is dated {ahead.get('ref_period')}, not {years[-1]}"
+        )
+    validate_status_flags(points, ahead.get("status_by_period"), "population first estimate")
+    before = last_total
+    for year in years:
+        total = points[year]
+        if not isinstance(total, int) or abs(total / before - 1) > POPULATION_STEP_MAX:
+            raise ValidationError(
+                f"population: the first estimate for {year} is {total}, against {before:,} "
+                f"a year earlier. Another indicator, or not a whole number of people."
+            )
+        before = total
 
 
 # EU-SILC prints every share to one decimal, so a headline and either half of

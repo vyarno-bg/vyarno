@@ -1999,6 +1999,10 @@ const POPULATION_GROUPS = Object.freeze(["Y_LT15", "Y15-64", "Y_GE65"]);
  * област's own city, which is the same word. An област neither names is
  * counted and has no row: its code is not a name.
  *
+ * `country` is what the sentence quotes, at the newest 1 January there is a
+ * total for; `national` is the table's row, at the regions' own year, so every
+ * row of it is one count.
+ *
  * @param {object|null} structure  house_market_structure.json
  * @param {object|null} [regionSalary]  region_salary.json, for the names only
  * @param {object|null} [cityPrice]  city_price.json, for the names only
@@ -2022,6 +2026,18 @@ export function marketRegionPopulation(structure, regionSalary = null, cityPrice
       workingAgePct: shares["Y15-64"] ?? null,
       over65Pct: shares.Y_GE65 ?? null,
     };
+  };
+
+  const national = describe(block?.national ?? null);
+  const ahead = block?.first_estimate ?? null;
+  const total = ahead ? at(ahead.series_by_period, ahead.ref_period) : national.population;
+  const country = {
+    year: ahead?.ref_period ?? year,
+    population: total,
+    changePct: changePct(total, at(block?.national?.TOTAL, from)),
+    first: ahead
+      ? { refPeriod: ahead.ref_period, sourceUrl: ahead.source_url, apiUrl: ahead.api_url }
+      : null,
   };
 
   const described = Object.fromEntries(
@@ -2056,14 +2072,15 @@ export function marketRegionPopulation(structure, regionSalary = null, cityPrice
     rows: ranked.filter((r) => r.bgName && r.enName),
     of: ranked.length,
     grew: ranked.filter((r) => r.changePct > 0),
-    national: describe(block?.national ?? null),
+    national,
+    country,
     definition: block?.note ?? null,
     sourceUrl: block?.source_url ?? null,
     apiUrl: block?.api_url ?? null,
     method:
       `Each count on 1 January ${year} against the same count on 1 January ${from}, ` +
       `as a percentage change; each age group as a share of its own total in ${year}.`,
-    derivedFrom: block?.api_url ? [block.api_url] : null,
+    derivedFrom: block?.api_url ? [block.api_url, ahead?.api_url].filter(Boolean) : null,
   };
 }
 
@@ -2071,6 +2088,9 @@ export function marketRegionPopulation(structure, regionSalary = null, cityPrice
  * One област's people over every year published, or the country's under
  * `"BG"`: the total, the working-age group and the over-65s, on one scale from
  * zero, each with Eurostat's flags.
+ *
+ * The country's total runs past its age groups by the years only the first
+ * estimate has, so a shorter line carries the `grid` it is drawn on.
  *
  * @param {object|null} structure  house_market_structure.json
  * @param {string} code  a `region_salary.json` code, or "BG"
@@ -2080,12 +2100,18 @@ export function marketRegionPopulationLines(structure, code) {
   const national = code === "BG";
   const byAge = (national ? block?.national : block?.series_by_region?.[code]) ?? null;
   const status = (national ? block?.national_status : block?.status_by_region?.[code]) ?? null;
+  const ahead = national ? (block?.first_estimate ?? null) : null;
+  const counts = { ...byAge?.TOTAL, ...ahead?.series_by_period };
   const lines = byAge
-    ? ["TOTAL", "Y15-64", "Y_GE65"].map((age) => ({
-        age,
-        ...sourcedSeries(byAge[age], block),
-        flags: flagsFor(status?.[age], null),
-      }))
+    ? ["TOTAL", "Y15-64", "Y_GE65"].map((age) => {
+        const first = age === "TOTAL" ? ahead : null;
+        return {
+          age,
+          ...sourcedSeries(first ? counts : byAge[age], block),
+          flags: flagsFor({ ...status?.[age], ...first?.status_by_period }, null),
+          grid: { n: Object.keys(counts).length, offset: 0 },
+        };
+      })
     : [];
   return { code, lines, scale: sharedScale(lines) };
 }

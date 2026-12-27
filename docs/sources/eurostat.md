@@ -513,7 +513,7 @@ All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
 - **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
   quarterly is the finest grain there is.
 
-## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`, `ilc_lvho05a`, `ilc_lvps08`, `demo_r_pjanaggr3`
+## The structure cubes — `ilc_lvho02`, `cens_21dwob_r3`, `ilc_lvho07a`, `tipsho60`, `ilc_lvho05a`, `ilc_lvps08`, `demo_r_pjanaggr3`, `demo_gind`
 
 Seven cubes on four clocks, which is why they are a second payload rather than
 more keys on the first: a freshness row cannot honestly date an annual EU-SILC
@@ -681,6 +681,27 @@ What it says, read live: Bulgaria had 8,190,876 people on 1 January 2000 and
 6,437,360 on 1 January 2025, 21.4% fewer. Sofia-city is the one област with
 more, 1,295,931 against 1,211,531 (+7.0%); Видин has 70,542 against 138,794,
 49.2% fewer, and 31.4% of them are 65 or over against 24.0% for the country.
+
+### `demo_gind` — the country's total, a year ahead of its regions
+
+`house_market_structure.json → population.first_estimate`: Bulgaria's total on
+1 January for the years `demo_r_pjanaggr3` has not reached, and null while there
+are none. «First demographic estimates (of year T) are released in July of the
+following year (T+1)» (`demo_gind_esms` §8.1), and the regions and the age
+groups come the spring after.
+
+- **Only the years the regions' cube lacks are published.** The two agreed in
+  every year from 2000 to 2025 when read on 2026-12-27, but they are re-loaded
+  on different nights, and a year in both would be two answers for as long as
+  one of them is behind.
+- **`indic_de=JAN`, and its label is checked.** The same dimension holds
+  `AVG`, the mid-year average, a few thousand people away, which no gate on size
+  can tell from the count.
+- **Watched in July.** The cube's `updated` read 2026-11-26 with 1 January 2026
+  in it: 6,423,207 people, 14,153 fewer than a year before.
+- **It may move.** The estimates «may either be confirmed or updated» by the
+  collection each December (`demo_gind_esms` §3.1), so the page calls it a first
+  estimate.
 
 ## Bulgaria among the 27 — `eu_compare.json`
 
