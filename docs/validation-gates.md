@@ -373,8 +373,8 @@ Both need a network, so neither is in `make check`.
 **`.github/workflows/audit.yml` runs the second every Monday.** Exit 3 is a red
 run whose page names each figure; exit 4 is a green one whose page says that
 nobody answered, and what a partial run could not check is listed on either.
-`watch.yml` starts an audit GitHub dropped and one nobody answered, and fails a
-tick on a red one it started, which GitHub would mail to nobody.
+`watch.yml` starts an audit GitHub dropped and one nobody answered, and keeps
+one issue open for the owner from a red one to the next green one.
 
 **When one trips:** ask the publisher for the cell the line names. If it says
 what we print, the declaration in `audit_book.py` is wrong. If it does not, the

@@ -23,8 +23,9 @@
 # `automerge.py` and branch protection decide (`docs/architecture.md`
 # §"What happens to a data pull request").
 #
-# A finding is a red run, which GitHub mail to the maintainer. There is no other
-# alert.
+# A finding is a red run, which GitHub mail to the maintainer. A figure that
+# stopped on the day has an issue of its own already (`stuck.py`); this is what
+# notices the ones nothing failed over.
 
 name: freshness-check
 

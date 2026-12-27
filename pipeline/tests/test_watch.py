@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import stamps, watch
+from vyarno_pipeline import stamps, stuck, watch
 from vyarno_pipeline.release_calendar import WATCHED
 
 # Inside the НСИ wage window (2026-08-11, 09:30 Sofia) and inside nothing else
@@ -79,7 +79,7 @@ def test_a_marker_past_the_last_run_dispatches_that_arm(monkeypatch, tmp_path) -
         last_runs=_ran_at("2026-08-01T00:00:00Z"),
     )
     assert "region-salary" in _sources(result)
-    assert result["failed"] == []
+    assert result["failed"] == {}
 
 
 def test_a_marker_behind_the_last_run_dispatches_nothing(monkeypatch, tmp_path) -> None:
@@ -108,8 +108,8 @@ def test_a_release_a_red_run_died_on_is_read_again() -> None:
     red = {"conclusion": "failure", "created_at": "2026-08-27T11:58:25Z"}
     assert watch.clock_of([red, ok]) == ok["created_at"]
 
-    # Broken rather than unlucky: past the retries the arm stops being
-    # re-dispatched and waits for its monthly backstop.
+    # Broken rather than unlucky: past the retries it is no longer started on
+    # every tick, and `red_again` gives it one try a day.
     reds = [
         {"conclusion": "failure", "created_at": f"2026-08-2{day}T11:58:25Z"}
         for day in (9, 8, 7, 6, 5)
@@ -193,7 +193,7 @@ def test_a_file_saved_before_it_is_served_is_read_once_it_is_served(
     started = []
     for since, now in pairwise(at):
         monkeypatch.setattr(watch, "marker_of", lambda release, now=now: _served(release, now))
-        if source in _sources(watch.sweep(tmp_path, now, False, runs, None, since)):
+        if source in _sources(watch.sweep(tmp_path, now, False, runs, since)):
             started.append(now.strftime("%Y-%m-%dT%H:%M"))
             runs[source] = [_ran(now + timedelta(minutes=1)), *runs[source]]
     assert started == list(starts)
@@ -287,113 +287,124 @@ CREDIT_OCTOBER = _runs(
 )
 
 
-def test_an_arm_red_as_often_as_the_watcher_retries_fails_the_tick() -> None:
+def test_an_arm_red_for_a_day_that_nobody_was_told_of_is_told_by_the_watcher() -> None:
     """refresh-credit, 27-28 October 2026: four red runs, then 40 hours of nothing.
 
-    Every one ran as github-actions[bot], which GitHub mail a failure to
-    nobody for. The third failure is where `clock_of` is about to let go of
-    the release, so the tick after it is the one that has to say so, with the
-    arm and what it died on.
+    A run that fails says so itself. One GitHub never gave a machine to, or
+    whose last job died, leaves only its red, and a day of that is enough.
     """
-    third = _runs(
-        *[(run["conclusion"], run["created_at"]) for run in CREDIT_OCTOBER[1:]],
-        error='step "Run pipeline" / ERROR: ECB fetch failed: 504\n::add-mask::x',
+    runs = _runs(
+        *[(run["conclusion"], run["created_at"]) for run in CREDIT_OCTOBER],
+        error='step "Run pipeline" / ERROR: ECB fetch failed: 504\n and no more',
         html_url="https://github.com/o/r/actions/runs/1",
     )
-    now = datetime(2026, 10, 28, 1, 40, tzinfo=UTC)
-    since = datetime(2026, 10, 27, 21, 40, tzinfo=UTC)
-    alarms = watch.arm_alarms(
-        {"credit": third, "hicp": _ran_at("2026-10-21T13:00:00Z")["hicp"]}, now, since
-    )
-    assert alarms["standing"] == []
-    assert len(alarms["raise"]) == 1, alarms
-    said = alarms["raise"][0]
-    assert said.startswith("refresh-credit: its last 3 runs failed")
-    assert "ECB fetch failed: 504" in said and "actions/runs/1" in said
-    assert "\n" not in said and "::" not in said, "a log line could issue a workflow command"
+    healthy = _ran_at("2026-10-21T13:00:00Z")["hicp"]
+    evening = datetime(2026, 10, 28, 9, 45, tzinfo=UTC)
+    assert watch.arm_alarms({"credit": runs, "hicp": healthy}, evening) == {}
+    night = datetime(2026, 10, 28, 15, 45, tzinfo=UTC)
+    told = watch.arm_alarms({"credit": runs, "hicp": healthy}, night)
+    assert set(told) == {"credit"}
+    assert told["credit"].why == "red"
+    assert told["credit"].since == datetime(2026, 10, 27, 15, 31, tzinfo=UTC)
+    assert told["credit"].said.endswith("ECB fetch failed: 504 and no more")
+    assert told["credit"].url.endswith("actions/runs/1")
 
-    # Two failures in: the watcher is still retrying and nobody is needed yet.
-    two = watch.arm_alarms({"credit": third[1:]}, datetime(2026, 10, 27, 21, 40, tzinfo=UTC), since)
-    assert two == {"raise": [], "standing": []}
-
-    # A fourth attempt in flight does not make three failures not have happened.
-    retrying = [{"conclusion": None, "created_at": "2026-10-28T01:39:00Z"}, *third]
-    assert watch.arm_alarms({"credit": retrying}, now, since)["raise"]
-
-
-def test_a_standing_alarm_fails_one_tick_a_day_and_the_tick_after_anything_new() -> None:
-    """An alert on every tick is one somebody mutes, and a cause can take days to end."""
-    runs = {"credit": CREDIT_OCTOBER}
-    # The fourth failure landed at 07:18: the first tick after it raises.
-    fresh = watch.arm_alarms(
-        runs, datetime(2026, 10, 28, 9, 45, tzinfo=UTC), datetime(2026, 10, 28, 5, 45, tzinfo=UTC)
-    )
-    assert len(fresh["raise"]) == 1
-    # Nothing new by the next tick: named in a warning, and the tick is green.
-    quiet = watch.arm_alarms(
-        runs, datetime(2026, 10, 28, 13, 45, tzinfo=UTC), datetime(2026, 10, 28, 9, 45, tzinfo=UTC)
-    )
-    assert quiet["raise"] == [] and len(quiet["standing"]) == 1
-    # The next morning's first tick says it again, and so does any hand run.
-    morning = watch.arm_alarms(
-        runs, datetime(2026, 10, 29, 6, 5, tzinfo=UTC), datetime(2026, 10, 28, 22, 5, tzinfo=UTC)
-    )
-    assert len(morning["raise"]) == 1
-    assert (
-        len(watch.arm_alarms(runs, datetime(2026, 10, 28, 13, 45, tzinfo=UTC), None)["raise"]) == 1
-    )
-
-
-def test_one_red_run_nothing_turned_green_in_a_day_is_an_alarm() -> None:
-    """Payroll's month-end run is the only one that month: red, it stays red for four weeks."""
-    runs = {
-        "payroll": _runs(("failure", "2026-10-31T22:59:00Z"), ("success", "2026-10-30T23:10:00Z"))
-    }
-    same_night = datetime(2026, 11, 1, 3, 0, tzinfo=UTC)
-    assert watch.arm_alarms(runs, same_night, datetime(2026, 10, 31, 23, 0, tzinfo=UTC)) == {
-        "raise": [],
-        "standing": [],
-    }
-    a_day_on = watch.arm_alarms(
-        runs, datetime(2026, 11, 2, 1, 45, tzinfo=UTC), datetime(2026, 11, 1, 21, 45, tzinfo=UTC)
-    )
-    assert a_day_on["raise"] and a_day_on["raise"][0].startswith("refresh-payroll: red since")
+    # A fifth attempt in flight does not make four failures not have happened.
+    retrying = [{"conclusion": None, "created_at": "2026-10-28T15:39:00Z"}, *runs]
+    assert set(watch.arm_alarms({"credit": retrying}, night)) == {"credit"}
+    green = _runs(("success", "2026-10-28T15:00:00Z"))
+    assert watch.arm_alarms({"credit": [*green, *runs]}, night) == {}
 
 
 def test_an_arm_with_no_green_run_inside_its_backstop_s_gap_is_an_alarm() -> None:
     """A disabled workflow or a cron that stopped firing leaves no red run to count."""
     healthy = {"mortgage": _runs(("success", "2026-12-10T03:09:00Z"))}
-    assert watch.arm_alarms(healthy, datetime(2026, 12, 20, 7, 0, tzinfo=UTC), None) == {
-        "raise": [],
-        "standing": [],
-    }
+    assert watch.arm_alarms(healthy, datetime(2026, 12, 20, 7, 0, tzinfo=UTC)) == {}
     # The 9th of January comes and goes, GitHub's worst lateness with it.
-    overdue = watch.arm_alarms(healthy, datetime(2027, 1, 13, 4, 0, tzinfo=UTC), None)
-    assert overdue["raise"] and "no green run since 2026-12-10" in overdue["raise"][0]
+    overdue = watch.arm_alarms(healthy, datetime(2027, 1, 13, 4, 0, tzinfo=UTC))["mortgage"]
+    assert (overdue.why, overdue.since) == (
+        "overdue",
+        datetime(2026, 12, 10, 3, 9, tzinfo=UTC),
+    )
     # A quarterly arm is held to a quarter, not to a month.
     quarterly = {"region-salary": _runs(("success", "2026-08-22T07:07:00Z"))}
-    assert watch.arm_alarms(quarterly, datetime(2026, 11, 18, 7, 0, tzinfo=UTC), None) == {
-        "raise": [],
-        "standing": [],
-    }
-    assert watch.arm_alarms(quarterly, datetime(2026, 11, 28, 7, 0, tzinfo=UTC), None)["raise"]
+    assert watch.arm_alarms(quarterly, datetime(2026, 11, 18, 7, 0, tzinfo=UTC)) == {}
+    assert watch.arm_alarms(quarterly, datetime(2026, 11, 28, 7, 0, tzinfo=UTC))
 
 
-def test_the_tick_goes_red_for_an_arm_that_needs_a_person(monkeypatch, tmp_path, capsys) -> None:
-    """The exit code is the alert, and the arms that answered are still printed for dispatch."""
+def _look(monkeypatch, tmp_path, runs, now: datetime, *flags: str, **said) -> tuple[int, list]:
+    """One hand tick over `runs`: its exit code, and what it had to say on GitHub."""
+    told: list[tuple[dict, dict]] = []
+    (tmp_path / "runs.json").write_text(json.dumps(runs), "utf-8")
+    args = ["--repo", str(tmp_path), "--all", "--dispatch", *flags]
+    code = watch.main(
+        [*args, "--last-run", str(tmp_path / "runs.json")],
+        now=now,
+        start=lambda source, _detected: said.setdefault("started", []).append(source),
+        settle=lambda found, ended, _at: told.append((found, ended)),
+    )
+    return code, told
+
+
+def test_an_arm_that_needs_a_person_is_told_and_the_tick_is_green(monkeypatch, tmp_path) -> None:
+    """A red tick says the watcher could not work. Failing it over an arm mailed the owner
+    once a tick about one file, and never said which figure in words of its own."""
     monkeypatch.setattr(watch, "marker_of", _markers(datetime(2026, 10, 27, 8, 0, tzinfo=UTC)))
     runs = _ran_at("2026-10-20T00:00:00Z") | {"credit": CREDIT_OCTOBER}
-    (tmp_path / "runs.json").write_text(json.dumps(runs), "utf-8")
-    args = ["--repo", str(tmp_path), "--all", "--last-run", str(tmp_path / "runs.json")]
-    assert watch.main(args, now=datetime(2026, 10, 28, 9, 45, tzinfo=UTC)) == 1
-    captured = capsys.readouterr()
-    printed = json.loads(captured.out)
-    assert len(printed["alarms"]) == 1 and "refresh-credit" in printed["alarms"][0]
-    assert "::error::refresh-credit" in captured.err
-    assert "hicp" in _sources(printed), "an alarm held back an arm whose upstream had moved"
+    started: list[str] = []
+    now = datetime(2026, 10, 28, 15, 45, tzinfo=UTC)
+    code, [(found, ended)] = _look(monkeypatch, tmp_path, runs, now, started=started)
+    assert code == 0
+    assert {source: what.why for source, what in found.items()} == {"credit": "red"}
+    assert "hicp" in started, "an alarm held back an arm whose upstream had moved"
+    assert ended["hicp"] >= stuck.BY_A_RUN | {"moved"}
+    assert ended["credit"] == {"moved"}, "a red arm's issue was closed because its file answers"
 
-    (tmp_path / "runs.json").write_text(json.dumps(_ran_at("2026-10-20T00:00:00Z")), "utf-8")
-    assert watch.main(args, now=datetime(2026, 10, 28, 9, 45, tzinfo=UTC)) == 0
+    # A run under way may be about to open the issue this answer would close.
+    runs["hicp"] = [{"conclusion": None, "created_at": now.isoformat()}, *runs["hicp"]]
+    _, [(_, ended)] = _look(monkeypatch, tmp_path, runs, now)
+    assert ended["hicp"] == {"moved"}
+
+
+def test_an_issue_github_would_not_take_fails_the_tick(monkeypatch, tmp_path) -> None:
+    """Nothing else is left to tell anybody, and GitHub mail a scheduled tick that is red."""
+    monkeypatch.setattr(watch, "marker_of", _markers(PUBLISHED))
+
+    def _refuse(*_args) -> None:
+        raise urllib.error.URLError("503")
+
+    (tmp_path / "runs.json").write_text(json.dumps({"credit": CREDIT_OCTOBER}), "utf-8")
+    args = ["--repo", str(tmp_path), "--dispatch", "--last-run", str(tmp_path / "runs.json")]
+    now = datetime(2026, 10, 28, 15, 45, tzinfo=UTC)
+    assert watch.main(args, now=now, start=lambda *_: None, settle=_refuse) == 1
+
+
+def test_a_red_arm_is_tried_once_a_day_and_at_once_after_a_merge(monkeypatch, tmp_path) -> None:
+    """25 December 2026: refresh-hicp red for 64 hours over a link that opened again at once.
+
+    Its files had not moved, so no marker would start it, and what mends the
+    other kind of red is a merge.
+    """
+    monkeypatch.setattr(watch, "marker_of", _markers(datetime(2026, 12, 17, 10, 0, tzinfo=UTC)))
+    stamp = datetime(2026, 12, 17, 10, 0, tzinfo=UTC)
+    runs = _ran_at("2026-12-20T00:00:00Z", stamp)
+    red = {"conclusion": "failure", "created_at": "2026-12-25T13:26:00Z"}
+    runs["hicp"] = [red | _read("hicp", stamp), *runs["hicp"]]
+
+    def _started(at: str, mended: bool = False) -> set[str]:
+        now = datetime.fromisoformat(at)
+        since = now - timedelta(minutes=5)
+        return _sources(watch.sweep(tmp_path, now, False, runs, since, mended=mended))
+
+    assert _started("2026-12-25T19:30:00+00:00") == set()
+    assert _started("2026-12-25T19:30:00+00:00", mended=True) == {"hicp"}
+    assert _started("2026-12-26T13:30:00+00:00") == {"hicp"}
+    # Whatever the arm was last tried for, the next try is a day after it.
+    silent = {"conclusion": "success", "created_at": "2026-12-26T13:31:00Z", "unanswered": True}
+    runs["hicp"] = [silent, *runs["hicp"]]
+    assert _started("2026-12-26T14:00:00+00:00") == set()
+    runs["hicp"] = runs["hicp"][2:]
+    assert _started("2026-12-27T13:30:00+00:00", mended=True) == set(), "a green arm was restarted"
 
 
 def test_an_arm_never_run_is_dispatched_however_recent_the_commits_are(
@@ -514,13 +525,15 @@ def test_the_last_tick_that_looked_is_the_one_that_finished_or_is_waiting() -> N
     assert watch.previous_tick([]) == watch.EPOCH
 
 
-def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstarted=0):
+def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstarted=0, said=None):
     """One scheduled tick as `watch.yml` runs it: its exit code, its looks, what it started.
 
     `publishes` is when each upstream moves, by a part of its label; every other
     one last moved three weeks before. `down` answers nothing until the instant
-    given, and GitHub refuse the first `unstarted` starts.
+    given, and GitHub refuse the first `unstarted` starts. `said` collects what
+    each look would write on GitHub.
     """
+    said = [] if said is None else said
     clock = [datetime.fromisoformat(at)]
     ago = {days: clock[0] - timedelta(days=days) for days in (1, 21)}
     looks, started, refused = [clock[0]], [], []
@@ -550,18 +563,17 @@ def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstart
     for name, value in {
         "ticks": [*before, earlier],
         "runs": _ran_at(ago[1].isoformat(), ago[21]),
-        "cadence": _manifest_cadence(),
     }.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(value), "utf-8")
     code = watch.main(
         [
             *("--repo", str(tmp_path), "--ticks", str(tmp_path / "ticks.json")),
-            *("--last-run", str(tmp_path / "runs.json")),
-            *("--cadence", str(tmp_path / "cadence.json"), "--dispatch", "--stay"),
+            *("--last-run", str(tmp_path / "runs.json"), "--dispatch", "--stay"),
         ],
         now=clock[0],
         start=_start,
         wait=_wait,
+        settle=lambda found, ended, at: said.append((at, found, ended)),
     )
     return code, looks, started
 
@@ -641,16 +653,23 @@ def test_two_ticks_do_not_wait_side_by_side(monkeypatch, tmp_path) -> None:
     assert looks[1] == datetime(2026, 12, 17, 4, 0, tzinfo=UTC) + watch.STAY_MAX + watch.STAY_EVERY
 
 
-def test_a_probe_lost_and_found_while_waiting_does_not_fail_the_tick(monkeypatch, tmp_path) -> None:
-    """Fifteen looks would otherwise mail fifteen times as often as one.
+def test_what_a_look_finds_is_said_as_it_ends_and_never_undoes_a_run_s_own_word(
+    monkeypatch, tmp_path
+) -> None:
+    """A tick can wait five hours, and an arm it started can fail its gate in two minutes.
 
-    SES is the one probe no other check covers, so a lost one fails the tick
-    (`backed`), and the four-hourly sweep at 09:40 is what asks it again.
+    So each look says what it found. Only the first may close what a run opened:
+    this tick read the runs before the one that failed.
     """
-    at = "2026-12-17T05:41:00+00:00"
-    for until, code in (("2026-12-17T06:00:00+00:00", 0), ("2026-12-18T00:00:00+00:00", 1)):
-        down = {"earn_ses_monthly": until}
-        assert _tick(monkeypatch, tmp_path, at, FULL_HICP, down)[0] == code
+    said: list = []
+    at = "2026-12-17T07:12:00+00:00"
+    _, looks, started = _tick(monkeypatch, tmp_path, at, FULL_HICP, said=said)
+    assert [when for when, _, _ in said] == looks
+    assert started
+    assert said[0][2]["hicp"] >= stuck.BY_A_RUN
+    for _, _, ended in said[1:]:
+        assert all(whys == {"moved"} for whys in ended.values())
+    assert any("hicp" in ended for _, _, ended in said[1:])
 
 
 def test_a_publisher_back_while_a_tick_waits_is_read_within_the_hour(monkeypatch, tmp_path) -> None:
@@ -750,31 +769,21 @@ def test_an_audit_nobody_ran_is_started_by_the_watcher(runs, owed) -> None:
     assert watch.audit_owed(runs, TUESDAY) is owed
 
 
-def test_a_red_audit_the_watcher_started_is_said_once_and_a_scheduled_one_by_github() -> None:
+def test_a_red_audit_is_an_alarm_until_a_green_one() -> None:
     """GitHub mail nobody about a red run another workflow started."""
-    before, after = TUESDAY - timedelta(hours=3), TUESDAY - timedelta(minutes=10)
-    ended = {"updated_at": (TUESDAY - timedelta(hours=1)).isoformat()}
-    for event, since, how in (
-        ("workflow_dispatch", before, "raise"),
-        ("workflow_dispatch", after, "standing"),
-        ("schedule", before, "standing"),
-    ):
-        # Started before the last tick and red after it, which is when it is news.
-        red = _runs(
-            (None, "2027-01-12T08:59:00Z"),
-            ("failure", "2027-01-12T05:00:00Z"),
-        )
-        red[1] |= {**ended, "event": event, "error": "hicp_headline.json value"}
-        got, said = watch.audit_alarm(red, since)
-        assert got == how, (event, since)
-        assert "audit" in said and "hicp_headline.json value" in said
-    assert watch.audit_alarm(_runs(("success", "2027-01-12T05:00:00Z")), before) == ("", "")
-    assert watch.audit_alarm(None, before) == ("", "")
+    red = _runs((None, "2027-01-12T08:59:00Z"), ("failure", "2027-01-12T05:00:00Z"))
+    red[1]["error"] = "hicp_headline.json value"
+    alarm = watch.audit_alarm(red)
+    assert alarm and alarm.source == stuck.AUDIT
+    assert alarm.said == "hicp_headline.json value"
+    assert watch.audit_alarm([*_runs(("success", "2027-01-19T05:00:00Z")), *red]) is None
+    assert watch.audit_alarm(None) is None
 
 
 def test_a_tick_starts_the_audit_it_owes_and_fails_where_it_cannot(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(watch, "marker_of", lambda release: TUESDAY - timedelta(days=9))
-    started = []
+    started: list[int] = []
+    said: list[tuple[set, frozenset | None]] = []
 
     def _refuse() -> None:
         raise urllib.error.URLError("503")
@@ -790,18 +799,17 @@ def test_a_tick_starts_the_audit_it_owes_and_fails_where_it_cannot(monkeypatch, 
             now=TUESDAY,
             start=lambda *_: None,
             start_audit=start_audit,
+            settle=lambda found, ended, _at: said.append((set(found), ended.get("audit"))),
         )
 
     assert _run([], lambda: started.append(1)) == 0 and started == [], "started by a dry run"
     assert _run([], lambda: started.append(1), "--dispatch") == 0 and started == [1]
     assert _run([], _refuse, "--dispatch") == 1
-    red = _runs(
-        ("failure", "2027-01-12T08:00:00Z"),
-        event="workflow_dispatch",
-        updated_at="2027-01-12T08:50:00Z",
-    )
-    assert _run(red, _refuse, "--dispatch") == 1
-    assert _run([{**red[0], "event": "schedule"}], _refuse, "--dispatch") == 0
+    # A red one is said, and closed by the green one after it.
+    assert _run(_runs(("failure", "2027-01-12T08:00:00Z")), _refuse, "--dispatch") == 0
+    assert said[-1] == ({"audit"}, None)
+    assert _run(_runs(("success", "2027-01-12T08:00:00Z")), _refuse, "--dispatch") == 0
+    assert said[-1] == (set(), {"audit"})
 
 
 def test_github_gives_a_waiting_tick_the_time_it_takes() -> None:
@@ -813,7 +821,9 @@ def test_github_gives_a_waiting_tick_the_time_it_takes() -> None:
     assert watch.STAY_MAX + watch.STAY_EVERY <= minutes < timedelta(hours=6)
     # One tick waiting must not hold the next, or a hand run, in a queue.
     assert "concurrency:" not in workflow
-    assert "ARGS+=(--all); else ARGS+=(--stay)" in workflow
+    # What each trigger asks for: `stay` and `red_again` are nothing without it.
+    for event, flag in (("workflow_dispatch", "--all"), ("push", "--mended"), ("*", "--stay")):
+        assert f"{event}) ARGS+=({flag}) ;;" in workflow
 
 
 def test_a_first_tick_with_no_history_probes_everything(monkeypatch, tmp_path, capsys) -> None:
@@ -849,34 +859,30 @@ def test_a_failed_probe_is_reported_and_the_others_still_dispatch(monkeypatch, t
         last_runs=_ran_at("2026-08-01T00:00:00Z"),
     )
     assert len(result["failed"]) == 1
+    assert not set(result["failed"]) & set(result["answered"])
     assert _sources(result), "one failed probe silenced every arm in the window"
 
 
-def test_the_tick_fails_when_a_probe_s_premise_does(monkeypatch, tmp_path) -> None:
+def test_a_file_that_moved_is_one_issue_and_never_a_red_tick(monkeypatch, tmp_path) -> None:
     """A 404 or a missing marker: the watcher has stopped seeing that arm at all.
 
-    `--all` rather than a frozen clock: the exit code is what is under test,
-    and the wide sweep probes regardless of what hour the suite runs at.
+    Every tick that probed it would fail, for days, and the owner learns to
+    delete that mail unread. Its arm keeps running by hand and by its backstop.
     """
 
     def _broken(release):
-        raise watch.ProbeError(f"{release.label}: HTTP Error 404")
+        if release.label.startswith("НСИ HPI_1.3"):
+            raise watch.ProbeError(f"{release.label}: HTTP Error 404")
+        return PUBLISHED
 
     monkeypatch.setattr(watch, "marker_of", _broken)
-    cadence = tmp_path / "cadence.json"
-    cadence.write_text(json.dumps(_manifest_cadence()), "utf-8")
-    assert watch.main(["--repo", str(tmp_path), "--all", "--cadence", str(cadence)]) == 1
-
-
-MANIFEST = Path(__file__).resolve().parents[2] / "site" / "src" / "lib" / "payloads.js"
-
-
-def _manifest_cadence() -> dict[str, int]:
-    """`payload-cadence.mjs`'s table, read the way the contract tests read the manifest."""
-    src = MANIFEST.read_text("utf-8")
-    pairs = re.findall(r'file:\s*"([a-z_0-9]+)"[\s\S]*?cadenceDays:\s*(\d+)', src)
-    assert len(pairs) == len(re.findall(r'file:\s*"', src)), "a payload with no cadenceDays"
-    return {stem: int(days) for stem, days in pairs}
+    code, [(found, ended)] = _look(
+        monkeypatch, tmp_path, _ran_at("2026-08-12T00:00:00Z"), IN_WINDOW
+    )
+    assert code == 0
+    assert {source: what.why for source, what in found.items()} == {"nsi-housing": "moved"}
+    assert "HTTP Error 404" in found["nsi-housing"].said
+    assert "moved" not in ended["nsi-housing"] and "moved" in ended["region-salary"]
 
 
 def _refusing(label_part: str):
@@ -888,32 +894,20 @@ def _refusing(label_part: str):
     return _fake
 
 
-@pytest.mark.parametrize(
-    ("refused", "with_cadence", "code"),
-    [
-        ("НСИ", True, 0),  # covered: the 92- and 99-day НСИ payloads go stale and fire
-        ("earn_ses_monthly", True, 1),  # not covered: a 1462-day cadence fires years late
-        ("НСИ", False, 1),  # no table, no backstop known: red, as before
-    ],
-)
-def test_a_refused_probe_is_a_warning_only_where_freshness_covers_it(
-    monkeypatch, tmp_path, capsys, refused: str, with_cadence: bool, code: int
-) -> None:
+@pytest.mark.parametrize("refused", ["НСИ", "ЕЦБ MIR", "earn_ses_monthly"])
+def test_a_refused_probe_is_a_warning(monkeypatch, tmp_path, capsys, refused: str) -> None:
     """2026-11-18: НСИ sent one runner 403 for all seven files and the tick went red.
 
     Nine of a hundred ticks were red that way, every one an upstream that
-    answered again, while a refusal that lasts is reported anyway: the arm
-    publishes nothing, `as_of` freezes, and freshness-check fires a cadence on.
+    answered again. A refusal that lasts is the arm's own silence, below.
     """
     monkeypatch.setattr(watch, "marker_of", _refusing(refused))
-    args = ["--repo", str(tmp_path), "--all", "--last-run", str(tmp_path / "runs.json")]
-    (tmp_path / "runs.json").write_text(json.dumps(_ran_at("2026-08-01T00:00:00Z")), "utf-8")
-    if with_cadence:
-        (tmp_path / "cadence.json").write_text(json.dumps(_manifest_cadence()), "utf-8")
-        args += ["--cadence", str(tmp_path / "cadence.json")]
-    assert watch.main(args, now=IN_WINDOW) == code
-    printed = json.loads(capsys.readouterr().out)
-    assert _sources(printed), "a refused probe held back the arms that answered"
+    started: list[str] = []
+    runs = _ran_at("2026-08-01T00:00:00Z")
+    code, [(found, _)] = _look(monkeypatch, tmp_path, runs, IN_WINDOW, started=started)
+    assert (code, found) == (0, {})
+    assert started, "a refused probe held back the arms that answered"
+    assert "::warning::" in capsys.readouterr().err
 
 
 def test_one_publisher_is_never_asked_twice_inside_the_gap(monkeypatch) -> None:
@@ -994,7 +988,6 @@ def test_a_host_that_refused_twice_is_not_asked_again_that_tick(monkeypatch, tmp
         IN_WINDOW,
         watch_all=True,
         last_runs=_ran_at("2026-08-11T09:00:00Z"),
-        cadence=_manifest_cadence(),
     )
     nsi = [r.label for releases in WATCHED.values() for r in releases if "НСИ" in r.label]
     assert len([label for label in asked if "НСИ" in label]) == watch.HOST_REFUSALS
@@ -1016,7 +1009,7 @@ def test_an_arm_refused_inside_its_own_window_is_started_unseen(monkeypatch, tmp
     }
 
     def _blind(history, at=now):
-        result = watch.sweep(tmp_path, at, True, history, _manifest_cadence())
+        result = watch.sweep(tmp_path, at, True, history)
         return {
             entry["source"]: entry["detected"]
             for entry in result["refresh"]
@@ -1041,7 +1034,7 @@ def test_an_arm_refused_inside_its_own_window_is_started_unseen(monkeypatch, tmp
     # a hand run with no run history has nothing to space the dispatches by.
     after = runs | {"nsi-housing": _runs(("success", "2026-12-29T20:00:00Z"))}
     assert _blind(after, datetime(2026, 12, 30, 15, 7, tzinfo=UTC)) == {}
-    by_hand = watch.sweep(tmp_path, now, True, None, _manifest_cadence())
+    by_hand = watch.sweep(tmp_path, now, True, None)
     assert not any("refused" in entry["detected"] for entry in by_hand["refresh"])
 
 
@@ -1075,12 +1068,12 @@ def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, lis
     while at < back + timedelta(days=14):
         since, at = at, at + timedelta(hours=TICK_GAPS[len(ticks) % len(TICK_GAPS)])
         ticks.append(at)
-        result = watch.sweep(tmp_path, at, False, runs, _manifest_cadence(), since)
-        assert result["failed"] == [], "an outage at the publisher failed the tick"
+        result = watch.sweep(tmp_path, at, False, runs, since)
+        assert result["failed"] == {}, "an outage at the publisher was taken for a moved file"
         # The alarm reads the runs as they stood when the tick began, and only
         # НСИ's: no other arm's backstop fires in here to keep it green.
         housing = {"nsi-housing": runs["nsi-housing"]}
-        raised += [(at, alarm) for alarm in watch.arm_alarms(housing, at, since)["raise"]]
+        raised += [(at, alarm) for alarm in watch.arm_alarms(housing, at).values()]
         for entry in result["refresh"]:
             started.append((at, entry["source"]))
             run = {"conclusion": "success", "created_at": at.isoformat(), "unanswered": at < back}
@@ -1139,7 +1132,7 @@ def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
     def _at(hour: int, minute: int) -> dict[str, object]:
         now = datetime(2026, 12, 30, hour, minute, tzinfo=UTC)
         since = datetime(2026, 12, 30, 5, 45, tzinfo=UTC)
-        return watch.sweep(tmp_path, now, False, runs, _manifest_cadence(), since)
+        return watch.sweep(tmp_path, now, False, runs, since)
 
     monkeypatch.setattr(watch, "marker_of", _markers(UPLOADED))
     assert _at(6, 20)["refresh"] == [], "started again fifty minutes after it was refused"
@@ -1155,28 +1148,46 @@ def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
     assert _at(6, 50)["refresh"] == []
 
 
-def test_an_outage_is_quiet_until_the_release_is_late_and_then_said_once_a_week(
-    monkeypatch, tmp_path
-) -> None:
+def test_an_outage_is_quiet_until_the_release_is_late(monkeypatch, tmp_path) -> None:
     """«Some action failed. Investigate and fix», for a site showing its own 503 page.
 
     НСИ's calendar names 23 December, and their day ends at 17:00 in Sofia.
-    Before that nothing is late and there is nothing to do; after it a person is
-    told, with the one command that may get past a refusal aimed at GitHub's
-    machines.
+    Before that nothing is late and there is nothing to do; from then on it
+    stands, whatever else the arm's runs do, until they answer.
     """
-    closes = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
-    ticks, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 23, 6, 0, tzinfo=UTC))
+    closes, back = datetime(2026, 12, 23, 15, 0, tzinfo=UTC), datetime(2027, 1, 13, tzinfo=UTC)
+    _, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 23, 6, 0, tzinfo=UTC))
     assert quiet == [], "an outage that ended before the release reached a person"
 
-    ticks, _, raised = _play_outage(monkeypatch, tmp_path, datetime(2027, 1, 13, tzinfo=UTC))
-    assert [at for at, _ in raised] == [
-        next(tick for tick in ticks if tick >= closes + timedelta(days=7 * week))
-        for week in range(3)
-    ]
-    said = raised[0][1]
-    assert said.startswith("refresh-nsi-housing: its publisher has not answered since 2026-12-1")
-    assert "make refresh-local SOURCE=nsi-housing" in said
+    ticks, _, raised = _play_outage(monkeypatch, tmp_path, back)
+    first = next(tick for tick in ticks if tick >= back)
+    assert [at for at, _ in raised] == [tick for tick in ticks if closes <= tick <= first]
+    assert {(alarm.why, alarm.since) for _, alarm in raised} == {("silent", ticks[0])}
+
+
+@pytest.mark.parametrize("source", sorted(WATCHED))
+def test_a_silence_that_lasts_is_told_in_every_arm(monkeypatch, tmp_path, source: str) -> None:
+    """A refused probe is a warning because of this, in the four-yearly arm as in the monthly.
+
+    Refused for good from the day after its last green run, each arm is an
+    alarm no later than its next window's end, or its backstop's longest gap.
+    """
+    monkeypatch.setattr(watch, "marker_of", _refusing(""))
+    began = datetime(2026, 12, 28, tzinfo=UTC)
+    runs = {source: _runs(("success", "2026-12-27T09:00:00Z"))}
+    at = began
+    while not (told := watch.arm_alarms(runs, at)):
+        since, at = at, at + timedelta(hours=8)
+        assert at < began + timedelta(days=330), "nobody would ever hear of it"
+        for entry in watch.sweep(tmp_path, at, False, runs, since)["refresh"]:
+            if entry["source"] != source:
+                continue
+            assert entry["unseen"]
+            run = {"conclusion": "success", "created_at": at.isoformat(), "unanswered": True}
+            runs[source] = [run, *runs[source]]
+    assert told[source].why == "silent"
+    windows = [release.ran_out(began, at) for release in WATCHED[source]]
+    assert any(windows) or at - began >= watch.backstop_gap(source, at.year)
 
 
 def test_an_unanswered_run_is_never_the_clock_and_never_the_last_green() -> None:
@@ -1193,51 +1204,12 @@ def test_an_unanswered_run_is_never_the_clock_and_never_the_last_green() -> None
 
     # An arm that is broken stays an alarm of its own with an outage on top.
     broken = {"credit": [silent, *CREDIT_OCTOBER[:3]]}
-    raised = watch.arm_alarms(broken, datetime(2026, 12, 22, 9, 0, tzinfo=UTC), None)["raise"]
-    assert raised and "its last 3 runs failed" in raised[0]
+    assert watch.arm_alarms(broken, datetime(2026, 12, 22, 9, 0, tzinfo=UTC))["credit"].why == "red"
 
     # Payroll is polled by nothing: its schedule's longest gap is what is late.
     payroll = {"payroll": [silent | {"created_at": "2027-01-01T16:59:00Z"}, read]}
-    late = watch.arm_alarms(payroll, datetime(2027, 1, 3, 9, 0, tzinfo=UTC), None)["raise"]
-    assert late and "SOURCE=payroll" in late[0]
-
-
-def test_a_host_that_is_down_does_not_fail_the_tick_over_one_cube(monkeypatch, tmp_path) -> None:
-    """Every Eurostat probe refused is Eurostat's outage, `salary-dist`'s included.
-
-    That arm's four-yearly cadence reports nothing for years, so its refusal
-    alone is red; behind two others on the same host it says nothing of its own.
-    """
-
-    def _down(release):
-        if "ec.europa.eu" in release.url:
-            raise watch.ProbeError(f"{release.label}: HTTP Error 503", transient=True)
-        return PUBLISHED
-
-    monkeypatch.setattr(watch, "marker_of", _down)
-    runs = _ran_at("2026-08-11T09:00:00Z")
-    result = watch.sweep(tmp_path, IN_WINDOW, True, runs, _manifest_cadence())
-    assert result["failed"] == []
-    assert any("earn_ses_monthly" in label for label in result["refused"])
-
-
-def test_freshness_reports_every_arm_s_outage_within_a_quarter_but_ses() -> None:
-    """Which arms a refused probe may downgrade, against the manifest as it stands.
-
-    If НСИ refused runners for a month, `region_salary` and `sector_salary`
-    (92 days) and `nsi_housing` (99) stop advancing, and a refusal spanning the
-    next upload fires the Monday after each is a week past its cadence — within a
-    fortnight of the release it cost. `salary_dist` is the one that would not: 1462 days.
-    A new arm landing in this set is a decision, not a fixture to update.
-    """
-    cadence = _manifest_cadence()
-    unbacked = {source for source in WATCHED if not watch.backed(source, cadence)}
-    assert unbacked == {"salary-dist"}, (
-        f"freshness-check does not report an outage of {sorted(unbacked)} within "
-        f"{watch.BACKSTOP_DAYS} days, so a refused probe there must stay red."
-    )
-    for source in ("region-salary", "sector-salary", "nsi-housing"):
-        assert watch.backed(source, cadence), f"{source}: a month of НСИ refusing runners"
+    late = watch.arm_alarms(payroll, datetime(2027, 1, 3, 9, 0, tzinfo=UTC))
+    assert late["payroll"].why == "silent"
 
 
 @pytest.mark.parametrize(
@@ -1322,7 +1294,7 @@ def test_another_country_s_quarter_starts_nothing(monkeypatch, tmp_path, cell, s
     runs = _ran_at("2027-02-15T09:00Z", moved - timedelta(days=30))
     result = watch.sweep(tmp_path, moved + timedelta(hours=1), watch_all=True, last_runs=runs)
     assert _sources(result) == ({"house-market"} if starts else set())
-    assert result["failed"] == []
+    assert result["failed"] == {}
     # Still awaited, so a tick waiting for the quarter does not go home on it.
     label = next(r.label for r in WATCHED["house-market"] if "sts_cobp_q" in r.label)
     assert (datetime.fromisoformat(result["markers"][label]) == moved) is starts

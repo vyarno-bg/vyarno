@@ -23,7 +23,8 @@
 #       a warning, since nothing here is broken; `watch.py` reads the step that
 #       says so, asks again on every tick and raises it once a release is late
 # Every one of 2 to 5 skips the commit/push/PR path; the previously published
-# JSON stays in place. Nothing partial is ever written.
+# JSON stays in place. Nothing partial is ever written. The `tell` job turns 2
+# to 4, and any step of ours that failed, into the one issue the owner gets.
 
 name: refresh
 
@@ -52,6 +53,9 @@ jobs:
     outputs:
       real_change: ${{ steps.meta.outputs.real_change }}
       pushed: ${{ steps.push.outputs.sha }}
+      unanswered: ${{ steps.run.outputs.unanswered }}
+      code: ${{ steps.run.outputs.code }}
+      said: ${{ steps.run.outputs.said }}
     concurrency:
       # **One run per arm at a time.** A watch tick and a backstop cron can
       # both reach this arm, and both push `data/<source>`: the second meets a
@@ -146,13 +150,21 @@ jobs:
         # `--retry-network`: nobody is watching this run, so an upstream that
         # does not answer is asked twice more, minutes apart, before the arm
         # gives up on it. `cli.py#NETWORK_RETRY_WAITS` holds the waits.
+        #
+        # The exit code and the last thing the pipeline complained of are what
+        # the `tell` job below puts in the issue.
+        env:
+          PYTHONUNBUFFERED: "1"
         run: |
           set -euo pipefail
           code=0
           .venv/bin/vyarno-pipeline refresh \
             --source "$SOURCE" \
             --retry-network \
-            --out ../data/published || code=$?
+            --out ../data/published 2>&1 | tee "$RUNNER_TEMP/run.log" || code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          said=$(grep -aE 'ERROR|FAILED|Error:' "$RUNNER_TEMP/run.log" | tail -n 1 | cut -c1-400 || true)
+          echo "said=$said" >> "$GITHUB_OUTPUT"
           if [[ "$code" == 5 ]]; then
             echo "unanswered=yes" >> "$GITHUB_OUTPUT"
             exit 0
@@ -429,3 +441,36 @@ jobs:
           fi
           BRANCH="data/${SOURCE}"
           git push --force-with-lease="refs/heads/$BRANCH:$PUSHED" origin "HEAD:refs/heads/$BRANCH"
+
+  # GitHub mail a failed run to whoever started it, which is a workflow, so the
+  # owner is told here: one issue, opened by the first run that fails and closed
+  # by the first that does not (`stuck.py`). A publisher that did not answer is
+  # neither, and `watch.py` says so once its release is late.
+  tell:
+    needs: [refresh, ci-push]
+    if: ${{ !cancelled() && needs.refresh.outputs.unanswered != 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Who the schedules run as is who the issue is for.
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Say that the figure stopped, or that it moves again
+        # A run red because GitHub's API did not answer here would read as an arm
+        # that failed. `watch.py#arm_alarms` tells a day on where this did not.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+          RESULT: ${{ needs.ci-push.result == 'failure' && 'failure' || needs.refresh.result }}
+          CODE: ${{ needs.refresh.outputs.code }}
+          SAID: ${{ needs.refresh.outputs.said }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PYTHONPATH=pipeline/src python3 -m vyarno_pipeline.stuck --source "$SOURCE" \
+            --result "$RESULT" --code "$CODE" --said "$SAID" --url "$RUN"

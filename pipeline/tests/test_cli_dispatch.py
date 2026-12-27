@@ -881,9 +881,8 @@ def test_only_the_weekly_alert_allows_for_a_release_that_slipped() -> None:
     Two releases of a monthly series come 29 to 36 days apart, so
     `freshness-check.yml` asks `payload-cadence.mjs` for the line a week past
     the cadence; without the flag it reports the upstream's calendar as an arm
-    that stopped, which is the alert nobody opens. The pull-request body and the
-    watcher's `backed` mean the cadence itself: a reviewer is shown what the
-    page shows a reader, and `BACKSTOP_DAYS` is measured against the manifest.
+    that stopped, which is the alert nobody opens. The pull-request body means
+    the cadence itself: a reviewer is shown what the page shows a reader.
     """
     workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 
@@ -897,7 +896,6 @@ def test_only_the_weekly_alert_allows_for_a_release_that_slipped() -> None:
 
     assert asks("freshness-check.yml") == ["--alert"]
     assert asks("refresh.yml") == [""]
-    assert asks("watch.yml") == [""]
 
 
 def test_a_refresh_that_did_not_merge_itself_is_named_the_next_day() -> None:
@@ -1160,7 +1158,11 @@ def test_a_red_ci_run_on_a_data_branch_is_run_again_by_name_and_only_once() -> N
     ci = re.search(r"^name: (.+)$", (workflows / "ci.yml").read_text("utf-8"), re.M)[1]
     text = (workflows / "rerun-data-ci.yml").read_text("utf-8")
     assert f"workflows: [{ci}]" in text and 'branches: ["data/**"]' in text
-    assert "workflow_run.conclusion == 'failure'" in text
-    assert "workflow_run.run_attempt == 1" in text
-    assert re.findall(r"^ +(\S+: write)$", text, re.M) == ["actions: write"]
-    assert "actions/checkout" not in text
+    again, tell = text.split("\n  again:\n")[1].split("\n  tell:\n")
+    assert "workflow_run.conclusion == 'failure'" in again
+    assert "workflow_run.run_attempt == 1" in again
+    assert re.findall(r"^ +(\S+: write)$", again, re.M) == ["actions: write"]
+    assert "actions/checkout" not in again
+    # The run that says so starts nothing, and waits for the second failure.
+    assert re.findall(r"^ +(\S+: write)$", tell, re.M) == ["issues: write"]
+    assert "workflow_run.run_attempt > 1" in tell and "--code tests" in tell

@@ -77,7 +77,7 @@ Every layer has one job, and they do not overlap.
 | Validate | `validate.py`, `mortgage.py`, `credit.py`, `hicp_items.py` | Gates that block the publish. A gate raises; it never repairs. Which gates run depends on the `--source` — [`validation-gates.md`](./validation-gates.md) §"Which gates run for which `--source`" is the table. |
 | Publish | `publish.py` | Write the envelopes, including the provenance frame every payload carries. |
 | CLI | `cli.py` | One arm per `--source`, and the exit codes. **No domain logic.** |
-| Watch | `release_calendar.py`, `watch.py`, `stamps.py` | When each upstream publishes, the poll that catches one, and the line a run leaves saying which version it read. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. The same table, exported, is what `/kalendar/` tells a reader to expect. |
+| Watch | `release_calendar.py`, `watch.py`, `stamps.py`, `stuck.py` | When each upstream publishes, the poll that catches one, the issue that says a figure has stopped, and the line a run leaves saying which version it read. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. The same table, exported, is what `/kalendar/` tells a reader to expect. |
 
 Legislative constants have no machine-readable feed, so they live as dated
 tables: `payroll.py#BG_PAYROLL_TABLE` (BG payroll law), those of `benefits.py`
@@ -306,19 +306,37 @@ to twenty minutes, with a fine-grained token scoped to this one repository and
 to *Actions: read and write* alone, stored at the scheduler and never here. It
 is an account and a credential, so it is the owner's to set up.
 
-A run that went red still READ its upstream, so it would otherwise take the
-release it died on off the watcher's list for good. `watch.py#readings` counts
-from the last green run for three ticks instead, which re-dispatches an arm that
-was unlucky without re-dispatching one that is broken.
+**An arm that went red is tried again.** Its run still READ its upstream, so it
+would otherwise take the release it died on off the watcher's list for good.
+`watch.py#readings` counts from the last green run for three ticks, which is
+enough for a push that failed. After that, or where nothing upstream had moved
+in the first place, it gets one try a day (`watch.py#red_again`), and all the red
+arms get one at once when a merge touches `pipeline/src/` or a refresh workflow:
+that push is what mends them, and it starts a tick with `--mended`. Without the
+daily try an arm red over a file that never moves waits for its backstop: on 25
+December 2026 one HTTP 500 at a link left `refresh-hicp` red for 64 hours.
 
-**An arm that stays red fails the watch tick, because nothing else would tell
-anybody.** A dispatched arm runs as `github-actions[bot]` and GitHub mail a
-failed run to whoever started it, so its failure has no recipient; a scheduled
-tick's does. `watch.py#arm_alarms` fails the tick, naming the arm and the last
-error in its log, when the arm's newest three runs are red, when one red run
-has stood for a day, or when the arm has no green run inside the longest gap
-its backstop leaves. A standing alarm fails one tick a day and the tick after
-each new failure, and is a warning on the others.
+**One issue per figure that has stopped, opened once and closed once**
+(`stuck.py`). A dispatched arm runs as `github-actions[bot]` and GitHub mail a
+failed run to whoever started it, so its failure reaches nobody. The issue is
+in Bulgarian, names the figure and the reason, quotes the log's last line, and
+is assigned to whoever GitHub run the schedules as, because this repository has
+no watchers and an issue nobody is assigned to is one nobody is told of:
+
+| What stopped it | Who opens it, and when | Who closes it |
+|---|---|---|
+| A gate, a changed file, a dead address, a step of ours | the `tell` job of `refresh.yml`, minutes after the first red run | the same job of the first green one |
+| The pages fail their own tests with the new figure | `rerun-data-ci.yml`, after the second red CI run | the next green CI run on that figure's branch |
+| The publisher is silent and the release is late | the watcher, once the publisher's own day is over | the first green run |
+| The address the watcher asks has moved | the watcher, at the look that met a 404 | the watcher, at a look every file of the arm answers |
+| No green run inside the backstop's longest gap, or a red one nobody told of for a day | the watcher | the first green run |
+| The weekly audit found a figure that differs | the watcher | the watcher, after a green audit |
+
+A second failure on top of an open issue rewrites its text and mails nobody. A
+tick is red only when the watcher could not do its own work: GitHub would not
+start an arm or take an issue. Failing the tick over an arm was the other
+candidate. It mails the owner once per tick that meets the same moved file, and
+hours late, because a tick waiting for a release ends when the window does.
 
 **A publisher that is down is not an arm that is broken.** An unattended arm
 that got a 5xx, a 403, a 429 or no answer at all on three attempts exits 5, and
@@ -333,10 +351,12 @@ it by the step that says so and `watch.py` treats the arm as owed a run:
   behind the outage is older than the runs that met it, and НСИ's third-quarter
   housing prices were on their way to being missed like that in December 2026;
 - nobody is told while no release is late. Once the day its publisher names is
-  over, or the window where none is named, with nothing read since the silence began, one tick fails and says who is not
-  answering, since when, and what a person can do; the same is said again every
-  seventh day the outage lasts. An outage a week past the payload's cadence is
-  in `freshness-check.yml`'s report as well.
+  over, or the window where none is named, with nothing read since the silence
+  began, the arm's issue says who is not answering, since when, and what a person
+  can do. A refused probe is only ever a warning for the same reason, in every
+  arm: `test_a_silence_that_lasts_is_told_in_every_arm` plays each one to its
+  alarm. An outage a week past the payload's cadence is in
+  `freshness-check.yml`'s report as well.
 
 `test_watch.py` plays the December outage forward with a fake clock and ends it
 on six different days, one of them ten minutes into the new year.
@@ -408,7 +428,7 @@ by the automatic token raises no workflow run**, so `ci.yml` does not re-check
 rebased combination was not. `ci.yml`'s weekly cron is what bounds that, at a
 week. And a PR that CI fails is run once more by itself (`rerun-data-ci.yml`),
 because a layout suite fails now and then with nothing wrong; a second failure
-waits for a person.
+is an issue for the owner, and the figure waits.
 
 **Nor does a merge prove a deploy.** The host builds `main` outside this
 repository, so a build it failed leaves `main` on the new figures and readers on
@@ -445,10 +465,9 @@ it moves in weeks:
   declared for next year;
 - `security.txt` within 30 days of expiring (`npm run verify:dates`).
 
-Naming an assignee was the other candidate and it is not implementable here
-without inventing a fact: the owner is an organisation rather than a user, so
-there is no account this repository can name as the reviewer without asserting
-something about a person it does not know.
+The owner is an organisation rather than a user, so no file here names a
+reviewer or an assignee: that would assert something about a person the
+repository does not know. `stuck.py#owner` asks GitHub who the schedules run as.
 
 **The workflow uses no secrets**, with `permissions: contents: read`. Because it
 does not refresh data it holds no upstream credential, and that is what lets a

@@ -4,7 +4,8 @@
 # 3 pushes to `main` of 47 between 19 November and 20 December 2026, each with a
 # green commit on either side. On a data pull request that holds a new figure
 # back until somebody opens the mail. A page that is really broken fails the
-# second time too, and `freshness-check.yml` names the pull request the next day.
+# second time too, and that is one issue for the owner (`stuck.py`), closed by the
+# first run on that figure's branch that passes.
 #
 # Attempt 1 only, so nothing loops. Never a cancelled run: a newer push replaced
 # it and has a run of its own. The rerun reports on the same commit, which is what
@@ -38,3 +39,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
         run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
+
+  tell:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.conclusion == 'success' ||
+       (github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt > 1))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Say that the pages do not pass with the new figure, or that they do
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RESULT: ${{ github.event.workflow_run.conclusion }}
+          RUN: ${{ github.event.workflow_run.html_url }}
+        run: |
+          PYTHONPATH=pipeline/src python3 -m vyarno_pipeline.stuck --source "${BRANCH#data/}" \
+            --result "$RESULT" --code tests --url "$RUN"
