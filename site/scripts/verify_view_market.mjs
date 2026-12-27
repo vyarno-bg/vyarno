@@ -32,6 +32,7 @@ import {
   marketPriceIndexRealSeries,
   nsiHousingPreliminary,
   marketRent,
+  homesAgainstRents,
   marketRentSeries,
   marketAverageDealSeries,
   marketOverburdenSeries,
@@ -1253,6 +1254,27 @@ test("the homes line is left out where it would not share the rents' scale", () 
   );
   const cut = marketRentSeries({ rents: { ...hicp.rents, index_by_period: short } }, homes);
   assert.equal(cut.homes.to, "2020-Q2");
+});
+
+test("prices against rents are said to disagree with incomes only while they do", () => {
+  const lines = (rent, home) => ({
+    baseYear: 2015,
+    rents: { latest: { value: rent } },
+    homes: { latest: { value: home } },
+  });
+  const reversed = (rent, home, off) => homesAgainstRents(lines(rent, home), off).reversed;
+  assert.deepEqual(homesAgainstRents(lines(164, 286), -36), {
+    year: 2015,
+    rent: 164,
+    home: 286,
+    reversed: true,
+  });
+  assert.equal(reversed(286, 164, 36), true);
+  assert.equal(reversed(286, 164, -36), false);
+  assert.equal(reversed(164, 286, 36), false);
+  assert.equal(reversed(164.1, 164.4, -36), false, "the page prints one amount for both");
+  assert.equal(homesAgainstRents({ ...lines(164, 286), homes: null }, -36), null);
+  assert.equal(homesAgainstRents(null, -36), null);
 });
 
 test("the index carries the payload's base year, never the quarter its record opens at", () => {

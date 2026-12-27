@@ -53,6 +53,7 @@
     marketPriceIndexRealSeries,
     marketDealInYearsOfPay,
     marketRent,
+    homesAgainstRents,
     marketRentSeries,
     marketBorrowedShare,
     statusLettersUsed,
@@ -1841,17 +1842,25 @@
         <span class="l-en">How much home prices have risen</span>
       </h2>
       {#if indexSeries.latest}
+        <!-- The quarter before, because a year's change hides which way the last
+             step went. -->
+        {@const before = indexSeries.points.at(-2)}
         <p class="answer">
           <span class="l-bg">
-            Жилище, което през {indexSeries.baseYear}&nbsp;г. струваше 100&nbsp;€, днес струва
-            <b>{per100(indexSeries.latest.value)}</b>.
-            {#if general}Всичко, което купуваме, взето заедно, от 100&nbsp;€ стана
+            Жилище, което през {indexSeries.baseYear}&nbsp;г. струваше 100&nbsp;€, през
+            {periodMonths(indexSeries.latest.period, "bg")} беше
+            <b>{per100(indexSeries.latest.value)}</b>{#if before}, а три месеца по-рано
+              {per100(before.value)}{/if}.
+            {#if general}Всичко, което купуваме, от 100&nbsp;€ стана
               <b>{per100(general.value)}</b>.{/if}
           </span>
           <span class="l-en">
-            A home that cost €100 in {indexSeries.baseYear} costs
-            <b>{per100(indexSeries.latest.value)}</b>
-            today. {#if general}Everything we buy, taken together, went from €100 to
+            A home that cost €100 in {indexSeries.baseYear} cost
+            <b>{per100(indexSeries.latest.value)}</b> in {periodMonths(
+              indexSeries.latest.period,
+              "en"
+            )}{#if before}, and {per100(before.value)} three months earlier{/if}.
+            {#if general}Everything we buy went from €100 to
               <b>{per100(general.value)}</b>.{/if}
           </span>
         </p>
@@ -2212,6 +2221,7 @@
   {#if pti.reading && pti.lines.length === 2}
     {@const [euLine, bgLine] = pti.lines}
     {@const { offPct, from, peak, trough, risingSince } = pti.reading}
+    {@const since = homesAgainstRents(rentLines, offPct)}
     {@const lineKey = statusLettersUsed([bgLine.flags])}
     <details class="fold" id="pti">
       <summary>
@@ -2233,18 +2243,25 @@
                   fmt0(Math.abs(offPct))
                 )}
                 <b>{fmt0(Math.abs(offPct))}%</b>
-                {offPct < 0 ? "под" : "над"}{/if} средното за годините от {from}&nbsp;г. насам.
-              Спрямо доходите бяха най-високи през {peak.period}&nbsp;г. и най-ниски през
-              {trough.period}&nbsp;г. {#if risingSince}Оттогава растат по-бързо от доходите.{/if}
+                {offPct < 0 ? "под" : "над"}{/if} средното от {from}&nbsp;г. насам, в което влиза и
+              {peak.period}&nbsp;г., когато бяха най-високи. Най-ниски бяха през {trough.period}&nbsp;г.
+              {#if risingSince}и оттогава растат по-бързо от доходите.{/if}
+              {#if since}
+                Спрямо <a href="#rent">наемите</a>{#if since.reversed}&nbsp;е обратното{/if}: от
+                100&nbsp;€ през {since.year}&nbsp;г. наемът стана <b>{per100(since.rent)}</b>, а
+                жилището <b>{per100(since.home)}</b>.{/if}
             </span>
             <span class="l-en">
               Compared with people's incomes, home prices in Bulgaria in {pti.year} were {#if offPct === 0}at{:else}<b>
                   {fmt0(Math.abs(offPct))}%
                 </b>
-                {offPct < 0 ? "below" : "above"}{/if} their average since {from}. Against incomes
-              they were highest in {peak.period}
-              and lowest in {trough.period}. {#if risingSince}Since then they have risen faster than
-                incomes.{/if}
+                {offPct < 0 ? "below" : "above"}{/if} their average since {from}, which includes
+              {peak.period}, when they were highest. They were lowest in {trough.period}{#if risingSince},
+                and have since risen faster than incomes{/if}.
+              {#if since}
+                Against <a href="#rent">rents</a>{#if since.reversed}&nbsp;it is the other way round{/if}:
+                from €100 in {since.year}, rent became <b>{per100(since.rent)}</b>
+                and a home <b>{per100(since.home)}</b>.{/if}
             </span>
           </p>
         </div>
@@ -2653,18 +2670,6 @@
              reads in euro, the way the prices chart does. -->
         {#if rentLines}
           {@const { rents, homes, baseYear } = rentLines}
-          <p>
-            <span class="l-bg">
-              От 100&nbsp;€ през {baseYear}&nbsp;г. наемът стана
-              <b>{per100(rents.latest.value)}</b>{#if homes}, а цената на жилището
-                <b>{per100(homes.latest.value)}</b>{/if}.
-            </span>
-            <span class="l-en">
-              Rent that was €100 in {baseYear} is now
-              <b>{per100(rents.latest.value)}</b>{#if homes}, and a home that cost €100 costs
-                <b>{per100(homes.latest.value)}</b>{/if}.
-            </span>
-          </p>
           {@render lineChart({
             title: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
             lines: [

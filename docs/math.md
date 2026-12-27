@@ -1614,6 +1614,11 @@ have outrun incomes. The second half has no year to name while the lowest
 reading is older than the highest, or once the ratio stops rising, and then it is
 not printed.
 
+**Against rents the answer is the opposite, and the same sentence says so** while
+it is, with the two amounts 100 € of the base year became
+(`view/market.js#homesAgainstRents`). Never as a percentage: §"What we
+deliberately do not do" is why.
+
 ### Overcrowding and leaving home
 
 ```
@@ -1809,6 +1814,9 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | Pre-compute cumulative rates per anchor year | Bloats the JSON; the site computes it in O(1) |
 | Cache weights at a fixed year | Eurostat rebalances annually |
 | A second headline number (НСИ CPI) | One gauge per gauge; the distinction is explained in prose instead |
+| Home prices against rents in one percentage | It is the starting year's: in 2026-Q2 `prc_hpi_q` over `CP041` stood 40% above its average since 2005, 34% since 2015, 20% since 2020, and level with 2008-Q3 |
+| «Still below 2008 after inflation» | 2026-Q2 is 6.9% below 2008-Q3 on the deflator in `tipsho30` and 15.4% above it on the HICP this site calls inflation, so the choice of deflator decides the sign |
+| «First releases show no lean» | They do, both ways. НСИ's first estimate of growth was later cut in 13 quarters of 17 in 2015–2019 and raised in 15 of 20 in 2020–2024, and unemployment for 2011–2020 stands higher today than first published in 115 months of 120 (`ei_lm_m_vtgfix`) |
 | Trust upstream "annual average" rates | A 12-month mean is a different concept from point-in-time YoY |
 | Compute the mortgage payment from the APRC | Folds fees in as if they were monthly interest |
 | Show a scraped "best offer" mortgage rate | Advertised promo from-rates with unstated conditions are marketing copy, not a statistic |
