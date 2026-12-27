@@ -57,7 +57,7 @@
     creditArrears,
     creditBusinessSpread,
     creditFixation,
-    creditFixationHistory,
+    creditFloatingLow,
     creditGlance,
     creditLimits,
     creditLoanBasis,
@@ -66,7 +66,6 @@
     creditProducts,
     creditStockHistory,
     peakWorthNaming,
-    troughWorthNaming,
     creditRenegotiation,
     creditSavings,
   } from "./lib/view/credit.js";
@@ -249,7 +248,7 @@
 
   const stockHistory = $derived(creditStockHistory(mortgage));
   const fixation = $derived(creditFixation(mortgage));
-  const fixationHistory = $derived(creditFixationHistory(mortgage));
+  const floatingLow = $derived(creditFloatingLow(mortgage));
   const renegotiation = $derived(creditRenegotiation(mortgage));
   const limits = $derived(creditLimits(mortgageInForce(mortgage, today)));
   const limitsAhead = $derived(lendingLimitsAhead(mortgage, today));
@@ -378,8 +377,9 @@
     deposit_term: COPY.crdPDepositTerm,
     deposit_overnight: COPY.crdPDepositOvernight,
   };
-  // The two labels a section's fold carries: its working, or its chart as well.
+  // The labels a section's fold carries: its working, or what else is in it.
   const HOW_READ = { bg: "Как се чете", en: "How to read it" };
+  const TABLE_AND = { bg: "Таблица и обяснение", en: "Table and explanation" };
   const CHART_AND = { bg: "Графика и обяснение", en: "Chart and explanation" };
   const WHOSE = { ecb: COPY.crdWhoseEcb, bnb: COPY.crdWhoseBnb };
 
@@ -1242,10 +1242,11 @@
           <span class="l-en">What that would cost you →</span>
         </a>
       </p>
-      <!-- One figure answers the heading, so the table and the whole series of
-         the same figure open on a press. -->
+      <!-- One figure answers the heading, so the table opens on a press. No
+         chart: on the scale of zero to a hundred that a share is drawn on, this
+         one has lain on the ceiling since 2007, and the sentence says it. -->
       <details class="read">
-        {@render foldHead(CHART_AND)}
+        {@render foldHead(TABLE_AND)}
         <div class="pair">
           <div>
             <div
@@ -1283,108 +1284,31 @@
               </table>
             </div>
           </div>
-          {#if fixationHistory}
-            {@const line = fixationHistory.series}
-            {@const axis = niceTicks(0, line.max, 4)}
-            {@const low = troughWorthNaming(line) ? fixationHistory.trough : null}
+          {#if floatingLow}
             <div>
               <p class="point">
                 <span class="l-bg">
-                  От {periodLong(line.from, "bg")} насам най-ниският дял на кредитите от първия ред е
-                  {number(fixationHistory.trough.value, 1, "bg")}%, през {periodLong(
-                    fixationHistory.trough.period,
+                  От {periodLong(floatingLow.from, "bg")} насам най-ниският дял на кредитите от първия
+                  ред е {number(floatingLow.value, 1, "bg")}%, през {periodLong(
+                    floatingLow.period,
                     "bg"
                   )}
                 </span>
                 <span class="l-en">
-                  The lowest share of these loans since {periodLong(line.from, "en")} was {number(
-                    fixationHistory.trough.value,
+                  The lowest share of these loans since {periodLong(floatingLow.from, "en")} was {number(
+                    floatingLow.value,
                     1,
                     "en"
-                  )}%, in {periodLong(fixationHistory.trough.period, "en")}.
+                  )}%, in {periodLong(floatingLow.period, "en")}.
                 </span>
               </p>
-              <figure class="chart">
-                <div class="plot" use:readout={readAt(line.points, [[null, null, pct2]])}>
-                  {@render yAxis(
-                    axis.values.map((v) => ({
-                      at: tickAt(v, axis),
-                      label: `${number(v, 0, $lang)}%`,
-                    }))
-                  )}
-                  <svg
-                    class="pane"
-                    viewBox="0 0 {CH_W} {CH_H}"
-                    role="img"
-                    aria-label={t(COPY.crdChartFixation, $lang, {
-                      from: periodLong(line.from, $lang),
-                      to: periodLong(line.to, $lang),
-                      troughPct: number(fixationHistory.trough.value, 1, $lang),
-                      troughAt: periodLong(fixationHistory.trough.period, $lang),
-                      toPct: number(fixationHistory.latest.value, 1, $lang),
-                    })}
-                  >
-                    {#each axis.values as v (v)}
-                      <line
-                        class="plot-grid"
-                        x1="0"
-                        y1={yOf(v, axis)}
-                        x2={CH_W}
-                        y2={yOf(v, axis)}
-                      />
-                    {/each}
-                    {#each xTicks(line) as tick (tick.year)}
-                      <line
-                        class="plot-year"
-                        x1={yearX(tick.at)}
-                        y1="0"
-                        x2={yearX(tick.at)}
-                        y2={CH_H}
-                      />
-                    {/each}
-                    <path class="plot-line" d={path(line, axis)} />
-                    <!-- The month the sentence over the chart names. On an axis
-                       that has to contain zero this line is flat with a notch
-                       in it, and a reader sent to find that notch needs it
-                       marked. -->
-                    {#if low}
-                      <circle
-                        class="plot-peak"
-                        cx={xOf(line.points.indexOf(low), line.points.length)}
-                        cy={yOf(low.value, axis)}
-                        aria-hidden="true"
-                      />
-                    {/if}
-                    {@render lastPoint(line, axis)}
-                    <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
-                    {#each line.points as p, i (p.period)}
-                      <rect
-                        class="plot-hit"
-                        x={xOf(i, line.points.length) - 2}
-                        y="0"
-                        width="4"
-                        height={CH_H}
-                      >
-                        <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
-                      </rect>
-                    {/each}
-                  </svg>
-                  {@render xYears(xTicks(line))}
-                </div>
-                {#if low}
-                  <figcaption>
-                    <span class="key peak">
-                      <span class="l-bg">{COPY.crdKeyTrough.bg}</span><span class="l-en">
-                        {COPY.crdKeyTrough.en}
-                      </span>
-                    </span>
-                  </figcaption>
-                {/if}
-              </figure>
               <p class="src">
-                <a href={fixationHistory.sourceUrl} rel="noopener">
+                <a href={floatingLow.sourceUrl} rel="noopener">
                   {t(COPY.crdOursBnb, $lang)}
-                </a>&nbsp;· {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
+                </a>&nbsp;· {periodLong(floatingLow.from, $lang)} – {periodLong(
+                  floatingLow.to,
+                  $lang
+                )} ·
                 <span class="l-bg">дял от сумите, а не от броя на договорите</span>
                 <span class="l-en">
                   a share of the amounts lent, not of the number of agreements
@@ -2669,23 +2593,6 @@
   :global(.plot-last.floor) {
     fill: var(--ink-2);
   }
-  /* The ring on a series' own record reading, and its key. `--real` here rather
-     than the index chart's `--series-2`, for the reason every other mark on
-     these plots takes its line's colour: a ring drawn in a hue the line is not
-     names a series that is not there. */
-  :global(.plot-peak) {
-    r: 4.2;
-    fill: none;
-    stroke: var(--real);
-    stroke-width: 2;
-  }
-  .chart figcaption .key.peak::before {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--real);
-    vertical-align: -1px;
-  }
   /* The legend. Each key carries the stroke of the line it names, drawn as a
      short rule before the word rather than a swatch, so the mark in the caption
      is the same mark as in the plot. */
@@ -2711,7 +2618,7 @@
   .chart figcaption .key.floor::before {
     border-top-color: var(--ink-2);
   }
-  /* The four rows and their chart stand abreast, which a measure has no room for. */
+  /* The four rows and the sentence stand abreast, which a measure has no room for. */
   #fixation .read {
     max-width: none;
   }
@@ -2723,7 +2630,7 @@
   .fig-table.glance {
     max-width: 40rem;
   }
-  /* Four short rows beside a chart: the heads wrap so the figures fit. */
+  /* Four short rows beside a sentence: the heads wrap so the figures fit. */
   #fixation .fig-table thead th {
     white-space: normal;
   }

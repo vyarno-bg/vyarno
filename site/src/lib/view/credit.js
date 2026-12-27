@@ -174,31 +174,20 @@ export function creditFixation(mortgage) {
 }
 
 /**
- * The floating share as a series, for the curve under the headline.
+ * The month the floating share was lowest in, and the record it is lowest of.
  *
- * **The axis has to be the whole 0–100%, which `plotLevels` gives it, and the
- * flat line that produces IS the finding.** The series has stayed near the top
- * of it since 2007, so cropping to its own band would draw the one dip as a
- * collapse in fixing and hide what the chart is for: on this scale a reader
- * sees that the dip never got far from the ceiling it returned to.
- *
- * `trough` is carried as well as `peak` because the dip is the event — the
- * peak of a series pinned near 100% names no month in particular.
+ * Said and not drawn: a share is drawn against the whole of 0 to 100, and this
+ * one has stayed near the top of it since 2007, so the picture is a ruler.
  *
  * @param {object|null} mortgage
+ * @returns {{value: number, period: string, from: string, to: string,
+ *            sourceUrl: string|null}|null}
  */
-export function creditFixationHistory(mortgage) {
+export function creditFloatingLow(mortgage) {
   const block = mortgage?.fixation ?? null;
-  // Oldest first, whatever order the JSON serialised in — `plotLevels` sorts.
-  const series = plotLevels(block?.floating_share_by_period);
-  if (series.points.length < 2) return null;
-  return {
-    series,
-    peak: series.peak,
-    trough: series.trough,
-    latest: series.latest,
-    sourceUrl: block.source_url ?? null,
-  };
+  const { points, trough, from, to } = plotLevels(block?.floating_share_by_period);
+  if (points.length < 2) return null;
+  return { ...trough, from, to, sourceUrl: block.source_url ?? null };
 }
 
 /**
@@ -223,22 +212,6 @@ export function peakWorthNaming(series) {
   const latest = series?.latest?.value;
   if (![peak, first, latest].every(Number.isFinite)) return false;
   return peak > first && peak > latest;
-}
-
-/**
- * The same question for a dip: whether `/credit/`'s chart of the floating share
- * marks its lowest month and names the mark in the key. The newest point has a
- * mark of its own, and two on one point say nothing apart.
- *
- * @param {{trough?:{value:number}, first?:{value:number}, latest?:{value:number}}|null} series
- * @returns {boolean}
- */
-export function troughWorthNaming(series) {
-  const trough = series?.trough?.value;
-  const first = series?.first?.value;
-  const latest = series?.latest?.value;
-  if (![trough, first, latest].every(Number.isFinite)) return false;
-  return trough < first && trough < latest;
 }
 
 /**

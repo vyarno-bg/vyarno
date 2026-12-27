@@ -3222,11 +3222,6 @@ export const COPY = {
   // break and it tells a reader nothing about what to do with the figure;
   // «оттук нататък се мери по друг начин» tells them the two halves of the line
   // are not one measurement, which is the only reason the mark is drawn.
-  // The key for the ring on the fixation share's lowest reading.
-  crdKeyTrough: {
-    bg: "най-ниското досега",
-    en: "the lowest level so far",
-  },
   // The key for the dotted rules a chart draws where Eurostat flagged a break
   // in their own series. `mktFlagB` next to it is the same fact for a TABLE
   // cell, where the letter is what a reader is looking at; on the picture there
@@ -4003,15 +3998,6 @@ export const COPY = {
   },
   crdKeyFirms: { bg: "фирми", en: "companies" },
   crdKeyHouseholds: { bg: "домакинства", en: "households" },
-  // The dip is what the chart is for, so the label names the trough before the
-  // latest level. It states the trough and no more: «държи се над X през целия
-  // период» reads as reassurance that the share is high, which is a reading of
-  // today's data rather than a description of the picture, and it survives a
-  // collapse in the series with every printed digit still correct.
-  crdChartFixation: {
-    bg: "Каква част от парите по новите жилищни кредити са с лихва, която може да се промени още през първата година, от {from} до {to}: най-малко {troughPct}% през {troughAt}, а през {to} {toPct}%.",
-    en: "Share of new home lending at a rate that can change within the first year, from {from} to {to}: its lowest reading is {troughPct}% in {troughAt}, and the latest is {toPct}%.",
-  },
   crdChartPrices: {
     bg: "Три лихви от {from} до {to}: по кредитна карта от {cardFrom}% до {cardTo}, по потребителски кредит от {consFrom}% до {consTo} с връх {consPeak}% през {consPeakAt}, по нов жилищен кредит от {mortFrom}% до {mortTo}.",
     en: "Three rates from {from} to {to}: on a credit card from {cardFrom}% to {cardTo}, on a consumer loan from {consFrom}% to {consTo} peaking at {consPeak}% in {consPeakAt}, on a new home loan from {mortFrom}% to {mortTo}.",
