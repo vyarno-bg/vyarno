@@ -86,12 +86,13 @@
   let data = $state(payloads ?? {});
   // Neither is known at build: which payloads are late, and which day's law
   // applies, are the reader's clock to decide (`Credit.svelte`).
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("salary")), ready: !prerender })
+  );
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {
     if (!payloads) data = await loadAll("salary");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("salary")), ready: true });
   });
 
   // Opens on gross: the contract figure is the one a reader has on paper.

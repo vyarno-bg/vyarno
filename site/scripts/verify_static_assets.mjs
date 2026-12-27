@@ -979,7 +979,7 @@ test("a page preloads the payloads its bootstrap loads, and no others", () => {
     const direct = /\bshowPage\("(\w+)"/.exec(src);
     if (direct) return direct[1];
     if (!/\bfetchPayloads\(\)/.test(src)) return null;
-    assert.match(calculator, /fetchPayloads = \(\) => loadAll\(PAGE\)/);
+    assert.match(calculator, /fetchPayloads = \(\) => arriving\(PAGE\)/);
     return /const PAGE = "(\w+)"/.exec(calculator)[1];
   };
   // A list that differs from the bootstrap's is worse than none: the page

@@ -111,12 +111,12 @@
   // and percentile ladder render nothing here, and `payloadsFor` is what stops
   // a reader of this page paying for them (`payloads.js`).
   let data = $state(payloads ?? {});
-  // Which payloads are overdue, and which never arrived. Set in `onMount` and
-  // never seeded from the prop: the verdict is a function of the clock, and the
-  // build's clock is not the reader's. `ready: true` because this line only
-  // runs once the fetch resolved — the gate is for surfaces that render while
-  // the fetch is still outstanding (view/freshness.js#dataNotice).
-  let notice = $state(null);
+  // Which payloads are overdue, and which are not here. Never at build: the
+  // verdict is a function of the clock, and the build's clock is not the
+  // reader's. Judged again when a late file lands (`data.js#loadSoon`).
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("credit")), ready: !prerender })
+  );
   // The reader's day in Sofia, empty at build for the same reason: which БНБ
   // limits bind is a function of it (view/home.js#mortgageInForce).
   const today = prerender ? "" : sofiaDay(Date.now());
@@ -125,7 +125,6 @@
   // (`Market.svelte` says why); the fetch here is for a mount without them.
   onMount(async () => {
     if (!payloads) data = await loadAll("credit");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("credit")), ready: true });
   });
 
   const mortgage = $derived(data.mortgage ?? null);

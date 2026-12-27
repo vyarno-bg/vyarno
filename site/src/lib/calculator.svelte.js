@@ -48,13 +48,8 @@
  */
 import { HOME, PRESETS } from "./content.js";
 import { AMOUNT_MAX, parseAmount, parseDecimal, parsePercent } from "./format.js";
-import {
-  loadAll,
-  mortgageDefaultRate,
-  mortgageAprc,
-  mortgageLendingLimits,
-  nsiPages,
-} from "./data.js";
+import { arriving } from "./arriving.svelte.js";
+import { mortgageDefaultRate, mortgageAprc, mortgageLendingLimits, nsiPages } from "./data.js";
 import { payloadsFor } from "./payloads.js";
 import {
   latestIndexYear,
@@ -158,7 +153,7 @@ import {
 } from "./view/spend.js";
 
 /**
- * The route this module serves, and the one argument `loadAll` and the panel
+ * The route this module serves, and the one argument `arriving` and the panel
  * both take.
  *
  * A constant rather than a parameter because this class **is** the calculator
@@ -173,7 +168,7 @@ const PAGE = "home";
  * prerendered page until the figures are in hand, so it waits on the same route
  * `load()` dates rather than naming one of its own.
  */
-export const fetchPayloads = () => loadAll(PAGE);
+export const fetchPayloads = () => arriving(PAGE);
 
 /**
  * How many incomes the pay card will hold.
@@ -199,7 +194,7 @@ const noEarner = () => ({
 
 export class Calculator {
   /**
-   * @param {Record<string, object>|null} [payloads]  the `loadAll()` result,
+   * @param {Record<string, object>|null} [payloads]  the route's payloads,
    *   already in hand. Only `scripts/prerender.mjs` passes one: it reads the
    *   published JSONs off disk at build time so the served HTML carries the
    *   country's figures rather than an empty region.
@@ -226,17 +221,6 @@ export class Calculator {
   // ---------------------------------------------------------------------
   data = $state({});
   dataReady = $state(false);
-  /** One row per manifest payload: status, dates, what it feeds. See view/freshness.js#dataAge. */
-  dataRows = $state([]);
-  /**
-   * The whole `dataAge` verdict, kept so `dataNotice` can be handed it.
-   *
-   * The three fields above are the ones the strip reads one at a time; this is
-   * the object the notice is a function of, and splitting it into a fourth and
-   * fifth flag here is what put the two halves of "is anything wrong" in
-   * different places to begin with (view/freshness.js#dataNotice).
-   */
-  dataAgeNow = $state(null);
   /**
    * The reader's calendar day in Sofia, "" until `load()` runs.
    *
@@ -244,6 +228,16 @@ export class Calculator {
    * build's own day there (`view/freshness.js#lawDay`), and by this one here.
    */
   today = $state("");
+  /**
+   * How old each payload is, none of it before `load()` and judged again when a
+   * late one lands (`data.js#loadSoon`).
+   *
+   * Each against its own cadence, so a quarterly series two months old is fresh
+   * and a monthly one two months old is not (view/freshness.js#dataAge).
+   */
+  dataAgeNow = $derived(this.today ? dataAge(this.data, payloadsFor(PAGE)) : null);
+  /** One row per manifest payload: status, dates, what it feeds. */
+  dataRows = $derived(this.dataAgeNow?.rows ?? []);
   reloading = $state(false);
 
   // ---------------------------------------------------------------------
@@ -453,9 +447,9 @@ export class Calculator {
   // Loading
   // ---------------------------------------------------------------------
   /**
-   * Fetch every published payload and re-derive the staleness verdict.
+   * Fetch every published payload, and date them by the reader's clock.
    *
-   * Deliberately has no `catch`: `loadAll` already turns a failed fetch into a
+   * Deliberately has no `catch`: `data.js` already turns a failed fetch into a
    * `null` payload, so the only way this throws is a bug in our own code, and
    * swallowing that would leave the page in the "loading" state for ever with
    * nothing in the console. Crashing loudly is the correct handling — the
@@ -467,15 +461,6 @@ export class Calculator {
     this.data = payloads ?? (await fetchPayloads());
     this.dataReady = true;
     this.today = sofiaDay(Date.now());
-    // Staleness is age-based off `as_of` (the date the pipeline last refreshed
-    // each JSON) — no hardcoded release date to maintain — and it is judged per
-    // payload against that payload's own cadence, so a quarterly series two
-    // months old is fresh while a monthly one two months old is not. The banner
-    // fires when some payload is genuinely overdue, and the panel shows which.
-    // See view/freshness.js#dataAge and the cadences in payloads.js.
-    const age = dataAge(this.data, payloadsFor(PAGE));
-    this.dataRows = age.rows;
-    this.dataAgeNow = age;
   };
 
   /**

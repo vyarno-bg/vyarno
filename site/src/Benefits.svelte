@@ -75,13 +75,14 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("benefits")), ready: !prerender })
+  );
   // The build has no reader: it prints the law of its own day (`lawDay`).
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {
     if (!payloads) data = await loadAll("benefits");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("benefits")), ready: true });
   });
 
   let kind = $state("sick");

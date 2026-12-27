@@ -42,11 +42,12 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("squares")), ready: !prerender })
+  );
 
   onMount(async () => {
     if (!payloads) data = await loadAll("squares");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("squares")), ready: true });
   });
 
   let sumText = $state("");

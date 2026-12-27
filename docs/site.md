@@ -264,6 +264,7 @@ site/
     └── lib/
         ├── payloads.js   # WHICH payloads exist at all (the manifest)
         ├── data.js       # fetch wrappers + the fallback chains
+        ├── arriving.svelte.js  # …and a file that lands after the page is up
         ├── mirror.js     # pure FORMULAS (the only domain math)
         ├── benefits.js   # pure FORMULAS of the three benefits, the act's own
         │                 # rounding in each; payroll stays mirror.js's
@@ -510,7 +511,7 @@ the rendered text against the payload the page fetched.
 1. `npm run dev` (or `npm run preview` against a `dist/`) starts Vite, which
    serves everything from `site/`.
 2. `src/main.js` imports `tokens.css` and calls `fetchPayloads()`, which is
-   `loadAll()` from `$lib/data.js` for the calculator's route. The prerendered
+   `loadSoon()` from `$lib/data.js` for the calculator's route. The prerendered
    page stays on screen meanwhile; once the payloads resolve, `swap.js`
    empties `#app` and mounts `App.svelte` with them in one task, so nothing a
    reader can see moves when the figures arrive. Whatever they did meanwhile is
@@ -521,10 +522,12 @@ the rendered text against the payload the page fetched.
    leaves the served page as it is and asks again once the line is back.
 3. `App.svelte` constructs a `Calculator` seeded with them, and its `onMount`
    calls `calc.load(payloads)`, which dates them against the reader's clock.
-4. `data.js` does `Promise.all` of one `fetch('/data/published/<name>.json')`
-   per manifest row and returns whichever succeeded; failures, and a request
-   still open after `FETCH_TIMEOUT_MS`, become `null` and the page renders
-   whatever subset loaded. Four seconds in, `CalcWait` says that the calculator
+4. `data.js` does one `fetch('/data/published/<name>.json')` per manifest row;
+   failures, and a request still open after `FETCH_TIMEOUT_MS`, become `null` and
+   the page renders whatever subset loaded. **One stalled file does not hold the
+   page**: with those it is about in hand, it is drawn two seconds after the last
+   one came, says which is missing, and draws that one when it comes
+   (`arriving.svelte.js`). Four seconds in, `CalcWait` says that the calculator
    is still on its way. The list is `payloads.js#PAYLOADS`, not a copy of it
    (below).
 5. `Calculator#load` computes `dataAge` over the route's own manifest rows
@@ -576,9 +579,9 @@ flag. The Vite banner prints the actual LAN URL on startup (Network: …).
 
 ## `src/lib/data.js` — the fetch layer
 
-`loadAll(page)`, which maps over `payloads.js#payloadsFor(page)` — so the fetch
-list and the panel's row list are the same list, and there is no hand-written
-loader per payload to forget.
+`loadAll(page)` and, for a page being drawn, `loadSoon(page, into)`. Both map
+over `payloads.js#payloadsFor(page)` — so the fetch list and the panel's row list
+are the same list, and there is no hand-written loader per payload to forget.
 
 **The route argument is required.** More than one page here reads data, and a
 loader with no route fetches the whole manifest for all of them: the calculator

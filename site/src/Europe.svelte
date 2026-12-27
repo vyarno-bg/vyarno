@@ -51,7 +51,7 @@
     number,
   } from "./lib/format.js";
 
-  const { payloads = null, servedLang = null } = $props();
+  const { prerender = false, payloads = null, servedLang = null } = $props();
 
   // A number is written off the `lang` store, which has no `<html>` to read
   // in a Node build (`How.svelte` says why this is safe here).
@@ -60,14 +60,15 @@
   // svelte-ignore state_referenced_locally
   let data = $state(payloads ?? {});
   // Which payloads are late is the reader's clock to decide, never the build's.
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("europe")), ready: !prerender })
+  );
   // Which minimum wage is the newer one is, too.
   let today = $state("");
 
   onMount(async () => {
     today = sofiaDay(Date.now());
     if (!payloads) data = await loadAll("europe");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("europe")), ready: true });
   });
 
   /** The minimum wage's column: euro as paid, or Eurostat's purchasing power. */
@@ -340,7 +341,7 @@
         при средните цени в ЕС. Така са сметнати числата за всяка държава.
       {:else if r.key === "minimum_wage"}
         <b>{v("bg")}</b> на месец преди данъка и осигуровките, към {when(r, "bg")}
-        {since ? `От ${dateLong(since.from, "bg")} е ${newer("bg")}.` : ""}
+        {#if since}От {dateLong(since.from, "bg")} е {newer("bg")}.{/if}
       {:else if r.key === "inflation"}
         За 12 месеца, до {when(r, "bg")}, цените в България {#if moved === "flat"}
           останаха същите.
@@ -380,7 +381,7 @@
         Every country here is worked out that way.
       {:else if r.key === "minimum_wage"}
         <b>{v("en")}</b> a month before tax and contributions, as of {when(r, "en")}.
-        {since ? `From ${dateLong(since.from, "en")} it is ${newer("en")}.` : ""}
+        {#if since}From {dateLong(since.from, "en")} it is {newer("en")}.{/if}
       {:else if r.key === "inflation"}
         In the 12 months to {when(r, "en")} prices in Bulgaria {#if moved === "flat"}
           stayed the same.

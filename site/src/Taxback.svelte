@@ -68,12 +68,13 @@
 
   let data = $state(payloads ?? {});
   // Which payload is late and which day it is are the reader's clock to say.
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("taxback")), ready: !prerender })
+  );
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {
     if (!payloads) data = await loadAll("taxback");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("taxback")), ready: true });
   });
 
   let children = $state(1);
