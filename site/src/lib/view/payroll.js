@@ -257,6 +257,24 @@ export function convertPay(pay, payroll) {
 }
 
 /**
+ * Raises typed in euros, when the pay beside them is flipped to the other side
+ * of the payslip: 40 € on a contract is about 31 € in hand, and left as typed
+ * the flip would move the answer. The raise is the pay less what it was before.
+ *
+ * @param {{basis:'net'|'gross', amounts:Array<number|null|undefined>}} pay
+ * @param {number[]} raises  euros a month, NaN where unsaid
+ * @param {object|null} payroll
+ */
+export function convertRaises(pay, raises, payroll) {
+  const now = convertPay(pay, payroll);
+  const earlier = pay.amounts.map((n, i) => Number(n) - raises[i]);
+  const before = convertPay({ basis: pay.basis, amounts: earlier }, payroll);
+  return raises.map((r, i) =>
+    now[i] === null || before[i] === null ? r : Math.round((now[i] - before[i]) * 100) / 100
+  );
+}
+
+/**
  * The household's nominal change in take-home, and which earners still owe an
  * answer for it.
  *

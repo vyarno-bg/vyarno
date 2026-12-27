@@ -979,6 +979,12 @@ of the two rates comes out above the household's real rise, because the earner
 who got the rise is the one whose *current* pay is inflated by it. The
 overstatement always flatters.
 
+A raise is typed in euros or in per cent, and euros are turned into a per cent
+of the pay **before** it (`raisePctOf`): the pay typed is today's, so 40 € on
+750 € is `750 / 710 − 1`, 5.63%, and not the 5.33% that 40 of 750 comes to. The
+euros are on the side of the payslip the pay is typed on, and the net/gross
+switch converts the two together (`view/payroll.js#convertRaises`).
+
 In gross mode the before-and-after are converted to net **separately**, so a
 10% rise on a contract that clears the ceiling is correctly worth more than 10%
 in the pocket — contributions stop but the pay does not.

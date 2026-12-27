@@ -24,9 +24,9 @@
   const contractRaise = $derived(
     calc.payBasis === "gross" &&
       !calc.hasHousehold &&
-      Number.isFinite(calc.earners[0]?.raise) &&
-      percentSigned(calc.earners[0].raise, 1, "en") !== percentSigned(calc.raise, 1, "en")
-      ? calc.earners[0].raise
+      Number.isFinite(calc.raisePcts[0]) &&
+      percentSigned(calc.raisePcts[0], 1, "en") !== percentSigned(calc.raise, 1, "en")
+      ? calc.raisePcts[0]
       : null
   );
   const contractNote = (l) =>
@@ -46,11 +46,11 @@
 
   // Each income's own raise, so the combined figure above can be checked.
   function parts(l) {
-    return calc.earners
-      .map((e, i) =>
+    return calc.raisePcts
+      .map((pct, i) =>
         t(COPY.pocketRaiseParts, l, {
           n: i + 1,
-          r: Number.isFinite(e.raise) ? signedPct(e.raise) : "—",
+          r: Number.isFinite(pct) ? signedPct(pct) : "—",
         })
       )
       .join(" · ");
@@ -115,6 +115,11 @@
           <JumpTo to={raiseFieldId(calc.missingRaises[0].index)}>
             <span class="l-bg">{missingSentence("bg")}</span>
             <span class="l-en">{missingSentence("en")}</span>
+          </JumpTo>
+        {:else if !calc.earnersDirty && calc.raiseUnit === "eur" && Number.isFinite(calc.earners[0].raise)}
+          <JumpTo to="inSalary">
+            <span class="l-bg">{COPY.raiseNoSalary.bg}</span>
+            <span class="l-en">{COPY.raiseNoSalary.en}</span>
           </JumpTo>
         {/if}
       </div>

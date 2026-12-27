@@ -47,7 +47,7 @@
  * this is a rule without one.
  */
 import { HOME, PRESETS } from "./content.js";
-import { AMOUNT_MAX, parseAmount, parsePercent } from "./format.js";
+import { AMOUNT_MAX, parseAmount, parseDecimal, parsePercent } from "./format.js";
 import {
   loadAll,
   mortgageDefaultRate,
@@ -73,6 +73,7 @@ import {
   officialSplit,
   contributions,
   personalInflation,
+  raisePctOf,
   householdNet as sumHouseholdNet,
 } from "./mirror.js";
 // The derived values below live in $lib/view as pure functions, so the wiring
@@ -116,6 +117,7 @@ import {
 import { loanRate, rateIsUsable } from "./view/loan.js";
 import {
   convertPay,
+  convertRaises,
   earnerRanks,
   rankRange as earnerRankRange,
   householdRaise,
@@ -185,6 +187,16 @@ export const fetchPayloads = () => loadAll(PAGE);
  */
 export const MAX_EARNERS = 6;
 
+/** An income nobody has said anything about yet. */
+const noEarner = () => ({
+  amount: null,
+  amountText: "",
+  stashed: null,
+  raise: NaN,
+  raiseText: "",
+  stashedRaise: null,
+});
+
 export class Calculator {
   /**
    * @param {Record<string, object>|null} [payloads]  the `loadAll()` result,
@@ -252,15 +264,16 @@ export class Calculator {
   // as it did before anybody thought about households. Nothing about the
   // second income exists until the reader asks for it.
   //
-  // Each entry is `{ amount, amountText, stashed, raise, raiseText }`, never a
-  // bare number:
+  // Each entry is `noEarner()`'s shape, never a bare number:
   //   amount     what the reader typed, in whatever `payBasis` says
   //   amountText the characters in the pay box, which `amount` is the parse of
   //   stashed    the last amount they typed in the OTHER basis, or null
-  //   raise      that earner's own change over the window, percent, NaN if unsaid
+  //   raise      that earner's own change over the window, in `raiseUnit`, NaN
+  //              if unsaid
   //   raiseText  the characters in the raise box, which `raise` is the parse of
-  // One object per person rather than five parallel arrays, because removing
-  // an income has to remove all five and parallel arrays are where that goes
+  //   stashedRaise  what `stashed` is, for the raise
+  // One object per person rather than parallel arrays, because removing
+  // an income has to remove them all and parallel arrays are where that goes
   // wrong — silently, and one earner out of step.
   //
   // Both text fields are here rather than in the component for exactly that
@@ -269,7 +282,7 @@ export class Calculator {
   // template's `{#each}` index it survives the earner it belongs to being
   // removed, and the next reader to add an income inherits somebody else's
   // number in a box the model says is empty.
-  earners = $state([{ amount: null, amountText: "", stashed: null, raise: NaN, raiseText: "" }]);
+  earners = $state([noEarner()]);
   /**
    * Which figure the pay fields carry.
    *
@@ -293,6 +306,12 @@ export class Calculator {
   // the earners; this is only the "has a human been here" flag, and it is
   // separate from `earnersDirty` because the two gate different sentences.
   raiseDirty = $state(false);
+  /**
+   * Whether a raise is typed in euros a month or in per cent. Euros, because
+   * that is how one is told: a per cent of what one was paid before is a sum to
+   * do first.
+   */
+  raiseUnit = $state("eur");
   anchor = $state("y1");
   /**
    * The characters in each money box, beside the number each one parses to.
@@ -531,6 +550,7 @@ export class Calculator {
     earners: this.earners.map((e) => ({ amount: e.amount, raiseText: e.raiseText })),
     earnersDirty: this.earnersDirty,
     raiseDirty: this.raiseDirty,
+    raiseUnit: this.raiseUnit,
     payBasis: this.payBasis,
     anchor: this.anchor,
     rent: this.rent,
@@ -587,6 +607,8 @@ export class Calculator {
     );
     if (!splitsFit) return false;
 
+    // Before the incomes, whose raises are read in it.
+    this.raiseUnit = saved.raiseUnit;
     this.#restorePay(saved);
     this.raiseDirty = saved.raiseDirty;
     // A window the payload does not answer would leave the select blank.
@@ -631,8 +653,9 @@ export class Calculator {
       amount: saved.earnersDirty ? e.amount : null,
       amountText: "",
       stashed: null,
-      raise: parsePercent(e.raiseText),
+      raise: this.#readRaise(e.raiseText),
       raiseText: e.raiseText,
+      stashedRaise: null,
     }));
     this.earnersDirty = saved.earnersDirty;
     this.payBasis = saved.payBasis;
@@ -1049,6 +1072,10 @@ export class Calculator {
       ? personalInflation(this.weights, this.categories, this.splits, this.anchor)
       : this.average.pct
   );
+  /** Each earner's own raise in per cent. Euros need a pay of theirs behind them. */
+  raisePcts = $derived(
+    this.earners.map((e) => (this.raiseUnit === "eur" ? raisePctOf(e.raise, e.amount) : e.raise))
+  );
   /**
    * The household's nominal change in take-home, and who has not said theirs.
    *
@@ -1060,7 +1087,7 @@ export class Calculator {
   raiseState = $derived(
     householdRaise({
       pay: this.pay,
-      raises: this.earners.map((e) => e.raise),
+      raises: this.raisePcts,
       payroll: this.payrollNow,
     })
   );
@@ -1510,7 +1537,7 @@ export class Calculator {
   // The stash is what the reader last typed in the OTHER basis, so typing here
   // makes it stale — a flip after this must convert rather than restore.
   onEarnerInput = (i, event) => {
-    this.earners[i].stashed = null;
+    this.earners[i].stashed = this.earners[i].stashedRaise = null;
     this.earners[i].amountText = event.currentTarget.value;
     this.earners[i].amount = parseAmount(event.currentTarget.value);
     this.earnersDirty = this.earners.some((e) => e.amountText.trim() !== "");
@@ -1527,10 +1554,7 @@ export class Calculator {
    */
   addEarner = () => {
     if (!this.canAddEarner) return;
-    this.earners = [
-      ...this.earners,
-      { amount: null, amountText: "", stashed: null, raise: NaN, raiseText: "" },
-    ];
+    this.earners = [...this.earners, noEarner()];
   };
 
   /**
@@ -1564,14 +1588,30 @@ export class Calculator {
     this.raiseDirty = true;
     const text = event.currentTarget.value;
     this.earners[i].raiseText = text;
-    // `parsePercent`, not `parseFloat`: the field is `type="text"` now, so it
-    // hands over whatever was typed rather than whatever the number sanitiser
-    // left of it, and «3,5» has to mean 3.5 rather than 35. `parseFloat` reads
+    // Not `parseFloat`: the field is `type="text"`, so it hands over whatever
+    // was typed, and «3,5» has to mean 3.5 rather than 35. `parseFloat` reads
     // the leading run of digits and discards the rest, which turns «3,5» into
     // 3 and «1.2.3» into 1.2 — a number, quietly, out of something that is not
     // one. NaN is the honest answer to both, and every row downstream already
     // treats an unparsed raise as unsaid.
-    this.earners[i].raise = parsePercent(text);
+    this.earners[i].raise = this.#readRaise(text);
+    this.earners[i].stashedRaise = null;
+  };
+
+  /** What a raise box holds, in the unit it is typed in. */
+  #readRaise = (text) => (this.raiseUnit === "eur" ? parseDecimal(text) : parsePercent(text));
+
+  /**
+   * Switch what a raise is typed in. The digits stay and are read again, where
+   * the pay's own switch converts: who typed 40 under «%» meant the 40 €, and
+   * the answer says the per cent either way.
+   */
+  setRaiseUnit = (next) => {
+    this.raiseUnit = next;
+    for (const earner of this.earners) {
+      earner.raise = this.#readRaise(earner.raiseText);
+      earner.stashedRaise = null;
+    }
   };
 
   /**
@@ -1587,10 +1627,15 @@ export class Calculator {
   setPayBasis = (next) => {
     if (next === this.payBasis) return;
     const converted = convertPay(this.typedPay, this.payrollNow);
+    const typed = this.earners.map((e) => e.raise);
+    const raises =
+      this.raiseUnit === "eur" ? convertRaises(this.typedPay, typed, this.payrollNow) : typed;
     this.earners = this.earners.map((e, i) => ({
       ...e,
       amount: e.stashed ?? converted[i],
       stashed: e.amount,
+      raise: e.stashedRaise ?? raises[i],
+      stashedRaise: e.raise,
     }));
     this.payBasis = next;
   };
