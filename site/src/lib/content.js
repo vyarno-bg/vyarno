@@ -498,9 +498,11 @@ export const COPY = {
   newPay: { bg: "Средна заплата", en: "Average pay" },
   newPayWhat: { bg: "бруто на месец, за страната", en: "gross a month, whole country" },
   newRegions: { bg: "Заплати по области", en: "Pay by district" },
+  // No stop after either end: a Bulgarian period closes on «г.» and a count of
+  // thousands on «хил.».
   newAria: {
-    bg: "{name}, от {from} до {to}. Последно: {value}.",
-    en: "{name}, {from} to {to}. Latest: {value}.",
+    bg: "{name}, от {from} до {to}: последно {value}",
+    en: "{name}, {from} to {to}: latest {value}",
   },
   calFor: { bg: "за {p}", en: "for {p}" },
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
