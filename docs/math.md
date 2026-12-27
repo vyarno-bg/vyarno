@@ -1735,9 +1735,9 @@ Eurostat's code for each област, which the query under the table carries.
 | `building_permits.series_by_period` | the running year's column in §supply, the same quarters of the year before it, and the sentence over the chart |
 | `national_price_index_yoy.ref_period`, `city_price_index_yoy.ref_period`, `city_deals_yoy.ref_period` | the newest quarter of each workbook, which НСИ's footnotes call preliminary and the source lines do too |
 | `city_price_index_yoy.cities[].{value_pct, ref_period}` | the same column, a row per city, a cell carrying its own quarter where that is not the table's |
-| `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure |
+| `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure, and from the first quarter of its sales the second chart on the city's own page |
 | `city_deals_yoy.cities[].{value_pct, ref_period}` | the sales column beside it |
-| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table in the same disclosure |
+| `city_deals_yoy.cities[].series_by_period` | the city sales numbers table in the same disclosure, and the first chart on the city's own page |
 
 Not drawn: **`national_price_index_yoy.series_by_period` as a series**. It is the same
 statistic as Eurostat's `annual_rate_pct`, from the body that compiles it rather

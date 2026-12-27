@@ -51,14 +51,15 @@
       {/each}
       {#if columns}
         {#each series.points as point, i (point.period)}
-          {@const y = plotY(point.value, axis, h)}
+          <!-- Never flat on the line: a change of 0,0% is a reading too. -->
+          {@const tall = Math.max(Math.abs(zero - plotY(point.value, axis, h)), 2)}
           <rect
             class="plot-bar"
             class:past={i < n - 1}
             x={columnX(i, n, w)}
-            y={Math.min(y, zero)}
+            y={point.value < 0 ? zero : zero - tall}
             width={columnW(n, w)}
-            height={Math.max(Math.abs(zero - y), 1)}
+            height={tall}
           >
             {@render title(point)}
           </rect>

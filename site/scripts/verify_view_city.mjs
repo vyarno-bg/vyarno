@@ -24,6 +24,7 @@ import {
   cityIn,
   cityLoan,
   cityNsi,
+  cityQuarters,
   cityPage,
   cityPay,
   cityPeople,
@@ -306,7 +307,22 @@ test("НСИ's figures are on the six pages НСИ publish, and on no other", ()
     assert.equal(n.pricePct, row.pricePct);
     assert.equal(n.dealsPct, row.dealsPct);
     assert.ok(n.priceUrl && n.dealsUrl, `${code}'s НСИ figures have no source`);
+
+    // Drawn as they are printed, up to the figure in the sentence, and the two
+    // charts over the same quarters.
+    const { sales, paid } = cityQuarters(n);
+    const cells = (block) =>
+      PAYLOADS.nsiHousing[block].cities.find((c) => c.code === code).series_by_period;
+    const own = (points, block) =>
+      points.every((p) => p.value === cells(block)[p.period]) &&
+      points.length === Object.keys(cells(block)).filter((q) => q >= points[0].period).length;
+    assert.ok(own(sales.points, "city_deals_yoy") && own(paid.points, "city_price_index_yoy"));
+    assert.equal(sales.points.at(-1).value, n.dealsPct);
+    assert.equal(paid.points.at(-1).value, n.pricePct);
+    assert.equal(sales.points[0].period, paid.points[0].period);
+    for (const { min, max } of [sales, paid]) assert.ok(min <= 0 && max >= 0);
   }
+  assert.equal(cityQuarters(null), null);
 });
 
 test("years of pay are the cross-city figure for every city it carries", () => {
