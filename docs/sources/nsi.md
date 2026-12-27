@@ -33,6 +33,12 @@ there is. The housing workbooks keep their years in one header instead: a year
 there that does not parse puts two columns under one quarter, which stops the
 run the same way.
 
+**`Last-Modified` is when the workbook was saved, a day before it is out.** The
+wage files of 13 November 2026 are stamped the 12th, the housing ones of 23
+December the 22nd, and both were still the old quarter's that night. So
+`_get_xlsx` hands the stamp to `stamps.note`, and the watcher asks whether the
+file served now carries another.
+
 ## `Labour_1.1.2.2` — quarterly gross wage by област, both editions
 
 Title, read 2026-08-13: `AVERAGE GROSS MONTHLY WAGES … BY STATISTICAL REGIONS

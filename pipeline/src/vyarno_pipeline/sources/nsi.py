@@ -118,6 +118,7 @@ from typing import Any
 import httpx
 import openpyxl
 
+from vyarno_pipeline import stamps
 from vyarno_pipeline.regions import REGIONS, SOFIA_CITY_CODE
 from vyarno_pipeline.sources import HEADERS
 
@@ -308,6 +309,7 @@ def _get_xlsx(url: str, timeout: float = 30.0) -> bytes:
     with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
         r = client.get(url)
         r.raise_for_status()
+        stamps.note(url, r.headers.get("Last-Modified"))
         return r.content
 
 

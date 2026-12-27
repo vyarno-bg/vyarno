@@ -37,11 +37,13 @@ a run reports afterwards: which payloads the arm owns, whether anything but the
 run date moved, and what a pull request would be dated. It is here rather than in
 `refresh.yml` because `make check` does not run GitHub Actions, so a decision
 written into a workflow is executed by nothing in this repository.
-`release_calendar.py` and
-`watch.py` are beside all of it rather than in it: when each upstream
-publishes, and the poll that catches a release (asked for every twenty minutes,
-delivered by GitHub hours apart, and staying once it lands near a window). They
-read a timestamp and never a value, and they import **nothing outside the
+`release_calendar.py`, `watch.py` and `stamps.py` are beside all of it rather
+than in it: when each upstream publishes, the poll that catches a release (asked
+for every twenty minutes, delivered by GitHub hours apart, and staying once it
+lands near a window), and the line a run ends on, saying which version of each
+file it read. **A connector that fetches a watched file calls `stamps.note`**,
+or the watcher cannot tell the next version from this one. They read a timestamp
+and never a value, and they import **nothing outside the
 standard library** — the poll runs before the pipeline is installed.
 
 `audit_book.py` and `audit.py` stand outside it on purpose: they say again, by

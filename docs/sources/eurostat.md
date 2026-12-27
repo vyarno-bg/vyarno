@@ -9,7 +9,9 @@ the checklist for adding a connector. **Never join a multi-value filter with
 `+`** — the rule, what it costs and the two forms that work are §"Multi-value
 filters return nothing" there.
 Every request carries `sources.USER_AGENT`
-([`data-sources.md`](../data-sources.md) §"Who is asking, and how often").
+([`data-sources.md`](../data-sources.md) §"Who is asking, and how often"), and
+every answer leaves the cube's own `updated` with `stamps.note`: it is the same
+whatever the query filters on, so the watcher can compare it with its probe's.
 
 ## `prc_hicp_minr` — the rate and the index, one cube
 

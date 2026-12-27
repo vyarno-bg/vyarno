@@ -77,7 +77,7 @@ Every layer has one job, and they do not overlap.
 | Validate | `validate.py`, `mortgage.py`, `credit.py`, `hicp_items.py` | Gates that block the publish. A gate raises; it never repairs. Which gates run depends on the `--source` — [`validation-gates.md`](./validation-gates.md) §"Which gates run for which `--source`" is the table. |
 | Publish | `publish.py` | Write the envelopes, including the provenance frame every payload carries. |
 | CLI | `cli.py` | One arm per `--source`, and the exit codes. **No domain logic.** |
-| Watch | `release_calendar.py`, `watch.py` | When each upstream publishes, and the poll that catches one. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. The same table, exported, is what `/kalendar/` tells a reader to expect. |
+| Watch | `release_calendar.py`, `watch.py`, `stamps.py` | When each upstream publishes, the poll that catches one, and the line a run leaves saying which version it read. Reads a timestamp, never a value, and **imports nothing outside the standard library** — it runs before the pipeline is installed. The same table, exported, is what `/kalendar/` tells a reader to expect. |
 
 Legislative constants have no machine-readable feed, so they live as dated
 tables: `payroll.py#BG_PAYROLL_TABLE` (BG payroll law), those of `benefits.py`
@@ -253,10 +253,20 @@ the same reason they always were: run them from an ordinary network with
 **`watch.yml`, on the first tick GitHub deliver after the upstream publishes.**
 A cron cannot be both safe and early on publishers who do not fix their day a
 month ahead, so the watcher polls a cheap marker per cube or file — a timestamp,
-never data — and dispatches the arm whose publisher has moved since that arm
-last ran. `watch.py` is stdlib-only and runs before anything is installed.
+never data — and dispatches the arm when a publisher serves a version it has not
+read. `watch.py` is stdlib-only and runs before anything is installed.
 `docs/data-sources.md` §"When each upstream publishes" is the table and the
 evidence behind it.
+
+**What the arm read is what the arm says it read.** A file is saved hours or
+days before it is served: БНБ's of 26 November 2026 were stamped 07:37 UTC and
+served from 12:00, НСИ's carry the afternoon before their release. So the hour a
+run started decides nothing. Each connector notes the stamp on the response it
+read, the run prints them as the last line of its log (`stamps.py`), and
+`watch.yml` hands that line to `watch.py#verdict`. A run with no such line, or a
+publisher serving something older than was read, is a doubt: the arm runs once
+more, six hours apart at most, and nothing is taken as read. A refresh from a
+person's machine leaves no run, so the arm follows it once and finds nothing new.
 
 **From dispatch to the live site is about nine minutes with nobody involved;
 the wait is for the tick.** GitHub serve `schedule` best-effort. Of the 574
@@ -295,9 +305,9 @@ to *Actions: read and write* alone, stored at the scheduler and never here. It
 is an account and a credential, so it is the owner's to set up.
 
 A run that went red still READ its upstream, so it would otherwise take the
-release it died on off the watcher's list for good. `watch.py#clock_of` holds
-the clock at the last green run for three ticks instead, which re-dispatches an
-arm that was unlucky without re-dispatching one that is broken.
+release it died on off the watcher's list for good. `watch.py#readings` counts
+from the last green run for three ticks instead, which re-dispatches an arm that
+was unlucky without re-dispatching one that is broken.
 
 **An arm that stays red fails the watch tick, because nothing else would tell
 anybody.** A dispatched arm runs as `github-actions[bot]` and GitHub mail a

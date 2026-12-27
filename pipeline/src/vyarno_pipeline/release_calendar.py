@@ -33,8 +33,9 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from functools import cache
 from itertools import pairwise
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
+
+from vyarno_pipeline.stamps import name_of
 
 # Eurostat quote their release hour in Luxembourg local time and the ЕЦБ theirs
 # in Frankfurt; both keep CET/CEST, so one zone answers for the pair. НСИ and
@@ -107,6 +108,11 @@ class Release:
     # re-loaded on every member's report: its stamp counts only once Bulgaria's
     # own cell is past that period (`watch.py#brings_a_period`).
     ours: tuple[str, ...] = ()
+
+    @property
+    def names(self) -> str:
+        """The cube, series or file, as a payload's `source_url` and a run's stamps name it."""
+        return name_of(self.url)
 
     def due(self, now: datetime) -> bool:
         """Is `now` inside this release's own window?"""
@@ -973,7 +979,7 @@ def site_export() -> str:
                 "owns": _stem_prefix(source),
                 "releases": [
                     {
-                        "names": urlsplit(release.url).path.rsplit("/", 1)[-1],
+                        "names": release.names,
                         "months": sorted(release.months),
                         "days": sorted(release.days),
                     }

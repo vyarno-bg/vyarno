@@ -72,6 +72,11 @@ HTTP 200, on requests four seconds apart. `bnb.py#is_firewall_page` names it;
 the connector retries once and then exits **4**, and `verify-citations` retries
 and reports it UNCHECKED rather than BROKEN.
 
+**`Last-Modified` is when they saved the workbook, not when they put it out.**
+The files of 26 November 2026 are stamped 07:37 UTC and were still October's at
+09:59; their calendar names 14:00 Sofia. So `_download` hands the stamp to
+`stamps.note`, and the watcher asks whether the file served now carries another.
+
 ## `s_ir_loan_oa_hh_bg.xlsx` — household loans by purpose
 
 Sheet `LOAN_OA_HH`, monthly **2007-01 → present**, one row per month. **The

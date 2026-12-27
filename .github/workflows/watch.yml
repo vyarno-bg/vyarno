@@ -65,23 +65,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: When did each arm last read its upstream, and the watcher last look
+      - name: What did each arm last read, and when did the watcher last look
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        # **The clock is the arm's last run, not the payload's commit date** —
-        # `unemployment.json` was touched on 2026-08-17 by a run that had
-        # already read the cube Eurostat updated on 2026-08-12, so a commit
-        # date makes a release we are missing look like one we have.
+        # What an arm read is the line its own log ends on, a stamp per file
+        # (`stamps.py`). A payload's commit date and the hour a run started
+        # each make a release we are missing look like one we have.
         #
-        # **Every arm gets a key, an empty list where it has never run.** An
-        # absent key sent `watch.py` to its commit-date fallback, which on this
-        # `fetch-depth: 1` checkout dates every payload to the tip commit — so
-        # the clock for those arms was "the last push to main", and a release
-        # landing before an unrelated push was never seen. An empty list says
-        # what is true instead: nothing has read this upstream, so read it.
+        # **Every arm gets a key, an empty list where it has never run**: an
+        # empty list says nothing has read this upstream, so read it.
         #
-        # This step reports the runs and decides nothing about them. WHICH of
-        # them is the clock — a question a red run makes real, and got wrong on
-        # 2026-08-27 — is `watch.py#clock_of`, and whether an arm has been red
+        # This step reports the runs and decides nothing about them. Which of
+        # them counts is `watch.py#readings`, and whether an arm has been red
         # long enough to fail this tick is `watch.py#arm_alarms`, each beside
         # the argument for the answer and under a test.
         with:
@@ -99,11 +93,13 @@ jobs:
             // The step `refresh.yml` runs when the publisher did not answer. That
             // run is green and read nothing, so `watch.py` has to be told.
             const UNANSWERED = 'Say that the publisher did not answer';
-            // Whether a finished run was that, and why one that published nothing
-            // did: the failed step and the log's last error lines, for the alarm
-            // `watch.py#arm_alarms` raises. A run whose steps cannot be read counts
-            // as unanswered, which costs one refresh that finds nothing new; read
-            // as green it would cost the release.
+            // `stamps.py#SAID`: the line that says which files a run read.
+            const SAID = 'upstream stamps read: ';
+            // Whether a finished run was that, which files it read, and why one that
+            // published nothing did: the failed step and the log's last error lines,
+            // for the alarm `watch.py#arm_alarms` raises. A run whose steps cannot be
+            // read counts as unanswered, which costs one refresh that finds nothing
+            // new; read as green it would cost the release.
             const look = async (run, why) => {
               try {
                 const { data } = await github.rest.actions.listJobsForWorkflowRun({
@@ -113,36 +109,42 @@ jobs:
                 });
                 const ran = (j) => (j.steps || []).find((s) => s.name === UNANSWERED && s.conclusion === 'success');
                 const unanswered = data.jobs.some(ran);
+                const arm = data.jobs.find((j) => (j.steps || []).some((s) => s.name === 'Run pipeline'));
                 const job = data.jobs.find((j) => j.conclusion === 'failure' || ran(j));
-                if (!why || !job) return { unanswered };
-                return { unanswered, error: await lastError(job) };
+                const log = arm || job ? await logOf(arm || job) : [];
+                const read = log.filter((line) => line.includes(SAID)).pop();
+                const found = read ? { unanswered, read } : { unanswered };
+                if (!why || !job) return found;
+                return { ...found, error: lastError(job, job === (arm || job) ? log : await logOf(job)) };
               } catch (err) {
                 core.warning(`could not read the steps of run ${run.id}: ${err.message}`);
                 return { unanswered: true };
               }
             };
-            // Best-effort: an arm is named whether or not its log can be read.
-            const lastError = async (job) => {
+            // Best-effort: an arm is named, and compared, whether or not its log is there.
+            const logOf = async (job) => {
               try {
-                const step = (job.steps || []).find((s) => s.conclusion === 'failure');
                 const { data: log } = await github.rest.actions.downloadJobLogsForWorkflowRun({
                   owner: context.repo.owner,
                   repo: context.repo.repo,
                   job_id: job.id,
                 });
-                const said = String(log)
-                  .split('\n')
-                  .filter((line) => /ERROR|##\[error\]/.test(line))
-                  .map((line) => line.replace(/^\S+Z\s+/, '').replace('##[error]', '').trim())
-                  .slice(-2);
-                return [step ? `step "${step.name}"` : '', ...said]
-                  .filter(Boolean)
-                  .join(' / ')
-                  .slice(0, 400);
+                return String(log).split('\n');
               } catch (err) {
                 core.info(`could not read the log of job ${job.id}: ${err.message}`);
-                return '';
+                return [];
               }
+            };
+            const lastError = (job, log) => {
+              const step = (job.steps || []).find((s) => s.conclusion === 'failure');
+              const said = log
+                .filter((line) => /ERROR|##\[error\]/.test(line))
+                .map((line) => line.replace(/^\S+Z\s+/, '').replace('##[error]', '').trim())
+                .slice(-2);
+              return [step ? `step "${step.name}"` : '', ...said]
+                .filter(Boolean)
+                .join(' / ')
+                .slice(0, 400);
             };
 
             // One workflow's runs, newest first, each with what `look` read off it.

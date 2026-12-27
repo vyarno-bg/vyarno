@@ -26,7 +26,7 @@ from pathlib import Path
 
 import pytest
 
-from vyarno_pipeline import watch
+from vyarno_pipeline import stamps, watch
 from vyarno_pipeline.release_calendar import WATCHED
 
 # Inside the НСИ wage window (2026-08-11, 09:30 Sofia) and inside nothing else
@@ -48,9 +48,26 @@ def _sources(result: dict) -> set[str]:
     return {entry["source"] for entry in result["refresh"]}
 
 
-def _ran_at(instant: str) -> dict[str, list[dict[str, str]]]:
-    """A run history where every arm last read its upstream at `instant`."""
-    return {source: [{"conclusion": "success", "created_at": instant}] for source in WATCHED}
+def _ran_at(instant: str, stamp: datetime | None = None) -> dict[str, list[dict[str, str]]]:
+    """A run history where every arm last ran at `instant`, on files stamped `stamp`.
+
+    Without a stamp the runs left no record of what they read.
+    """
+    return {
+        source: [{"conclusion": "success", "created_at": instant, **_read(source, stamp)}]
+        for source in WATCHED
+    }
+
+
+def _read(source: str, stamp: datetime | None, **files: datetime) -> dict[str, str]:
+    """The line a run of `source` prints, every file of it stamped `stamp` but those in `files`."""
+    if stamp is None:
+        return {}
+    held = {
+        release.names: next((at for part, at in files.items() if part in release.names), stamp)
+        for release in WATCHED[source]
+    }
+    return {"read": f"2026-11-26T10:01:42.5Z {stamps.line(held)}"}
 
 
 def test_a_marker_past_the_last_run_dispatches_that_arm(monkeypatch, tmp_path) -> None:
@@ -112,6 +129,146 @@ def test_a_release_a_red_run_died_on_is_read_again() -> None:
     running = {"conclusion": None, "created_at": "2026-08-27T12:10:00Z"}
     assert watch.clock_of([running, ok]) == running["created_at"]
     assert watch.clock_of([running, red, ok]) == running["created_at"]
+
+
+# Three releases saved before they were served, as (served from, stamped), with
+# what each file carried before. The 26 November rows are off the watcher's own
+# logs, the other two are the publishers' calendars with that morning's habit.
+OCTOBER = datetime(2026, 10, 26, 14, 7, tzinfo=UTC)
+SAVED_FIRST = {
+    "26 November": (
+        "credit",
+        {
+            "BSI": ("2026-11-26T09:00", "2026-11-26T09:00"),
+            "БНБ": ("2026-11-26T12:00", "2026-11-26T07:37"),
+        },
+        ("2026-11-25T22:41", "2026-11-26T09:59", "2026-11-26T16:31", "2026-11-26T22:32"),
+        ("2026-11-26T09:59", "2026-11-26T16:31"),
+    ),
+    "30 December": (
+        "credit",
+        {
+            "BSI": ("2026-12-30T09:00", "2026-12-30T09:00"),
+            "БНБ": ("2026-12-30T12:00", "2026-12-30T07:37"),
+        },
+        ("2026-12-29T19:40", "2026-12-30T09:25", "2026-12-30T12:35", "2026-12-30T19:40"),
+        ("2026-12-30T09:25", "2026-12-30T12:35"),
+    ),
+    # Saved on a Friday, out on the Monday, and read blind on the Saturday.
+    "15 February": (
+        "region-salary",
+        {"НСИ": ("2027-02-15T09:00", "2027-02-12T09:44")},
+        ("2027-02-13T12:36", "2027-02-14T12:35", "2027-02-15T09:20", "2027-02-15T19:40"),
+        ("2027-02-15T09:20",),
+    ),
+}
+
+
+@pytest.mark.parametrize("case", SAVED_FIRST)
+def test_a_file_saved_before_it_is_served_is_read_once_it_is_served(
+    monkeypatch, tmp_path, case: str
+) -> None:
+    """БНБ stamped 26 November's files at 07:37 UTC and served them from 12:00.
+
+    refresh-credit ran at 09:59 for the ЕЦБ, read October's off БНБ, and every
+    tick after held the file older than the run: six days without the figure,
+    each of them green. What a run read is played here as the runs are: served
+    at that minute, stamped by the publisher.
+    """
+    source, releases, looks, starts = SAVED_FIRST[case]
+    at = [datetime.fromisoformat(look).replace(tzinfo=UTC) for look in looks]
+
+    def _served(release, now: datetime) -> datetime:
+        for part, (out, stamped) in releases.items():
+            if part in release.label and now >= datetime.fromisoformat(out).replace(tzinfo=UTC):
+                return datetime.fromisoformat(stamped).replace(tzinfo=UTC)
+        return OCTOBER
+
+    def _ran(now: datetime) -> dict[str, str]:
+        read = {release.names: _served(release, now) for release in WATCHED[source]}
+        run = {"conclusion": "success", "created_at": now.isoformat()}
+        return {**run, "read": stamps.line(read)}
+
+    runs = _ran_at(looks[0] + "Z", OCTOBER) | {source: [_ran(at[0])]}
+    started = []
+    for since, now in pairwise(at):
+        monkeypatch.setattr(watch, "marker_of", lambda release, now=now: _served(release, now))
+        if source in _sources(watch.sweep(tmp_path, now, False, runs, None, since)):
+            started.append(now.strftime("%Y-%m-%dT%H:%M"))
+            runs[source] = [_ran(now + timedelta(minutes=1)), *runs[source]]
+    assert started == list(starts)
+
+
+OLD, FRESH = datetime(2026, 11, 26, 7, 37, tzinfo=UTC), datetime(2026, 12, 30, 7, 37, tzinfo=UTC)
+LOOK = datetime(2026, 12, 30, 12, 35, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("runs", "served", "found"),
+    [
+        ([("success", "09:25", OLD)], FRESH, watch.NEW),
+        ([("success", "09:25", FRESH)], FRESH, watch.SAME),
+        # Older than what was read: a withdrawn upload, or a second server.
+        ([("success", "09:25", FRESH)], OLD, watch.UNSURE),
+        # No record: only a stamp later than the run answers by itself.
+        ([("success", "09:25", None)], FRESH, watch.UNSURE),
+        ([("success", "05:00", None)], FRESH, watch.NEW),
+        ([], OLD, watch.NEW),
+        # A refresh by hand from a person's machine leaves no run here: the arm
+        # goes once for nothing, and then says itself what it read.
+        ([("success", "2026-12-10T03:26", OLD)], FRESH, watch.NEW),
+        # Unlucky on it, so again; and broken on it, so not until it is another file.
+        ([("failure", "09:25", FRESH), ("success", "03:00", OLD)], FRESH, watch.NEW),
+        ([("failure", "09:25", FRESH)] * 4 + [("success", "03:00", OLD)], FRESH, watch.SAME),
+        ([("failure", "09:25", OLD)] * 4 + [("success", "03:00", OLD)], FRESH, watch.NEW),
+        ([("failure", "09:25", None)] * 4 + [("success", "03:00", OLD)], FRESH, watch.UNSURE),
+        # Under way since ten minutes ago, and since an hour: that one has read.
+        ([(None, "12:25", None), ("success", "03:00", OLD)], FRESH, watch.SAME),
+        ([(None, "11:35", None), ("success", "03:00", OLD)], FRESH, watch.NEW),
+        ([(None, "11:35", FRESH), ("success", "03:00", OLD)], FRESH, watch.SAME),
+    ],
+)
+def test_a_release_is_new_by_the_stamp_the_arm_read(runs, served, found) -> None:
+    release = next(r for r in WATCHED["credit"] if "s_ir_loan_oa_hh_bg" in r.label)
+    history = [
+        {
+            "conclusion": conclusion,
+            "created_at": at if "T" in at else f"2026-12-30T{at}:00Z",
+            **({"read": stamps.line({release.names: stamp})} if stamp else {}),
+        }
+        for conclusion, at, stamp in runs
+    ]
+    assert watch.verdict(release, served, history, LOOK)[0] == found
+
+
+def test_a_run_that_left_no_record_costs_one_run_and_never_the_release(
+    monkeypatch, tmp_path
+) -> None:
+    """GitHub drop a log after ninety days, and a log can fail to download."""
+    monkeypatch.setattr(watch, "marker_of", _markers(OLD))
+    runs = _ran_at("2026-12-20T03:00:00Z")
+
+    def _credit(now: datetime) -> list[dict[str, str]]:
+        found = watch.sweep(tmp_path, now, True, runs)["refresh"]
+        return [entry for entry in found if entry["source"] == "credit"]
+
+    soon, later = (datetime(2026, 12, 20, hour, tzinfo=UTC) for hour in (8, 10))
+    assert _credit(soon) == [], "started again inside the six hours a doubt waits"
+    [entry] = _credit(later)
+    assert "nothing says which version" in entry["detected"]
+    runs["credit"].insert(0, {**runs["credit"][0], "created_at": "2026-12-20T10:01:00Z"})
+    runs["credit"][0]["read"] = entry["read"]
+    assert _credit(later + timedelta(days=9)) == [], "a run that says what it read was doubted"
+
+
+def test_two_arms_that_read_one_file_each_answer_for_themselves(monkeypatch, tmp_path) -> None:
+    """`credit` and `mortgage` read one БНБ workbook, and one of them ran too early."""
+    shared = {r.names for r in WATCHED["credit"]} & {r.names for r in WATCHED["mortgage"]}
+    assert any("s_ir_loan_oa_hh_bg" in name for name in shared)
+    monkeypatch.setattr(watch, "marker_of", lambda r: FRESH if "БНБ" in r.label else OLD)
+    runs = _ran_at("2026-12-30T12:20:00Z", OLD)
+    runs["credit"][0] |= _read("credit", OLD, s_ir=FRESH)
+    assert _sources(watch.sweep(tmp_path, LOOK, True, runs)) == {"mortgage"}
 
 
 def _runs(*pairs: tuple[str | None, str], **extra: str) -> list[dict[str, str]]:
@@ -392,7 +549,7 @@ def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstart
     earlier = {"conclusion": "success", "created_at": slept, "event": "schedule"}
     for name, value in {
         "ticks": [*before, earlier],
-        "runs": _ran_at(ago[1].isoformat()),
+        "runs": _ran_at(ago[1].isoformat(), ago[21]),
         "cadence": _manifest_cadence(),
     }.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(value), "utf-8")
@@ -881,20 +1038,20 @@ TICK_GAPS = (4.7, 2.1, 7.4, 6.7, 4.9, 6.6, 0.9, 5.3, 10.0, 3.2, 2.5, 8.8)
 
 def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, list]:
     """Tick after tick to a fortnight past `back`: the ticks, the runs, the alarms."""
-    runs = _ran_at("2026-12-19T12:00:00Z") | {
-        "nsi-housing": _runs(("success", "2026-11-13T02:07:00Z")),
-        "region-salary": _runs(("success", "2026-11-21T19:44:00Z")),
-        "sector-salary": _runs(("success", "2026-11-21T19:44:00Z")),
+    december, november = datetime(2026, 12, 1, tzinfo=UTC), datetime(2026, 11, 12, tzinfo=UTC)
+    runs = _ran_at("2026-12-19T12:00:00Z", december) | {
+        source: _runs(("success", "2026-11-21T19:44:00Z"), **_read(source, november))
+        for source in ("nsi-housing", "region-salary", "sector-salary")
     }
     at, ticks, started, raised = OUTAGE_BEGAN, [], [], []
 
     def _marker(release):
         if "НСИ" not in release.label:
-            return datetime(2026, 12, 1, tzinfo=UTC)
+            return december
         if at < back:
             raise watch.ProbeError(f"{release.label}: HTTP Error 503", transient=True)
         housing = "HPI" in release.label or "HSI" in release.label
-        return UPLOADED if housing else datetime(2026, 11, 12, tzinfo=UTC)
+        return UPLOADED if housing else november
 
     monkeypatch.setattr(watch, "marker_of", _marker)
     while at < back + timedelta(days=14):
@@ -909,6 +1066,7 @@ def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, lis
         for entry in result["refresh"]:
             started.append((at, entry["source"]))
             run = {"conclusion": "success", "created_at": at.isoformat(), "unanswered": at < back}
+            run |= {} if at < back else {"read": entry["read"]}
             runs[entry["source"]] = [run, *runs[entry["source"]]]
     return ticks, started, raised
 
@@ -1142,9 +1300,8 @@ def test_another_country_s_quarter_starts_nothing(monkeypatch, tmp_path, cell, s
         return {}, json.dumps(body).encode()
 
     monkeypatch.setattr(watch, "_request", _answer)
-    result = watch.sweep(
-        tmp_path, moved + timedelta(hours=1), watch_all=True, last_runs=_ran_at("2027-02-15T09:00Z")
-    )
+    runs = _ran_at("2027-02-15T09:00Z", moved - timedelta(days=30))
+    result = watch.sweep(tmp_path, moved + timedelta(hours=1), watch_all=True, last_runs=runs)
     assert _sources(result) == ({"house-market"} if starts else set())
     assert result["failed"] == []
     # Still awaited, so a tick waiting for the quarter does not go home on it.
