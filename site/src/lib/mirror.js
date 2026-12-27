@@ -2173,54 +2173,110 @@ export function dealInYearsOfPay(dealEur, monthlyGrossEur) {
 }
 
 /**
- * A monthly or quarterly series added into calendar years — whole years only.
- *
- * **A part year under a full one is a share wrong by the months it is missing,
- * and nothing on the picture says so.** Eurostat disseminate the property cubes
- * a quarter at a time and ЕЦБ publish monthly, so the newest year is short in
- * one of them almost always and in both of them never at the same moment.
- *
- * @param {Record<string, number>|null|undefined} entries  keyed `YYYY-Qn` or `YYYY-MM`
- * @param {number} periodsPerYear  4 for quarters, 12 for months
- * @returns {Record<string, number>} keyed by year, the years that are whole
+ * A quarterly or monthly series on one running count of its own periods, so a
+ * year back is a subtraction and a missing period is a hole, never a shift.
  */
-export function completeYearTotals(entries, periodsPerYear) {
-  const years = new Map();
+function periodsInOrder(entries, periodsPerYear) {
+  const placed = new Map();
   for (const [period, value] of Object.entries(entries ?? {})) {
-    const year = String(period).slice(0, 4);
-    if (!/^\d{4}$/.test(year) || !Number.isFinite(value)) continue;
-    const before = years.get(year) ?? { total: 0, seen: 0 };
-    years.set(year, { total: before.total + value, seen: before.seen + 1 });
+    const m = /^(\d{4})-(?:Q([1-4])|(\d{2}))$/.exec(period);
+    if (!m || !Number.isFinite(value)) continue;
+    placed.set(Number(m[1]) * periodsPerYear + Number(m[2] ?? m[3]) - 1, value);
   }
+  return placed;
+}
+
+/** What `read` makes of each period that closes a quarter, keyed by that quarter. */
+function atQuarterEnds(entries, periodsPerYear, read) {
+  const placed = periodsInOrder(entries, periodsPerYear);
+  const perQuarter = periodsPerYear / 4;
   const out = {};
-  for (const [year, y] of years) if (y.seen === periodsPerYear) out[year] = y.total;
+  for (const n of placed.keys()) {
+    if ((n + 1) % perQuarter !== 0) continue;
+    const value = read(placed, n);
+    const quarter = Math.floor(n / perQuarter);
+    if (Number.isFinite(value)) out[`${Math.floor(quarter / 4)}-Q${(quarter % 4) + 1}`] = value;
+  }
   return out;
 }
 
 /**
- * What a stock grew by over each calendar year, from its December readings.
+ * A monthly or quarterly series added up over the year each quarter closes.
  *
- * One December against the one before it is the year's net flow: everything lent
- * less everything repaid and written off. It can be negative, and a year where it
- * is says households paid down more than they took out.
+ * **Twelve months that end with the newest quarter, and never a calendar year**,
+ * which would hold the newest figure back until the December after it. A year
+ * with a period missing from it gets no entry: short by a quarter, its total
+ * would be a share wrong by that quarter with nothing on the page to say so.
  *
- * **Paired off the LABELS, never off position in the series**, for the reason
- * `quarterYearAgo` exists: one month missing from a workbook and the arithmetic
- * silently reaches two Decembers apart, returning a plausible figure with no
- * question behind it.
+ * @param {Record<string, number>|null|undefined} entries  keyed `YYYY-Qn` or `YYYY-MM`
+ * @param {number} periodsPerYear  4 for quarters, 12 for months
+ * @returns {Record<string, number>} keyed by the quarter the year ends with
+ */
+export function trailingYearTotals(entries, periodsPerYear) {
+  return atQuarterEnds(entries, periodsPerYear, (placed, n) =>
+    Array.from({ length: periodsPerYear }, (_, i) => placed.get(n - i)).reduce(
+      (sum, value) => sum + (value ?? NaN),
+      0
+    )
+  );
+}
+
+/**
+ * What a stock grew by over the year each quarter closes, from month-ends.
+ *
+ * One reading against the one twelve months before it is the year's net flow:
+ * everything lent less everything repaid and written off. It can be negative,
+ * and a year where it is says households paid down more than they took out.
  *
  * @param {Record<string, number>|null|undefined} entries  keyed `YYYY-MM`
- * @returns {Record<string, number>} keyed by year, the years carrying both ends
+ * @returns {Record<string, number>} keyed by the quarter the year ends with
  */
-export function yearEndGrowth(entries) {
+export function trailingYearGrowth(entries) {
+  return atQuarterEnds(entries, 12, (placed, n) => placed.get(n) - (placed.get(n - 12) ?? NaN));
+}
+
+/**
+ * The first `quarters` quarters of every year added up, so a year still running
+ * is read against the same months of the ones before it.
+ *
+ * @param {Record<string, number>|null|undefined} entries  keyed `YYYY-Qn`
+ * @param {number} quarters  1 to 4
+ * @returns {Record<string, number>} keyed by year, the years carrying all of them
+ */
+export function firstQuartersTotals(entries, quarters) {
+  const placed = periodsInOrder(entries, 4);
   const out = {};
-  for (const [period, value] of Object.entries(entries ?? {})) {
-    const december = /^(\d{4})-12$/.exec(period);
-    if (!december || !Number.isFinite(value)) continue;
-    const before = entries[`${Number(december[1]) - 1}-12`];
-    if (Number.isFinite(before)) out[december[1]] = value - before;
+  for (const n of placed.keys()) {
+    if (n % 4 !== 0) continue;
+    const total = Array.from({ length: quarters }, (_, i) => placed.get(n + i)).reduce(
+      (sum, value) => sum + (value ?? NaN),
+      0
+    );
+    if (Number.isFinite(total)) out[String(n / 4)] = total;
   }
   return out;
+}
+
+/**
+ * A quarter one office has still to count, from its own count a year earlier
+ * and the change another office has announced since.
+ *
+ * **Never printed as it leaves here.** The change is published to a tenth of a
+ * point, so the result is good to one part in two thousand and its last digits
+ * are noise: `toNearest` takes them off at a step the caller names.
+ *
+ * @param {number|null|undefined} yearAgo
+ * @param {number|null|undefined} change  percent, as published
+ * @returns {number|null}
+ */
+export function carriedForward(yearAgo, change) {
+  if (!Number.isFinite(yearAgo) || !Number.isFinite(change)) return null;
+  return yearAgo * (1 + change / 100);
+}
+
+/** A figure at the nearest `step`: 20 703 homes to the hundred is 20 700. */
+export function toNearest(value, step) {
+  return Number.isFinite(value) && step > 0 ? Math.round(value / step) * step : null;
 }
 
 /**

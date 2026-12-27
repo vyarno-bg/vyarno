@@ -1152,13 +1152,15 @@ test(
             const [rose, fell] = [token("--erode"), token("--real")];
             const bars = [...document.querySelectorAll("main.national .plot-bar")].map((bar) => {
               const says = bar.querySelector("title").textContent;
-              return { says, fill: getComputedStyle(bar).fill };
+              // The year still running is an outline, so its line has the hue.
+              const { fill, stroke } = getComputedStyle(bar);
+              return { says, hue: bar.classList.contains("open") ? stroke : fill };
             });
             probe.remove();
             return { rose, fell, bars };
           });
-          for (const { says, fill } of paint.bars)
-            assert.equal(fill, / [−-]/.test(says) ? paint.fell : paint.rose, says);
+          for (const { says, hue } of paint.bars)
+            assert.equal(hue, / [−-]/.test(says) ? paint.fell : paint.rose, says);
           // The inflation years, unemployment, and the two pay curves.
           await chartsRead(page, { main: "main.national", width, charts: 4 });
           // The pay curves are read on their own scale (`readout.js#nearest`),
@@ -1239,6 +1241,8 @@ test("a chart's own words stay apart when its series turns", { skip }, async () 
   const prices = structuredClone(published("hicp_headline"));
   const [before, newest] = Object.keys(prices.index_by_year).slice(-2);
   prices.index_by_year[newest] = prices.index_by_year[before] * 0.98;
+  prices.headline_rate_pct = -2;
+  const last = prices.ref_period.slice(0, 4) > newest ? prices.ref_period.slice(0, 4) : newest;
   const jobless = structuredClone(published("unemployment"));
   const months = Object.keys(jobless.series_by_period);
   const values = Object.values(jobless.series_by_period).reverse();
@@ -1272,7 +1276,7 @@ test("a chart's own words stay apart when its series turns", { skip }, async () 
           assert.deepEqual(out, [], `${width}px: past the plot's edge in ${said}`);
         }
         assert.ok(
-          charts.some(({ said }) => said.includes(`${newest}: −2,0%`)),
+          charts.some(({ said }) => said.includes(`${last}: −2,0%`)),
           JSON.stringify(charts)
         );
         assert.deepEqual(errors, [], errors.join(" | "));

@@ -58,8 +58,11 @@ import {
   unoccupiedSharePct,
   dealInYearsOfPay,
   changePoints,
-  completeYearTotals,
-  yearEndGrowth,
+  carriedForward,
+  firstQuartersTotals,
+  toNearest,
+  trailingYearGrowth,
+  trailingYearTotals,
   sharePctByKey,
   lessSharePct,
 } from "../src/lib/mirror.js";
@@ -1529,7 +1532,7 @@ test("dealInYearsOfPay divides by a YEAR of the monthly wage, not by the month",
   }
 });
 
-test("completeYearTotals refuses a year the publisher has not finished", () => {
+test("a year ends with the newest quarter, and one with a hole in it is no year", () => {
   // Three quarters of spending under twelve months of lending is a share wrong
   // by exactly the missing quarter, and every digit in it is published.
   const quarters = {
@@ -1538,28 +1541,59 @@ test("completeYearTotals refuses a year the publisher has not finished", () => {
     "2024-Q3": 3,
     "2024-Q4": 4,
     "2025-Q1": 10,
-    "2025-Q2": 20,
+    "2025-Q3": 30,
   };
-  assert.deepEqual(completeYearTotals(quarters, 4), { 2024: 10 });
+  assert.deepEqual(trailingYearTotals(quarters, 4), { "2024-Q4": 10, "2025-Q1": 19 });
+  // Monthly and quarterly sides of one division have to land on one key.
   const months = Object.fromEntries(
-    Array.from({ length: 12 }, (_, i) => [`2024-${String(i + 1).padStart(2, "0")}`, i + 1])
+    Array.from({ length: 15 }, (_, i) => [
+      `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`,
+      i + 1,
+    ])
   );
-  assert.deepEqual(completeYearTotals({ ...months, "2025-01": 99 }, 12), { 2024: 78 });
-  assert.deepEqual(completeYearTotals(null, 4), {});
+  assert.deepEqual(trailingYearTotals(months, 12), { "2024-Q4": 78, "2025-Q1": 114 });
+  assert.deepEqual(trailingYearTotals(null, 4), {});
 });
 
-test("yearEndGrowth pairs Decembers by label, and reports a year of repayment", () => {
-  // A stock's year is one December against the one before it, found by name.
-  // Four steps back in a workbook with a month missing reaches a different
+test("a stock's year pairs its months by label, and reports a year of repayment", () => {
+  // Twelve steps back in a workbook with a month missing reaches a different
   // month and answers with a plausible figure nobody asked for.
-  const stock = { "2014-12": 3497.679, "2015-12": 3155.165, "2016-12": 3323.161, "2016-06": 3200 };
-  const growth = yearEndGrowth(stock);
-  assert.deepEqual(Object.keys(growth).sort(), ["2015", "2016"]);
-  assert.ok(near(growth["2015"], -342.514, 1e-9));
-  assert.ok(growth["2015"] < 0, "a year the book shrank came back positive");
-  // The first December has no year behind it, so it gets no entry rather than
-  // its own level presented as a year's growth.
-  assert.equal(growth["2014"], undefined);
+  const stock = {
+    "2014-12": 3497.679,
+    "2015-11": 3200,
+    "2015-12": 3155.165,
+    "2016-03": 3180,
+    "2016-12": 3323.161,
+  };
+  const growth = trailingYearGrowth(stock);
+  assert.deepEqual(Object.keys(growth).sort(), ["2015-Q4", "2016-Q4"]);
+  assert.ok(near(growth["2015-Q4"], -342.514, 1e-9), "a year the book shrank came back positive");
+});
+
+test("the part of a year so far is the same quarters of every year", () => {
+  const permits = {
+    "2024-Q1": 10,
+    "2024-Q2": 20,
+    "2024-Q3": 30,
+    "2024-Q4": 40,
+    "2025-Q1": 11,
+    "2025-Q2": 21,
+    "2026-Q2": 5,
+  };
+  assert.deepEqual(firstQuartersTotals(permits, 2), { 2024: 30, 2025: 32 });
+  assert.deepEqual(firstQuartersTotals(permits, 4), { 2024: 100 });
+  assert.deepEqual(firstQuartersTotals(null, 2), {});
+});
+
+test("a quarter carried forward is its own year-ago count moved by the change", () => {
+  // НСИ's −18.1% on Eurostat's count for the same quarter of 2025 has to land on
+  // the count Eurostat then published for 2026-Q2, to the hundred it is shown at.
+  assert.equal(toNearest(carriedForward(25131, -18.1), 100), toNearest(20593, 100));
+  assert.equal(carriedForward(200, 0), 200);
+  // A quarter with either half missing is no quarter, never a zero.
+  assert.equal(carriedForward(undefined, -18.1), null);
+  assert.equal(carriedForward(25131, null), null);
+  assert.equal(toNearest(null, 100), null);
 });
 
 test("sharePctByKey answers only where both publishers reached the same year", () => {

@@ -28,7 +28,7 @@ import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
-import { marketSupply } from "../src/lib/view/market.js";
+import { marketSupply, newestHousing } from "../src/lib/view/market.js";
 import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
 import { imotDay } from "../src/lib/payloads.js";
 
@@ -41,6 +41,9 @@ const payload = (stem) => {
     return null;
   }
 };
+
+/** The market as the page draws it, НСИ's newest quarter on the end of it. */
+const drawnMarket = () => newestHousing(payload("house_market"), payload("nsi_housing"));
 
 test.after(shutdown);
 
@@ -278,7 +281,7 @@ test(
     // floor and the smallest reading shrinks faster than the largest, so the two
     // ratios part. It is checked against the published series rather than against
     // a literal, so a refresh cannot fail it.
-    const market = payload("house_market");
+    const market = drawnMarket();
     const structure = payload("house_market_structure");
     if (!market || !structure) return; // no refresh in this checkout
 
@@ -293,7 +296,7 @@ test(
     };
 
     const mortgage = payload("mortgage");
-    const supply = marketSupply(market);
+    const supply = marketSupply(market, payload("nsi_housing"));
     const costLine = supply.costAgainstPrice.lines.find((l) => l.key === "cost");
 
     // **In the order the page draws them**, which is the order a reader asks in.
@@ -308,10 +311,7 @@ test(
       // A line that moves by half a point in seven years: cropped, it is the
       // cliff this test is named for.
       ["loan rate", ratioOf(Object.values(mortgage.new_business.series_by_period))],
-      [
-        "dwellings permitted",
-        ratioOf(Object.values(market.building_permits.annual.dwellings_thousands_by_year)),
-      ],
+      ["dwellings permitted", ratioOf(supply.permits.drawn.points.map((p) => p.value))],
       // The cost line over the window both indices share, which the view cuts;
       // the payload's cost series runs on past it and starts years before.
       ["building cost", ratioOf(costLine.points.map((p) => p.value))],
@@ -1074,7 +1074,7 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
   // the mistake `quarterYearAgo` refuses to make with the numbers — a chart
   // marked one way and a percentage computed the other would disagree with
   // nothing to say which was right.
-  const market = payload("house_market");
+  const market = drawnMarket();
   if (!market) return; // no refresh in this checkout
 
   const periods = Object.keys(market.deals.series_by_period).sort();
@@ -1102,7 +1102,7 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
 
       // …and the key names it. A tint nobody can look up is decoration.
       const keys = await page
-        .locator("main.market #volume figure.chart figcaption .key")
+        .locator("main.market #volume figure.chart figcaption .key.season")
         .allInnerTexts();
       assert.equal(keys.length, 1, `the count chart draws ${keys.length} keys`);
       assert.ok(keys[0].trim().length > 8, `the key reads "${keys[0]}"`);
@@ -1327,7 +1327,7 @@ test(
 test("the page shows the published figures, not a fallback", { skip }, async () => {
   // Read out of the payloads rather than written down here: a literal passes
   // for one quarter and then reports a refreshed market as a regression.
-  const market = payload("house_market");
+  const market = drawnMarket();
   const structure = payload("house_market_structure");
   if (!market || !structure) return; // no refresh in this checkout
 
@@ -1414,8 +1414,7 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
   const nsi = payload("nsi_housing");
   const cityPrice = payload("city_price");
   const pay = payload("region_salary");
-  const house = payload("house_market");
-  if (!nsi || !cityPrice || !pay || !house) return; // no refresh in this checkout
+  if (!nsi || !cityPrice || !pay) return; // no refresh in this checkout
   const block = nsi.city_deals_yoy;
   const [behind, ...others] = block.cities;
   const served = {
@@ -1457,12 +1456,11 @@ test("the two city tables are dated, and draw a fall as a real minus", { skip },
         /януари–март 2019/,
         "a cell of an older quarter reads as the table's own"
       );
-      // The three rows above the cities hold Eurostat's sales, a week or so
-      // behind НСИ's prices each quarter and dated for as long as they are.
-      const country = house.ref_period === nsi.national_price_index_yoy.ref_period ? 0 : 3;
+      // The three rows over the cities are НСИ's too, sales and prices of one
+      // quarter, so the one city served late is the only cell with a date.
       assert.equal(
         await six.locator("small.q").count(),
-        1 + country,
+        1,
         "a cell of the table's quarter is dated, or one of another is not"
       );
 

@@ -16,9 +16,10 @@
 
   /**
    * @type {{file: string, csv: (lang: string) => string|null,
-   *   cite: (lang: string) => string}}
+   *   cite: (lang: string) => string, only?: {bg: string, en: string}|null}}
+   *   `only` says what the file holds, where the line it is in cites more.
    */
-  const { file, csv, cite } = $props();
+  const { file, csv, cite, only = null } = $props();
 
   // Remembered by the file's name rather than as a flag: a table whose file
   // changes with a switch above it is a different figure, cited afresh.
@@ -41,6 +42,12 @@
 </script>
 
 <span class="takeaway">
+  {#if only}
+    <span class="only">
+      <span class="l-bg">{only.bg}</span>
+      <span class="l-en">{only.en}</span>
+    </span>
+  {/if}
   <span class="takes">
     <button type="button" class="act tap" onclick={save}>
       <span class="l-bg">{COPY.takeTable.bg}</span>

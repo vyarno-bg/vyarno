@@ -396,7 +396,8 @@ export const PAYLOADS = Object.freeze(
     {
       key: "houseMarket",
       file: "house_market",
-      // `/naem-ili-pokupka/` reads the price index and the average deal.
+      // `/naem-ili-pokupka/` reads the price index and the average deal, and
+      // НСИ's file beside it for the quarter they have announced since.
       pages: ["market", "rentbuy"],
       essential: ["market"],
       // Eurostat publish the quarter about three months after it closes, and
@@ -464,17 +465,22 @@ export const PAYLOADS = Object.freeze(
     {
       key: "nsiHousing",
       file: "nsi_housing",
-      pages: ["market", "city", "directory", "menu"],
+      pages: ["market", "city", "directory", "menu", "rentbuy"],
       // НСИ publish the quarter about three months after it closes and roughly
       // a week ahead of Eurostat's dissemination of the same figures, so this
       // moves on the same clock as `houseMarket` and slightly earlier.
       cadenceDays: 99,
-      name: { bg: "Цени и сделки по градове", en: "Prices and sales by city" },
+      name: { bg: "Цени, продажби и разрешения", en: "Prices, sales and permits" },
       feeds: {
-        bg: "как се движат цените на жилищата в страната и в шестте най-големи града, и броят сделки",
-        en: "how home prices move nationally and in the six largest cities, and how many sales there are",
+        bg: "как се движат цените на жилищата и продажбите в страната и в шестте най-големи града, и колко жилища получават разрешение за строеж",
+        en: "how home prices and sales move nationally and in the six largest cities, and how many homes are given a building permit",
       },
       refPeriod: (p) => p?.ref_period ?? null,
+      // A quarter's permits are out about two months before its sales.
+      refPeriodsBeside: (p) =>
+        blocksBeside(p, [
+          [p?.building_permits, { bg: "разрешения за строеж", en: "building permits" }],
+        ]),
     },
     {
       key: "mortgage",

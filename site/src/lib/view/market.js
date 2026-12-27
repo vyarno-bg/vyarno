@@ -21,10 +21,11 @@
 
 import {
   bgNetSalary,
+  carriedForward,
   changePoints,
-  completeYearTotals,
   dealInYearsOfPay,
   dealsAtQuarter,
+  firstQuartersTotals,
   homeYears,
   lessSharePct,
   payrollParams,
@@ -32,8 +33,10 @@ import {
   rankDescending,
   rebaseToYear,
   sharePctByKey,
+  toNearest,
+  trailingYearGrowth,
+  trailingYearTotals,
   unoccupiedSharePct,
-  yearEndGrowth,
   changePct,
 } from "../mirror.js";
 // The size the calculator itself defaults to, so the two pages quote one home.
@@ -89,6 +92,142 @@ function sourced(value, block, extra = {}) {
   };
 }
 
+/** The purchase types both publishers split every housing figure by. */
+const PURCHASES = Object.freeze(["total", "new", "existing"]);
+
+/**
+ * The step each carried figure is rounded to, wider than what a change printed
+ * to a tenth of a point leaves unknown: about 14 of 20 700 sales, a million of
+ * the 1,6 billion € paid, 100 € of an average deal, 0,2 of an index at 300.
+ */
+const CARRIED_STEPS = Object.freeze({ deals: 100, value: 1e6, average: 100, index: 1 });
+
+/** A block's newest quarter, off its series: the last one its publisher has out. */
+const newestIn = (block) =>
+  Object.keys(block?.series_by_period ?? {})
+    .sort()
+    .at(-1) ?? "";
+
+/**
+ * The quarters НСИ have a change for and `block` stops short of, each as the
+ * block's own quarter a year earlier moved by that change. All three purchase
+ * types or none: a quarter with one missing would drop a line off the chart.
+ */
+function carriedPast(block, changes) {
+  const after = newestIn(block);
+  const out = {};
+  for (const [quarter, change] of Object.entries(changes?.series_by_period ?? {})) {
+    if (!after || quarter <= after) continue;
+    const yearAgo = block.series_by_period[quarterYearAgo(quarter) ?? ""];
+    const row = PURCHASES.map((kind) => [kind, carriedForward(yearAgo?.[kind], change?.[kind])]);
+    if (row.every(([, value]) => value !== null)) out[quarter] = Object.fromEntries(row);
+  }
+  return out;
+}
+
+/** `block` with the carried `rows` on the end of its series, or `block` itself. */
+function withCarried(block, rows, step, url) {
+  const quarters = Object.keys(rows).sort();
+  if (!block || !quarters.length) return block;
+  const rounded = Object.fromEntries(
+    quarters.map((quarter) => [
+      quarter,
+      Object.fromEntries(PURCHASES.map((kind) => [kind, toNearest(rows[quarter][kind], step)])),
+    ])
+  );
+  return {
+    ...block,
+    series_by_period: { ...block.series_by_period, ...rounded },
+    carried: {
+      after: newestIn(block),
+      to: quarters.at(-1),
+      from: quarterYearAgo(quarters.at(-1)),
+      url: url ?? null,
+    },
+  };
+}
+
+/**
+ * Eurostat's sales, sums paid and price index, up to the newest quarter НСИ
+ * have announced (`docs/math.md` §"The quarter НСИ have announced"), in
+ * `house_market.json`'s own shape. **In the reader's tab and in no file**:
+ * НСИ's terms forbid passing on a figure worked out from theirs, so a download
+ * is built from the payload as it came (`docs/legal.md` §НСИ).
+ *
+ * @param {object|null} houseMarket
+ * @param {object|null} nsiHousing
+ * @returns {object|null}
+ */
+export function newestHousing(houseMarket, nsiHousing) {
+  if (!houseMarket || !nsiHousing) return houseMarket ?? null;
+  const { deals, value, avg_deal_eur: average, price_index: index } = houseMarket;
+  const soldChange = nsiHousing.national_deals_yoy ?? null;
+  const paidChange = nsiHousing.national_value_yoy ?? null;
+  const priceChange = nsiHousing.national_price_index_yoy ?? null;
+
+  const sold = carriedPast(deals, soldChange);
+  const paid = carriedPast(value, paidChange);
+  const soldAt = (quarter) => sold[quarter] ?? deals?.series_by_period?.[quarter];
+  const paidAt = (quarter) => paid[quarter] ?? value?.series_by_period?.[quarter];
+  // A quarter of sales is the count and the sum together, since the page divides
+  // one by the other. Either may be Eurostat's own already: their sums come out
+  // about a week after their counts, and the page may not step back meanwhile.
+  const quarters = Object.keys(soldChange?.series_by_period ?? {})
+    .filter((q) => q > (houseMarket.ref_period ?? "") && soldAt(q) && paidAt(q))
+    .sort();
+  const only = (rows) =>
+    Object.fromEntries(quarters.filter((q) => rows[q]).map((q) => [q, rows[q]]));
+  const averages = Object.fromEntries(
+    quarters
+      .filter((q) => !average?.series_by_period?.[q])
+      .map((q) => [
+        q,
+        Object.fromEntries(PURCHASES.map((kind) => [kind, paidAt(q)[kind] / soldAt(q)[kind]])),
+      ])
+  );
+  const averaged = withCarried(
+    average,
+    averages,
+    CARRIED_STEPS.average,
+    paidChange?.source_url ?? null
+  );
+  return {
+    ...houseMarket,
+    ref_period: quarters.at(-1) ?? houseMarket.ref_period,
+    deals: deals && {
+      ...withCarried(deals, only(sold), CARRIED_STEPS.deals, soldChange?.source_url),
+      announced: soldChange,
+    },
+    value: withCarried(value, only(paid), CARRIED_STEPS.value, paidChange?.source_url),
+    avg_deal_eur:
+      averaged === average
+        ? average
+        : {
+            ...averaged,
+            derived_from_api_urls: [
+              ...(average.derived_from_api_urls ?? []),
+              ...[soldChange?.source_url, paidChange?.source_url].filter(Boolean),
+            ],
+          },
+    price_index: withCarried(
+      index,
+      carriedPast(index, priceChange),
+      CARRIED_STEPS.index,
+      priceChange?.source_url
+    ),
+  };
+}
+
+/**
+ * Whether a series' reading at `period` is ours, carried past the publisher's
+ * last one, rather than a figure they printed.
+ *
+ * @param {{carried?: {after: string}|null}|null} series
+ * @param {string} period
+ */
+export const isCarried = (series, period) =>
+  Boolean(series?.carried) && String(period) > series.carried.after;
+
 /**
  * How much changed hands, and how that compares with a year earlier.
  *
@@ -97,9 +236,12 @@ function sourced(value, block, extra = {}) {
  * that states which quarter it is describing. Reading the maximum key instead
  * would silently report a quarter the gates never looked at.
  *
+ * The change is НСИ's own where they have announced the quarter, and otherwise
+ * ours, worked out from the two counts: `method` says which.
+ *
  * @param {object|null} houseMarket
- * @returns {{period: string|null, deals: SourcedFigure, newBuild: number|null,
- *            existing: number|null, changePct: SourcedFigure}}
+ * @returns {{period: string|null, deals: SourcedFigure, carried: object|null,
+ *            newBuild: number|null, existing: number|null, changePct: SourcedFigure}}
  */
 export function marketVolume(houseMarket) {
   const block = houseMarket?.deals ?? null;
@@ -107,8 +249,10 @@ export function marketVolume(houseMarket) {
   const series = block?.series_by_period ?? {};
   const { count, changePct: yoy } = dealsAtQuarter(series, period ?? "");
   const at = series?.[period ?? ""] ?? {};
+  const said = block?.announced?.series_by_period?.[period ?? ""] ?? null;
   return {
     period,
+    carried: isCarried(block, period ?? "") ? block.carried : null,
     deals: sourced(count, block, { refPeriod: period }),
     newBuild: Number.isFinite(at.new) ? at.new : null,
     existing: Number.isFinite(at.existing) ? at.existing : null,
@@ -116,17 +260,19 @@ export function marketVolume(houseMarket) {
     // dwellings move differently in volume and the split is why the payload
     // carries them apart. One year-on-year figure for the total leaves the
     // table's other two rows to be read as though they had not moved.
-    changeNewPct: dealsAtQuarter(series, period ?? "", "new").changePct,
-    changeExistingPct: dealsAtQuarter(series, period ?? "", "existing").changePct,
-    changePct: sourced(yoy, block, {
-      refPeriod: period,
-      method:
-        "This quarter's dwelling count against the same quarter one year " +
-        "earlier, both as published. Year-on-year rather than against last " +
-        "quarter, because transactions have a seasonal shape and a " +
-        "quarter-on-quarter fall would partly measure the calendar.",
-      derivedFrom: block?.api_url ? [block.api_url] : null,
-    }),
+    changeNewPct: said?.new ?? dealsAtQuarter(series, period ?? "", "new").changePct,
+    changeExistingPct: said?.existing ?? dealsAtQuarter(series, period ?? "", "existing").changePct,
+    changePct: said
+      ? sourced(said.total, block.announced, { refPeriod: period })
+      : sourced(yoy, block, {
+          refPeriod: period,
+          method:
+            "This quarter's dwelling count against the same quarter one year " +
+            "earlier, both as published. Year-on-year rather than against last " +
+            "quarter, because transactions have a seasonal shape and a " +
+            "quarter-on-quarter fall would partly measure the calendar.",
+          derivedFrom: block?.api_url ? [block.api_url] : null,
+        }),
   };
 }
 
@@ -138,7 +284,7 @@ export function marketVolume(houseMarket) {
  * it is built from are rendered beside it rather than left in the payload.
  *
  * @param {object|null} houseMarket
- * @returns {{period: string|null, avg: SourcedFigure, newBuild: number|null,
+ * @returns {{period: string|null, carried: object|null, avg: SourcedFigure, newBuild: number|null,
  *            existing: number|null, totalValue: number|null, deals: number|null}}
  */
 export function marketAverageDeal(houseMarket) {
@@ -147,6 +293,7 @@ export function marketAverageDeal(houseMarket) {
   const at = block?.series_by_period?.[period ?? ""] ?? {};
   return {
     period,
+    carried: isCarried(block, period ?? "") ? block.carried : null,
     avg: sourced(at.total, houseMarket?.value ?? null, {
       refPeriod: period,
       method: block?.method ?? null,
@@ -515,8 +662,12 @@ export function plotSeries(entries, { reference = null } = {}) {
  * @param {{reference?: number|null, unit?: string|null}} [opts]
  */
 function sourcedSeries(entries, block, opts = {}) {
+  const plotted = plotSeries(entries, opts);
   return {
-    ...plotSeries(entries, opts),
+    ...plotted,
+    // Only where the series does run past its publisher's last quarter: a line
+    // cut short of it (`marketSupply`) is all the publisher's own.
+    carried: isCarried(block, plotted.to ?? "") ? block.carried : null,
     sourceUrl: block?.source_url ?? null,
     apiUrl: block?.api_url ?? null,
     dataset: block?.dataset ?? null,
@@ -535,6 +686,16 @@ function sourcedSeries(entries, block, opts = {}) {
  */
 const inMillions = (entries) =>
   Object.fromEntries(Object.entries(entries ?? {}).map(([key, value]) => [key, value / 1e6]));
+
+/** The month a quarter ends with: 2026-Q3 closes with 2026-09. */
+export const closingMonth = (quarter) =>
+  `${quarter.slice(0, 4)}-${String(3 * Number(quarter.slice(-1))).padStart(2, "0")}`;
+
+/** The month a year closing with `month` opens with: 2025-10 for 2026-09. */
+const openingMonth = (month) => {
+  const [year, m] = month.split("-").map(Number);
+  return m === 12 ? `${year}-01` : `${year - 1}-${String(m + 1).padStart(2, "0")}`;
+};
 
 /** One field lifted out of a `{period: {total, new, existing}}` map. */
 function field(series, name) {
@@ -737,7 +898,7 @@ export function marketAverageDealSeries(houseMarket, purchase = "existing") {
  * the monthly new business. The division happens in the reader's own tab
  * because no file here may hold a second publisher's number (`docs/legal.md`).
  *
- * `net` is БНБ's book at one December against the December before it, so
+ * `net` is БНБ's book at one month-end against the same month a year before, so
  * everything repaid is already out of it; it reaches back to the first year
  * Eurostat's value cube covers whole and goes below zero in a year the book
  * shrank. `gross` is every euro ЕЦБ record as lent on a new home loan, less the
@@ -752,9 +913,10 @@ export function marketAverageDealSeries(houseMarket, purchase = "existing") {
  * the reach-back that is the longer line's whole point, so the window is the
  * union and each line carries where it starts inside it.
  *
- * **Whole calendar years only.** Three quarters of spending under twelve months
- * of lending is a share wrong by the missing quarter, with every digit published
- * and nothing on the picture to say the two windows differ.
+ * **Twelve months that end with a quarter, on both sides of the division**, and
+ * the newest quarter's year rather than the last whole calendar one. Three
+ * quarters of spending under twelve months of lending would be a share wrong by
+ * the missing quarter, with nothing on the picture to say the windows differ.
  *
  * @param {object|null} houseMarket
  * @param {object|null} credit
@@ -762,10 +924,10 @@ export function marketAverageDealSeries(houseMarket, purchase = "existing") {
  */
 export function marketBorrowedShare(houseMarket, credit, mortgage) {
   const value = houseMarket?.value ?? null;
-  const paid = inMillions(completeYearTotals(field(value?.series_by_period, "total"), 4));
+  const paid = inMillions(trailingYearTotals(field(value?.series_by_period, "total"), 4));
 
   const book = credit?.outstanding ?? null;
-  const net = sharePctByKey(yearEndGrowth(book?.volume_by_period?.housing), paid);
+  const net = sharePctByKey(trailingYearGrowth(book?.volume_by_period?.housing), paid);
 
   const volume = mortgage?.new_business?.monthly_volume ?? null;
   const split = mortgage?.new_business_split ?? null;
@@ -773,7 +935,7 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
   // months before the changeover in leva, and a series that still carried them
   // would draw that half 1.96 times too high against a euro denominator.
   const inEuro = volume?.currency === "EUR" ? volume.series_by_period : null;
-  const lent = completeYearTotals(lessSharePct(inEuro, split?.renegotiated_share_by_period), 12);
+  const lent = trailingYearTotals(lessSharePct(inEuro, split?.renegotiated_share_by_period), 12);
   const gross = sharePctByKey(lent, paid);
 
   const axis = [...new Set([...Object.keys(net), ...Object.keys(gross)])].sort();
@@ -782,15 +944,25 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
     return { ...series, span: axis.length, offset: axis.indexOf(series.from ?? "") };
   };
 
-  // The newest year BOTH counts have, as the two ends of one answer. A year only
-  // one of them reaches is in the numbers table and not in the sentence: "between
-  // 56 and 78" over two different years is a range nobody measured.
+  // The newest year BOTH counts have, as the two ends of one answer. One that
+  // only one of them reaches is in the numbers table and not in the sentence:
+  // "between 56 and 78" over two different years is a range nobody measured.
   const both = axis.filter((y) => Number.isFinite(net[y]) && Number.isFinite(gross[y])).at(-1);
   const ends = both ? [net[both], gross[both]].sort((a, b) => a - b) : null;
 
   return {
     axis,
-    between: ends ? { period: both, low: ends[0], high: ends[1] } : null,
+    // The year's first and last month, which is how a sentence names it: the
+    // quarter's own months would say the share is of those three.
+    between: ends
+      ? {
+          period: both,
+          opens: openingMonth(closingMonth(both)),
+          closes: closingMonth(both),
+          low: ends[0],
+          high: ends[1],
+        }
+      : null,
     // Attributed to the VALUE cube, which is the denominator of both lines and
     // the only block among the four carrying a page a reader can browse. Each
     // lender's own file is cited beside it rather than folded in: the claim is
@@ -805,9 +977,13 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
     // ONE disclosure for one chart, so the queries travel together. Split per
     // line it would be two `p.ours` blocks three paragraphs apart, each
     // discharging half of a licence condition on one picture.
-    derivedFrom: [value?.api_url, book?.source_url, volume?.source_url, split?.source_url].filter(
-      Boolean
-    ),
+    derivedFrom: [
+      value?.api_url,
+      paid[value?.carried?.to ?? ""] ? value.carried.url : null,
+      book?.source_url,
+      volume?.source_url,
+      split?.source_url,
+    ].filter(Boolean),
     lenderUrls: { net: book?.source_url ?? null, gross: volume?.source_url ?? null },
     // The changeover the copy names, from the payload that did the converting.
     convertedBefore: inEuro ? (volume.converted_before ?? null) : null,
@@ -1345,12 +1521,104 @@ function supplyQuarter(block) {
 }
 
 /**
+ * The permits' newest quarter: Eurostat's own change, or for the weeks НСИ are a
+ * quarter ahead, the change between two of НСИ's counts.
+ *
+ * @param {object|null} permits  Eurostat's block
+ * @param {object|null} counted  НСИ's
+ */
+function permitsQuarter(permits, counted) {
+  const theirs = supplyQuarter(permits);
+  const period = counted?.ref_period ?? null;
+  if (!period || period <= (theirs.period ?? "")) return theirs;
+  const counts = counted.series_by_period ?? {};
+  return {
+    period,
+    index: sourced(null, permits, { refPeriod: period }),
+    changePct: sourced(changePct(counts[period], counts[quarterYearAgo(period) ?? ""]), counted, {
+      refPeriod: period,
+      method: "This quarter's permits against the same quarter one year earlier, both НСИ's.",
+      derivedFrom: [counted.source_url],
+    }),
+    flag: null,
+  };
+}
+
+/** Dwellings as thousands of them, the unit of Eurostat's yearly count. */
+const inThousands = (count) => (Number.isFinite(count) ? count / 1000 : null);
+
+/**
+ * Permits by year, with the year still running as far as it has got.
+ *
+ * Eurostat's yearly count comes out once the year is over, so on its own the
+ * chart ends a year behind the news. НСИ count each quarter about a month after
+ * it, and theirs carry the picture on: `value` is the whole year where one is
+ * out, and `sofar` the quarters the newest year has reached, **in every year**,
+ * because nine months under a column of twelve read as a collapse.
+ *
+ * A year НСИ's sheet does not reach back to is split by Eurostat's own quarterly
+ * index of the same permits. Once НСИ have the fourth quarter the year is whole
+ * and nothing is split.
+ *
+ * @param {object|null} permits  `house_market.json`'s block
+ * @param {object|null} counted  `nsi_housing.json`'s block
+ */
+function permitsByYear(permits, counted) {
+  const annual = permits?.annual ?? null;
+  const counts = counted?.series_by_period ?? {};
+  const newest = /^(\d{4})-Q([1-4])$/.exec(counted?.ref_period ?? "");
+  const published = annual?.dwellings_thousands_by_year ?? {};
+  const inYears = (totals) =>
+    Object.fromEntries(Object.entries(totals).map(([year, n]) => [year, inThousands(n)]));
+
+  const wholeYears = { ...inYears(firstQuartersTotals(counts, 4)), ...published };
+  const lastWhole = Object.keys(wholeYears).sort().at(-1) ?? "";
+  const quarters = newest && newest[1] > lastWhole ? Number(newest[2]) : 4;
+  const nsiSofar = inYears(firstQuartersTotals(counts, quarters));
+  const year = quarters < 4 && nsiSofar[newest[1]] ? newest[1] : null;
+
+  const share = sharePctByKey(
+    firstQuartersTotals(permits?.series_by_period, quarters),
+    firstQuartersTotals(permits?.series_by_period, 4)
+  );
+  const sofar = year
+    ? {
+        ...Object.fromEntries(
+          Object.keys(published)
+            .filter((y) => Number.isFinite(share[y]))
+            .map((y) => [y, (published[y] * share[y]) / 100])
+        ),
+        ...nsiSofar,
+      }
+    : {};
+  const yearAgo = year ? (nsiSofar[String(Number(year) - 1)] ?? null) : null;
+  return {
+    whole: wholeYears,
+    // The years whose total is НСИ's four quarters added up, still ahead of
+    // Eurostat's own: the source line owes them the name.
+    ahead: Object.keys(wholeYears).filter((y) => !(y in published)),
+    running: year
+      ? {
+          year,
+          quarters,
+          value: sofar[year],
+          yearAgo,
+          changePct: changePct(sofar[year], yearAgo),
+          byYear: sofar,
+          derivedFrom: [counted?.source_url, annual?.api_url, permits?.api_url].filter(Boolean),
+        }
+      : null,
+  };
+}
+
+/**
  * The supply behind the prices: how many dwellings were given a permit, and
  * how what building one costs moved against what a new one sells for.
  *
- * **The count is the annual cube's, in thousands, dated by its own year**; the
- * quarterly index only says which way the newest quarter went, through
- * Eurostat's own rate on a year earlier, because the raw series is seasonal.
+ * **The yearly count is the annual cube's, in thousands, and the year still
+ * running is НСИ's quarters** (`permitsByYear`). The newest quarter alone comes
+ * with Eurostat's own rate on a year earlier, because permits are seasonal and
+ * lumpy: one quarter's fall can sit inside a year that has barely moved.
  *
  * **Cost against price is the one figure here that is ours.** Eurostat put
  * construction cost on 2021 and house prices on 2015, so the new-dwelling
@@ -1359,17 +1627,19 @@ function supplyQuarter(block) {
  * total: an existing flat's price has no construction cost in it.
  *
  * @param {object|null} houseMarket
+ * @param {object|null} [nsiHousing]
  */
-export function marketSupply(houseMarket) {
+export function marketSupply(houseMarket, nsiHousing = null) {
   const permits = houseMarket?.building_permits ?? null;
   const annual = permits?.annual ?? null;
+  const counted = nsiHousing?.building_permits ?? null;
+  const byYear = permitsByYear(permits, counted);
+  const running = byYear.running;
   const cost = houseMarket?.construction_cost ?? null;
   const prices = houseMarket?.price_index ?? null;
 
   const baseYear = cost?.base_year ?? null;
-  const yearly = sourcedSeries(annual?.dwellings_thousands_by_year, annual, {
-    unit: annual?.unit,
-  });
+  const yearly = sourcedSeries(byYear.whole, annual, { unit: annual?.unit });
   const newBuild = rebaseToYear(field(prices?.series_by_period, "new"), baseYear) ?? {};
   const costSeries = cost?.series_by_period ?? {};
   const shared = Object.keys(costSeries)
@@ -1399,9 +1669,28 @@ export function marketSupply(houseMarket) {
   ];
   const since = (line) => changePct(line.latest?.value, 100);
 
+  const quarter = permitsQuarter(permits, counted);
   return {
     permits: {
-      ...supplyQuarter(permits),
+      ...quarter,
+      // The newest quarter's own count, where НСИ's is for the quarter the rate
+      // beside it is about.
+      count: sourced(counted?.series_by_period?.[quarter.period ?? ""], counted, {
+        refPeriod: quarter.period,
+      }),
+      running,
+      // What the chart draws: every whole year, and the running one as far as
+      // it has got. `running.byYear` is the part of each column drawn solid.
+      drawn: sourcedSeries(
+        running ? { ...byYear.whole, [running.year]: running.value } : byYear.whole,
+        annual,
+        { unit: annual?.unit }
+      ),
+      counted: {
+        refPeriod: counted?.ref_period ?? null,
+        sourceUrl: counted?.source_url ?? null,
+        years: byYear.ahead,
+      },
       annual: {
         ...yearly,
         flags: flagsFor(annual?.status_by_year, null),
@@ -1782,7 +2071,7 @@ export function marketFirstScreen({
   payroll = null,
 } = {}) {
   const nominal = marketEuComparison(houseMarket, EU_NEIGHBOUR).nominal.rankings.year;
-  const deal = marketAverageDeal(houseMarket);
+  const deal = marketAverageDeal(newestHousing(houseMarket, nsiHousing));
   const afford = marketCityAffordability(cityPrice, regionSalary, payroll);
   const { aar } = creditRates(mortgage);
   const aarByMonth = mortgage?.new_business?.series_by_period ?? {};
@@ -1796,7 +2085,13 @@ export function marketFirstScreen({
   const highest = afford.most;
   return {
     prices: marketHeadlinePrice(nsiHousing, houseMarket),
-    deal: { ...deal.avg, newBuild: deal.newBuild, existing: deal.existing, ours: "all" },
+    deal: {
+      ...deal.avg,
+      carried: deal.carried,
+      newBuild: deal.newBuild,
+      existing: deal.existing,
+      ours: "all",
+    },
     years: afford.capital
       ? {
           value: afford.capital.latest.value,

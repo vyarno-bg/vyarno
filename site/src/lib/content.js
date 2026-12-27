@@ -2390,8 +2390,8 @@ export const COPY = {
   },
   // While the newest month belongs to a year with no December yet.
   howYearOpen: {
-    bg: "{y} г. я няма, защото пълните данни за декември още не са излезли.",
-    en: "{y} is missing until the full December figures are out.",
+    bg: "Последната колона е за {y} г. дотук, от {from} до {to}: {pct}.",
+    en: "The last column is {y} so far, from {from} to {to}: {pct}.",
   },
   howAxisTen: {
     bg: "Десет души, наредени от най-ниската до най-високата заплата. Под всеки пише колко взима на ръка на месец.",
@@ -2640,11 +2640,15 @@ export const COPY = {
   // (`docs/legal.md`), and the working is in the section's disclosure.
   mktOurs: { bg: "наша сметка", en: "our arithmetic" },
   mktOursChange: { bg: "промяната е наша сметка", en: "the change is our arithmetic" },
-  mktOursShare: { bg: "делът е наша сметка", en: "the share is our arithmetic" },
-  mktOursSales: {
-    bg: "промяната в продажбите за страната е наша сметка",
-    en: "the change in national sales is our arithmetic",
+  mktOursLast: {
+    bg: "последното тримесечие е наша сметка",
+    en: "the last quarter is our arithmetic",
   },
+  mktOursSums: {
+    bg: "сборът по месеци е наша сметка",
+    en: "the part-year sums are our arithmetic",
+  },
+  mktOursShare: { bg: "делът е наша сметка", en: "the share is our arithmetic" },
   mktOursNewPrice: {
     bg: "числото за новите жилища е наша сметка",
     en: "the new-home line is our arithmetic",
@@ -2710,6 +2714,21 @@ export const COPY = {
   mktTblPermitsNumbers: {
     bg: "Нови жилища с разрешение за строеж, в хиляди, по години",
     en: "New homes given a building permit, in thousands, by year",
+  },
+  // The part of a year the newest one has reached, by how many quarters of it
+  // are out: a sentence, a key and a column head all say it in these words.
+  mktSofar1: { bg: "първите три месеца", en: "first three months" },
+  mktSofar2: { bg: "първите шест месеца", en: "first six months" },
+  mktSofar3: { bg: "първите девет месеца", en: "first nine months" },
+  mktSofarOf: {
+    bg: "{part} на {year} г. (предварителни данни)",
+    en: "{part} of {year} (preliminary)",
+  },
+  mktRestOfYear: { bg: "останалото до края на годината", en: "the rest of the year" },
+  mktWholeYear: { bg: "цялата година", en: "the whole year" },
+  mktChartPermitsRunning: {
+    bg: "Нови жилища с разрешение за строеж, в хиляди, по години от {from} до {to}, като {part} от всяка година са отделени. Най-много за цяла година: {peak} хил. през {peakAt}; най-малко: {low} хил. през {lowAt}. За {part} на {to}: {last} хил., а година по-рано: {before} хил.",
+    en: "New homes given a building permit, in thousands, by year from {from} to {to}, with the {part} of each year marked off. Most in a whole year: {peak} thousand in {peakAt}; fewest: {low} thousand in {lowAt}. For the {part} of {to}: {last} thousand; a year earlier: {before} thousand.",
   },
   mktChartPermits: {
     bg: "Нови жилища с разрешение за строеж, в хиляди, по години от {from} до {to}. Най-много: {peak} хил. през {peakAt}; най-малко: {low} хил. през {lowAt}; за {to}: {last} хил.",
@@ -2848,6 +2867,10 @@ export const COPY = {
   // The button names what comes down and not the format: a reader who needs a
   // table has not always met a CSV.
   takeTable: { bg: "Свали таблицата", en: "Download the table" },
+  mktFileOnly: {
+    bg: "Само данните на Евростат, {p}:",
+    en: "Eurostat's data only, {p}:",
+  },
   mktCite: { bg: "Цитирай", en: "Cite" },
   mktCited: { bg: "Копирано", en: "Copied" },
   mktCsvOurs: {
@@ -2937,6 +2960,9 @@ export const COPY = {
   mktSrcPrices: { bg: "цените", en: "prices" },
   mktSrcCityPrices: { bg: "цените по градове", en: "prices by city" },
   mktSrcCitySales: { bg: "продажбите по градове", en: "sales by city" },
+  mktSrcSales: { bg: "продажбите", en: "sales" },
+  mktSrcQuarterChange: { bg: "промяната за тримесечието", en: "the quarter's change" },
+  mktSrcPaid: { bg: "платеното общо", en: "the total paid" },
   mktSrcCrowded: { bg: "пренаселените жилища", en: "overcrowded homes" },
   mktSrcParents: { bg: "живеещите при родителите", en: "living with parents" },
   mktStockTable: { bg: "жилищата по преброяването", en: "homes at the census" },
@@ -2983,6 +3009,17 @@ export const COPY = {
   mktLateQuarter: {
     bg: "Данните за {period} са предварителни.",
     en: "The figures for {period} are preliminary.",
+  },
+  // A quarter НСИ have announced and Eurostat have yet to count. The figure is
+  // ours, so the mark on the chart, the row in the table and the disclosure
+  // each say whose, and the disclosure says from what.
+  mktKeyCarried: {
+    bg: "{p}: наша сметка от промяната, която НСИ обяви",
+    en: "{p}: our arithmetic from the change NSI announced",
+  },
+  mktCarriedNote: {
+    bg: "Числото за {p} е наша сметка. НСИ вече обяви с колко процента се е променило за една година, но не и самото число. Затова взимаме числото на Евростат за {y}, променяме го с толкова и го закръгляме. Щом Евростат публикува своето, показваме него.",
+    en: "The figure for {p} is our arithmetic. NSI has announced by what percentage it changed in a year, but not the figure itself. So we take Eurostat's figure for {y}, change it by that much and round it. Once Eurostat publishes its own, we show that.",
   },
   mktOpenDealSums: {
     bg: "виж платеното общо и броя на жилищата",
@@ -3087,15 +3124,22 @@ export const COPY = {
   mktColBorrowed: { bg: "Дял по ръста на кредитите", en: "Share by growth in lending" },
   mktColBorrowedGross: { bg: "Дял по новите кредити", en: "Share by new lending" },
   mktTblBorrowedNumbers: {
-    bg: "Каква част от платеното за жилища е от кредит, по години",
-    en: "How much of what is paid for homes is borrowed, by year",
+    bg: "Каква част от платеното за жилища е от кредит, за 12 месеца",
+    en: "How much of what is paid for homes is borrowed, over 12 months",
+  },
+  // A share over twelve months is dated by the month they end with.
+  mktYearTo: { bg: "12 месеца до {m}", en: "12 months to {m}" },
+  mktColYearTo: { bg: "12 месеца до", en: "12 months to" },
+  mktOpenYearsTo: {
+    bg: "виж данните за {n} периода от по 12 месеца",
+    en: "read the data for {n} periods of 12 months",
   },
   mktBarLoan: { bg: "от кредит", en: "borrowed" },
   mktBarMaybe: { bg: "от кредит само по единия начин на броене", en: "borrowed on one count only" },
   mktBarOwn: { bg: "останалото", en: "the rest" },
   mktBarAria: {
-    bg: "На всеки 100 €, платени за жилища през {period} г., се падат между {low} и {high} жилищни кредити.",
-    en: "For every €100 paid for homes in {period} there were between {low} and {high} of home loans.",
+    bg: "На всеки 100 €, платени за жилища от {from} до {to}, се падат между {low} и {high} жилищни кредити.",
+    en: "For every €100 paid for homes from {from} to {to} there were between {low} and {high} of home loans.",
   },
   mktKeyNew: { bg: "ново", en: "new" },
   mktKeyExisting: { bg: "старо", en: "resale" },
@@ -3587,8 +3631,8 @@ export const COPY = {
   crdEgWhence: { bg: "Жилищата, продадени през {p},", en: "Homes sold in {p}" },
   crdEgPrice: { bg: "са стрували средно {price}", en: "cost {price} on average" },
   crdEgOurs: {
-    bg: "(наша сметка по данни на Евростат). {down}% от цената трябва да са твои пари, БНБ не допуска по-малко.",
-    en: "(our arithmetic from Eurostat data). {down}% of the price has to be your own money, the least the central bank (BNB) allows.",
+    bg: "(наша сметка по данни на Евростат и НСИ). {down}% от цената трябва да са твои пари, БНБ не допуска по-малко.",
+    en: "(our arithmetic from Eurostat and NSI data). {down}% of the price has to be your own money, the least the central bank (BNB) allows.",
   },
   crdEgYours: { bg: "Напиши своята сума", en: "Type your own figure" },
   crdEgNeeds: {

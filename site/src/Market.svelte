@@ -63,6 +63,9 @@
     marketRegionPopulation,
     marketRegionPopulationLines,
     rankedWithAverages,
+    newestHousing,
+    isCarried,
+    closingMonth,
     EU_HORIZONS,
     NSI_REGISTER_YEAR,
   } from "./lib/view/market.js";
@@ -92,7 +95,7 @@
     tickAt,
     niceTicks,
     yearTicks,
-    pathOf,
+    pathParts,
     spreadLabels,
   } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
@@ -163,8 +166,15 @@
   /** A share, which takes no plus and still needs a real minus. */
   const share = (x) => percentShare(x, 1, $lang);
 
-  const volume = $derived(marketVolume(data.houseMarket));
-  const deal = $derived(marketAverageDeal(data.houseMarket));
+  /**
+   * Eurostat's sales and prices, on to the quarter НСИ have announced since.
+   * Everything drawn or said reads this; the files a reader takes read
+   * `data.houseMarket`, because НСИ's terms keep what is worked out from their
+   * figures off anything handed on (`view/market.js#newestHousing`).
+   */
+  const housing = $derived(newestHousing(data.houseMarket, data.nsiHousing));
+  const volume = $derived(marketVolume(housing));
+  const deal = $derived(marketAverageDeal(housing));
   const priceRate = $derived(marketPriceRate(data.houseMarket));
   const structure = $derived(marketStructure(data.houseMarketStructure));
   /** The sentence and the four tiles at the top, each read in `view/market.js`. */
@@ -265,8 +275,8 @@
    * new one sells for. The one figure of ours in it is the new-dwelling line
    * put on the cost index's base year (`view/market.js#marketSupply`).
    */
-  const supply = $derived(marketSupply(data.houseMarket));
-  const dealYears = $derived(marketDealInYearsOfPay(data.houseMarket, data.sectorSalary));
+  const supply = $derived(marketSupply(housing, data.nsiHousing));
+  const dealYears = $derived(marketDealInYearsOfPay(housing, data.sectorSalary));
   /**
    * Crowding and young adults at home, a row per member with the two averages
    * among them, most crowded first until a reader asks. By name the averages
@@ -345,7 +355,8 @@
       lang
     );
   const nsiNational = $derived(marketNsiNationalRate(data.nsiHousing));
-  const volumeSeries = $derived(marketVolumeSeries(data.houseMarket));
+  const nsiSales = $derived(data.nsiHousing?.national_deals_yoy ?? null);
+  const volumeSeries = $derived(marketVolumeSeries(housing));
   /**
    * Which quarter of the year the newest count belongs to.
    *
@@ -404,7 +415,7 @@
   const colW = (n) => columnW(n, CH_W);
   const xTicks = (series, most) => yearTicks(series, CH_W, most);
 
-  const path = (s, h = CH_H, grid = undefined) => pathOf(s, CH_W, h, grid);
+  const paths = (s, h = CH_H, grid = undefined) => pathParts(s, CH_W, h, grid);
 
   /**
    * Every series the page draws, and the ones it draws a table of.
@@ -419,15 +430,15 @@
    * `to`, the source lines print them, and a count written into a comment is
    * one the next backfilled quarter makes wrong with nothing to catch it.
    */
-  const indexSeries = $derived(marketPriceIndexSeries(data.houseMarket));
+  const indexSeries = $derived(marketPriceIndexSeries(housing));
   const indexRealSeries = $derived(marketPriceIndexRealSeries(data.houseMarket));
   /** What everything people buy costs together, on the same base year. */
   const general = $derived(marketGeneralPrices(data.hicpHeadline, indexSeries.baseYear));
   /** A level of an index whose base year is 100, as what 100 € of then is now. */
   const per100 = (level) => money(level);
   const flagKey = $derived(statusLettersUsed([indexSeries.flags, indexRealSeries.flags]));
-  const dealNewSeries = $derived(marketAverageDealSeries(data.houseMarket, "new"));
-  const dealExistingSeries = $derived(marketAverageDealSeries(data.houseMarket, "existing"));
+  const dealNewSeries = $derived(marketAverageDealSeries(housing, "new"));
+  const dealExistingSeries = $derived(marketAverageDealSeries(housing, "existing"));
   const overburdenSeries = $derived(marketOverburdenSeries(data.houseMarketStructure));
 
   /**
@@ -462,6 +473,34 @@
     en: `${periodLong(series.from, "en")} – ${periodLong(series.to, "en")}`,
   });
 
+  /**
+   * Whose a series is, for the line under it: its publisher as far as their own
+   * last reading, then НСИ for a quarter worked out from the change they print.
+   */
+  const whose = (series, href) => [
+    {
+      who: COPY.srcEurostat,
+      when: spanned(series.carried ? { ...series, to: series.carried.after } : series),
+      href,
+    },
+    ...(series.carried ? [announced(series.carried)] : []),
+  ];
+  /** НСИ's announcement behind a carried quarter, as one item of a source line. */
+  const announced = (carried, what = null) => ({
+    who: COPY.srcNsi,
+    when: whenMaybe(carried.to, true),
+    href: carried.url,
+    what,
+  });
+  /** What a carried quarter is, for the disclosure of the section that draws it. */
+  const carriedNote = (carried) =>
+    filled(COPY.mktCarriedNote, (lang) => ({
+      p: periodMonths(carried.to, lang),
+      y: periodMonths(carried.from, lang),
+    }));
+  /** A figure of ours carried past its publisher is about, never exactly, that. */
+  const about = (carried) => (carried ? { bg: "около ", en: "about " } : { bg: "", en: "" });
+
   /** A string's two halves with their slots filled, each language's own way. */
   const filled = (key, slots) => ({
     bg: t(key, "bg", slots("bg")),
@@ -484,7 +523,11 @@
    * not a `$derived`'s: two are in millions of euro and the third in euro, and
    * each of those is a wrong number rather than a wrong picture.
    */
-  const borrowed = $derived(marketBorrowedShare(data.houseMarket, data.credit, data.mortgage));
+  const borrowed = $derived(marketBorrowedShare(housing, data.credit, data.mortgage));
+  /** Twelve months, by the one they end with, as the period a source line prints. */
+  const yearTo = (month) => filled(COPY.mktYearTo, (lang) => ({ m: periodLong(month, lang) }));
+  /** How far into its year the newest permits have got, by the quarters out. */
+  const SOFAR = { 1: COPY.mktSofar1, 2: COPY.mktSofar2, 3: COPY.mktSofar3 };
   /** A row's bar in a ranking table, drawn 1:1 in its own small box. */
   const BAR_W = 48;
 
@@ -510,6 +553,7 @@
     return series.points.map((p) => ({
       period: p.period,
       values: [p.value, ...byPeriod.map((m) => m.get(p.period) ?? null)],
+      carried: [series, ...extra].map((one) => isCarried(one, p.period)),
       flag: series.flags?.[p.period] ?? null,
     }));
   };
@@ -621,7 +665,10 @@
    * the one publisher on this page whose terms let a file carry a column of
    * ours (`lib/reuse.js#eurostatFile`).
    */
-  const take = (spec) => eurostatFile(spec, "/market/");
+  const take = (spec) => {
+    const file = eurostatFile(spec, "/market/");
+    return file && { ...file, period: spec.period };
+  };
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -631,17 +678,25 @@
 
   /** A column of levels says in its head which year they are a hundred in. */
   const ofBase = (key) => filled(key, () => ({ year: indexSeries.baseYear }));
+  /** The files' own series, Eurostat's and nothing carried past them (`housing`). */
+  const filed = $derived({
+    index: marketPriceIndexSeries(data.houseMarket),
+    dealNew: marketAverageDealSeries(data.houseMarket, "new"),
+    dealExisting: marketAverageDealSeries(data.houseMarket, "existing"),
+    volume: marketVolumeSeries(data.houseMarket),
+    supply: marketSupply(data.houseMarket),
+  });
   const takePrices = $derived(
     take({
       file: "vyarno-house-prices",
       anchor: "prices",
       what: COPY.mktTblIndexNumbers,
-      period: spanned(indexSeries),
+      period: spanned(filed.index),
       read: readMarket,
-      source: indexSeries.sourceUrl,
-      datasets: datasetsOf([indexSeries, indexRealSeries]),
+      source: filed.index.sourceUrl,
+      datasets: datasetsOf([filed.index, indexRealSeries]),
       columns: [PERIOD, ...[COPY.mktColIndex, COPY.mktColIndexReal].map(ofBase)],
-      rows: () => periodRows(indexSeries, [indexRealSeries]),
+      rows: () => periodRows(filed.index, [indexRealSeries]),
     })
   );
   const takeEu = $derived(
@@ -672,13 +727,13 @@
       file: "vyarno-average-deal",
       anchor: "deal",
       what: COPY.mktTblDealNumbers,
-      period: spanned(dealNewSeries),
+      period: spanned(filed.dealNew),
       read: readMarket,
-      source: dealNewSeries.sourceUrl,
-      datasets: datasetsOf([dealNewSeries, dealExistingSeries]),
+      source: filed.dealNew.sourceUrl,
+      datasets: datasetsOf([filed.dealNew, filed.dealExisting]),
       columns: [PERIOD, COPY.mktColAvgNew, COPY.mktColAvgExisting],
       rows: () =>
-        periodRows(dealNewSeries, [dealExistingSeries]).map(([p, ...v]) => [
+        periodRows(filed.dealNew, [filed.dealExisting]).map(([p, ...v]) => [
           p,
           ...v.map((x) => (Number.isFinite(x) ? Math.round(x) : null)),
         ]),
@@ -690,12 +745,12 @@
       file: "vyarno-dwellings-sold",
       anchor: "volume",
       what: COPY.mktTblVolumeNumbers,
-      period: spanned(volumeSeries),
+      period: spanned(filed.volume),
       read: readMarket,
-      source: volumeSeries.sourceUrl,
-      datasets: datasetsOf([volumeSeries]),
+      source: filed.volume.sourceUrl,
+      datasets: datasetsOf([filed.volume]),
       columns: [PERIOD, COPY.mktColSold],
-      rows: () => periodRows(volumeSeries),
+      rows: () => periodRows(filed.volume),
     })
   );
   const takePti = $derived(
@@ -716,16 +771,16 @@
       file: "vyarno-building-permits",
       anchor: "supply",
       what: COPY.mktTblPermitsNumbers,
-      period: spanned(supply.permits.annual),
+      period: spanned(filed.supply.permits.annual),
       read: readMarket,
-      source: supply.permits.annual.sourceUrl,
-      datasets: datasetsOf([supply.permits.annual]),
+      source: filed.supply.permits.annual.sourceUrl,
+      datasets: datasetsOf([filed.supply.permits.annual]),
       columns: [PERIOD, COPY.mktColPermits],
-      rows: () => periodRows(supply.permits.annual),
+      rows: () => periodRows(filed.supply.permits.annual),
     })
   );
   const takeCost = $derived.by(() => {
-    const lines = supply.costAgainstPrice.lines;
+    const lines = filed.supply.costAgainstPrice.lines;
     const cost = lines.find((l) => l.key === "cost");
     const price = lines.find((l) => l.key === "newBuildPrice");
     return take({
@@ -865,12 +920,22 @@
   that is ours whole.
 -->
 {#snippet src(items, ours = null, spec = null)}
+  {@const alone = items.every((s) => s.who === COPY.srcEurostat)}
   <p class="src line">
     <span>
       {@render cited(items)}
       {#if ours}<span class="mine">· {@render both(ours)}</span>{/if}
     </span>
-    {#if spec}<TakeAway file={spec.file} csv={spec.csv} cite={spec.cite} />{/if}
+    <!-- The file is Eurostat's and ends where theirs does, so beside a chart
+         that runs on by НСИ's figures it says whose it is and up to when. -->
+    {#if spec}
+      <TakeAway
+        file={spec.file}
+        csv={spec.csv}
+        cite={spec.cite}
+        only={alone ? null : filled(COPY.mktFileOnly, (lang) => ({ p: spec.period[lang] }))}
+      />
+    {/if}
   </p>
 {/snippet}
 {#snippet cited(items)}
@@ -1087,15 +1152,19 @@
             </line>
           {/if}
         {/each}
-        {#each [...others].reverse() as l (l.key.bg)}
-          <path class="plot-line {l.cls}" d={path({ ...l.series, ...axis }, h, l.grid)} />
+        {#each [...lines].reverse() as l (l.key.bg)}
+          {@const drawn = paths({ ...l.series, ...axis }, h, l.grid)}
+          <path class="plot-line {l.cls ?? ''}" d={drawn.printed} />
+          {#if drawn.carried}
+            <path class="plot-line {l.cls ?? ''} carried" d={drawn.carried} />
+          {/if}
         {/each}
-        <path class="plot-line" d={path({ ...main, ...axis }, h)} />
         <!-- The newest reading, marked: on a plot eighty quarters wide it is a
              seven-pixel stub, and it is the one the sentence quotes. -->
         {#each lines.filter((l) => !l.cls?.includes("third")).reverse() as l (l.key.bg)}
           <circle
             class="plot-last {l.cls ?? ''}"
+            class:carried={l.series.carried}
             cx={CH_W}
             cy={yOf(l.series.points.at(-1).value, axis, h)}
             aria-hidden="true"
@@ -1129,38 +1198,79 @@
       {#if Object.values(main.flags ?? {}).some((f) => f.includes("b"))}
         <span class="key brk">{@render both(COPY.mktKeyBreak)}</span>
       {/if}
+      {@render carriedKey(lines.find((l) => l.series.carried)?.series.carried, "dot")}
     </figcaption>
   </figure>
 {/snippet}
 
+<!-- What the hollow mark at the end of a chart is, and whose figure it is. -->
+{#snippet carriedKey(carried, shape)}
+  {#if carried}
+    <span class="key carried {shape}">
+      {@render both(filled(COPY.mktKeyCarried, (lang) => ({ p: periodMonths(carried.to, lang) })))}
+    </span>
+  {/if}
+{/snippet}
+
 <!-- A column a period, from zero. `marked` tints the columns the newest one is
-     to be read against, and `key` says which those are. -->
-{#snippet barChart({ title, series, show, tick = show, aria, marked = null, key = null })}
+     to be read against, and `key` says which those are.
+
+     `sofar` splits each column at how far the newest one has got, by period:
+     that much of it is drawn solid and the rest tinted, so a year still running
+     stands beside the same months of the others. `said` reads both out. The
+     solid part is no `.plot-bar`: `readout.js` counts those, one a period. -->
+{#snippet barChart({
+  title,
+  series,
+  show,
+  tick = show,
+  aria,
+  marked = null,
+  key = null,
+  sofar = null,
+  keys = [],
+  said = readAt(series, [], show),
+})}
   {@const axis = niceTicks(series.min, series.max, 4)}
   {@const n = series.points.length}
   <figure class="chart">
     <p class="ctitle">{@render both(title)}</p>
-    <div class="plot" use:readout={reads(series, readAt(series, [], show), "column")}>
+    <div class="plot" use:readout={reads(series, said, "column")}>
       {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: v ? tick(v) : "0" })))}
       <svg class="pane" viewBox="0 0 {CH_W} {CH_H}" role="img" aria-label={aria}>
         {@render furniture(series, axis, null, CH_H)}
         {#each series.points as p, i (p.period)}
           <rect
-            class="plot-bar {marked?.(p.period) ? 'season' : ''}"
+            class="plot-bar {marked?.(p.period) || sofar ? 'season' : ''}"
+            class:carried={isCarried(series, p.period)}
             x={colX(i, n)}
             y={Math.min(yOf(p.value, axis), yOf(0, axis))}
             width={colW(n)}
             height={Math.max(0.8, Math.abs(yOf(p.value, axis) - yOf(0, axis)))}
           >
-            <title>{p.period}: {show(p.value)}</title>
+            <title>{sofar ? said(i).replace(" · ", ": ") : `${p.period}: ${show(p.value)}`}</title>
           </rect>
+          {#if sofar?.[p.period] > 0}
+            <rect
+              class="plot-part"
+              x={colX(i, n)}
+              y={yOf(sofar[p.period], axis)}
+              width={colW(n)}
+              height={yOf(0, axis) - yOf(sofar[p.period], axis)}
+              aria-hidden="true"
+            />
+          {/if}
         {/each}
         <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
       </svg>
       {@render xYears(xTicks(series))}
     </div>
-    {#if key}
-      <figcaption><span class="key season">{@render both(key)}</span></figcaption>
+    {#if key || keys.length || series.carried}
+      <figcaption>
+        {#each keys as k (k.cls)}<span class="key {k.cls}">{@render both(k.label)}</span>{/each}
+        {#if key}<span class="key season">{@render both(key)}</span>{/if}
+        {@render carriedKey(series.carried, "box")}
+      </figcaption>
     {/if}
   </figure>
 {/snippet}
@@ -1169,7 +1279,8 @@
   The same series as a table a reader can read a figure off: inside the
   section's disclosure, closed, with its own source line because it is met far
   from the chart it belongs to. `rows` come from `rowsOf`; `explain` is what a
-  reader needs in order to read THIS table, and nowhere else.
+  reader needs in order to read THIS table, and nowhere else. `format` is told
+  when a cell is ours, carried past the publisher: it has no cents to print.
 -->
 {#snippet numbersTable({ open, name, cols, rows, format, from, flagged = false, head, explain })}
   <details class="numbers">
@@ -1188,11 +1299,14 @@
         </thead>
         <tbody>
           {#each rows as r (r.period)}
-            <tr>
+            <tr class:ahead={r.ahead || r.carried?.some(Boolean)}>
               <th scope="row">
                 {#if r.label}{@render both(r.label)}{:else}{periodLong(r.period, $lang)}{/if}
+                {#if r.carried?.some(Boolean)}{@render cellPeriod(COPY.mktOurs)}{/if}
               </th>
-              {#each r.values as v, i (i)}<td class="num">{format(v, i)}</td>{/each}
+              {#each r.values as v, i (i)}
+                <td class="num">{format(v, i, Boolean(r.carried?.[i]))}</td>
+              {/each}
               {#if flagged}<td class="flag">{r.flag ?? ""}</td>{/if}
             </tr>
           {/each}
@@ -1444,13 +1558,22 @@
             old: euro(first.deal.existing, lang),
           })),
           to: "#deal",
-          items: [
-            {
-              who: COPY.srcEurostat,
-              when: when(first.deal.refPeriod),
-              href: exact(first.deal),
-            },
-          ],
+          items: first.deal.carried
+            ? [
+                announced(first.deal.carried),
+                {
+                  who: COPY.srcEurostat,
+                  when: when(first.deal.carried.from),
+                  href: exact(first.deal),
+                },
+              ]
+            : [
+                {
+                  who: COPY.srcEurostat,
+                  when: when(first.deal.refPeriod),
+                  href: exact(first.deal),
+                },
+              ],
           ours: OURS[first.deal.ours],
         })}
       {/if}
@@ -1726,14 +1849,13 @@
           }),
         })}
         {@render src(
-          [{ who: COPY.srcEurostat, when: spanned(indexSeries), href: exact(indexSeries) }],
-          null,
+          whose(indexSeries, exact(indexSeries)),
+          indexSeries.carried ? COPY.mktOursLast : null,
           takePrices
         )}
       {/if}
       <!-- One year's change, in prices and in sales, for the country, by age of
-           the home and for НСИ's six cities. The country's sales are the one
-           column of ours: НСИ publish that change by city and not for the whole. -->
+           the home and for НСИ's six cities: every cell is a change НСИ print. -->
       {#if nsiNational.value != null}
         <div
           class="scroll"
@@ -1761,14 +1883,14 @@
               </tr>
             </thead>
             <tbody>
-              {#each [[COPY.mktRowTotal, nsiNational.value, volume.changePct.value], [COPY.mktRowNew, nsiNational.newBuild, volume.changeNewPct], [COPY.mktRowExisting, nsiNational.existing, volume.changeExistingPct]] as [label, price, sales], i (i)}
+              {#each [[COPY.mktRowTotal, nsiNational.value, "total"], [COPY.mktRowNew, nsiNational.newBuild, "new"], [COPY.mktRowExisting, nsiNational.existing, "existing"]] as [label, price, kind], i (i)}
                 <tr class:mark={i === 0}>
                   <th scope="row">{@render both(label)}</th>
                   <td class="num">{pct(price)}</td>
                   <td class="num">
-                    {pct(sales)}
-                    {#if sales != null && volume.period !== nsiNational.refPeriod}
-                      {@render cellPeriod(volume.period)}
+                    {pct(nsiSales?.value_pct?.[kind])}
+                    {#if nsiSales && nsiSales.ref_period !== nsiNational.refPeriod}
+                      {@render cellPeriod(whenMaybe(nsiSales.ref_period, true))}
                     {/if}
                   </td>
                 </tr>
@@ -1793,19 +1915,17 @@
             </tbody>
           </table>
         </div>
-        {@render src(
-          [
-            {
-              who: COPY.srcNsi,
-              when: whenMaybe(first.prices.period, first.prices.preliminary),
-              what: COPY.mktSrcPrices,
-              href: nsiNational.sourceUrl,
-            },
-            { what: COPY.mktSrcCityPrices, href: cities.priceUrl },
-            { what: COPY.mktSrcCitySales, href: cities.dealsUrl },
-          ],
-          COPY.mktOursSales
-        )}
+        {@render src([
+          {
+            who: COPY.srcNsi,
+            when: whenMaybe(first.prices.period, first.prices.preliminary),
+            what: COPY.mktSrcPrices,
+            href: nsiNational.sourceUrl,
+          },
+          { what: COPY.mktSrcSales, href: nsiSales?.source_url },
+          { what: COPY.mktSrcCityPrices, href: cities.priceUrl },
+          { what: COPY.mktSrcCitySales, href: cities.dealsUrl },
+        ])}
         <p class="cap">
           <span class="l-bg">
             В таблицата с градовете цените са от обявите. Тук са от сделките, затова промяната е
@@ -1849,27 +1969,15 @@
           bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. Това общо поскъпване Евростат го смята отделно, за всички разходи на домакинствата, и не е инфлацията, която показваме другаде.`,
           en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is not the inflation we show elsewhere.`,
         })}
-        {#if volume.changePct.value != null}
-          {@render ourSum(
-            {
-              bg:
-                "промяната в продажбите за страната е броят за тримесечието спрямо броя за същото " +
-                "тримесечие година по-рано.",
-              en:
-                "the change in sales for the country is the quarter's count against the count for " +
-                "the same quarter a year earlier.",
-            },
-            volume.changePct.derivedFrom
-          )}
-        {/if}
+        {#if indexSeries.carried}{@render note(carriedNote(indexSeries.carried))}{/if}
         {@render numbersTable({
           open: countLabel(COPY.mktOpenQuarters, indexSeries.points.length),
           name: COPY.mktTblIndexNumbers,
           cols: [COPY.mktKeyHomes, COPY.mktKeyHomesReal],
           rows: rowsOf(indexSeries, [indexRealSeries]),
-          format: (v) => money(v, 2),
+          format: (v, i, carried) => (v == null ? "—" : money(v, carried ? 0 : 2)),
           flagged: true,
-          from: [{ who: COPY.srcEurostat, when: spanned(indexSeries), href: exact(indexSeries) }],
+          from: whose(indexSeries, exact(indexSeries)),
           explain: flagKey.length
             ? {
                 bg: `${COPY.mktFlagsLead.bg} ${flagKey.map((l) => FLAG_COPY[l].bg).join(" · ")}`,
@@ -2177,7 +2285,9 @@
         {@const sold = volume.changePct.value}
         <p class="answer">
           <span class="l-bg">
-            През {periodMonths(volume.period, "bg")} хората купиха <b>{fmt0(volume.deals.value)}</b>
+            През {periodMonths(volume.period, "bg")} хората купиха {about(volume.carried).bg}<b>
+              {fmt0(volume.deals.value)}
+            </b>
             жилища{#if sold != null}, {#if direction(sold) === "flat"}колкото{:else}{bgWith(
                   abs1(sold)
                 )}
@@ -2185,7 +2295,9 @@
               по-рано{/if}. От тях {fmt0(volume.newBuild)} са нови.
           </span>
           <span class="l-en">
-            In {periodMonths(volume.period, "en")} people bought <b>{fmt0(volume.deals.value)}</b>
+            In {periodMonths(volume.period, "en")} people bought {about(volume.carried).en}<b>
+              {fmt0(volume.deals.value)}
+            </b>
             homes{#if sold != null}, {#if direction(sold) === "flat"}as many as{:else}{abs1(sold)}% {direction(
                   sold
                 ) === "up"
@@ -2209,8 +2321,12 @@
             }),
           })}
           {@render src(
-            [{ who: COPY.srcEurostat, when: spanned(volumeSeries), href: exact(volume.deals) }],
-            COPY.mktOursChange,
+            whose(volumeSeries, exact(volume.deals)),
+            volumeSeries.carried
+              ? COPY.mktOursLast
+              : volume.changePct.method
+                ? COPY.mktOursChange
+                : null,
             takeVolume
           )}
         {/if}
@@ -2229,24 +2345,34 @@
               `inheritances and discounted sales between relatives are left out. The land register ` +
               `also counts land, garages, shops and offices, so its figure is bigger.`,
           })}
-          {@render ourSum(
-            {
+          {#if volume.changePct.method}
+            {@render ourSum(
+              {
+                bg:
+                  "сравняваме едно и също тримесечие в две поредни години, защото през " +
+                  "зимата и през лятото не се продава еднакво.",
+                en: "we compare the same quarter in two consecutive years, because homes do not sell equally well in winter and in summer.",
+              },
+              volume.changePct.derivedFrom
+            )}
+          {:else}
+            {@render note({
               bg:
-                "сравняваме едно и също тримесечие в две поредни години, защото през " +
-                "зимата и през лятото не се продава еднакво.",
-              en: "we compare the same quarter in two consecutive years, because homes do not sell equally well in winter and in summer.",
-            },
-            volume.changePct.derivedFrom
-          )}
+                "Промяната е на НСИ. Сравнява се едно и също тримесечие в две поредни години, " +
+                "защото през зимата и през лятото не се продава еднакво.",
+              en:
+                "The change is NSI's. It compares the same quarter in two consecutive years, " +
+                "because homes do not sell equally well in winter and in summer.",
+            })}
+          {/if}
+          {#if volume.carried}{@render note(carriedNote(volume.carried))}{/if}
           {@render numbersTable({
             open: countLabel(COPY.mktOpenQuarters, volumeSeries.points.length),
             name: COPY.mktTblVolumeNumbers,
             cols: [COPY.mktColSold],
             rows: rowsOf(volumeSeries),
             format: fmt0,
-            from: [
-              { who: COPY.srcEurostat, when: spanned(volumeSeries), href: exact(volume.deals) },
-            ],
+            from: whose(volumeSeries, exact(volume.deals)),
           })}
           {@render tables([{ what: COPY.mktColSold, href: volume.deals.sourceUrl }])}
         </details>
@@ -2265,13 +2391,14 @@
              subtraction is the reader's. -->
         <p class="answer">
           <span class="l-bg">
-            Средно <b>{euro(deal.avg.value, "bg")}</b>: {euro(deal.newBuild, "bg")} за ново и
+            През {periodMonths(deal.period, "bg")} средно <b>{euro(deal.avg.value, "bg")}</b>:
+            {euro(deal.newBuild, "bg")} за ново и
             {euro(deal.existing, "bg")} за старо. В сметката са и апартаментите в София, и къщите на село.
           </span>
           <span class="l-en">
-            On average <b>{euro(deal.avg.value, "en")}</b>: {euro(deal.newBuild, "en")} for a new home
-            and {euro(deal.existing, "en")} for a resale. That takes in flats in Sofia and village houses
-            alike.
+            In {periodMonths(deal.period, "en")} <b>{euro(deal.avg.value, "en")}</b> on average:
+            {euro(deal.newBuild, "en")} for a new home and {euro(deal.existing, "en")} for a resale. That
+            takes in flats in Sofia and village houses alike.
           </span>
         </p>
         <!-- The two lines apart, never one for the total: a mean over whatever
@@ -2293,11 +2420,7 @@
               existing: fmt0(dealExistingSeries.latest?.value),
             }),
           })}
-          {@render src(
-            [{ who: COPY.srcEurostat, when: spanned(dealNewSeries), href: exact(deal.avg) }],
-            COPY.mktOurs,
-            takeDeal
-          )}
+          {@render src(whose(dealNewSeries, exact(deal.avg)), COPY.mktOurs, takeDeal)}
         {/if}
         <details class="method">
           {@render howHead()}
@@ -2315,6 +2438,7 @@
             },
             deal.avg.derivedFrom
           )}
+          {#if deal.carried}{@render note(carriedNote(deal.carried))}{/if}
           <!-- A national figure on the gross wage, where the city table divides
                by the take-home one: named here and not on a tile, where the two
                read as one measure that contradicts itself. -->
@@ -2337,7 +2461,7 @@
             cols: [COPY.mktColAvgNew, COPY.mktColAvgExisting],
             rows: rowsOf(dealNewSeries, [dealExistingSeries]),
             format: (v) => (v == null ? "—" : money(v)),
-            from: [{ who: COPY.srcEurostat, when: spanned(dealNewSeries), href: exact(deal.avg) }],
+            from: whose(dealNewSeries, exact(deal.avg)),
           })}
           {@render numbersTable({
             open: COPY.mktOpenDealSums,
@@ -2350,7 +2474,17 @@
               [COPY.mktRowExisting, deal.existingValue, deal.existingDeals, deal.existing],
             ].map(([label, ...values]) => ({ period: label.en, label, values })),
             format: (v, i) => (i === 1 ? fmt0(v) : money(v)),
-            from: [{ who: COPY.srcEurostat, when: when(deal.period), href: exact(deal.avg) }],
+            from: deal.carried
+              ? [
+                  announced(volume.carried, COPY.mktSrcSales),
+                  announced(deal.carried, COPY.mktSrcPaid),
+                  {
+                    who: COPY.srcEurostat,
+                    when: when(deal.carried.from),
+                    href: exact(deal.avg),
+                  },
+                ]
+              : [{ who: COPY.srcEurostat, when: when(deal.period), href: exact(deal.avg) }],
           })}
           {@render tables([
             { what: COPY.mktColTotalPaid, href: deal.avg.sourceUrl },
@@ -2475,62 +2609,154 @@
           <span class="l-en">How many new homes are on the way</span>
         </h2>
         {#if supply.permits.annual.points.length > 4}
-          {@const annual = supply.permits.annual}
+          {@const { annual, running, drawn, counted, count } = supply.permits}
           {@const quarter = supply.permits.changePct}
           {@const permitsK = (v) => t(COPY.mktPermitsK, $lang, { n: fmt(v) })}
-          <p class="answer">
-            <span class="l-bg">
-              През {annual.to}&nbsp;г. разрешение за строеж получиха
-              <b>{fmt(annual.latest.value)} хил.</b> нови жилища.
-              {#if annual.latestIsMost}Това е най-много от {annual.from}&nbsp;г. насам.{:else}Най-много
-                бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)} хил.{/if}
-            </span>
-            <span class="l-en">
-              In {annual.to} building permits were issued for
-              <b>{fmt(annual.latest.value)} thousand</b>
-              new homes. {#if annual.latestIsMost}That is the most since {annual.from}.{:else}The
-                highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak.period}.{/if}
-            </span>
-          </p>
-          {#if quarter.value != null}
-            <p>
+          {@const part = running ? SOFAR[running.quarters] : null}
+          {@const ofNsi = {
+            who: COPY.srcNsi,
+            when: running
+              ? filled(COPY.mktSofarOf, (lang) => ({ part: part[lang], year: running.year }))
+              : whenMaybe(counted.refPeriod, true),
+            href: counted.sourceUrl,
+          }}
+          {@const ofEurostat = {
+            who: COPY.srcEurostat,
+            when: spanned({ from: annual.from, to: annual.refPeriod }),
+            href: exact(annual),
+          }}
+          <!-- The year so far against the same months of the one before, then
+               the newest quarter alone: said first, one quarter's fall reads as
+               the year's, and the year may have barely moved. -->
+          {#if running}
+            {@const moved = running.changePct}
+            <p class="answer">
               <span class="l-bg">
-                През {periodMonths(quarter.refPeriod, "bg")} разрешение получиха {#if direction(quarter.value) === "flat"}толкова
-                  жилища, колкото{:else}{bgWith(abs1(quarter.value))}
-                  {abs1(quarter.value)}% {direction(quarter.value) === "up" ? "повече" : "по-малко"} жилища,
-                  отколкото{/if} година по-рано.
+                През {part.bg} на {running.year}&nbsp;г. разрешение за строеж получиха
+                <b>{fmt(running.value)} хил.</b>
+                нови жилища{#if moved != null}, {#if direction(moved) === "flat"}колкото{:else}{bgWith(
+                      abs1(moved)
+                    )}
+                    {abs1(moved)}% {direction(moved) === "up" ? "повече" : "по-малко"}, отколкото{/if}
+                  за същите месеци година по-рано{/if}. За цялата {annual.to}&nbsp;г. бяха {fmt(
+                  annual.latest.value
+                )} хил.{#if annual.latestIsMost}, най-много от {annual.from}&nbsp;г. насам.{/if}
               </span>
               <span class="l-en">
-                In {periodMonths(quarter.refPeriod, "en")} permits were issued for {#if direction(quarter.value) === "flat"}as
-                  many homes as{:else}{abs1(quarter.value)}% {direction(quarter.value) === "up"
-                    ? "more"
-                    : "fewer"} homes than{/if} a year earlier.
+                In the {part.en} of {running.year} building permits were issued for
+                <b>{fmt(running.value)} thousand</b>
+                new homes{#if moved != null}, {#if direction(moved) === "flat"}as many as{:else}{abs1(
+                      moved
+                    )}% {direction(moved) === "up" ? "more" : "fewer"} than{/if} in the same months a
+                  year earlier{/if}. The whole of {annual.to} had {fmt(annual.latest.value)} thousand{#if annual.latestIsMost},
+                  the most since {annual.from}{/if}.
+              </span>
+            </p>
+          {:else}
+            <p class="answer">
+              <span class="l-bg">
+                През {annual.to}&nbsp;г. разрешение за строеж получиха
+                <b>{fmt(annual.latest.value)} хил.</b> нови жилища.
+                {#if annual.latestIsMost}Това е най-много от {annual.from}&nbsp;г. насам.{:else}Най-много
+                  бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)} хил.{/if}
+              </span>
+              <span class="l-en">
+                In {annual.to} building permits were issued for
+                <b>{fmt(annual.latest.value)} thousand</b>
+                new homes. {#if annual.latestIsMost}That is the most since {annual.from}.{:else}The
+                  highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak
+                    .period}.{/if}
+              </span>
+            </p>
+          {/if}
+          {#if quarter.value != null}
+            {@const fell = direction(quarter.value)}
+            <p>
+              <span class="l-bg">
+                Само през {periodMonths(quarter.refPeriod, "bg")} бяха {#if count.value != null}{fmt(
+                    count.value / 1000
+                  )} хил.,&nbsp;{/if}{#if fell === "flat"}колкото{:else}{bgWith(
+                    abs1(quarter.value)
+                  )}
+                  {abs1(quarter.value)}% {fell === "up" ? "повече" : "по-малко"}, отколкото{/if} година
+                по-рано.
+              </span>
+              <span class="l-en">
+                {periodMonths(quarter.refPeriod, "en")} alone had {#if count.value != null}{fmt(
+                    count.value / 1000
+                  )} thousand,&nbsp;{/if}{#if fell === "flat"}as many as{:else}{abs1(
+                    quarter.value
+                  )}% {fell === "up" ? "more" : "fewer"} than{/if} a year earlier.
               </span>
             </p>
           {/if}
           {@render barChart({
             title: COPY.mktPermitsUnit,
-            series: annual,
+            series: drawn,
             show: permitsK,
             tick: fmt0,
-            aria: t(COPY.mktChartPermits, $lang, {
-              from: at(annual.from),
-              to: at(annual.to),
-              peak: fmt(annual.peak?.value),
-              peakAt: at(annual.peak?.period),
-              low: fmt(annual.trough?.value),
-              lowAt: at(annual.trough?.period),
-              last: fmt(annual.latest?.value),
-            }),
+            sofar: running?.byYear ?? null,
+            said: running
+              ? (i) => {
+                  const { period, value } = drawn.points[i];
+                  const whole = period === running.year ? null : value;
+                  return [
+                    at(period),
+                    ...(whole === null
+                      ? []
+                      : [`${t(COPY.mktWholeYear, $lang)} ${permitsK(whole)}`]),
+                    ...(running.byYear[period] == null
+                      ? []
+                      : [`${t(part, $lang)} ${permitsK(running.byYear[period])}`]),
+                  ].join(" · ");
+                }
+              : undefined,
+            keys: running
+              ? [
+                  { cls: "part", label: part },
+                  { cls: "season", label: COPY.mktRestOfYear },
+                ]
+              : [],
+            aria: running
+              ? t(COPY.mktChartPermitsRunning, $lang, {
+                  from: at(drawn.from),
+                  to: at(drawn.to),
+                  part: t(part, $lang),
+                  peak: fmt(annual.peak?.value),
+                  peakAt: at(annual.peak?.period),
+                  low: fmt(annual.trough?.value),
+                  lowAt: at(annual.trough?.period),
+                  last: fmt(running.value),
+                  before: fmt(running.yearAgo),
+                })
+              : t(COPY.mktChartPermits, $lang, {
+                  from: at(annual.from),
+                  to: at(annual.to),
+                  peak: fmt(annual.peak?.value),
+                  peakAt: at(annual.peak?.period),
+                  low: fmt(annual.trough?.value),
+                  lowAt: at(annual.trough?.period),
+                  last: fmt(annual.latest?.value),
+                }),
           })}
           <!-- Two datasets, so two links: the yearly one does not carry the
              quarter's change. -->
           {@render src(
             [
-              { who: COPY.srcEurostat, when: spanned(annual), href: exact(annual) },
-              { who: COPY.srcEurostat, when: when(quarter.refPeriod), href: exact(quarter) },
+              ...(running || counted.years.length ? [ofNsi] : []),
+              ofEurostat,
+              ...(quarter.method
+                ? []
+                : [
+                    {
+                      who: COPY.srcEurostat,
+                      when: when(quarter.refPeriod),
+                      what: COPY.mktSrcQuarterChange,
+                      href: exact(quarter),
+                    },
+                  ]),
             ],
-            null,
+            running || counted.years.length ? COPY.mktOursSums : null,
             takePermits
           )}
           <details class="method">
@@ -2543,13 +2769,38 @@
                 `A permit is a plan: the home may be built years later or never. The count is of ` +
                 `homes in residential buildings, without halls of residence and care homes.`,
             })}
+            {#if running}
+              {@render ourSum(
+                {
+                  bg:
+                    `Евростат дава броя чак след края на годината, а НСИ на всеки три месеца. ` +
+                    `Затова за ${running.year}\u00a0г. събираме тримесечията на НСИ. За годините, ` +
+                    `които таблицата на НСИ не показва, делим годишния брой според тримесечните данни на ` +
+                    `Евростат.`,
+                  en:
+                    `Eurostat counts the permits only once the year is over, and NSI every three ` +
+                    `months. So for ${running.year} we add up NSI's quarters. For the years NSI's table ` +
+                    `does not show, we split the yearly count by Eurostat's quarterly figures.`,
+                },
+                running.derivedFrom
+              )}
+            {/if}
             {@render numbersTable({
-              open: countLabel(COPY.mktOpenYears, annual.points.length),
+              open: countLabel(COPY.mktOpenYears, drawn.points.length),
               name: COPY.mktTblPermitsNumbers,
-              cols: [COPY.mktColPermits],
-              rows: rowsOf(annual),
+              cols: running ? [part, COPY.mktWholeYear] : [COPY.mktColPermits],
+              rows: running
+                ? drawn.points.map(({ period, value }) => ({
+                    period,
+                    values: [
+                      running.byYear[period] ?? null,
+                      period === running.year ? null : value,
+                    ],
+                    ahead: period === running.year || counted.years.includes(period),
+                  }))
+                : rowsOf(drawn),
               format: (v) => fmt(v),
-              from: [{ who: COPY.srcEurostat, when: spanned(annual), href: exact(annual) }],
+              from: [...(running || counted.years.length ? [ofNsi] : []), ofEurostat],
             })}
             {@render tables([
               { what: COPY.mktTblByYear, href: annual.sourceUrl },
@@ -2616,7 +2867,10 @@
             }),
           })}
           {@render src(
-            [{ who: COPY.srcEurostat, when: spanned(costLine), href: exact(costLine) }],
+            [
+              { who: COPY.srcEurostat, when: spanned(costLine), href: exact(costLine) },
+              ...(priceLine.carried ? [announced(priceLine.carried)] : []),
+            ],
             COPY.mktOursNewPrice,
             takeCost
           )}
@@ -2633,12 +2887,13 @@
               },
               priceLine.derivedFrom
             )}
+            {#if priceLine.carried}{@render note(carriedNote(priceLine.carried))}{/if}
             {@render numbersTable({
               open: countLabel(COPY.mktOpenQuarters, costLine.points.length),
               name: COPY.mktTblCostNumbers,
               cols: [COPY.mktKeyCost, COPY.mktKeyNewPrice],
               rows: rowsOf(costLine, [priceLine]),
-              format: (v) => money(v, 2),
+              format: (v, i, carried) => money(v, carried ? 0 : 2),
               flagged: true,
               from: [
                 { who: COPY.srcEurostat, when: spanned(costLine), href: exact(costLine) },
@@ -2901,7 +3156,7 @@
          the borrowed share: the growth in the banks' loans misses what repayments
          hid, and new lending also pays for repairs and plots. -->
   {#if borrowed.between}
-    {@const { period, low, high } = borrowed.between}
+    {@const { opens, closes, low, high } = borrowed.between}
     <details class="fold" id="borrowed">
       <summary>
         <span class="dc-caret" aria-hidden="true">›</span>
@@ -2916,13 +3171,19 @@
       </summary>
       <p class="answer">
         <span class="l-bg">
-          За всички купувачи в страната заедно: на всеки 100&nbsp;€, платени за жилища през
-          {period}&nbsp;г., се падат {#if low < 0}най-много{:else}между <b>{euro(low, "bg")}</b> и{/if}
+          За всички купувачи в страната заедно: на всеки 100&nbsp;€, платени за жилища от
+          {periodLong(opens, "bg")} до {periodLong(closes, "bg")}, се падат {#if low < 0}най-много{:else}между
+            <b>
+              {euro(low, "bg")}
+            </b> и{/if}
           <b>{euro(high, "bg")}</b> жилищни кредити. Част от тях са за ремонт, парцел или строеж.
         </span>
         <span class="l-en">
-          Across all buyers in the country, for every €100 paid for homes in {period} there were {#if low < 0}at
-            most{:else}between <b>{euro(low, "en")}</b> and{/if}
+          Across all buyers in the country, for every €100 paid for homes from
+          {periodLong(opens, "en")} to {periodLong(closes, "en")} there were {#if low < 0}at most{:else}between
+            <b>
+              {euro(low, "en")}
+            </b> and{/if}
           <b>{euro(high, "en")}</b> of home loans. Some of those are for repairs, plots or self-building.
         </span>
       </p>
@@ -2952,14 +3213,20 @@
               value: money(100 - Math.round(high)),
             },
           ],
-          t(COPY.mktBarAria, $lang, { period, low: money(low), high: money(high) })
+          t(COPY.mktBarAria, $lang, {
+            from: at(opens),
+            to: at(closes),
+            low: money(low),
+            high: money(high),
+          })
         )}
       {/if}
       {@render src(
         [
-          { who: COPY.srcEurostat, when: when(period), href: exact(borrowed.net) },
-          { who: COPY.srcBnb, when: when(period), href: borrowed.lenderUrls.net },
-          { who: COPY.mktSrcEcb, when: when(period), href: borrowed.lenderUrls.gross },
+          { who: COPY.srcEurostat, when: yearTo(closes), href: exact(borrowed.net) },
+          ...(borrowed.net.carried ? [announced(borrowed.net.carried)] : []),
+          { who: COPY.srcBnb, when: yearTo(closes), href: borrowed.lenderUrls.net },
+          { who: COPY.mktSrcEcb, when: yearTo(closes), href: borrowed.lenderUrls.gross },
         ],
         COPY.mktOurs
       )}
@@ -2971,10 +3238,10 @@
             `кредити в банките, тоест отпуснатото минус погасеното. Когато хората погасяват ` +
             `повече, отколкото теглят, то пада под нулата. По-голямото е сумата на новите жилищни ` +
             `кредити, без старите, за които само е договорена нова лихва. И двете се делят на ` +
-            `платеното от домакинствата за жилища през цялата година.`,
+            `платеното от домакинствата за жилища през същото време.`,
           en:
             `The loans are counted in two ways. The smaller figure is how much the banks' home loans grew: what was lent less what was repaid. When people repay more than they borrow, it falls below zero. The bigger figure is the sum of new home loans, leaving out old ones where only a new rate was agreed. Both are divided by what households paid for homes ` +
-            `over the whole year.`,
+            `over the same time.`,
         })}
         {@render ourSum(
           {
@@ -2992,14 +3259,19 @@
           },
           borrowed.derivedFrom
         )}
+        {#if borrowed.net.carried}{@render note(carriedNote(borrowed.net.carried))}{/if}
         {@render numbersTable({
-          open: countLabel(COPY.mktOpenYears, borrowed.net.points.length),
+          open: countLabel(COPY.mktOpenYearsTo, borrowed.net.points.length),
           name: COPY.mktTblBorrowedNumbers,
+          head: COPY.mktColYearTo,
           cols: [COPY.mktColBorrowed, COPY.mktColBorrowedGross],
-          rows: rowsOf(borrowed.net, [borrowed.gross]),
+          rows: rowsOf(borrowed.net, [borrowed.gross]).map((row) => ({
+            ...row,
+            label: when(closingMonth(row.period)),
+          })),
           format: share,
           from: [
-            { who: COPY.srcEurostat, when: spanned(borrowed.net), href: exact(borrowed.net) },
+            ...whose(borrowed.net, exact(borrowed.net)),
             { who: COPY.srcBnb, when: spanned(borrowed.net), href: borrowed.lenderUrls.net },
             {
               who: COPY.mktSrcEcb,
@@ -3839,18 +4111,49 @@
     border-left: 1px dashed var(--muted);
     vertical-align: -2px;
   }
-  .key.season::before {
+  .key.season::before,
+  .key.part::before {
     background: var(--real);
     opacity: 0.42;
     height: 9px;
   }
-  .plot-bar {
+  .key.part::before {
+    opacity: 1;
+  }
+  /* Hollow, as the last bar and the last point of a line are drawn. */
+  .key.carried::before {
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--real);
+  }
+  .key.carried.dot::before {
+    border-radius: 50%;
+  }
+  .key.carried.box::before {
+    width: 14px;
+    background: var(--real-soft);
+    border-style: dashed;
+  }
+  .plot-bar,
+  .plot-part {
     fill: var(--real);
+  }
+  .plot-bar:global(.is-read) + .plot-part {
+    fill: var(--real-ink);
   }
   /* The quarters that share the newest one's place in the year: the same hue at
      less weight, because a second colour here means a second series. */
   .plot-bar.season {
     opacity: 0.42;
+  }
+  .plot-bar.carried {
+    fill: var(--real-soft);
+    stroke: var(--real);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+    vector-effect: non-scaling-stroke;
+    opacity: 1;
   }
 
   .switches {

@@ -371,6 +371,29 @@ export const pathOf = (series, w, h, { n = series.points.length, offset = 0 } = 
     .join(" ");
 
 /**
+ * A line as the two paths it is drawn in: the publisher's own readings, and the
+ * stretch carried past them (`view/market.js#newestHousing`), which starts on
+ * their last point so the line has no gap there.
+ *
+ * @param {{points: Array<{period: string, value: number}>, min: number, max: number,
+ *          carried?: {after: string}|null}} series
+ * @param {number} w
+ * @param {number} h
+ * @param {{n?: number, offset?: number}} [grid]
+ * @returns {{printed: string, carried: string|null}}
+ */
+export function pathParts(series, w, h, { n = series.points.length, offset = 0 } = {}) {
+  const { points, carried } = series;
+  const own = carried ? points.filter((p) => p.period <= carried.after).length : points.length;
+  const part = (from, to) =>
+    pathOf({ ...series, points: points.slice(from, to) }, w, h, { n, offset: offset + from });
+  return {
+    printed: part(0, own),
+    carried: own < points.length ? part(Math.max(0, own - 1), points.length) : null,
+  };
+}
+
+/**
  * The roundest number in `(below, above]`, and the one nearest the middle
  * where several are equally round.
  *
