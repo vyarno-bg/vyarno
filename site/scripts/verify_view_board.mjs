@@ -17,6 +17,7 @@ import { toolAt } from "../src/lib/nav.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { FIGURES, figuresOf } from "../src/lib/view/board.js";
 import { forPeriod } from "../src/lib/view/calendar.js";
+import { COPY } from "../src/lib/content.js";
 import { marketHeadlinePrice } from "../src/lib/view/market.js";
 import { toolFigures } from "../src/lib/view/nav.js";
 import { published } from "./published-payload.mjs";
@@ -91,6 +92,10 @@ test("a figure two places print is one figure", () => {
   assert.equal(card("mortgage").value.bg, tiles.credit.value.bg);
   assert.equal(card("prices").value.bg, tiles.market.value.bg);
   assert.equal(card("prices").points.at(-1).period, marketHeadlinePrice(SHIPPED.nsiHousing).period);
+});
+
+test("what НСИ may still correct says so on its card, as it does on /market/", () => {
+  for (const id of ["sales", "permits"]) assert.equal(card(id).mark, COPY.srcPrelim, id);
 });
 
 test("a rate stands beside the reading before it, and a level that has seasons beside its year", () => {
