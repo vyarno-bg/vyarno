@@ -391,6 +391,7 @@ const INPUT_FIELDS = {
   // one thing the home block forgets.
   earnersDirty: isBool,
   raiseDirty: isBool,
+  raiseUnit: (v) => v === "pct" || v === "eur",
   payBasis: (v) => v === "net" || v === "gross",
   anchor: (v) => v === "y1" || (isNum(v) && v >= 2000 && v <= 2100),
   rent: isAmount,
@@ -416,6 +417,8 @@ const INPUT_FIELDS = {
  * `/salary/` is not recorded as having a basket, a rent and a home.
  */
 const PAY_ONLY = "pay";
+/** What a record says by leaving it out: its raises were always per cent. */
+const UNSAID = { raiseUnit: "pct" };
 const PAY_FIELDS = Object.fromEntries(
   ["earners", "earnersDirty", "payBasis"].map((field) => [field, INPUT_FIELDS[field]])
 );
@@ -429,6 +432,7 @@ function parseInputs(raw) {
     return null;
   }
   if (!blob || typeof blob !== "object" || blob.v !== INPUTS_VERSION) return null;
+  blob = { ...UNSAID, ...blob };
   const payOnly = blob.only === PAY_ONLY;
   const saved = payOnly ? { only: PAY_ONLY } : {};
   for (const [field, isValid] of Object.entries(payOnly ? PAY_FIELDS : INPUT_FIELDS)) {
@@ -529,9 +533,16 @@ export function keepPay({ basis, amount }, convert) {
   // others back empty would delete them.
   if (typed.some((n, i) => n !== null && others[i] === null)) return;
   const amounts = [Number.isFinite(amount) ? amount : null, ...others];
+  // A raise in euros is of the side of the payslip it was typed on, and read on
+  // the other it is another raise. Better none than that.
+  const moved = saved.payBasis !== basis && saved.raiseUnit === "eur";
   writeInputs({
     ...saved,
-    earners: [first, ...rest].map((e, i) => ({ ...e, amount: amounts[i] })),
+    earners: [first, ...rest].map((e, i) => ({
+      ...e,
+      amount: amounts[i],
+      raiseText: moved ? "" : e.raiseText,
+    })),
     earnersDirty: amounts.some((n) => n !== null),
     payBasis: basis,
   });

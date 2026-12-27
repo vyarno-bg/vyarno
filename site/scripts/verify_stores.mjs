@@ -120,6 +120,7 @@ const SAVED = {
   earners: [{ amount: 1500, raiseText: "3,5" }],
   earnersDirty: true,
   raiseDirty: true,
+  raiseUnit: "pct",
   payBasis: "net",
   anchor: "y1",
   rent: 600,
@@ -526,6 +527,22 @@ test("a pay typed on another page goes into the one record, and only while asked
       { amount: 500, raiseText: "" },
     ],
   });
+  // A raise in euros was of the side it was typed on: 40 in hand is not 40 on
+  // the contract, and the record has nothing to convert it by.
+  mod.writeInputs({ ...SAVED, raiseUnit: "eur" });
+  mod.keepPay({ basis: "net", amount: 1600 }, halve);
+  assert.equal(mod.readInputs().earners[0].raiseText, "3,5", "a raise went with its own pay");
+  mod.keepPay(typed, halve);
+  assert.equal(mod.readInputs().earners[0].raiseText, "", "a raise in hand was read as a gross");
+  mod.writeInputs({
+    ...SAVED,
+    payBasis: "gross",
+    earners: [
+      { amount: 2000, raiseText: "3,5" },
+      { amount: 500, raiseText: "" },
+    ],
+  });
+
   // With no law on the page to convert it by, the second income stays as it
   // was rather than being written back empty.
   mod.keepPay({ basis: "net", amount: 900 }, () => [null]);
@@ -675,6 +692,14 @@ test("a saved official basket reads back as the preset, and restores as today's"
   assert.deepEqual(restoredBasket(saved, cats).weights, live);
 });
 
+test("a record that names no unit for its raise holds a per cent", async () => {
+  const { raiseUnit, ...older } = SAVED;
+  assert.equal(raiseUnit, "pct");
+  const raw = JSON.stringify({ ...older, v: 1 });
+  const { mod } = await loadStores({ storage: fakeStorage({ vyarno_inputs: raw }) });
+  assert.deepEqual(mod.readInputs(), SAVED);
+});
+
 test("one junk field is enough to refuse the whole snapshot", async () => {
   // Field by field would leave a page half describing the reader with nothing
   // saying which half — so every field is checked and any failure drops all of
@@ -684,6 +709,7 @@ test("one junk field is enough to refuse the whole snapshot", async () => {
     earners: [{ amount: "1500", raiseText: "3" }],
     earnersDirty: "yes",
     raiseDirty: 1,
+    raiseUnit: "лв",
     payBasis: "brutto",
     anchor: 1999,
     rent: "600",

@@ -1660,6 +1660,23 @@ export function householdNetRaisePct({ basis = "net", amounts, raises }, params)
   return 100 * (now / before - 1);
 }
 
+/**
+ * A raise named in euros, as a per cent of the pay BEFORE it.
+ *
+ * The pay typed is today's and holds the raise already, so 40 on a pay of 750
+ * is 5.63% and not the 5.33% that 40 of 750 comes to: the short way is always
+ * too low. A cut is a negative raise. NaN where there is no pay to take it
+ * from, or the raise is the whole of it.
+ *
+ * @param {number} raise   euros a month
+ * @param {number|null|undefined} amount  the pay now, on the same side of the payslip
+ */
+export function raisePctOf(raise, amount) {
+  const now = Number(amount);
+  const before = now - raise;
+  return now > 0 && before > 0 ? 100 * (now / before - 1) : NaN;
+}
+
 // ---------------------------------------------------------------------------
 // THE TAX WEDGE — what "flat tax" leaves out (the tax wedge)
 // ---------------------------------------------------------------------------

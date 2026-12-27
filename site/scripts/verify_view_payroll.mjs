@@ -31,6 +31,7 @@ import {
   netsOf,
   keptIncome,
   convertPay,
+  convertRaises,
   householdRaise,
   payrollInForce,
   payrollNotice,
@@ -47,6 +48,7 @@ import {
   percentile,
   bgNetSalary,
   payrollParams,
+  raisePctOf,
   BG_CONTRIB_LINES,
 } from "../src/lib/mirror.js";
 import { published } from "./published-payload.mjs";
@@ -537,6 +539,27 @@ test("flipping the basis converts in place, so no result on the page moves", () 
   const high = convertPay({ basis: "net", amounts: [4000] }, PAYROLL)[0] / 4000;
   assert.ok(low > high, `the conversion is a flat ${low.toFixed(4)}× at every salary`);
   assert.ok(near(bgNetSalary(asGross[0], params).net, net[0], 0.01));
+});
+
+test("flipping the basis takes a raise in euros with it, so the verdict stands", () => {
+  if (!PAYROLL) return;
+  const net = { basis: "net", amounts: [750, null, 1200] };
+  const typed = [40, 25, NaN];
+  const gross = { basis: "gross", amounts: convertPay(net, PAYROLL) };
+  const raises = convertRaises(net, typed, PAYROLL);
+  assert.ok(raises[0] > 40, `40 in hand is ${raises[0]} on the contract`);
+  // An empty box and an unsaid raise have nothing to convert.
+  assert.deepEqual(raises.slice(1), [25, NaN]);
+  const one = (pay, euros) =>
+    householdRaise({
+      pay: { ...pay, amounts: pay.amounts.slice(0, 1) },
+      raises: [raisePctOf(euros[0], pay.amounts[0])],
+      payroll: PAYROLL,
+    }).pct;
+  assert.ok(near(one(gross, raises), one(net, typed), 0.01), "the flip moved the raise");
+  assert.ok(Math.abs(one(gross, typed) - one(net, typed)) > 1, "and left alone it would have");
+  // No law on the page converts nothing.
+  assert.deepEqual(convertRaises(net, typed, null), typed);
 });
 
 test("householdRaise answers only when every income has answered", () => {

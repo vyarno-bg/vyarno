@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { READY, openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 import { furthestRow, payrollToday, published } from "./published-payload.mjs";
 import { COPY, PRESETS } from "../src/lib/content.js";
-import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
+import { integer, number, parseDecimal, percentSigned, periodLong } from "../src/lib/format.js";
 import {
   bgNetSalary,
   homeYears,
@@ -1124,6 +1124,41 @@ test("a card with an empty box says what it would say, and never whose", { skip 
   });
 });
 
+test("a raise is said in euros, and in per cent on request", { skip }, async () => {
+  // «Вдигнаха ми с 40 €» is what a person was told, and the per cent is of the
+  // 710 € they had before it. With no pay there is nothing to take it of, so
+  // the card asks for one rather than measuring it on the example wage.
+  await withApp(async (page, errors) => {
+    const raise = card(page, "raise");
+    await page.locator("#inRaise").fill("40");
+    await page.waitForTimeout(300);
+    assert.equal(await raise.locator(".rr-v").count(), 0, "40 € of nobody's pay");
+    assert.match(await said(raise.locator(".r-row")), new RegExp(COPY.raiseNoSalary.bg));
+
+    await page.locator("#inSalary").fill("750");
+    await page.waitForTimeout(300);
+    const row = () => said(raise.locator(".r-row"));
+    assert.match(await row(), /заплатата ти: \+5,6% · /);
+    const pocket = await raise.locator(".rr-v").innerText();
+
+    // The other side of the payslip is the same raise, on both boxes.
+    await page.getByRole("button", { name: /^бруто$/i }).click();
+    await page.waitForTimeout(300);
+    const flipped = parseDecimal(await page.locator("#inRaise").inputValue());
+    assert.ok(flipped > 45, `40 in hand is still ${flipped} on the contract`);
+    assert.equal(await raise.locator(".rr-v").innerText(), pocket, "the flip moved the verdict");
+    await page.getByRole("button", { name: /^на ръка$/i }).click();
+    assert.equal(await page.locator("#inRaise").inputValue(), "40", "the raise crept");
+
+    // Who typed 40 meant 40: the unit is what changes, and not the digits.
+    await page.getByRole("button", { name: COPY.raiseInPct.bg }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#inRaise").inputValue(), "40");
+    assert.match(await row(), /заплатата ти: \+40,0% · /);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
 test("no amount in the calculator is separated from its unit", { skip }, async () => {
   // «≈ €13/ мес», because the slash closed a <span> and the unit opened the
   // next one on the following source line, and Svelte renders that newline as
@@ -1529,6 +1564,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
   const read = async (page, errors) => {
     await page.locator(".seg.basis button").nth(1).click();
     await page.locator("#inSalary").fill(String(GROSS));
+    await page.getByRole("button", { name: COPY.raiseInPct.bg }).click();
     await page.locator("#inRaise").fill(String(RAISE));
     await page.locator("#inRent").fill(String(RENT));
     await page.locator(`[data-preset="${preset}"]`).click();

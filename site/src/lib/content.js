@@ -755,6 +755,16 @@ export const COPY = {
     bg: "Тук трябва процент. Напиши само числото, например 5 или 5,5. Ако заплатата е намаляла, сложи минус отпред.",
     en: "A percentage goes here. Type the number alone, for example 5 or 5.5. If the pay went down, put a minus in front.",
   },
+  fieldNotRaise: {
+    bg: "Тук трябва сума в евро. Напиши само числото, например 40. Ако заплатата е намаляла, сложи минус отпред.",
+    en: "A sum in euros goes here. Type the number alone, for example 40. If the pay went down, put a minus in front.",
+  },
+  // `mirror.js#raisePctOf`: with nothing left of the pay before it, a raise is
+  // no per cent of anything.
+  fieldRaiseAll: {
+    bg: "Увеличението излиза колкото цялата заплата или повече. Провери двете числа.",
+    en: "The raise comes to the whole pay or more. Check both numbers.",
+  },
   // `mirror.js#householdNetRaisePct` treats −100% and below as unanswered, so
   // the row asks for a raise again while one is sitting in the box.
   fieldRaiseFloor: {
@@ -888,12 +898,12 @@ export const COPY = {
   // After the name of a figure that starts on that day (`labelFrom`).
   payrollFrom: { bg: "от {from}", en: "from {from}" },
   raiseLabel: {
-    bg: "С колко % ти вдигнаха заплатата за 12 месеца?",
-    en: "By what % has your pay gone up in 12 months?",
+    bg: "С колко ти вдигнаха заплатата за 12 месеца?",
+    en: "How much has your pay gone up in 12 months?",
   },
   raiseSince: {
-    bg: "С колко % ти вдигнаха заплатата от края на {y} г. насам?",
-    en: "How many % has your pay gone up since the end of {y}?",
+    bg: "С колко ти вдигнаха заплатата от края на {y} г. насам?",
+    en: "How much has your pay gone up since the end of {y}?",
   },
   // One raise per income, because a household's rise is not one number people
   // share. The combined figure is weighted by what each earner was paid BEFORE
@@ -901,22 +911,30 @@ export const COPY = {
   // before it can be stated at all: a blank read as 0% is an invented number
   // that drags the household's figure down (P7).
   raiseLabelEarner: {
-    bg: "Заплата {n}: увеличение за 12 месеца, в %",
-    en: "Wage {n}: raise over 12 months, in %",
+    bg: "Заплата {n}: увеличение за 12 месеца",
+    en: "Wage {n}: raise over 12 months",
   },
   raiseSinceEarner: {
-    bg: "Заплата {n}: увеличение от края на {y} г. насам, в %",
-    en: "Wage {n}: raise since the end of {y}, in %",
+    bg: "Заплата {n}: увеличение от края на {y} г. насам",
+    en: "Wage {n}: raise since the end of {y}",
   },
   // «насам» is what makes these temporal: «увеличение от еврото» alone reads as
   // a raise the euro caused, which is the one claim this window may not make.
   raiseSinceEuro: {
-    bg: "С колко % ти вдигнаха заплатата от еврото насам?",
-    en: "How many % has your pay gone up since the euro?",
+    bg: "С колко ти вдигнаха заплатата от еврото насам?",
+    en: "How much has your pay gone up since the euro?",
   },
   raiseSinceEuroEarner: {
-    bg: "Заплата {n}: увеличение от еврото насам, в %",
-    en: "Wage {n}: raise since the euro, in %",
+    bg: "Заплата {n}: увеличение от еврото насам",
+    en: "Wage {n}: raise since the euro",
+  },
+  // What a screen reader hears of the «€» and the «%» beside the raise box.
+  raiseUnitGroup: { bg: "В какво пишеш увеличението", en: "What the raise is typed in" },
+  raiseInEur: { bg: "увеличение в евро на месец", en: "raise in euros a month" },
+  raiseInPct: { bg: "увеличение в проценти", en: "raise in per cent" },
+  raiseNoSalary: {
+    bg: "Напиши и заплатата си, за да сметнем колко процента е това.",
+    en: "Type your pay too, so we can work out what per cent that is.",
   },
   pocketMissingOne: {
     bg: "Напиши увеличението и за заплата {n}. Без него не можем да сметнем какво стана с парите ви.",

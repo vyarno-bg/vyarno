@@ -28,6 +28,7 @@ import {
   officialInflation,
   officialCumulativeSince2020,
   pocketReal,
+  raisePctOf,
   pocketPerMonth,
   standStillNet,
   extraPerMonth,
@@ -1216,6 +1217,26 @@ test("a household's raise is weighted by the earlier pay, not by today's", () =>
   assert.ok(near(got, 100 * (2000 / (1000 / 1.2 + 1000) - 1), 1e-9), got);
   assert.ok(got < 10, `the household's raise came back as ${got.toFixed(4)}%, the plain average`);
   assert.ok(near(got, 9.0909, 1e-3), got);
+});
+
+test("a raise in euros is a per cent of the pay before it", () => {
+  // The pay typed holds the raise already. 40 of the 750 it is now is 5.33%,
+  // and the raise was 40 on the 710 it was.
+  assert.ok(near(raisePctOf(40, 750), 100 * (40 / 710), 1e-9), raisePctOf(40, 750));
+  assert.ok(near(raisePctOf(-50, 950), -5, 1e-9), "a cut");
+  assert.equal(raisePctOf(0, 750), 0, "«нямаше увеличение» is an answer");
+  // And back through the household's own formula, to the euro typed.
+  const pct = householdNetRaisePct({ basis: "net", amounts: [750], raises: [raisePctOf(40, 750)] });
+  assert.ok(near(750 - 750 / (1 + pct / 100), 40, 1e-9), pct);
+  for (const [raise, amount] of [
+    [NaN, 750],
+    [40, null],
+    [40, undefined],
+    [750, 750],
+    [900, 750],
+    [-40, null],
+  ])
+    assert.ok(Number.isNaN(raisePctOf(raise, amount)), `${raise} on ${amount}`);
 });
 
 test("a gross raise above the ceiling is worth more than it says in the pocket", () => {
