@@ -489,12 +489,8 @@ const FIXED = [
   },
   {
     why: "a list from its top, on /kalendar/: whoever is there, it is the highest",
-    bg: ["Държавите с най-висока", "Градовете с най-висока", "Областите с най-висока"],
-    en: ["countries with the highest", "cities with the highest", "regions with the highest"],
-  },
-  {
-    why: "a rise and a fall both slow down: the sentence before it says which of them it is",
-    bg: ["Разликата намалява", "Разликата расте"],
+    bg: ["Държавите с най-висока"],
+    en: ["countries with the highest"],
   },
   {
     why: "a row of what would have to happen, and not of what did",

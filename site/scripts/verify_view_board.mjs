@@ -48,7 +48,8 @@ test("every payload named here brings its cards, whole in both languages", () =>
   assert.equal(new Set(CARDS.map(([, c]) => c.id)).size, CARDS.length, "two cards share an id");
   for (const [key, c] of CARDS) {
     for (const lang of LANGS) {
-      for (const part of ["name", "what", "draws", "when", "value"])
+      // A series is drawn, and says what it draws to whoever hears the picture.
+      for (const part of ["name", "what", "when", "value", ...(c.points ? ["draws"] : [])])
         assert.ok(c[part][lang]?.trim(), `${key}/${c.id} has no ${part} in ${lang}`);
       assert.match(c.value[lang], /\d/, `${c.id} ${lang}: «${c.value[lang]}»`);
       assert.match(c.from.href[lang], /^https:\/\//, `${c.id} cites no address in ${lang}`);
@@ -138,20 +139,19 @@ const loanAt = (series_by_period, splice = undefined) =>
 
 test("a change over a year is told by its own sign and by the one before it", () => {
   const told = (then, now) => plain(pricesAt({ "2026-Q1": then, "2026-Q2": now }).bg);
-  const dearer = "Жилищата са по-скъпи от година по-рано.";
-  const cheaper = "Жилищата са по-евтини от година по-рано.";
   const before = "през предишното тримесечие";
-  assert.equal(told(15.5, 11.8), `${dearer} Разликата намалява: ${before} беше +15,5%.`);
-  assert.equal(told(11.8, 15.5), `${dearer} Разликата расте: ${before} беше +11,8%.`);
-  assert.equal(told(-2, -5), `${cheaper} Разликата расте: ${before} беше −2,0%.`);
-  assert.equal(told(-5, -2), `${cheaper} Разликата намалява: ${before} беше −5,0%.`);
-  assert.equal(told(3, -1), `${cheaper} През предишното тримесечие промяната беше +3,0%.`);
+  assert.equal(told(15.5, 11.8), `Поскъпването отслабва: ${before} беше +15,5%.`);
+  assert.equal(told(11.8, 15.5), `Поскъпването се засилва: ${before} беше +11,8%.`);
+  assert.equal(told(-2, -5), `Поевтиняването се засилва: ${before} беше −2,0%.`);
+  assert.equal(told(-5, -2), `Поевтиняването отслабва: ${before} беше −5,0%.`);
+  assert.equal(told(3, -1), "През предишното тримесечие промяната беше +3,0%.");
   // Read as printed: 4,01 and 4,04 are one figure to a reader, and so is 0,04 nought.
-  assert.equal(told(4.01, 4.04), `${dearer} Разликата е същата като ${before}.`);
-  assert.equal(told(0.04, 0.01), "Жилищата струват колкото година по-рано.");
+  assert.equal(told(4.01, 4.04), `Толкова беше и ${before}.`);
+  assert.equal(told(0.04, 0.01), `Толкова беше и ${before}.`);
+  assert.equal(told(0.01, 2), "През предишното тримесечие промяната беше 0,0%.");
   assert.equal(
     plain(pricesAt({ "2025-Q4": 15.5, "2026-Q1": 11.8 }).en),
-    "Homes cost more than a year earlier. The gap is narrowing: it was +15.5% in the quarter before."
+    "The rise is getting smaller: it was +15.5% in the quarter before."
   );
 });
 
@@ -159,7 +159,7 @@ test("a rate is told beside the month before it", () => {
   const told = (then, now) => plain(loanAt({ "2025-12": then, "2026-01": now }).bg);
   assert.equal(told(2.47, 2.43), "По-ниска е от предишния месец, когато беше 2,47%.");
   assert.equal(told(2.43, 2.47), "По-висока е от предишния месец, когато беше 2,43%.");
-  assert.equal(told(2.431, 2.432), "Същата е като предишния месец.");
+  assert.equal(told(2.431, 2.432), "Толкова беше и през предишния месец.");
 });
 
 test("nothing is told of a month that is missing, or across a break", () => {
