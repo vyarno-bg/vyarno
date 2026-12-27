@@ -63,19 +63,20 @@
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
 
-  const { payloads = null, servedLang = null, code = "" } = $props();
+  const { prerender = false, payloads = null, servedLang = null, code = "" } = $props();
 
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  // Both from the reader's clock, so both wait for the mount: the build's day
-  // is not theirs (`Credit.svelte` says the same of its limits).
-  let notice = $state(null);
+  // Both from the reader's clock: the build's day is not theirs (`Credit.svelte`
+  // says the same of its limits).
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("city")), ready: !prerender })
+  );
   let today = $state("");
 
   onMount(async () => {
     if (!payloads) data = await loadAll("city");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("city")), ready: true });
     today = sofiaDay(Date.now());
   });
 

@@ -32,10 +32,10 @@ const askedUrl = (name) =>
 
 /**
  * How long one payload may take, body included, before it counts as missing.
- * A request the network holds open never rejects on its own, and `loadAll`
- * waits for every payload, so without this one stalled file leaves the page
- * unmounted with nothing on screen saying why. Past it the payload is `null`,
- * and the banner names it like any other that failed (P4).
+ * A request the network holds open never rejects on its own, so without this a
+ * page waits for ever on a stalled file it is about, with nothing on screen
+ * saying why. Past it the payload is `null`, and the banner names it like any
+ * other that failed (P4).
  */
 export const FETCH_TIMEOUT_MS = 15_000;
 
@@ -128,10 +128,45 @@ async function ask(name, timeoutMs, how) {
  */
 export async function loadAll(page) {
   const wanted = payloadsFor(page);
-  const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file)));
-  return Object.fromEntries(
-    wanted.map((entry, i) => [entry.key, atItsNewest(entry.key, loaded[i])])
-  );
+  const loaded = await Promise.all(wanted.map(fetchRow));
+  return Object.fromEntries(wanted.map((entry, i) => [entry.key, loaded[i]]));
+}
+
+const fetchRow = async ({ key, file }) => atItsNewest(key, await fetchJson(file));
+
+/** How long a page that could be drawn waits for one more of its files. */
+export const GRACE_MS = 2000;
+
+/**
+ * `loadAll`, except that a stalled file holds back only what is drawn from it.
+ *
+ * Resolves with all of them, or once those the page is about (`essential`) are
+ * here or lost and nothing more has come for two seconds. A later one is put in
+ * the same object when it comes, so a caller that draws from it hands in `$state`.
+ *
+ * @param {string} page  the route key, as `loadAll` takes it
+ * @param {Record<string, object|null>} into
+ */
+export function loadSoon(page, into) {
+  const open = new Set(payloadsFor(page));
+  for (const { key } of open) into[key] = null;
+  return new Promise((ready) => {
+    let quiet;
+    const wait = () => {
+      clearTimeout(quiet);
+      if (!open.size) return ready(into);
+      const drawable = ![...open].some(({ essential }) => essential?.includes(page));
+      if (drawable) quiet = setTimeout(ready, GRACE_MS, into);
+    };
+    for (const row of [...open]) {
+      fetchRow(row).then((payload) => {
+        into[row.key] = payload;
+        open.delete(row);
+        wait();
+      });
+    }
+    wait();
+  });
 }
 
 /**

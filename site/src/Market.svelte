@@ -109,7 +109,7 @@
   import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
 
-  const { payloads = null, servedLang = null } = $props();
+  const { prerender = false, payloads = null, servedLang = null } = $props();
 
   if (servedLang) lang.set(servedLang);
 
@@ -122,27 +122,24 @@
    */
   let data = $state(payloads ?? {});
   /**
-   * Which of this page's payloads are overdue, and which never arrived at all.
+   * Which of this page's payloads are overdue, and which are not here; judged
+   * again when a late one lands (`data.js#loadSoon`).
    *
-   * **`ready: true` because this line only runs once the fetch resolved.** The
-   * gate exists for the surfaces that render while the fetch is outstanding,
-   * where every payload reads as absent; here the assignment IS the moment it
-   * resolved (view/freshness.js#dataNotice).
-   *
-   * **Set in `onMount` and never seeded from the prop, for the reason
-   * `calculator.svelte.js`'s constructor gives.** The verdict is a function of
-   * the clock, and the build's clock is not the reader's: computed at prerender
-   * it would be frozen into the served HTML, so a page built the day a payload
-   * was fresh goes on calling it fresh for as long as it is served — which is
-   * the exact failure this line exists to report.
+   * **Never at build, for the reason `calculator.svelte.js`'s constructor
+   * gives.** The verdict is a function of the clock, and the build's clock is
+   * not the reader's: computed at prerender it would be frozen into the served
+   * HTML, so a page built the day a payload was fresh goes on calling it fresh
+   * for as long as it is served, which is the exact failure this line exists to
+   * report.
    */
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("market")), ready: !prerender })
+  );
   // `market-main.js` fetches before it mounts and hands the payloads in, so
   // the page's first frame carries its figures; fetching here too would ask
   // for every file twice.
   onMount(async () => {
     if (!payloads) data = await loadAll("market");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("market")), ready: true });
   });
 
   const fmt = (x, d = 1) => number(x, d, $lang);

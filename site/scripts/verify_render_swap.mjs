@@ -9,6 +9,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { payloadsFor } from "../src/lib/payloads.js";
 import { PRERENDERED } from "./prerender.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 
@@ -240,6 +241,44 @@ test("with no script no page offers a box to type in", { skip }, async () => {
       },
       route,
       { javaScriptEnabled: false }
+    );
+  }
+});
+
+test("a stalled file holds back what is drawn from it, not the page", { skip }, async () => {
+  // Each page once, without the first of its files it can be drawn without. It
+  // ends as the page does that had them all.
+  const read = (page) => page.locator("body").innerText();
+  const pages = PRERENDERED.map(({ loads, pages }) => [loads, pages[0]]);
+  for (const [loads, file] of [...pages, ["city", ["market", "sofiya", "index.html"]]]) {
+    const late = loads && payloadsFor(loads).find((row) => !row.essential?.includes(loads));
+    if (!late) continue;
+    const route = `/${file.slice(0, -1).join("/")}/`.replace("//", "/");
+    let whole;
+    await withApp(async (page) => (whole = await read(page)), route, PHONE);
+    let free;
+    const held = new Promise((done) => (free = done));
+    await withApp(
+      async (page, errors) => {
+        const live = () => "live" in document.getElementById("app").dataset;
+        await page.waitForFunction(live, null, { timeout: 12_000 });
+        // `/vsichko/` alone has no line for it: a row there loses its figure.
+        const gone = /Част от данните.* не се заредиха/;
+        if (loads === "directory") assert.notEqual(await read(page), whole);
+        else assert.match(await read(page), gone, `${route} does not say what is missing`);
+        free();
+        const same = (text) => document.body.innerText === text;
+        await page.waitForFunction(same, whole, { timeout: 5000 }).catch(() => {});
+        assert.equal(await read(page), whole, `${route} once ${late.file}.json is here`);
+        assert.deepEqual(errors, [], `${route}: ${errors.join(" | ")}`);
+      },
+      `${route}?`,
+      PHONE,
+      (page) =>
+        page.route(`**/data/published/${late.file}.json*`, async (request) => {
+          await held;
+          await request.continue();
+        })
     );
   }
 });

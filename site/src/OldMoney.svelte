@@ -60,11 +60,12 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("oldmoney")), ready: !prerender })
+  );
 
   onMount(async () => {
     if (!payloads) data = await loadAll("oldmoney");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("oldmoney")), ready: true });
   });
 
   // ---- what the reader asks -------------------------------------------------

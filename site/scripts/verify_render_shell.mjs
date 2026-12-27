@@ -86,15 +86,15 @@ test(
   "a calculator that is slow to arrive says so, and a printed one does not",
   { skip },
   async () => {
-    // One stalled file leaves grey boxes on the screen for as long as a request
-    // may take, and a script that never came leaves them for ever.
+    // A stalled file the page is about leaves grey boxes on the screen for as
+    // long as a request may take, and a script that never came for ever.
     await withApp(
       async (page) => {
         let release;
         const stalled = new Promise((resolve) => (release = resolve));
-        await page.route("**/data/published/region_salary.json", async (route) => {
+        await page.route("**/data/published/hicp_headline.json", async (route) => {
           await stalled;
-          await route.abort();
+          await route.continue();
         });
         await page.goto(new URL("/", page.url()).href, { waitUntil: "domcontentloaded" });
         const late = page.locator(".wait .late");

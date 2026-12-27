@@ -35,7 +35,9 @@ import {
   mortgageAprc,
   mortgageLendingLimits,
   loadAll,
+  loadSoon,
   FETCH_TIMEOUT_MS,
+  GRACE_MS,
 } from "../src/lib/data.js";
 import { PAYLOAD_KEYS, PAYLOAD_PAGES, PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { regionQuarter, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
@@ -558,6 +560,42 @@ test(
   }
 );
 
+test("a stalled file holds a page back only when the page is about it", async (t) => {
+  // `unemployment.json`, which one line under the calculator reads, kept the
+  // whole calculator away for the sixteen seconds a stalled request may take.
+  const originalFetch = globalThis.fetch;
+  t.after(() => (globalThis.fetch = originalFetch));
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  for (const page of PAYLOAD_PAGES) {
+    for (const stalled of payloadsFor(page)) {
+      let answer;
+      const answers = () => ({ ok: true, json: async () => ({ as_of: "2026-01-01" }) });
+      globalThis.fetch = (url) =>
+        url.endsWith(`/${stalled.file}.json`)
+          ? new Promise((resolve) => (answer = () => resolve(answers())))
+          : Promise.resolve(answers());
+      const into = {};
+      let drawn = false;
+      const ready = loadSoon(page, into).then(() => (drawn = true));
+      await settled();
+      t.mock.timers.tick(GRACE_MS - 1);
+      await settled();
+      const at = `${page} without ${stalled.file}.json`;
+      assert.equal(drawn, false, `${at} did not wait for a file that is a moment late`);
+      t.mock.timers.tick(1);
+      await settled();
+      assert.equal(drawn, !stalled.essential?.includes(page), at);
+      assert.equal(into[stalled.key], null, `${at}: the gap is not said to be one`);
+      answer();
+      await ready;
+      await settled();
+      assert.ok(into[stalled.key], `${at}: it came and was dropped`);
+      for (const { key } of payloadsFor(page)) assert.ok(into[key], `${at}: ${key} is gone`);
+    }
+  }
+});
+
 test("a file that failed once is asked for again, and the browser's copy is the last resort", async (t) => {
   // One dropped request took a card, and on a city's page the city: the page
   // said there is no such place. What each failure is worth asking again for
@@ -627,9 +665,9 @@ test("the page fetches and the panel dates the same route's payloads", () => {
   // as a failed upstream — a standing warning about data the page never wanted.
   // The two calls have to name the same route, so this checks they do.
   const src = readFileSync(join(HERE, "..", "src", "lib", "calculator.svelte.js"), "utf-8");
-  const fetched = /loadAll\(([A-Za-z_$][\w$]*)\)/.exec(src);
+  const fetched = /arriving\(([A-Za-z_$][\w$]*)\)/.exec(src);
   const dated = /dataAge\(this\.data,\s*payloadsFor\(([A-Za-z_$][\w$]*)\)\)/.exec(src);
-  assert.ok(fetched, "calculator.svelte.js no longer calls loadAll with a route");
+  assert.ok(fetched, "calculator.svelte.js no longer fetches one route's files");
   assert.ok(dated, "calculator.svelte.js no longer dates the panel from payloadsFor");
   assert.equal(
     fetched[1],

@@ -70,14 +70,15 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("deal")), ready: !prerender })
+  );
   // The reader's day in Sofia, and "" at build: the build has no deal to date.
   const today = prerender ? "" : sofiaDay(Date.now());
   const [todayY, todayM, todayD] = today ? today.split("-") : ["", "", ""];
 
   onMount(async () => {
     if (!payloads) data = await loadAll("deal");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("deal")), ready: true });
   });
 
   // The receipt the deal tile quotes, in words, for the build: the calculator

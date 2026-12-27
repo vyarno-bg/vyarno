@@ -69,14 +69,15 @@
   if (servedLang) lang.set(servedLang);
 
   let data = $state(payloads ?? {});
-  let notice = $state(null);
+  const notice = $derived(
+    dataNotice({ age: dataAge(data, payloadsFor("rentbuy")), ready: !prerender })
+  );
   // Empty at build, which has no reader: which БНБ limits bind is a function of
   // it (`view/home.js#mortgageInForce`).
   const today = prerender ? "" : sofiaDay(Date.now());
 
   onMount(async () => {
     if (!payloads) data = await loadAll("rentbuy");
-    notice = dataNotice({ age: dataAge(data, payloadsFor("rentbuy")), ready: true });
   });
 
   // ---- the boxes ------------------------------------------------------------

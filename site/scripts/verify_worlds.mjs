@@ -326,6 +326,7 @@ const NEVER_MOVES = [
   [/2014-Q2/g, "the survey НСИ ended"],
   [/the year in (?:EURO_BASE|FIRST_ANCHOR|SAVINGS_BASE)_YEAR is \d+/g, "the same two Decembers"],
   [/the year in NSI_REGISTER_YEAR is \d+/g, "when НСИ changed how a city's index is worked out"],
+  [/the year in GRACE_MS is \d+/g, "a wait in milliseconds, and no year"],
   [/a table row for 20\d\d/g, "one year's act: `view/salary.js` cites none for a year without one"],
   // ours, and not a reading of anything
   [/30%/g, "our own line for rent and a loan (docs/math.md)"],
