@@ -914,13 +914,13 @@
           <p>
             <span class="l-bg">
               НСИ събира цените всеки месец и по общите европейски правила смята от тях индекса на
-              цените за България: едно число, което показва общото им ниво. Евростат следи правилата
-              да се спазват и публикува индекса, а ние го взимаме без промяна. За всяка година в
+              цените. Наемът влиза в него, покупката на жилище не влиза. Евростат следи правилата да
+              се спазват и публикува индекса, а ние го взимаме без промяна. За всяка година в
               графиката сравняваме декември с предишния декември.
             </span>
             <span class="l-en">
-              Bulgaria's National Statistical Institute (NSI) collects the prices every month and
-              works out the country's index from them, following the common European rules. Eurostat
+              Bulgaria's National Statistical Institute (NSI) collects prices every month and works
+              out the index by common European rules. Rent is in it, buying a home is not. Eurostat
               checks that the rules are kept and publishes the index, and we take it unchanged. For
               each year on the chart we compare December with the December before.
             </span>

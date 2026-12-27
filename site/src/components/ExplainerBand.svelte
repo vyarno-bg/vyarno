@@ -51,6 +51,12 @@
   const quotesRealFigures = $derived(cashEroded.basis !== "none");
 </script>
 
+<!-- НСИ's own table of one of the two, a year's change for every month: we
+     publish the second only, so theirs is where a reader sees which is higher. -->
+{#snippet nsiTable(path, name)}<a href="https://www.nsi.bg/{path}" target="_blank" rel="noopener">
+    {name}
+  </a>{/snippet}
+
 <!-- An `aside`, which is a landmark with no name to keep: the band comes after
      `main`, and a bare `section` there is outside every landmark, so a reader
      moving by region steps from the calculator straight to the footer. -->
@@ -164,17 +170,21 @@
         </h3>
         <p>
           <span class="l-bg">
-            НСИ обявява две инфлации. Стоките и цените в тях са едни и същи, но в едната се броят
-            само разходите на българските домакинства, а в другата и тези на чужденците у нас. По
-            новините обикновено чуваш първата (ИПЦ). Тук е втората, <b>хармонизираната</b> (ХИПЦ), защото
-            се смята еднакво в целия Европейски съюз.
+            НСИ обявява две инфлации с едни и същи стоки и цени. По новините обикновено чуваш
+            първата ({@render nsiTable("statistical-data/117/382", "ИПЦ")}). Тя брои само разходите
+            на българските домакинства. Тук е втората, <b>хармонизираната</b>
+            ({@render nsiTable("statistical-data/116/376", "ХИПЦ")}). Тя брои и разходите на
+            чужденците у нас и се смята еднакво в целия Европейски съюз.
           </span>
           <span class="l-en">
-            Bulgaria's statistics office, NSI, announces two inflation rates. The goods and the
-            prices in them are the same, but one counts only what Bulgarian households spend and the
-            other counts foreigners' spending here too. The news usually quotes the first (CPI).
-            This page uses the second, the <b>harmonised</b> one (HICP), because it is worked out the
-            same way across the European Union.
+            Bulgaria's statistics office, NSI, announces two inflation rates from the same goods and
+            prices. The news usually quotes the first ({@render nsiTable(
+              "en/statistical-data/117/382",
+              "CPI"
+            )}). It counts only what Bulgarian households spend. This page uses the second, the
+            <b>harmonised</b>
+            one ({@render nsiTable("en/statistical-data/116/376", "HICP")}). It counts foreigners'
+            spending here too and is worked out the same way across the European Union.
           </span>
         </p>
 
