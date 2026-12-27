@@ -435,6 +435,14 @@ export const COPY = {
     bg: "са цените у нас, ако средните в ЕС са 100%",
     en: "is the price level here, with the EU average at 100%",
   },
+  navFigEuropeBoth: {
+    bg: "са цените спрямо ЕС, а заплатите на ръка {pay}",
+    en: "of the EU's prices, and {pay} of its take-home pay",
+  },
+  navFigEuropeOurs: {
+    bg: "{who}, {when}, делът на заплатите е наша сметка",
+    en: "{who}, {when}, the pay share is our own calculation",
+  },
   // The deal's sample, in the words of the boxes a reader would leave as they
   // are on `/sdelka/` to get the same receipt, and the four acts its lines
   // cite, short enough for a tile half a phone wide.

@@ -57,16 +57,10 @@ import { reliefShown, reliefTable } from "./taxback.js";
 import { SOFIA_CITY_CODE } from "./region.js";
 import { SQUARES_EXAMPLE } from "./city.js";
 import { DEAL_EXAMPLE_PRICE, dealExample } from "./deal.js";
-import { euFigureText, euPeriodText } from "./europe.js";
+import { euFigureText, euPeriodText, europeFirstScreen } from "./europe.js";
 import { ROUND_SUM, oldMoney, oldMoneyYears, openingYear } from "./oldmoney.js";
 
 export { DEAL_EXAMPLE_PRICE };
-
-/**
- * The one block of `eu_compare.json` the tile of `/evropa/` quotes: the price
- * level, the half of the page's opening sentence that needs no arithmetic.
- */
-const EU_TILE_BLOCK = "price_level";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 
@@ -335,15 +329,25 @@ function dealFigure(today) {
   };
 }
 
-/** Bulgaria's price level, as a share of the EU's, from the year it is for. */
+/**
+ * Bulgaria's prices as a share of the EU's, and beside them its take-home pay
+ * where the two are for one year, which is how `/evropa/` opens. Eurostat
+ * publish the first; the second is our division, and the source line says so.
+ */
 function europeFigure(euCompare) {
-  const block = euCompare?.[EU_TILE_BLOCK];
-  const value = block?.values?.BG;
-  if (!Number.isFinite(value) || !block.ref_period) return null;
+  const { prices, pay, samePeriod } = europeFirstScreen(euCompare);
+  if (!prices?.period) return null;
+  const share = (value, lang) => euFigureText("price_level", value, lang);
+  const from = (key) =>
+    both((lang) =>
+      t(key, lang, { who: COPY.navWhoEurostat[lang], when: euPeriodText(prices.period, lang) })
+    );
   return {
-    value: both((lang) => euFigureText(EU_TILE_BLOCK, value, lang)),
-    what: COPY.navFigEurope,
-    source: source(COPY.navWhoEurostat, (lang) => euPeriodText(block.ref_period, lang)),
+    value: both((lang) => share(prices.value, lang)),
+    what: samePeriod
+      ? both((lang) => t(COPY.navFigEuropeBoth, lang, { pay: share(pay.value, lang) }))
+      : COPY.navFigEurope,
+    source: from(samePeriod ? COPY.navFigEuropeOurs : COPY.navFigSource),
   };
 }
 
