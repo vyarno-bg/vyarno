@@ -370,8 +370,8 @@
           <span class="k">
             {t(
               {
-                bg: "искат продавачите за квадратен метър {w}, в квартала по средата на цените",
-                en: "is what sellers ask for a square metre {w}, in the middle district by price",
+                bg: "искат за квадратен метър {w}",
+                en: "is the asking price per square metre {w}",
               },
               $lang,
               { w: where }
@@ -404,15 +404,6 @@
               </dd>
             </div>
           </dl>
-          <p>
-            {t(
-              {
-                bg: "Двете числа не мерят едно и също: първото е от обяви, второто от сключени сделки.",
-                en: "These are two different measures. One is from listings, the other from completed sales.",
-              },
-              $lang
-            )}
-          </p>
         {:else if moved}
           <p class="move">{moved} ({pct(history.move.pct)})</p>
         {/if}
@@ -434,8 +425,8 @@
           <p>
             {t(
               {
-                bg: "Според квартала искат от {min} до {max}: в половината квартали цената е над {p}, в другата половина е по-ниска.",
-                en: "By district it runs from {min} to {max}: half are above {p} and half below.",
+                bg: "Според квартала искат от {min} до {max}. В половината квартали е над {p}.",
+                en: "By district it runs from {min} to {max}. In half of them it is above {p}.",
               },
               $lang,
               { min: eur(page.price.min), max: eur(page.price.max), p: eur(page.price.eurPerM2) }
@@ -518,8 +509,8 @@
               eur(page.loan.downPayment),
               t(
                 {
-                  bg: "самоучастието, поне {p}; останалото може да е с кредит.",
-                  en: "the down payment, at least {p}; the rest can be a loan.",
+                  bg: "поне {p} от цената; останалото може да е с кредит.",
+                  en: "at least {p} of the price; the rest can be a loan.",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }
@@ -781,16 +772,16 @@
           <p>
             {t(
               {
-                bg: "Това са тогавашните цени, без поправка за инфлацията.",
-                en: "These are the prices of the time, not adjusted for inflation.",
+                bg: "Това са цените, каквито са били тогава.",
+                en: "These are the prices as they were then.",
               },
               $lang
             )}
             {#if page.pay}
               {t(
                 {
-                  bg: "И заплатите тогава бяха други, затова виж",
-                  en: "Pay was different then too, so see",
+                  bg: "Виж",
+                  en: "See",
                 },
                 $lang
               )}

@@ -854,13 +854,6 @@
                 <span class="l-en">If the rate goes up</span>
               </h3>
               <p class="note">
-                {#if fixation.floating.value !== null}
-                  <!-- The words are in the link: «99,8%» alone is announced as a number. -->
-                  <a href="#fixation">
-                    {number(fixation.floating.value, 1, $lang)}% {t(COPY.crdRiseOf, $lang)}
-                  </a>
-                  {t(COPY.crdRiseShare, $lang)}
-                {/if}
                 {t(COPY.crdRiseNote, $lang)}
               </p>
               <ul>
@@ -1042,19 +1035,13 @@
         </h2>
         <p>
           <span class="l-bg">
-            Вноската се смята по лихвата. Когато сравняваш две оферти, гледай ГПР, годишния процент
-            на разходите: в него са и задължителните такси.
+            Когато сравняваш оферти, гледай ГПР, годишния процент на разходите: в него са и
+            задължителните такси.
           </span>
           <span class="l-en">
-            The payment is worked out from the interest rate. When you compare two offers, look at
-            the APRC, the annual percentage rate of charge: it includes the compulsory fees too.
+            When you compare offers, look at the APRC, the annual percentage rate of charge: it
+            includes the compulsory fees too.
           </span>
-        </p>
-        <p class="onward">
-          <a href="#rise">
-            <span class="l-bg">С колко се вдига вноската, ако лихвата се качи →</span>
-            <span class="l-en">How much the payment goes up if the rate does →</span>
-          </a>
         </p>
       </div>
       <div class="show">
@@ -1331,13 +1318,13 @@
         </h2>
         <p>
           <span class="l-bg">
-            Това са правила на БНБ, в сила от {dateShort(limits.effectiveFrom, "bg")} Важат за всяка банка.
+            Правила на БНБ за всяка банка, в сила от {dateShort(limits.effectiveFrom, "bg")}
           </span>
           <span class="l-en">
-            These are rules of the central bank (BNB), in force since {dateShort(
+            Rules of the central bank (BNB) for every bank, in force since {dateShort(
               limits.effectiveFrom,
               "en"
-            )}. They bind every bank.
+            )}.
           </span>
         </p>
       </div>
@@ -1433,12 +1420,10 @@
            one is not. -->
         <p>
           <span class="l-bg">
-            При жилищния кредит самото жилище е гаранция за банката, затова обикновено това е
-            най-евтиният начин да вземеш пари назаем.
+            При жилищния кредит гаранцията е жилището, затова той обикновено е най-евтин.
           </span>
           <span class="l-en">
-            With a home loan the home itself is the bank's security, which is why it is usually the
-            cheapest way to borrow.
+            With a home loan the home is the security, so it is usually the cheapest.
           </span>
         </p>
       </div>

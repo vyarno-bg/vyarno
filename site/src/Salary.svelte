@@ -758,6 +758,14 @@
         <span class="l-bg">{COPY.sectorCoverage.bg}</span>
         <span class="l-en">{COPY.sectorCoverage.en}</span>
       </p>
+      <p class="note">
+        <span class="l-bg">
+          На военните и полицаите остава повече, защото държавата плаща осигуровките им.
+        </span>
+        <span class="l-en">
+          Soldiers and police keep more, because the state pays their contributions.
+        </span>
+      </p>
       {#if rates}
         <p class="ours">
           <span class="l-bg">
@@ -1046,7 +1054,6 @@
 <!-- `years` names those НСИ may still correct, where the figures over the line
      are more than its newest quarter. -->
 {#snippet nsiLine(table, years = "")}
-  {@const open = years || (table.isPreliminary ? t(COPY.salPrelim, $lang) : "")}
   {@const href = httpUrl($lang === "bg" ? table.sourceUrlBg : table.sourceUrl)}
   <!-- The period closes with «г.» in Bulgarian, so only English needs a stop. -->
   <p class="src">
@@ -1059,8 +1066,8 @@
       <span>
         {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })}
       </span>
-    {/if}{#if open}{$lang === "en" ? "." : ""}
-      <span>{open}</span>{/if}
+    {/if}{#if years}{$lang === "en" ? "." : ""}
+      <span>{years}</span>{:else if table.isPreliminary}{t(COPY.srcPrelim, $lang)}{/if}
   </p>
 {/snippet}
 

@@ -465,7 +465,7 @@ const FIXED = [
   },
   {
     why: "the name of a minimum, or of a maximum",
-    bg: ["най-ниска сума, върху която се", "Най-ниската сума, върху която се"],
+    bg: ["Най-ниската сума, върху която се"],
     en: [
       "the smallest sum for your occupation",
       "uses the highest until",
@@ -490,7 +490,7 @@ const FIXED = [
   {
     why: "a list from its top, on /kalendar/: whoever is there, it is the highest",
     bg: ["Държавите с най-висока", "Градовете с най-висока", "Областите с най-висока"],
-    en: ["countries with the highest", "cities with the highest", "districts with the highest"],
+    en: ["countries with the highest", "cities with the highest", "regions with the highest"],
   },
   {
     why: "a rise and a fall both slow down: the sentence before it says which of them it is",
