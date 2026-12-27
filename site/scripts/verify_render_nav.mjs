@@ -513,6 +513,7 @@ const landed = (page) =>
       foot: box && Math.round(innerHeight - box.bottom),
       last: Math.round(document.documentElement.scrollHeight - innerHeight - scrollY),
       on: el?.checked ?? (el?.getAttribute("aria-pressed") === "true" || null),
+      tick: el?.type === "checkbox",
       marks: shown("header.site nav.routes [aria-current], nav.sub [aria-current]"),
     };
   });
@@ -547,7 +548,11 @@ for (const context of [PHONE, WIDE]) {
               if (!at.found) return;
               if (at.on !== null) {
                 assert.equal(at.on, true, `${url}: the switch it names is not on`);
-                assert.ok(at.top >= -1 && at.foot >= 0, `${url}: the switch is off the screen`);
+                // A tick is named by the answer over it, at the top of its page:
+                // `verify_render_salary.mjs` reads that answer.
+                if (at.tick) assert.equal(at.y, 0, `${url}: the answer is not where it opens`);
+                else
+                  assert.ok(at.top >= -1 && at.foot >= 0, `${url}: the switch is off the screen`);
               } else {
                 assert.ok(at.top >= -1, `${url} lands ${-at.top}px under the bars`);
                 // Or as far down as the page goes.

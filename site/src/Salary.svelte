@@ -401,7 +401,7 @@
                   {t(slip.basis === "net" ? COPY.salSaysGross : COPY.salSaysNet, $lang, {
                     gross: sum(split.gross),
                     net: sum(split.net),
-                    per,
+                    per: slip.relief ? `${per} ${t(COPY.salWithTelk, $lang)}` : per,
                   })}
                 </span>
                 <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>

@@ -100,9 +100,12 @@ function hold(id) {
     const el = byId(id);
     if (!el) return;
     // A switch is a state of the page's first screen, so the reader gets that
-    // screen, moved only as far as it takes to see the switch.
+    // screen, moved only as far as it takes to see which half is pressed. A tick
+    // is asked for under the answer it changes, and the answer is what says it.
     if (isSwitch(el)) scrollTo(0, 0);
-    el.scrollIntoView({ block: isSwitch(el) ? "nearest" : "start" });
+    if (el.type !== "checkbox") {
+      el.scrollIntoView({ block: isSwitch(el) ? "nearest" : "start" });
+    }
     Object.assign(seen, layout(el), { y: scrollY });
   };
   // A scrollbar and a find-in-page raise none of the hands, and a page that
