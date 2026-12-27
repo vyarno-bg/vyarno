@@ -66,6 +66,12 @@ export function swapIn(Component, props = {}, land = landOnFragment) {
 }
 
 /**
+ * What a closed fold holds. Nobody has read or scrolled it, and one question
+ * about where it stands makes the browser lay out all of it.
+ */
+const SHUT = "details:not([open]) > :not(summary)";
+
+/**
  * What the reader has done to the served page, as one function that does it to
  * the live one: notes opened, a control moved, a table scrolled sideways, the
  * focus, which may be inside any of them, and last the line they were reading,
@@ -90,6 +96,7 @@ function remember(target) {
     });
   }
   for (const box of target.querySelectorAll('[tabindex="0"]')) {
+    if (box.closest(SHUT)) continue;
     const { scrollLeft } = box;
     if (scrollLeft) note(box, (live) => (live.scrollLeft = scrollLeft));
   }
@@ -121,7 +128,7 @@ function remember(target) {
  */
 function nearTheEye(target, focused) {
   const box = (el) => {
-    if (el.closest("header, nav") || !el.getClientRects().length) return null;
+    if (el.closest(`header, nav, ${SHUT}`) || !el.getClientRects().length) return null;
     return el.getBoundingClientRect();
   };
   const held = target.contains(focused) && box(focused);

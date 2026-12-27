@@ -169,6 +169,40 @@ test("a control nobody touched is not answered for", { skip }, async () => {
   );
 });
 
+test("the swap asks nothing of what a closed fold holds", { skip }, async () => {
+  // One question there is a layout of every table in it, and /market/ has most
+  // of its tables in folds: a fifth of the wait for a tap to work.
+  await withApp(
+    async (page, errors) => {
+      assert.deepEqual(await page.evaluate(() => window.__asked), []);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/market/",
+    PHONE,
+    (page) =>
+      page.addInitScript(() => {
+        window.__asked = [];
+        const spy = (of, name, kind) => {
+          const real = Object.getOwnPropertyDescriptor(of, name);
+          Object.defineProperty(of, name, {
+            ...real,
+            [kind](...args) {
+              const served = !document.querySelector("#app[data-live]");
+              if (served && this.closest("details:not([open]) > :not(summary)"))
+                window.__asked.push(`${name} of ${this.localName}`);
+              return real[kind].apply(this, args);
+            },
+          });
+        };
+        spy(Element.prototype, "scrollLeft", "get");
+        spy(Element.prototype, "getClientRects", "value");
+        spy(Element.prototype, "getBoundingClientRect", "value");
+        // A screen down the page, where the line being read is looked for too.
+        addEventListener("DOMContentLoaded", () => scrollTo(0, 2500));
+      })
+  );
+});
+
 test("a browser the live page cannot be drawn in keeps the served one", { skip }, async () => {
   await withApp(
     async (page, errors) => {

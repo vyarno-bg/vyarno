@@ -21,9 +21,9 @@ export function scrollCue(box) {
     box.style.setProperty("--more-before", length(at));
     box.style.setProperty("--more-after", length(1 - at));
   };
-  paint();
   // The box's own size and its table's: a payload that lands after mount
-  // widens the table and leaves the box as it was.
+  // widens the table and leaves the box as it was. The observer's first call
+  // comes before the first paint, after one layout for every box on the page.
   const sizes = new ResizeObserver(paint);
   sizes.observe(box);
   if (box.firstElementChild) sizes.observe(box.firstElementChild);
