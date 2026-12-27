@@ -755,6 +755,7 @@
               (l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`
             )
           )}
+          <br />
           <WhenNext lang={$lang} />
         </p>
       {/if}
@@ -917,7 +918,7 @@
               COPY.howTblYears,
               COPY.howColYear,
               [COPY.howColDecDec, decIndexCol],
-              years.points.map((p) => ({
+              [...years.points].reverse().map((p) => ({
                 key: p.period,
                 head: p.period,
                 cells: [percentSigned(p.value, 1, $lang), number(p.december, 2, $lang)],
@@ -1474,7 +1475,7 @@
                     </tr>
                   </thead>
                   <tbody>
-                    {#each calc.nationalWageGrid as row (row.year)}
+                    {#each [...calc.nationalWageGrid].reverse() as row (row.year)}
                       <tr>
                         <th scope="row">{row.year}</th>
                         {#each row.cells as cell, i (QUARTERS[i])}
@@ -1763,8 +1764,7 @@
                     >
                       Държавен вестник · ЗБДОО {calc.payrollNow.effective_year}, {calc
                         .systemLabourCost.appendix}
-                    </a>
-                    · {tzpbWhen.bg}
+                    </a>&nbsp;· {tzpbWhen.bg}
                   </span>
                   <span class="l-en">
                     source: <a
@@ -1774,8 +1774,7 @@
                     >
                       State Gazette · State Social Insurance Budget Act {calc.payrollNow
                         .effective_year}, {provisionText(calc.systemLabourCost.appendix, "en")}
-                    </a>
-                    · {tzpbWhen.en}
+                    </a>&nbsp;· {tzpbWhen.en}
                   </span>
                 </p>
               {/if}

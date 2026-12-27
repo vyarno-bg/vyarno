@@ -554,10 +554,12 @@
    * The rows of a numbers table. **Matched on the PERIOD, never on position**:
    * two series drawn together need not be of one length, and read by index the
    * shorter one's first reading is filed against the longer one's first year.
+   * Newest first: the box shows ten rows, and a table opened for what came out
+   * this month is not to start in 2005.
    */
   const rowsOf = (series, extra = []) => {
     const byPeriod = extra.map((e) => new Map(e.points.map((p) => [p.period, p.value])));
-    return series.points.map((p) => ({
+    return [...series.points].reverse().map((p) => ({
       period: p.period,
       values: [p.value, ...byPeriod.map((m) => m.get(p.period) ?? null)],
       carried: [series, ...extra].map((one) => isCarried(one, p.period)),
@@ -663,9 +665,12 @@
   };
   /** A figure of ours, at the precision the page prints it at. */
   const round1 = (x) => (Number.isFinite(x) ? Math.round(x * 10) / 10 : null);
-  /** A per-period file's cells: the period as the payload keys it, then each series. */
+  /** A per-period file's cells: the period as the payload keys it, then each
+      series, and time running down as a spreadsheet plots it. */
   const periodRows = (series, extra = []) =>
-    rowsOf(series, extra).map((r) => [r.period, ...r.values]);
+    rowsOf(series, extra)
+      .reverse()
+      .map((r) => [r.period, ...r.values]);
 
   /**
    * A figure as a file and a citation. Every figure offered is Eurostat's,
@@ -1780,7 +1785,7 @@
           })}
           {@render note({
             bg:
-              `Години заплата: цената на жилище от ${fmt0(m2.m2)} кв. м, разделена на средната заплата на ръка в областта за дванайсет месеца. Смятаме, все едно цялата заплата отива за жилището, затова по това число се сравняват градовете, но от него не се разбира след колко години ще купиш. НСИ публикува ` +
+              `Години заплата: цената на жилище от ${fmt0(m2.m2)}\u00a0кв.\u00a0м, разделена на средната заплата на ръка в областта за дванайсет месеца. Смятаме, все едно цялата заплата отива за жилището, затова по това число се сравняват градовете, но от него не се разбира след колко години ще купиш. НСИ публикува ` +
               `заплатите по области, не по градове${m2.payPreliminary ? ", и последните още не са окончателни" : ""}.`,
             en:
               `Years of pay: the price of a ${fmt0(m2.m2)} m² home, divided by twelve months of the average take-home wage in the region. We assume the whole wage goes on the home, so use this figure to compare cities: it does not tell you how many years it would take you to buy. The national statistics institute (NSI) publishes wages by region rather ` +
@@ -2061,7 +2066,8 @@
         </h2>
         <p class="answer">
           <span class="l-bg">
-            Жилище от {fmt0(afford.m2)} кв. м в София струва колкото средната заплата на ръка за
+            Жилище от {fmt0(afford.m2)}&nbsp;кв.&nbsp;м в София струва колкото средната заплата на
+            ръка за
             <b>{fmt(afford.capital.latest.value)} години</b>, ако цялата отива за него. През {afford.baseYear}&nbsp;г.
             бяха {fmt(afford.capital.base.value)}.
           </span>
@@ -2130,7 +2136,7 @@
           {@render howHead()}
           {@render note({
             bg:
-              `Обявената цена на ${fmt0(afford.m2)} кв. м в града, разделена на средната заплата в областта за дванайсет месеца, след осигуровки и данък. Взимаме едно и също тримесечие от всяка година, ` +
+              `Обявената цена на ${fmt0(afford.m2)}\u00a0кв.\u00a0м в града, разделена на средната заплата в областта за дванайсет месеца, след осигуровки и данък. Взимаме едно и също тримесечие от всяка година, ` +
               `защото заплатите растат и през годината.`,
             en:
               `The asking price of ${fmt0(afford.m2)} m² in the city, divided by twelve months of the average wage in the region, after contributions and tax. The same quarter is taken from every ` +
@@ -2726,14 +2732,14 @@
             <p class="answer">
               <span class="l-bg">
                 През {part.bg} на {running.year}&nbsp;г. разрешение за строеж получиха
-                <b>{fmt(running.value)} хил.</b>
+                <b>{fmt(running.value)}&nbsp;хил.</b>
                 нови жилища{#if moved != null}, {#if direction(moved) === "flat"}колкото{:else}{bgWith(
                       abs1(moved)
                     )}
                     {abs1(moved)}% {direction(moved) === "up" ? "повече" : "по-малко"}, отколкото{/if}
                   за същите месеци година по-рано{/if}. За цялата {annual.to}&nbsp;г. бяха {fmt(
                   annual.latest.value
-                )} хил.{#if annual.latestIsMost}, най-много от {annual.from}&nbsp;г. насам.{/if}
+                )}&nbsp;хил.{#if annual.latestIsMost}, най-много от {annual.from}&nbsp;г. насам.{/if}
               </span>
               <span class="l-en">
                 In the {part.en} of {running.year} building permits were issued for
@@ -2749,9 +2755,9 @@
             <p class="answer">
               <span class="l-bg">
                 През {annual.to}&nbsp;г. разрешение за строеж получиха
-                <b>{fmt(annual.latest.value)} хил.</b> нови жилища.
+                <b>{fmt(annual.latest.value)}&nbsp;хил.</b> нови жилища.
                 {#if annual.latestIsMost}Това е най-много от {annual.from}&nbsp;г. насам.{:else}Най-много
-                  бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)} хил.{/if}
+                  бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)}&nbsp;хил.{/if}
               </span>
               <span class="l-en">
                 In {annual.to} building permits were issued for
@@ -2768,7 +2774,7 @@
               <span class="l-bg">
                 Само през {periodMonths(quarter.refPeriod, "bg")} бяха {#if count.value != null}{fmt(
                     count.value / 1000
-                  )} хил.,&nbsp;{/if}{#if fell === "flat"}колкото{:else}{bgWith(
+                  )}&nbsp;хил.,&nbsp;{/if}{#if fell === "flat"}колкото{:else}{bgWith(
                     abs1(quarter.value)
                   )}
                   {abs1(quarter.value)}% {fell === "up" ? "повече" : "по-малко"}, отколкото{/if} година
@@ -2883,7 +2889,7 @@
               name: COPY.mktTblPermitsNumbers,
               cols: running ? [part, COPY.mktWholeYear] : [COPY.mktColPermits],
               rows: running
-                ? drawn.points.map(({ period, value }) => ({
+                ? [...drawn.points].reverse().map(({ period, value }) => ({
                     period,
                     values: [
                       running.byYear[period] ?? null,
@@ -3026,8 +3032,8 @@
       {#if euRank.bg}
         <p class="answer">
           <span class="l-bg">
-            {#if euSpan === "year"}За една година{:else if euSpan === "five"}За пет години{:else}От
-              {euShown.baseYear}&nbsp;г. насам{/if}{euSide === "real"
+            {#if euSpan === "year"}За една година,{:else if euSpan === "five"}За пет години,{:else}От
+              {euShown.baseYear}&nbsp;г.{/if} до {periodMonths(euRank.to, "bg")}{euSide === "real"
               ? `, ${COPY.mktKeyReal.bg}`
               : ""}: България <b>{percentSigned(euRank.bg.value, 1, "bg")}</b>{#if euRank.eu},
               средно за ЕС {percentSigned(euRank.eu.value, 1, "bg")}{/if}. Това е {ordinalDay(
@@ -3036,8 +3042,10 @@
             )} място по поскъпване от {euRank.of} държави.
           </span>
           <span class="l-en">
-            {#if euSpan === "year"}Over a year{:else if euSpan === "five"}Over five years{:else}Since
-              {euShown.baseYear}{/if}{euSide === "real" ? `, ${COPY.mktKeyReal.en}` : ""}: Bulgaria
+            {#if euSpan === "year"}Over a year,{:else if euSpan === "five"}Over five years,{:else}From
+              {euShown.baseYear}{/if} to {periodMonths(euRank.to, "en")}{euSide === "real"
+              ? `, ${COPY.mktKeyReal.en}`
+              : ""}: Bulgaria
             <b>{percentSigned(euRank.bg.value, 1, "en")}</b>{#if euRank.eu}, the EU average {percentSigned(
                 euRank.eu.value,
                 1,
