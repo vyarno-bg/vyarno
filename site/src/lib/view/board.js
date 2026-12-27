@@ -155,8 +155,8 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       form: "columns",
       unit: UNITS.thousands,
       back: 4,
-      // НСИ correct their newest quarters, and /market/ marks this one the same.
-      mark: COPY.srcPrelim,
+      // Announced two months before the prices, and final from the start.
+      since: permits?.released_on,
       points: pointsOf(permits?.series_by_period),
       from: { ...nsi, href: permits?.source_url },
     }),

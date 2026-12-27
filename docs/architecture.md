@@ -104,7 +104,8 @@ Seventeen envelopes, all committed.
 where the figure came from, when, and what was done to it. `as_of` is the day of
 the last read and moves on a correction to an old quarter; `first_read` is the
 day the newest figures were first here (`publish.py#first_read`), which is what
-`/kalendar/` and the feed order new data by.
+`/kalendar/` and the feed order new data by. НСИ's building permits carry
+`released_on` instead, the day НСИ announced them.
 
 The rest of the frame is carried where it means something rather than
 everywhere. `dataset` names the upstream file and the coordinates read out of

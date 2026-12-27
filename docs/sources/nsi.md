@@ -225,5 +225,13 @@ read 2026-12-27.
   years on the page are Eurostat's.
 - **No year's sum is in the payload.** НСИ do not print one, and a sum would be
   ours (`docs/legal.md` §НСИ).
-- **A calendar of its own.** 2026-Q3 was due on 3 November, seven weeks
-  before the same quarter's sales.
+- **A calendar of its own, so a day of its own.** 2026-Q3 was uploaded on 30
+  October and announced on 3 November, two months before the same quarter's
+  sales. `released_on` is that announcement, read off the two tables of releases
+  on the topic's page (or the day we read the file, where that came first), and
+  `/kalendar/` prints it on the permits. The block is left out of the file's own
+  `first_read`, so permits arriving in February do not make December's prices new.
+- **The counts are final.** НСИ's metadata, read 2026-12-27: «Наблюдението е
+  изчерпателно и данните са окончателни», and under revision policy «Не се
+  прилага». Neither the workbook nor the releases of August and November 2026 say
+  «предварителни», so no page may.

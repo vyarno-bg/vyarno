@@ -1800,11 +1800,13 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], permits: dict, as_of: 
             "unit": "dwellings",
             "note": (
                 "Dwellings in new residential buildings given a building permit in "
-                "the quarter, for the whole country, as НСИ print them. Their "
-                "newest quarters may be corrected. No year's sum is here: that "
-                "would be a figure НСИ did not publish."
+                "the quarter, for the whole country, as НСИ print them. НСИ "
+                "count every permit and call the figures final. No year's sum is "
+                "here: that would be a figure НСИ did not publish."
             ),
             "ref_period": newest,
+            # НСИ put the file up a few days before they announce it.
+            "released_on": min(permits["released"], as_of).isoformat(),
             "value": permitted[newest],
             "series_by_period": dict(sorted(permitted.items())),
         },

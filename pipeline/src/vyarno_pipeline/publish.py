@@ -77,6 +77,8 @@ def _dated(node: object, path: str = "") -> tuple[dict[str, str], set[str]]:
     """Each block's period with its marks, by where it stands, and every bare figure."""
     periods: dict[str, str] = {}
     figures: set[str] = set()
+    if isinstance(node, dict) and node.get("released_on"):
+        return periods, figures  # `/kalendar/` dates it by that day and not by this file's
     if isinstance(node, dict) and node.get("ref_period"):
         marks = sorted(f"{k}={v}" for k, v in node.items() if isinstance(v, bool))
         periods[path] = " ".join([_newest_period(node), *marks])

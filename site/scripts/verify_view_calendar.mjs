@@ -70,7 +70,11 @@ test("the board is each row's cards in that order, and the rest are listed besid
   const rows = [
     { key: "a", since: "2026-12-03", figures: [{ id: "a1" }] },
     { key: "law", since: "2026-12-22", figures: [] },
-    { key: "homes", since: "2026-12-20", figures: [{ id: "h1" }, { id: "h2" }] },
+    {
+      key: "homes",
+      since: "2026-12-20",
+      figures: [{ id: "h1" }, { id: "own", since: "2026-11-03" }, { id: "h2" }],
+    },
   ];
   assert.deepEqual(
     board(rows).map((c) => [c.id, c.since]),
@@ -78,6 +82,7 @@ test("the board is each row's cards in that order, and the rest are listed besid
       ["h1", "2026-12-20"],
       ["h2", "2026-12-20"],
       ["a1", "2026-12-03"],
+      ["own", "2026-11-03"],
     ]
   );
   assert.deepEqual(

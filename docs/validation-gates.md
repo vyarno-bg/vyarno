@@ -677,7 +677,9 @@ selected is a breach that reads as a correct number. The only way to tell from
 the payload alone is that the headline and the series entry at its own reference
 period are the same cell, and that is checked for the national block and for
 every city in both city blocks. An identity, not a tolerance — there is no
-arithmetic between them that could legitimately round.
+arithmetic between them that could legitimately round. The permits carry the
+day НСИ announced them, `released_on`, which has to fall after the quarter ends
+and no later than the day we read the workbook.
 
 **`validate_hpi_across_publishers` — the strongest gate in the pipeline.** НСИ
 compile the house price index and Eurostat disseminate it, so `nsi_housing.json`

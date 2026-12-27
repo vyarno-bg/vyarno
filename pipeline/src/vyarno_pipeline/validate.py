@@ -1808,6 +1808,18 @@ def validate_nsi_housing(payload: dict) -> None:
                 f"a correct number."
             )
 
+    # The one date on `/kalendar/` that is the publisher's and not our first read,
+    # so a day read off another row of their table reads as news that is not.
+    permits = payload["building_permits"]
+    released = str(permits.get("released_on") or "")
+    year, quarter = permits["ref_period"].split("-Q")
+    if not f"{year}-{int(quarter) * 3:02d}-31" < released <= payload["as_of"]:
+        raise ValidationError(
+            f"nsi housing: the permits for {permits['ref_period']} are dated "
+            f"{released!r}, which is not between the quarter's end and "
+            f"{payload['as_of']}, the day we read them."
+        )
+
     for key in ("city_price_index_yoy", "city_deals_yoy"):
         block = payload.get(key, {})
         cities = block.get("cities", [])

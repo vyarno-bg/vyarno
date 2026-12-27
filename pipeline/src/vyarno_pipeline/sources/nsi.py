@@ -111,8 +111,10 @@ terminated by the first blank label, so no read can cross into the next block.
 
 from __future__ import annotations
 
+import html
 import io
 import re
+from datetime import date
 from typing import Any
 
 import httpx
@@ -1025,8 +1027,28 @@ def parse_permits_sheet(ws) -> dict[str, int]:
     )
 
 
+# A row of either table on the topic's page, the releases out and those to come.
+_PERMITS_RELEASE_RE = re.compile(
+    r"<td>\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*</td>\s*<td>(?:\s*<a\b[^>]*>)?"
+    r"[^<]*?\b([IІ]{1,3}|[IІ]V) тримесечие (?:на )?(\d{4})"
+)
+
+
+def parse_permits_releases(page: str) -> dict[str, date]:
+    """The day НСИ announce each quarter of permits, off the topic's own page."""
+    text = " ".join(html.unescape(page).split())
+    return {
+        f"{year}-Q{_roman_quarter(quarter)}": date(int(y), int(m), int(d))
+        for d, m, y, quarter, year in _PERMITS_RELEASE_RE.findall(text)
+    }
+
+
 def fetch_permits_workbook(timeout: float = 60.0) -> dict[str, Any]:
-    """НСИ's building permits, as `fetch_housing_workbook` returns the others."""
+    """НСИ's building permits, as `fetch_housing_workbook` returns the others.
+
+    With the day НСИ announced the newest quarter, which is two months before
+    the prices and sales the permits are published beside.
+    """
     url = discover_housing_workbook(PERMITS_WORKBOOK, PERMITS_TOPIC, timeout=timeout)
     wb = openpyxl.load_workbook(io.BytesIO(_get_xlsx(url, timeout=timeout)), data_only=True)
     sheets = [name for name in wb.sheetnames if _PERMITS_SHEET_RE.match(name)]
@@ -1035,10 +1057,25 @@ def fetch_permits_workbook(timeout: float = 60.0) -> dict[str, Any]:
             f"НСИ {PERMITS_WORKBOOK}.xlsx has sheets {wb.sheetnames!r}; expected exactly "
             f"one spanning several years."
         )
+    data = parse_permits_sheet(wb[sheets[0]])
+    topic = httpx.get(
+        f"{NSI_PORTAL}/statistical-data/{PERMITS_TOPIC}",
+        timeout=timeout,
+        follow_redirects=True,
+        headers=HEADERS,
+    )
+    topic.raise_for_status()
+    released = parse_permits_releases(topic.text).get(max(data))
+    if released is None:
+        raise ValueError(
+            f"НСИ topic {PERMITS_TOPIC} names no release of the permits for {max(data)}, "
+            f"the workbook's newest quarter. Its tables of releases have moved."
+        )
     return {
         "stem": PERMITS_WORKBOOK,
         "url": url,
         "role": "dwellings given a building permit, by quarter",
         "sheet": sheets[0],
-        "data": parse_permits_sheet(wb[sheets[0]]),
+        "data": data,
+        "released": released,
     }

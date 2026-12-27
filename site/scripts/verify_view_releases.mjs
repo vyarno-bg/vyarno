@@ -30,7 +30,7 @@ import {
   releaseRows,
 } from "../src/lib/view/releases.js";
 import { COPY } from "../src/lib/content.js";
-import { forPeriod, releaseIsLate } from "../src/lib/view/calendar.js";
+import { comingUp, forPeriod, releaseIsLate } from "../src/lib/view/calendar.js";
 import { atomFeed } from "../src/lib/view/feed.js";
 import { marketHeadlinePrice } from "../src/lib/view/market.js";
 import { toolFigures } from "../src/lib/view/nav.js";
@@ -479,6 +479,43 @@ test("no figure's words carry a year, because its period stands right after them
     assert.match(row("benefits", SHIPPED).figure.period.bg, new RegExp(`^от 1\\sянуари ${from}`));
     assert.equal(row("benefits", SHIPPED).period, from);
   }
+});
+
+test("the permits have a line of their own, on the days of their own workbook", () => {
+  const run = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const releases = [
+    { names: "HPI_1.3.xlsx", months: [3, 6, 9, 12], days: run(18, 28) },
+    {
+      names: "Construction_1_2.xlsx",
+      months: [1, 2, 4, 5, 7, 8, 10, 11],
+      days: [...run(1, 10), ...run(24, 31)],
+    },
+  ];
+  const watched = [{ arm: "nsi-housing", owns: "nsi_housing", releases }];
+  const file = (name) => `https://www.nsi.bg/sites/default/files/files/data/timeseries/${name}`;
+  const nsiHousing = {
+    as_of: "2026-12-27",
+    ref_period: "2026-Q3",
+    source_url: file("HPI_1.3.xlsx"),
+    building_permits: { ref_period: "2026-Q3", source_url: file("Construction_1_2.xlsx") },
+  };
+  const homes = releaseRows({ nsiHousing }, { watched }).find((r) => r.key === "nsiHousing");
+  const [permits] = homes.apart;
+  assert.equal(permits.name, COPY.newPermits);
+  assert.equal(permits.next.period, "2026-Q4");
+  // Announced on 3 February 2027, and not in the days New Year's week shares
+  // with the quarter before.
+  assert.deepEqual(permits.next.days, [{ from: "2027-01-24", to: "2027-02-10" }]);
+  assert.equal(permits.lateAfter, "2027-02-17");
+  // Where НСИ's calendar names the day, that day.
+  releases[1].dated = { "2026-Q4": ["2027-02-03"] };
+  const [named] = releaseRows({ nsiHousing }, { watched }).find((r) => r.apart.length).apart;
+  assert.deepEqual(named.next.days, [{ from: "2027-02-03", to: "2027-02-03" }]);
+  assert.equal(named.lateAfter, "2027-02-10");
+  // The two are one file's, and neither line says the other is in it.
+  const said = comingUp([homes]).map((entry) => entry.names.map((name) => name.bg));
+  assert.deepEqual(said, [[COPY.newPermits.bg], [COPY.calNextHomes.bg]]);
+  assert.deepEqual(row("unemployment").apart, []);
 });
 
 test("a row is as new as its figures, and not as our last read of them", () => {

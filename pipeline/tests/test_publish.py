@@ -294,6 +294,13 @@ def test_the_headline_cites_the_all_items_queries_its_figures_come_from(tmp_path
             {"a": {"ref_period": "2025", "first_estimate": {"ref_period": "2026"}}},
             "2026-12-23",
         ),
+        # Permits come two months before the prices they are filed with, and
+        # carry their own day: they do not make last quarter's prices new.
+        (
+            {"a": {"ref_period": "2026-Q3"}, "b": {"ref_period": "2026-Q3", "released_on": "x"}},
+            {"a": {"ref_period": "2026-Q3"}, "b": {"ref_period": "2026-Q4", "released_on": "y"}},
+            "2026-10-01",
+        ),
         # The law names no period: a new wage is news, a longer note is not.
         ({"wage": 551}, {"wage": 620.2}, "2026-12-23"),
         ({"wage": 551, "notes": "a"}, {"wage": 551, "notes": "b"}, "2026-10-01"),

@@ -504,6 +504,8 @@ export const COPY = {
     bg: "{name}, от {from} до {to}: последно {value}",
     en: "{name}, {from} to {to}: latest {value}",
   },
+  // НСИ's housing file without the permits, which have a line of their own.
+  calNextHomes: { bg: "Цени и продажби на жилища", en: "Home prices and sales" },
   calFor: { bg: "за {p}", en: "for {p}" },
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
   calLate: { bg: "закъсняват", en: "running late" },
@@ -531,8 +533,8 @@ export const COPY = {
   },
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
-    bg: "Евростат, НСИ и БНБ обявяват предварително в кои дни излизат данните им и ние пишем обявения ден. Където няма такъв, пишем дните, в които данните са излизали досега. Пак може да излязат по-рано или по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата при всяко число е денят, в който се появи тук, а може да е излязло и по-рано. „Ново“ пише до него една седмица.",
-    en: "Eurostat, NSI and BNB announce in advance the days their figures come out, and those are the days we give. Where they have named none, we give the days the figure has come out on in the past. It may still come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date by each figure is the day it first appeared here. It may have come out before that. It is marked “new” for a week.",
+    bg: "Евростат, НСИ и БНБ обявяват предварително в кои дни излизат данните им и ние пишем обявения ден. Където няма такъв, пишем дните, в които данните са излизали досега. Пак може да излязат по-рано или по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата при всяко число е денят, в който се появи тук, а при разрешенията за строеж денят, в който НСИ ги обяви. „Ново“ пише до него една седмица.",
+    en: "Eurostat, NSI and BNB announce in advance the days their figures come out, and those are the days we give. Where they have named none, we give the days the figure has come out on in the past. It may still come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date by each figure is the day it first appeared here, and by the building permits the day NSI announced them. A figure is marked “new” for a week.",
   },
   // The newest figures as Atom (`scripts/gen-feed.mjs`). The title is also
   // every entry's `<link rel="alternate">` title, which a feed client shows.
@@ -2774,8 +2776,8 @@ export const COPY = {
   mktSofar2: { bg: "първите шест месеца", en: "first six months" },
   mktSofar3: { bg: "първите девет месеца", en: "first nine months" },
   mktSofarOf: {
-    bg: "{part} на {year} г. (предварителни данни)",
-    en: "{part} of {year} (preliminary)",
+    bg: "{part} на {year} г.",
+    en: "{part} of {year}",
   },
   mktRestOfYear: { bg: "останалото до края на годината", en: "the rest of the year" },
   mktWholeYear: { bg: "цялата година", en: "the whole year" },

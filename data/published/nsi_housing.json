@@ -1166,8 +1166,9 @@
     "source_url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Construction_1_2.xlsx",
     "sheet": "2024-2026",
     "unit": "dwellings",
-    "note": "Dwellings in new residential buildings given a building permit in the quarter, for the whole country, as НСИ print them. Their newest quarters may be corrected. No year's sum is here: that would be a figure НСИ did not publish.",
+    "note": "Dwellings in new residential buildings given a building permit in the quarter, for the whole country, as НСИ print them. НСИ count every permit and call the figures final. No year's sum is here: that would be a figure НСИ did not publish.",
     "ref_period": "2026-Q3",
+    "released_on": "2026-11-03",
     "value": 8624,
     "series_by_period": {
       "2024-Q1": 10487,
