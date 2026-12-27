@@ -914,6 +914,8 @@ def test_a_refresh_that_did_not_merge_itself_is_named_the_next_day() -> None:
         Path(__file__).resolve().parents[2] / ".github" / "workflows" / "freshness-check.yml"
     ).read_text("utf-8")
     job = text.split("\n  waiting:\n")[1].split("\n  deployed:\n")[0]
+    # `watcher` starts a run and touches no pull request: its scope is its own.
+    reports = text.replace(text.split("\n  watcher:\n")[1].split("\n\n")[0], "")
 
     assert "pulls.list" in job and "days >= 1) core.setFailed(" in job
     # Held is a person's decision for a week, and then one nobody has taken: the
@@ -924,7 +926,7 @@ def test_a_refresh_that_did_not_merge_itself_is_named_the_next_day() -> None:
     assert re.search(r"^\s+pull-requests: read\s*$", job, re.M), (
         "the waiting job does not take `pull-requests: read`, so it can see nothing."
     )
-    assert not re.search(r": write\s*$", text, re.M), (
+    assert not re.search(r": write\s*$", reports, re.M), (
         "freshness-check.yml has taken a write scope. This workflow reports what "
         "has not merged; it must not become a second route to main beside "
         "automerge.py (docs/architecture.md)."

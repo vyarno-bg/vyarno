@@ -1,45 +1,52 @@
 # The release watcher — what starts a refresh when a publisher releases.
 #
-# **A single scheduled shot cannot be both safe and early.** None of these five
-# publishers fixes its day a month ahead: Eurostat loaded the July unemployment
-# rate on 2026-08-12, НСИ uploaded the 2026-Q2 wage workbooks on 2026-08-11 and
-# the housing three on 2026-06-23, and the ЕЦБ's MIR release lands anywhere
-# between the last day of M+1 and the 5th of M+2. A cron set late enough to be
-# safe is days behind figures that lead the Bulgarian news the morning they
-# land; a cron set on the release reads an unmoved upstream and then publishes
-# nothing for a whole period. HICP is the sharpest case — the flash estimate the
-# papers run lands within a week of the reference month's end, so a mid-month
-# shot reaches it only after the full release has replaced it.
+# **A single scheduled shot cannot be both safe and early.** Eurostat, the ЕЦБ,
+# НСИ and БНБ name their days a year ahead, and `release_calendar.py` holds
+# them, but a run on the named hour can read a file minutes before it is served
+# and publish nothing for a whole period. Set late enough to be safe, it is days
+# behind figures that lead the Bulgarian news the morning they land. And a
+# survey, a re-load or a correction is on no calendar.
 #
 # So this job asks rather than guesses. It probes each upstream whose window in
 # `release_calendar.py` has been open since the last tick — one HTTP request per
 # cube or file, a timestamp rather than data — and dispatches the arms whose
-# publisher has moved since that arm last ran. Nothing is installed:
-# `watch.py` is stdlib-only and runs on the runner's own Python.
+# publisher serves what that arm has not read. Nothing is installed: `watch.py`
+# is stdlib-only and runs on the runner's own Python.
 #
-# **GitHub deliver about one tick in eight, hours after the minute it names**
-# (70 of 574 over 1-20 December 2026). So no tick reads its cron line or the
-# wall clock to decide what to probe: `watch.py#sweep` covers the time since the
-# tick before it, and one that lands near a window waits in it for the release
-# (`watch.py#stay`). docs/architecture.md §"What starts a refresh" has the
-# measurements and what a prompter trigger would take.
+# **GitHub run a tick hours after the minute it names**, 1 to 20 of them in
+# autumn 2026. So no tick reads its cron line or the wall clock to decide what
+# to probe: `watch.py#sweep` covers the time since the tick before it, and one
+# that lands near a window waits in it for the release (`watch.py#stay`).
+# docs/architecture.md §"What starts a refresh" has the measurements.
 #
 # **Nothing here decides anything about a number.** The refresh it dispatches
 # fetches from scratch and every gate runs as it always did; the worst a wrong
 # probe can do is start a run that finds nothing changed and opens no pull
 # request. The cron in each `refresh-<source>.yml` is the backstop for this
-# workflow being broken, and `freshness-check.yml` notices if both fail.
+# workflow being broken, `wake.yml` starts it where its ticks do not come, and
+# `freshness-check.yml` notices if all of them fail.
 
 name: watch
 
 on:
   schedule:
-    # Two requests for a tick and no promise of one: the UTC hours a window
-    # can occupy, then the hours between. Whichever GitHub deliver does
-    # everything due since the last, so neither line means "windows only".
-    # `release_calendar.WATCH_CRON` and `SWEEP_CRON` are these two strings.
-    - cron: "5-55/20 6-14,20-22 * * *"
-    - cron: "40 1,5,9,13,17,21 * * *"
+    # **Twelve lines and never one line of twelve hours.** GitHub hold one
+    # pending run for each line and drop what it asks for in the meantime: two
+    # lines asking forty-two times a day were given five. Whichever of these
+    # comes does everything due since the last, so none of them means anything
+    # by its hour. `release_calendar.WATCH_CRONS` is this list.
+    - cron: "23 1 * * *"
+    - cron: "23 3 * * *"
+    - cron: "23 5 * * *"
+    - cron: "23 7 * * *"
+    - cron: "23 9 * * *"
+    - cron: "23 11 * * *"
+    - cron: "23 13 * * *"
+    - cron: "23 15 * * *"
+    - cron: "23 17 * * *"
+    - cron: "23 19 * * *"
+    - cron: "23 21 * * *"
+    - cron: "23 23 * * *"
   # What an arm was red for is mended by a merge, so the merge tries it again.
   # A refresh merges with the workflow token, which starts nothing here.
   push:
@@ -62,9 +69,9 @@ jobs:
       # One for each figure that has stopped (`stuck.py`).
       issues: write
     # No concurrency group. A tick can wait for hours, and GitHub cancel all but
-    # one of what queues behind it, so a hand run would wait with it. The next
-    # tick reads that one is waiting off the run list (`watch.py#stay_from`), and
-    # an arm two ticks start at once runs twice in turn, which costs three minutes.
+    # one of what queues behind it, so a hand run would wait with it. The one that
+    # waits leaves once a later one does (`watch.py#relieved`), and an arm two
+    # ticks start at once runs twice in turn, which costs three minutes.
 
     steps:
       - name: Checkout
@@ -204,10 +211,12 @@ jobs:
               per_page: 20,
             });
             // Older only: one queued before this and started after it has the
-            // time before itself to cover, and must not find it covered.
+            // time before itself to cover, and must not find it covered. One that
+            // another workflow started (`wake.yml`) waits as a scheduled one does.
+            const woken = (r) => r.event === 'workflow_dispatch' && r.actor?.login === 'github-actions[bot]';
             const earlier = ticks.workflow_runs
               .filter((r) => r.id < context.runId)
-              .map((r) => ({ conclusion: r.conclusion, created_at: r.created_at, event: r.event }));
+              .map((r) => ({ conclusion: r.conclusion, created_at: r.created_at, event: woken(r) ? 'schedule' : r.event }));
             fs.writeFileSync('/tmp/ticks.json', JSON.stringify(earlier));
             core.info(`earlier ticks: ${JSON.stringify(earlier.slice(0, 3))}`);
 
@@ -218,15 +227,14 @@ jobs:
         # dispatch probes everything and does not wait, and a merge tries every
         # red arm again.
         env:
-          EVENT: ${{ github.event_name }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]' }}
+          MENDED: ${{ github.event_name == 'push' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json)
           ARGS+=(--audits /tmp/audits.json)
-          case "$EVENT" in
-            workflow_dispatch) ARGS+=(--all) ;;
-            push) ARGS+=(--mended) ;;
-            *) ARGS+=(--stay) ;;
-          esac
+          if [[ "$BY_HAND" == true ]]; then ARGS+=(--all)
+          elif [[ "$MENDED" == true ]]; then ARGS+=(--mended)
+          else ARGS+=(--stay); fi
           PYTHONPATH=pipeline/src python3 -u -m vyarno_pipeline.watch --dispatch "${ARGS[@]}"

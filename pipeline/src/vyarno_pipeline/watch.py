@@ -7,14 +7,15 @@ is the whole reason this exists: the refresh itself takes three minutes and a
 runner install, and a poll that paid that cost could not run on this cadence.
 
 **A tick covers the time since the tick before it, never the instant it runs
-at.** GitHub deliver about one scheduled tick in eight, hours late, so a tick
-reading the wall clock finds the morning's window closed and probes nothing.
+at.** GitHub deliver a scheduled tick hours late, so a tick reading the wall
+clock finds the morning's window closed and probes nothing.
 `sweep` takes `since` instead and does whatever came due after it: the windows
 `release_calendar.py` opened, and everything once a sweep instant has passed.
 
-**And a tick that lands near a window stays for it.** The next one may be ten
-hours away, so `stay` asks again every twenty minutes until the release it is
-waiting for has come or the window has closed, and starts the arm from here.
+**And a tick that lands near a window stays for it.** The next one may be hours
+away, so `stay` asks again every twenty minutes until the release it is waiting
+for has come, the window has closed or a later tick is waiting in its place, and
+starts the arm from here.
 
 **Nothing here decides anything about the data.** A probe reads a timestamp,
 never a value; the pipeline re-fetches from scratch and every gate runs as it
@@ -23,8 +24,8 @@ nothing changed, which the refresh already detects and skips.
 
 **It must not import a module that reaches httpx.** The watcher runs on the
 runner's own Python before the pipeline is installed, which is what keeps a
-tick short enough to ask for every twenty minutes. stdlib only, and
-`test_release_calendar.py` holds it to that.
+tick to a minute or two. stdlib only, and `test_release_calendar.py` holds it to
+that.
 
 **A tick is red only when the watcher itself could not do its work.** What it
 finds wrong with an arm or an address is one issue the owner is told of once
@@ -106,9 +107,8 @@ BLIND_EVERY = timedelta(hours=6)
 
 # How a tick waits for a release: when a window is open or opens this soon, how
 # often it looks again, and when it leaves, inside GitHub's six hours for a job.
-# Over the ticks GitHub delivered on 1-21 December 2026 an 11:00 release is
-# found a median 6 hours late without this and 20 minutes with it, for about
-# two hours a day of a runner that is asleep.
+# docs/architecture.md §"What starts a refresh" has what it buys, for about
+# three hours a day of a runner that is asleep.
 STAY_LEAD = timedelta(hours=3)
 STAY_EVERY = timedelta(minutes=20)
 STAY_MAX = timedelta(hours=5, minutes=15)
@@ -534,10 +534,35 @@ def previous_tick(ticks: list[dict[str, str]]) -> datetime:
     return EPOCH
 
 
-def stay_from(ticks: list[dict[str, str]], now: datetime) -> datetime:
-    """When this tick may start waiting: at once, or once the tick that is waiting must stop."""
-    others = [_instant(tick["created_at"]) + STAY_MAX for tick in ticks if _staying(tick)]
-    return max([now, *others])
+# A tick with nothing to wait for is over in two minutes, six where it queued
+# for a runner, so one still running after ten is waiting.
+SETTLED = timedelta(minutes=10)
+
+
+def relieved(runs: list[dict[str, Any]], me: int, now: datetime) -> bool:
+    """Is a later tick waiting, in `watch.yml`'s own runs? Then this one may leave.
+
+    The later one, because it read what every arm last did when it came. A tick
+    that took over from one before it would act on a list hours old, and start
+    again what the first had started.
+    """
+    return any(
+        run["id"] > me
+        and run["status"] == "in_progress"
+        and now - _instant(run["run_started_at"]) >= SETTLED
+        and (run["event"] == "schedule" or run["actor"]["login"] == "github-actions[bot]")
+        for run in runs
+    )
+
+
+def _relieved(now: datetime) -> bool:
+    """`relieved`, asked of GitHub. With no answer nobody has come, and this tick stays."""
+    try:
+        runs = stuck.call("GET", "actions/workflows/watch.yml/runs?per_page=10")["workflow_runs"]
+    except OSError as err:
+        print(f"::warning::could not read the watcher's own runs: {err}", file=sys.stderr)
+        return False
+    return relieved(runs, int(os.environ["GITHUB_RUN_ID"]), now)
 
 
 def sweep(
@@ -768,32 +793,35 @@ def _sleep_until(moment: datetime) -> datetime:
 def stay(
     repo: Path,
     now: datetime,
-    begin: datetime,
     last_runs: dict[str, list[dict[str, Any]]],
     first: dict[str, Any],
     unstarted: list[str],
     start: Callable[[str, str], None],
     wait: Callable[[datetime], datetime] = _sleep_until,
     heard: Callable[[dict[str, Any], datetime], None] = lambda *_: None,
+    leave: Callable[[datetime], bool] = _relieved,
 ) -> list[str]:
     """Look again every `STAY_EVERY` while a release is awaited. Returns what is not started.
 
     Each look is a tick of its own, covering the time since the look before it.
-    `begin` is `stay_from`: two ticks waiting at once would ask everything twice.
     `first` is what this tick already found, and a start it lost is forgotten
     once a later look gets it. `heard` is told of each look as it ends, because
-    what one finds at 11:05 is five hours old when the tick is over.
+    what one finds at 11:05 is five hours old when the tick is over. `leave` is
+    asked before each: two ticks waiting would ask everything twice.
     """
-    closes = closing(begin, STAY_LEAD)
+    closes = closing(now, STAY_LEAD)
     if closes is None:
         return unstarted
     until = min(closes, now + STAY_MAX)
     markers = dict(first["markers"])
-    looked, moment = now, begin + STAY_EVERY
+    looked, moment = now, now + STAY_EVERY
     while moment <= until and (waiting := awaited(looked, until, markers)):
         names = ", ".join(sorted({release.label.split(" — ")[0] for release in waiting}))
         print(f"waiting for {names} until {until.isoformat()}", file=sys.stderr)
         now = wait(moment)
+        if leave(now):
+            print("a later tick is waiting, so this one leaves", file=sys.stderr)
+            break
         result = sweep(repo, now, False, last_runs, looked)
         looked, moment = now, now + STAY_EVERY
         markers |= result["markers"]
@@ -811,6 +839,7 @@ def main(
     wait: Callable[[datetime], datetime] = _sleep_until,
     start_audit: Callable[[], None] = lambda: start_workflow("audit.yml"),
     settle: Callable[[dict[str, Stuck], dict[str, frozenset[str]], datetime], None] = stuck.settle,
+    leave: Callable[[datetime], bool] = _relieved,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -823,7 +852,7 @@ def main(
         "--ticks",
         help=(
             "JSON of [{conclusion, created_at, event}, ...] newest first — the "
-            "watcher's own earlier runs. See `previous_tick` and `stay_from`."
+            "watcher's own earlier runs. See `previous_tick`."
         ),
     )
     parser.add_argument(
@@ -921,8 +950,7 @@ def main(
             file=sys.stderr,
         )
     if args.dispatch and args.stay:
-        begin = stay_from(ticks or [], now)
-        unstarted = stay(repo, now, begin, runs, result, unstarted, start, wait, heard)
+        unstarted = stay(repo, now, runs, result, unstarted, start, wait, heard, leave)
     failed = [*unstarted, *untold]
     if failed:
         print(f"::error::not started, or not told: {', '.join(failed)}", file=sys.stderr)

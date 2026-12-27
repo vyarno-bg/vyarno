@@ -1,0 +1,37 @@
+# Start the watcher where GitHub have not run one of its own ticks lately.
+#
+# A workflow asked for once a day has always been delivered, hours late, and
+# `watch.yml`'s lines are only known to be while there are few of them. So the
+# jobs that come once a day bring the watcher with them: `watch.py` counts a tick
+# another workflow started like one of its schedule's, waiting included.
+
+name: wake
+
+on:
+  workflow_call:
+
+jobs:
+  watcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # To read one run's date and start one workflow. No checkout, no other scope.
+      actions: write
+    steps:
+      - name: Start the watcher if its last tick is over two hours old
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          watcher="repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml"
+          last=$(gh api "$watcher/runs?per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
+          hours=$(( ($(date +%s) - $(date -d "$last" +%s)) / 3600 ))
+          echo "the watcher's last tick was at $last, $hours h ago"
+          # Said before the start, which GitHub refuse where the workflow is off.
+          if (( hours >= 24 )); then
+            echo "::error::The watcher has not run for $hours hours. Look on the Actions tab whether GitHub have switched watch.yml off."
+          fi
+          if (( hours >= 2 )); then
+            gh api -X POST "$watcher/dispatches" -f ref="$GITHUB_REF_NAME"
+          fi
+          (( hours < 24 ))

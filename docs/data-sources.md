@@ -305,9 +305,9 @@ once Bulgaria's own cell is past it (`watch.py#brings_a_period`).
 What follows from the table, before touching either file:
 
 - **The window is a publisher's local time, not UTC.** A band written in UTC
-  drifts an hour against the release twice a year. `utc_hours()` computes the
-  hours the poll cron asks for a tick in; the test fails if a window falls
-  outside them.
+  drifts an hour against the release twice a year.
+  `test_release_calendar.py` plays the watcher's lines 4 to 20 hours late and
+  fails where a day a publisher names would find no tick waiting.
 - **A refused probe is a warning, a wrong one is an issue.** After a timeout,
   5xx, 403 or 429 the watcher asks again on the next tick, and an arm refused
   inside its own window is started unseen (§"Who is asking, and how often"). A

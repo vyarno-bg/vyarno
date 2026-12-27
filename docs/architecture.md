@@ -42,7 +42,7 @@ happens to a data pull request" is what makes that merge and what stops it.
 | `data/release_calendar.json` | The windows in `release_calendar.py` and the days the publishers name, exported for `/kalendar/` by `vyarno-pipeline export-calendar`. Read at build, never fetched; `test_release_calendar.py` fails while it differs from the table | [`data-sources.md`](./data-sources.md) §"The other recurring moves" |
 | `site/` | The Vite + Svelte SPA, five layers | [`site.md`](./site.md) §Layout, whose file tree `verify_docs_map.mjs` holds to the directory in both directions |
 | `docs/` | Everything else | [`README.md`](./README.md) |
-| `.github/` | `ci.yml`, `watch.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `rerun-data-ci.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
+| `.github/` | `ci.yml`, `watch.yml`, `wake.yml`, one `refresh-*.yml` per arm, `data-pr.yml`, `rerun-data-ci.yml`, `freshness-check.yml`, `audit.yml`, `indexnow.yml`, `dependabot-relock.yml`, the issue and PR templates | §CI below |
 
 Root carries the licence pair that the rest of this repository keeps true:
 `LICENSE` is Apache-2.0 over the code, `NOTICE` is the carve-out saying the
@@ -250,13 +250,13 @@ the same reason they always were: run them from an ordinary network with
 
 ### What starts a refresh
 
-**`watch.yml`, on the first tick GitHub deliver after the upstream publishes.**
-A cron set on the day a publisher names can read a file minutes before it is
-served, and one set after it is late every time, so the watcher polls a cheap
-marker per cube or file — a timestamp, never data — and dispatches the arm when a publisher serves a version it has not
-read. `watch.py` is stdlib-only and runs before anything is installed.
-`docs/data-sources.md` §"When each upstream publishes" is the table and the
-evidence behind it.
+**`watch.yml`, within twenty minutes of the release where one of its ticks is
+waiting for it.** The publishers name their days a year ahead
+(`data-sources.md` §"When each upstream publishes"), and a cron set on a named
+hour can still read a file minutes before it is served. So the watcher polls a
+cheap marker per cube or file, a timestamp and never data, and dispatches the
+arm when a publisher serves a version it has not read. `watch.py` is stdlib-only
+and runs before anything is installed.
 
 **What the arm read is what the arm says it read.** A file is saved hours or
 days before it is served: БНБ's of 26 November 2026 were stamped 07:37 UTC and
@@ -268,43 +268,57 @@ publisher serving something older than was read, is a doubt: the arm runs once
 more, six hours apart at most, and nothing is taken as read. A refresh from a
 person's machine leaves no run, so the arm follows it once and finds nothing new.
 
-**From dispatch to the live site is about nine minutes with nobody involved;
-the wait is for the tick.** GitHub serve `schedule` best-effort. Of the 574
-ticks `watch.yml` asked for over 1–20 December 2026 they delivered 70, hours
-after the minute each names. Every other schedule here is late the same way: the
-weekly checks ran a median 17 to 21 hours after their cron in December.
+**From dispatch to the live site is about eleven minutes with nobody involved.**
+The refresh takes one to three, the five checks on its pull request seven to
+eight with the browser suites dealt over four machines, and the host serves the
+merge inside another. Several refreshes at once wait for runners: the two of 27
+December 2026 took ten and fourteen minutes from pull request to merge.
+
+**GitHub run a schedule hours after the minute it names.** Every cron line here
+that asks for one run a day or fewer was answered between 28 September and 27
+December 2026: a median 4 hours late in October, 5 to 8 in November, 15 in the
+first half of December and 6.5 in the second. They hold one pending run for each
+line and drop what the line asks for meanwhile, so two lines asking for
+forty-two ticks a day were given five. So `watch.yml` carries **twelve lines, each once a day and two
+hours apart** (`release_calendar.py#WATCH_CRONS`): whatever they are late by they
+are late by together, and the two hours between them stay. Two jobs that come
+once a day anyway, `prune-branches.yml` and `freshness-check.yml`, start the
+watcher through `wake.yml` where its last tick is over two hours old, and are red
+where it has had none for a day.
 
 So no workflow may reason from the hour its cron names, and the watcher does
 not. **A tick covers the time since the tick before it**: `watch.py#sweep`
 probes every window that was open after the last tick that ran, and every
 upstream once one of the four-hourly sweep instants has passed. A tick five
 hours late therefore does five hours of looking, and one twenty minutes after
-another asks no publisher twice — the windows still bound how often a
-publisher is polled, which is what they are for.
+another asks no publisher twice. The windows still bound how often a publisher is
+polled, which is what they are for.
 
 **A tick that does arrive stays for the release.** One that lands inside a
 daytime window, or up to three hours before one opens, asks again every twenty
 minutes until everything it is waiting for has come or the window has closed
 (`watch.py#stay`), and starts the arm at that look. Where the publisher's
 calendar names the day it waits on that day, and on the ones after it only while
-the figure is late. Replayed over the ticks
-GitHub delivered, the 26 releases published between August and December are found
-a median few minutes after they appear and 22 of them inside twenty; the same
-ticks without staying find them a median 3.5 hours late and 14 at worst. It
-costs a runner asleep for about two hours a day, and most of a working day in the
-ten or so НСИ's housing files are due, which are uploaded at any hour of it. Two
-ticks never wait side by side, and a 23:00 batch is left to the next tick, because nobody is up to read
-it.
+the figure is late. It leaves once a later tick is waiting, which has read
+fresher runs (`watch.py#relieved`). That is a runner asleep for three hours or
+so a day by daylight, and none at night: a 23:00 batch is left to the next tick,
+because nobody is up to read it.
 
-**What is left over is a morning on which no tick arrives in time**, about
-one in three. Closing that needs a trigger outside their scheduler, and there is
-none. `watch.yml` accepts `workflow_dispatch`, and a dispatched tick probes
-everything. What it would take: a scheduler the owner controls (the site's host
-can run one) calling
-`POST /repos/<owner>/<repo>/actions/workflows/watch.yml/dispatches` every ten
-to twenty minutes, with a fine-grained token scoped to this one repository and
-to *Actions: read and write* alone, stored at the scheduler and never here. It
-is an account and a credential, so it is the owner's to set up.
+| 31 daytime releases, 28 September to 27 December 2026 | Median wait | Over 20 min | Over 2 h | Worst |
+|---|---|---|---|---|
+| The ticks GitHub delivered, on two lines | 17 min | 11 | 8 | 4.4 h |
+| Twelve lines, each as late as the daily lines of those days | 5 min | 1 | 0 | 1.1 h |
+| The same, with only half of them delivered | 7 min | 4 | 2 | 3.1 h |
+
+The first row replays the ticks that came and the other two a schedule nobody has
+run yet: whether GitHub answer twelve lines as they answer one is for the first
+weeks to show. If they do not, what is left is a trigger outside their
+scheduler. `watch.yml` accepts `workflow_dispatch`, so a scheduler the owner
+controls could call
+`POST /repos/<owner>/<repo>/actions/workflows/watch.yml/dispatches` with a
+fine-grained token scoped to this one repository and to *Actions: read and
+write* alone, stored at the scheduler and never here. It is an account and a
+credential, so it is the owner's to set up.
 
 **An arm that went red is tried again.** Its run still READ its upstream, so it
 would otherwise take the release it died on off the watcher's list for good.
