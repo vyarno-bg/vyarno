@@ -20,7 +20,7 @@ import ast
 import json
 import re
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -33,6 +33,8 @@ from vyarno_pipeline.refresh_report import owns
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
     BNB_DOWNLOAD,
+    CALENDARS,
+    CET,
     ECB_BASE,
     ESTAT_BASE,
     HAND_READ,
@@ -42,6 +44,7 @@ from vyarno_pipeline.release_calendar import (
     SWEEP_MINUTE,
     WATCH_CRON,
     WATCHED,
+    Release,
     hand_reads_due,
     payload_stems,
     releases_due,
@@ -404,8 +407,9 @@ EUROSTAT_DATED = {
 
 
 def test_a_window_holds_every_day_eurostat_date_for_the_release() -> None:
-    """A release outside its window waits for a sweep, which nobody stays up for.
+    """The days nobody entered as named, which is what every window is for.
 
+    A release outside its window waits for a sweep, which nobody stays up for.
     December's flash is the one the papers run all through January, and it
     lands on the 6th or the 7th.
     """
@@ -416,58 +420,86 @@ def test_a_window_holds_every_day_eurostat_date_for_the_release() -> None:
             assert release.due(at), f"{cube} is dated {day}, and {source}'s window is shut"
 
 
-# The two that name an hour of their own, as read on 27 December 2026 and to the
-# end of 2027: nsi.bg/calendar, and bnb.bg's «Лихвена статистика», which is at
-# 14:00 every month. Sofia time.
-SOFIA_DATED = {
-    ("mortgage", "БНБ"): (
-        *("2026-12-30T14:00", "2027-01-29T14:00", "2027-02-25T14:00", "2027-03-25T14:00"),
-        *("2027-04-27T14:00", "2027-06-01T14:00", "2027-06-25T14:00", "2027-07-27T14:00"),
-        *("2027-08-26T14:00", "2027-09-27T14:00", "2027-10-27T14:00", "2027-11-26T14:00"),
-        "2027-12-29T14:00",
-    ),
-    ("region-salary", "НСИ Labour"): (
-        *("2027-02-15T11:00", "2027-05-17T11:00", "2027-08-12T15:00", "2027-11-12T11:00"),
-    ),
-    ("nsi-housing", "НСИ H"): (
-        *("2027-03-26T11:00", "2027-06-24T11:00", "2027-09-23T11:00", "2027-12-23T11:00"),
-    ),
-    ("nsi-housing", "НСИ Construction"): (
-        *("2027-02-03T11:00", "2027-05-05T11:00", "2027-08-03T11:00", "2027-11-03T11:00"),
-    ),
-}
+def test_a_day_the_backstop_covers_does_not_end_a_window() -> None:
+    """The regions' population is watched but for the 15th, and that is one window.
+
+    Cut there, a figure read on 5 March is waited for all over again from the
+    16th, and an outage is called late on the 14th with six weeks still open.
+    """
+    people = next(r for r in WATCHED["house-market"] if r.label.startswith("demo_r_pjanaggr3"))
+    assert not people.dated, "a calendar names its day, so its window is not what decides"
+    began = datetime(2027, 3, 1, 7, 45, tzinfo=UTC)
+    for day in (datetime(2027, 3, 20, 9, tzinfo=UTC), datetime(2027, 4, 24, 9, tzinfo=UTC)):
+        assert people.opened(day) == began
+    assert people.ran_out(began, datetime(2027, 4, 30, 21, tzinfo=UTC)) is None
+    closed = datetime(2027, 4, 30, 21, 45, tzinfo=UTC)
+    assert people.ran_out(began, closed) == closed
 
 
-def test_a_window_holds_every_hour_the_publishers_in_sofia_name() -> None:
-    """БНБ publish at 14:00, and a band shut at 13:00 leaves the figure to a sweep.
+def _release(source: str, label: str) -> Release:
+    return next(r for r in WATCHED[source] if r.label.startswith(label))
+
+
+@pytest.mark.parametrize(
+    ("source", "label", "now", "served", "awaited"),
+    [
+        # A week before БНБ's day their window is open, and nothing is due.
+        ("mortgage", "БНБ s_ir_loan_oa", "2026-12-28T10:00", "2026-11-26T07:37", False),
+        ("mortgage", "БНБ s_ir_loan_oa", "2026-12-30T10:00", "2026-11-26T07:37", True),
+        ("mortgage", "БНБ s_ir_loan_oa", "2026-12-30T12:20", "2026-12-30T07:37", False),
+        # Their day came and the file did not: still waited for in January.
+        ("mortgage", "БНБ s_ir_loan_oa", "2027-01-04T10:00", "2026-11-26T07:37", True),
+        # Saved on the Friday, out on the Monday.
+        ("region-salary", "НСИ Labour", "2027-02-15T09:05", "2027-02-12T09:44", False),
+        # The first estimate comes six days after the full release before it.
+        ("hicp", "prc_hicp_minr", "2027-03-02T09:00", "2027-02-24T10:00", True),
+        ("hicp", "prc_hicp_minr", "2027-03-02T10:05", "2027-03-02T10:00", False),
+        # Loaded again as members report, two days before the day it is due.
+        ("unemployment", "une_rt_m", "2027-01-07T09:00", "2027-01-05T22:00", True),
+        # Past the last named day, whatever moved since the window opened.
+        ("unemployment", "une_rt_m", "2028-01-07T09:00", "2027-12-20T22:00", True),
+        ("unemployment", "une_rt_m", "2028-01-07T10:05", "2028-01-07T10:00", False),
+    ],
+)
+def test_a_tick_waits_for_the_release_the_calendar_names(
+    source: str, label: str, now: str, served: str, awaited: bool
+) -> None:
+    now, served = (datetime.fromisoformat(at).replace(tzinfo=UTC) for at in (now, served))
+    release = _release(source, label)
+    assert release.due_between(now - timedelta(hours=3), now + timedelta(hours=3))
+    assert release.awaits(served, now) is awaited
+
+
+def test_every_named_day_is_watched_and_none_meets_its_backstop() -> None:
+    """Eurostat's house prices are out on 30 June and 29 September 2027, and the
+    ЕЦБ's bad loans on 12 February: days no month's own stretch of them holds.
 
     An hour after it too: a tick stays only while a band is open, and a file
     takes minutes to be served and a refused request a few more.
     """
-    alike = {"mortgage": "credit", "region-salary": "sector-salary", "nsi-housing": "nsi-housing"}
-    for (source, label), instants in SOFIA_DATED.items():
-        releases = [*WATCHED[source], *WATCHED[alike[source]]]
-        for release in (r for r in releases if r.label.startswith(label)):
-            for instant in instants:
-                at = datetime.fromisoformat(instant).replace(tzinfo=ZoneInfo("Europe/Sofia"))
-                for minutes in (0, 60):
+    for source, releases in WATCHED.items():
+        for release in releases:
+            for at in release.named:
+                for minutes in (0, 40 if release.tz == CET else 60):
                     held = release.due(at + timedelta(minutes=minutes))
-                    assert held, f"{release.label}: shut {minutes} minutes after {instant}"
+                    assert held, f"{release.label}: shut {minutes} minutes after {at}"
+                for cron in BACKSTOP[source]:
+                    clash = at.month in _cron_field(cron, 3) and at.day in _cron_field(cron, 2)
+                    assert not clash, f"refresh-{source}'s `{cron}` meets {release.label}"
 
 
-def test_a_day_the_backstop_covers_does_not_end_a_window() -> None:
-    """The minimum-wage cube's window leaves out the 21st and is one window.
-
-    Cut there, a wage read on 5 January is waited for all over again from the
-    22nd, and an outage is called late on the 20th with five weeks still open.
+def test_a_person_is_asked_for_the_next_days_before_the_named_ones_run_out() -> None:
+    """Past the last named day a release has its window and nothing else, and
+    /kalendar/ goes back to a stretch of days without anybody having decided it.
     """
-    wages = next(r for r in WATCHED["eu-compare"] if r.label.startswith("earn_mw_cur"))
-    began = datetime(2027, 1, 1, 7, 45, tzinfo=UTC)
-    for day in (datetime(2027, 1, 20, 9, tzinfo=UTC), datetime(2027, 2, 24, 9, tzinfo=UTC)):
-        assert wages.opened(day) == began
-    assert wages.ran_out(began, datetime(2027, 2, 28, 22, tzinfo=UTC)) is None
-    closed = datetime(2027, 2, 28, 22, 45, tzinfo=UTC)
-    assert wages.ran_out(began, closed) == closed
+    [asked] = [due for due, what in HAND_READ if "release_calendar.py#CALENDARS" in what]
+    ends = dict.fromkeys(CALENDARS, date.min)
+    for release in (r for releases in WATCHED.values() for r in releases if r.named):
+        ends[release.publisher] = max(ends[release.publisher], release.named[-1].date())
+    for publisher, last in ends.items():
+        read = CALENDARS[publisher].read
+        # The check runs on Mondays, so a week has to be left for it.
+        assert read < asked <= last - timedelta(days=7), f"{publisher}: read by {last}"
 
 
 def test_a_source_owns_the_payloads_the_refresh_gives_it() -> None:

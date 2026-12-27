@@ -94,14 +94,17 @@ test("every watched payload is dated by the one release its source names", () =>
     const release = firstOut(row.key, arm, SHIPPED[row.key].source_url);
     // A survey of several years apart is dated by none: it is out years later.
     assert.equal(row.next.days.length > 0, row.next.step === 1, row.key);
+    const dated = release.dated[row.next.period] ?? [];
     for (const day of row.next.days.flatMap(({ from, to }) => [from, to])) {
+      if (dated.includes(day)) continue;
       assert.ok(release.days.includes(Number(day.slice(8))), `${row.key}: ${day}`);
       const months = release.months.length ? release.months : [Number(day.slice(5, 7))];
       assert.ok(months.includes(Number(day.slice(5, 7))), `${row.key}: ${day}`);
     }
     // The last day alone: a row read again inside its stretch, for a file that
     // moved before the one its period is read from, still waits for that one.
-    for (const { to } of row.next.days)
+    // A named day can be behind it: the publisher's figure is late.
+    for (const { to } of row.next.days.filter(({ to }) => !dated.includes(to)))
       assert.ok(to >= row.asOf, `${row.key}: ${to} was over when the row was last read`);
     assert.equal(row.next.why, null, `${row.key} is watched and still says why it is not`);
   }
@@ -133,11 +136,15 @@ test("every arm the pipeline names has a row on the page, or says why it has no 
   }
 });
 
-test("a row links the publisher's own calendar only where one is cited", () => {
-  for (const row of ROWS) {
-    const source = String(SHIPPED[row.key].source).split("+")[0];
-    assert.equal(row.next.calendar, OFFICIAL_CALENDARS[source] ?? null, row.key);
+test("a row links the calendar of the publisher whose release dates it", () => {
+  // A new loan's rate is out in БНБ's file first, under a payload that cites the ЕЦБ.
+  const dates = { mortgage: "bnb", credit: "bnb", nsiHousing: "nsi", unemployment: "eurostat" };
+  for (const [key, publisher] of Object.entries(dates)) {
+    const { calendar } = ROWS.find((r) => r.key === key).next;
+    assert.equal(calendar, OFFICIAL_CALENDARS[publisher], key);
   }
+  for (const { publisher, names } of WINDOWS.watched.flatMap(({ releases }) => releases))
+    assert.ok(publisher === "ecb" || OFFICIAL_CALENDARS[publisher], `${names}: ${publisher}`);
   for (const { href } of Object.values(OFFICIAL_CALENDARS)) {
     for (const lang of ["bg", "en"]) assert.match(href[lang], /^https:\/\//);
   }
@@ -194,50 +201,85 @@ test("a figure that is early or two months behind is looked for on its own days"
   ]);
 });
 
-test("inflation's next days hold the day Eurostat names, on the windows watched", () => {
-  // Their release calendar, read on 23 December 2026. January's full release
+/** The table with the publishers' named days taken out, as it is once they run out. */
+const UNNAMED = JSON.parse(JSON.stringify(WINDOWS), (key, x) => (key === "dated" ? {} : x));
+
+test("a day the publisher names is printed as that day, and the window where none is", () => {
+  // Their release calendar, read on 27 December 2026. January's full release
   // waits for the year's weights and comes a week after every other month's.
   for (const { read, asOf, first, full } of [
     { read: "2026-11", asOf: "2026-12-17", first: "2027-01-06", full: "2027-01-19" },
     { read: "2026-12", asOf: "2027-01-19", first: "2027-02-02", full: "2027-02-24" },
   ]) {
-    for (const [key, day] of [
-      ["hicpHeadline", first],
-      ["hicpCategories", full],
-      ["hicpItems", full],
-      ["euCompare", full],
+    for (const [key, days] of [
+      ["hicpHeadline", [first, full]],
+      ["hicpCategories", [full]],
+      ["hicpItems", [full]],
+      ["euCompare", [full]],
     ]) {
       const payload = { ...SHIPPED[key], ref_period: read, as_of: asOf, is_flash: false };
-      const row = releaseRows({ ...SHIPPED, [key]: payload }, WINDOWS).find((r) => r.key === key);
-      const [{ from, to }] = row.next.days;
-      assert.ok(from <= day && day <= to, `${key} after ${read}: ${from}..${to}, not ${day}`);
+      const at = (windows) =>
+        releaseRows({ ...SHIPPED, [key]: payload }, windows).find((r) => r.key === key).next.days;
+      assert.deepEqual(
+        at(WINDOWS),
+        days.map((day) => ({ from: day, to: day })),
+        `${key} after ${read}`
+      );
+      const [{ from, to }] = at(UNNAMED);
+      assert.ok(from <= days[0] && days[0] <= to, `${key} after ${read}: ${from}..${to}`);
     }
   }
 });
 
+test("a named day that has gone by with no figure stays the day it was due", () => {
+  // БНБ's file read on their day and still the old one: due that day, and late a
+  // week after it, not due in the window that opens a month on.
+  const mortgage = { ...SHIPPED.mortgage, as_of: "2027-01-31", headline: "new_business" };
+  mortgage.new_business = { ...mortgage.new_business, ref_period: "2026-11" };
+  const at = (windows) => row("mortgage", { ...SHIPPED, mortgage }, windows);
+  assert.deepEqual(at(WINDOWS).next.days, [{ from: "2027-01-29", to: "2027-01-29" }]);
+  assert.equal(at(WINDOWS).lateAfter, "2027-02-05");
+  assert.deepEqual(at(UNNAMED).next.days, [{ from: "2027-01-24", to: "2027-02-08" }]);
+});
+
+test("every row that waits for a named release has one to wait for, to the end of 2027", () => {
+  // Walked a period at a time off what each file holds today, so a table with a
+  // month left out is a stretch of days in the middle of a year of named ones.
+  for (const { key, cadenceDays, file } of PAYLOADS) {
+    const [arm] = armsOf(file, WINDOWS);
+    if (!arm?.releases) continue;
+    const { dated } = firstOut(key, arm, SHIPPED[key].source_url);
+    const named = Object.keys(dated);
+    for (const [i, period] of named.slice(1).entries())
+      assert.equal(period, nextPeriod(named[i], cadenceDays).period, `${key}: after ${named[i]}`);
+  }
+});
+
 test("after a first count the row waits for the full figure for the same month", () => {
-  // The day Eurostat name for it, off the same calendar as above. The three
-  // files that come with it are due then too, so the page prints one entry.
-  for (const { before, month, asOf, full } of [
-    { before: "2026-11", month: "2026-12", asOf: "2027-01-07", full: "2027-01-19" },
-    { before: "2026-12", month: "2027-01", asOf: "2027-02-02", full: "2027-02-24" },
-  ]) {
-    const rows = releaseRows(
-      {
-        ...SHIPPED,
-        hicpHeadline: { ...SHIPPED.hicpHeadline, ref_period: month, as_of: asOf, is_flash: true },
-        hicpCategories: { ...SHIPPED.hicpCategories, ref_period: before, as_of: asOf },
-      },
-      WINDOWS
-    );
-    const [headline, groups] = ["hicpHeadline", "hicpCategories"].map((key) =>
-      rows.find((r) => r.key === key)
-    );
-    assert.equal(headline.next.period, month);
-    assert.equal(headline.next.days.length, 1, month);
-    const [{ from, to }] = headline.next.days;
-    assert.ok(from <= full && full <= to, `${month}: ${from}..${to}, not ${full}`);
-    assert.deepEqual(headline.next.days, groups.next.days, month);
+  // The three files that come with it are due then too, so the page prints one
+  // entry, on their day and on the windows alike.
+  for (const windows of [WINDOWS, UNNAMED]) {
+    for (const { before, month, asOf, full } of [
+      { before: "2026-11", month: "2026-12", asOf: "2027-01-07", full: "2027-01-19" },
+      { before: "2026-12", month: "2027-01", asOf: "2027-02-02", full: "2027-02-24" },
+    ]) {
+      const rows = releaseRows(
+        {
+          ...SHIPPED,
+          hicpHeadline: { ...SHIPPED.hicpHeadline, ref_period: month, as_of: asOf, is_flash: true },
+          hicpCategories: { ...SHIPPED.hicpCategories, ref_period: before, as_of: asOf },
+        },
+        windows
+      );
+      const [headline, groups] = ["hicpHeadline", "hicpCategories"].map((key) =>
+        rows.find((r) => r.key === key)
+      );
+      assert.equal(headline.next.period, month);
+      assert.equal(headline.next.days.length, 1, month);
+      const [{ from, to }] = headline.next.days;
+      assert.ok(from <= full && full <= to, `${month}: ${from}..${to}, not ${full}`);
+      assert.deepEqual(headline.next.days, groups.next.days, month);
+    }
   }
 });
 
@@ -284,8 +326,8 @@ const FIXTURE = {
     source_url: "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_hsnq/default/table",
   },
 };
-const row = (key, payloads = FIXTURE) =>
-  releaseRows(payloads, FIXTURE_WINDOWS).find((r) => r.key === key);
+const row = (key, payloads = FIXTURE, windows = FIXTURE_WINDOWS) =>
+  releaseRows(payloads, windows).find((r) => r.key === key);
 
 test("a row is late a week past the last day printed on it, and never before", () => {
   const hicp = row("hicpHeadline");

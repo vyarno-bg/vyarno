@@ -250,13 +250,28 @@ is written for whoever reads the file.
 
 ## When each upstream publishes
 
-**A schedule cannot guess these days, so nothing does.** None of the five
-publishers fixes a release date a month ahead, and the spread is wide: Eurostat
-loaded the July unemployment rate on the 12th of August, НСИ uploaded the
-2026-Q2 wage workbooks on the 11th, the ЕЦБ's MIR release lands anywhere from
-the last day of M+1 to the 5th of M+2. A cron set late enough to be safe is
-days behind a figure the newsrooms already have; set on the release it reads an
-upstream that has not moved and publishes nothing until the next period.
+**Four of the five publishers name their days ahead, and we enter them by
+hand.** Their own calendars gave every day and hour of 2027 when a person read
+them on 27 December 2026, and `release_calendar.py` holds the ones for what we
+watch, by the period each brings:
+
+| Publisher | Their calendar | What it names, and their hour |
+|---|---|---|
+| Eurostat | [release calendar](https://ec.europa.eu/eurostat/news/release-calendar) | inflation twice a month, unemployment, house prices, house sales, minimum wages, net earnings, PPPs; 11:00 Brussels |
+| ЕЦБ | [statistical calendar](https://www.ecb.europa.eu/press/calendars/statscal/html/index.en.html) | MIR, BSI and, marked tentative, CBD2; 10:00 Frankfurt |
+| НСИ | [календар](https://www.nsi.bg/calendar) | wages, house prices and sales, permits; 11:00 Sofia, but 15:00 for the wages of 12 August 2027 |
+| БНБ | [календар](https://www.bnb.bg/AboutUs/PressOffice/POCalendar/index.htm), «Лихвена статистика» | the interest rate files; 14:00 Sofia |
+
+`/kalendar/` prints a named day as that day, and a stretch of days where none is
+named. The watcher waits on the named day and not through the week before it, and
+calls an outage late when that day ends. **Nothing fetches the four pages**: each
+would be one more source with its own ways to break, for a list that changes once
+a year. `HAND_READ` asks a person for the next year's in December, before any
+publisher's last named day.
+
+**A named day is not a promise, so no cron is set on one.** A run on the hour can
+read a file minutes before it is served and publish nothing for a whole period,
+and the surveys, the re-loads and the corrections are on no calendar at all.
 
 So `watch.yml` polls a cheap marker — one HTTP request per cube or file, a
 timestamp rather than data — inside a window recorded per upstream in
@@ -278,8 +293,8 @@ here.
 |---|---|---|
 | Eurostat | `updated` in the ND-cube response | 11:00 Brussels for a news release, 23:00 for the nightly batch, 09:0x for the morning one. Of 1,225 updates in `statistics-update.rss` on 2026-08-19: 758 at 11:00, 288 at 23:00 |
 | ЕЦБ | `Last-Modified` on the SDMX series | 10:00 Frankfurt, to the second — MIR, BSI and CBD2 alike |
-| НСИ | `Last-Modified` on the workbook | 10:08 and 10:54 Sofia (wage, 2026-08-11), 12:05 and 15:42 (housing, 2026-06-23 and 2026-12-22), 12:29 (permits, 2026-10-30) |
-| БНБ | `Last-Modified` on the workbook | 11:36–11:41 Sofia (2026-07-27) |
+| НСИ | `Last-Modified` on the workbook, which is when it was saved | none to the minute: out at 11:00 Sofia by their calendar, saved a day or two before (12 November 2026 at 11:44 for the 13th, 22 December at 15:42 for the 23rd) |
+| БНБ | `Last-Modified` on the workbook, which is when it was saved | none to the minute: out at 14:00 Sofia by their calendar, saved the afternoon before or that morning (26 October 2026 at 16:07 for the 27th, 26 November at 09:37 for the same day) |
 | имот.bg | none | Not watched and not schedulable: a datacenter IP gets a 403 on every path |
 
 **A stamp is not always news of Bulgaria.** `sts_cobp_q`, `sts_cobp_a` and
@@ -559,6 +574,7 @@ doc named in the middle column.
 | Add a page | `<path>/index.html` and `en/<path>/index.html` under `site/`, both in `vite.config.js` → `src/<Page>.svelte` and a bootstrap ending in `swap.js#showPage` → `prerender.mjs#PRERENDERED` → `payloads.js`, `pages` and `essential` → `nav.js`, `visit-words.js`, `gen-sitemap.mjs`, `gen-jsonld.mjs`, `make-cards.mjs`, `public/_headers` and `public/llms.txt` → a row in `verify_static_assets.mjs#ENTRIES`, which its rules for a head, a card, a cache line and a twin loop over. On you: that row, the predicate in `render-harness.mjs`, the route in `check-live-headers.mjs`, and what a reader types there in `verify_worlds.mjs#typedOn` | give it a list of pages of its own, or leave `typedOn` out where it has fields: the page is then read under other figures and its answers are not |
 | Change the chrome every page carries | `site/src/lib/nav.js` for which answers it names, `SiteHeader.svelte` or `SiteFooter.svelte` for how → `verify_render_nav.mjs` / `verify_render_layout.mjs` / `verify_render_shell.mjs` | let a page write its own masthead or footer, or a list of pages of its own |
 | Retarget an existing upstream | the connector → its gate → this file's section for it → [`legal.md`](./legal.md) if the terms differ → `release_calendar.py` if the release moves | leave the old dataset id in a citation: a dataset that sounds right puts no figure on the page |
+| Enter a publisher's days for the next year | Open the four pages under `release_calendar.py#CALENDARS`, extend the tables below it and move each `read` → `HAND_READ`'s row a year on → `vyarno-pipeline export-calendar --out ../data/release_calendar.json` | fetch a calendar, or drop a wide window because its days are named: they run out |
 | Change a release window | `release_calendar.py` — widen `days`/`bands`, restate `observed` as the instant somebody watched → `vyarno-pipeline export-calendar --out ../data/release_calendar.json`, which `/kalendar/` reads. A release that carries the period before last, or is out before its own is over, says so in `site/src/lib/view/releases.js#LANDS` | trim a window to the one release that was seen; a probe costs one request and a closed window costs a period |
 
 ## Cross-references

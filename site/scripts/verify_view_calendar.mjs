@@ -256,6 +256,8 @@ test("an entry's days read as days, in both languages", () => {
       "26 December – 3 January and 15–20 January",
     ],
     [[span("2027-01-01")], "1 януари", "1 January"],
+    [[span("2027-01-06"), span("2027-01-19")], "6 и 19 януари", "6 and 19 January"],
+    [[span("2027-04-30"), span("2027-05-19")], "30 април и 19 май", "30 April and 19 May"],
     [[span("2027-03-01", "2027-03-31")], "март", "March"],
     [[span("2027-05-01", "2027-06-30")], "май или юни", "May or June"],
     [[span("2027-02-01", "2027-02-28")], "февруари", "February"],
