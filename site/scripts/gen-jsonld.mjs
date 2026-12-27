@@ -14,7 +14,7 @@
  * would be a second copy of one that moves on every pipeline refresh — wrong
  * from the first refresh that forgot it, and wrong in the one place a crawler
  * treats as authoritative. So each entry carries a token and this step
- * substitutes, in the shape of `vite.config.js`'s `__BUILD_ID__` define.
+ * substitutes, as `vite.config.js#buildStamp` does for the build's own name.
  *
  * **`npm run dev` therefore serves the token verbatim.** It is a wart and it is
  * the cheap side of the trade: dev has no post-build step to run, and the
