@@ -51,6 +51,7 @@ prints amendments and never the code as it stands.
 | 90% of the average over 24 months, between the minimum daily wage and the average net pay | КСО чл. 49, ал. 1 | 1.01.2015 | «…в размер на 90 на сто … за периода от 24 календарни месеца … не може да бъде по-голямо от среднодневното нетно възнаграждение за периода, от който е изчислено обезщетението, и по-малко от минималната дневна работна заплата, установена за страната» |
 | 410 calendar days, 45 of them before the birth | КСО чл. 50, ал. 1 | 1.01.2009 | «…за срок 410 дни, от които 45 дни преди раждането» |
 | The father, up to 15 days, after 6 months insured | КСО чл. 50, ал. 6 | 1.08.2022 | «…в размера, определен по реда на чл. 49, за срок до 15 дни … когато има 6 месеца осигурителен стаж» |
+| Either parent, from the child's sixth month to the end of the 410 days, after 12 months insured | КСО чл. 50, ал. 7 and чл. 48а | 1.07.2018 | «…след навършване на 6-месечна възраст на детето за остатъка до 410 дни … ако отговаря на условията по чл. 48а» |
 | Half, when the mother goes back to work early | КСО чл. 50а, ал. 1 and чл. 54, ал. 1 | 1.07.2018 | «…в размер 50 на сто от обезщетението по чл. 49» |
 | Three quarters of it from 2027 | ЗБДОО 2027 § 5, т. 5 and 7 | 1.01.2027 | «В чл. 50а, ал. 1 … думите „50 на сто“ се заменят със „75 на сто“» |
 | Then a fixed monthly amount until the child is two | КСО чл. 53, ал. 1; ЗБДОО 2026 чл. 12 | 1.01.2026 | «…за 2026 г. – 398,81 евро» |
