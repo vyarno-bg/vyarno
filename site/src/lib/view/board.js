@@ -28,7 +28,8 @@ import { bankOf } from "./lending.js";
 import { marketHeadlinePrice, nsiHousingPreliminary } from "./market.js";
 import { MOVER_MIN_WEIGHT_PCT, ofHundred, priceList, sortedRows } from "./prices.js";
 import { breaksIn } from "./reading.js";
-import { payIsPreliminary, regionNames } from "./region.js";
+import { openPayYears, regionNames } from "./region.js";
+import { direction, listed } from "../words.js";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 
@@ -60,18 +61,71 @@ function pointsOf(series, read = (cell) => cell) {
     .map((period) => ({ period, value: read(series[period]) }));
 }
 
+/** The month or the quarter before one, as the payloads key them. */
+function periodBefore(period) {
+  const [, year, quarter, part] = /^(\d{4})-(Q?)(\d+)$/.exec(period) ?? [];
+  if (!year) return null;
+  const one = quarter ? "1" : "01";
+  if (part === one) return `${year - 1}-${quarter ? "Q4" : "12"}`;
+  return `${year}-${quarter}${String(part - 1).padStart(one.length, "0")}`;
+}
+
+/** What a change over a year says, by the way it goes. */
+const SAYS = Object.freeze({
+  prices: { up: COPY.newPricesUp, down: COPY.newPricesDown, flat: COPY.newPricesFlat },
+  sales: { up: COPY.newSalesUp, down: COPY.newSalesDown, flat: COPY.newSalesFlat },
+  inflation: { up: COPY.newInflationUp, down: COPY.newInflationDown, flat: COPY.newInflationFlat },
+  rate: { up: COPY.newRateUp, down: COPY.newRateDown, flat: COPY.newRateFlat },
+});
+
+/** The sentence after it: how the gap to a year before moved since the last one. */
+function gapSays(now, then, same, digits) {
+  const [way, was] = [now, then].map((value) => direction(value, digits));
+  if (way !== was) return COPY.newGapTurned;
+  if (way === "flat") return null;
+  if (same) return COPY.newGapSame;
+  return Math.abs(now) > Math.abs(then) ? COPY.newGapWider : COPY.newGapNarrower;
+}
+
 /**
- * A figure and the run of readings it ends.
+ * The newest reading against the one before it, in words the figures choose as
+ * they are PRINTED, or null: with a month missing between them, and across a
+ * break, «предишния месец» is not the reading beside it.
  *
- * `back` is how many points before the newest one is the reading to set it
- * beside: the one before for a rate, a year for a level that has seasons. НСИ
- * print permits and pay by the quarter, and a spring beside a winter is news
- * about the weather. `open` says whether that reading may still be corrected.
+ * @param {{says?: keyof typeof SAYS, unit: object, points: object[], breaks?: string[]}} card
  */
-function series({ form = "line", unit, points, back = 1, open = () => false, ...rest }) {
+function told({ says, unit, points, breaks = [] }) {
+  const [then, now] = points.slice(-2);
+  if (!says || then.period !== periodBefore(now.period) || breaks.includes(now.period)) return null;
+  const same = unitText(now.value, unit, "bg") === unitText(then.value, unit, "bg");
+  const way = same ? "flat" : now.value > then.value ? "up" : "down";
+  const said =
+    says === "rate"
+      ? [SAYS.rate[way]]
+      : [
+          SAYS[says][direction(now.value, unit.digits)],
+          gapSays(now.value, then.value, same, unit.digits),
+        ];
+  const before = now.period.includes("Q") ? COPY.newBeforeQuarter : COPY.newBeforeMonth;
+  return both((lang) =>
+    said
+      .filter(Boolean)
+      .map((copy) =>
+        t(copy, lang, { before: t(before, lang), v: unitText(then.value, unit, lang) })
+      )
+      .join(" ")
+  );
+}
+
+/**
+ * A figure and the run of readings it ends. The line over the picture says what
+ * it was a year before, and under it `told` sets it beside the reading before,
+ * for the figures that have one: pay and permits have seasons, and a spring
+ * beside a winter is news about the weather.
+ */
+function series({ form = "line", unit, points, says, ...rest }) {
   const last = points.at(-1);
   if (points.length < 2) return null;
-  const was = points.at(-1 - back) ?? null;
   return {
     ...rest,
     form,
@@ -82,13 +136,7 @@ function series({ form = "line", unit, points, back = 1, open = () => false, ...
     max: Math.max(0, ...points.map((p) => p.value)),
     when: both((lang) => forPeriod(last.period, lang)),
     value: both((lang) => unitText(last.value, unit, lang)),
-    was:
-      was &&
-      both(
-        (lang) =>
-          `${forPeriod(was.period, lang)}: ${unitText(was.value, unit, lang)}` +
-          (open(was.period) ? t(COPY.srcPrelim, lang) : "")
-      ),
+    told: told({ says, unit, points, breaks: rest.breaks }),
   };
 }
 
@@ -98,23 +146,29 @@ const RANKS = 5;
  * The five that lead a ranking, each bar as a share of the longest. `own` is
  * the row the card is about, the first unless it says otherwise: it is drawn
  * whatever its place, so five countries dearer than ours never leave us out.
+ * `average` is the row of them all, in its place among the ones drawn, where the
+ * card's own figure is that average.
  */
-function ranks({ unit, rows, own = rows[0], ...rest }) {
+function ranks({ unit, rows, own = rows[0], average = null, ...rest }) {
   if (!rows.length) return null;
   const top = rows.slice(0, RANKS);
   const shown = top.includes(own) ? top : [...top.slice(0, RANKS - 1), own];
+  if (average) {
+    const under = shown.findIndex((row) => row.value < average.value);
+    shown.splice(under < 0 ? shown.length : under, 0, average);
+  }
   const longest = Math.max(...shown.map((row) => Math.abs(row.value))) || 1;
   return {
     ...rest,
     form: "ranks",
     when: rest.when ?? both((lang) => forPeriod(rest.period, lang)),
     value: rest.value ?? both((lang) => unitText(top[0].value, unit, lang)),
-    was: null,
     rows: shown.map((row) => ({
       name: row.name,
       text: both((lang) => unitText(row.value, unit, lang)),
       width: Math.round((1000 * Math.abs(row.value)) / longest) / 10,
       own: row === own,
+      average: row === average,
     })),
   };
 }
@@ -132,6 +186,8 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       id: "prices",
       name: COPY.newPrices,
       what: COPY.calFigYear,
+      draws: COPY.newPricesDraws,
+      says: "prices",
       href: "/market/#prices",
       mark: open ? COPY.srcPrelim : null,
       form: "columns",
@@ -143,6 +199,8 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       id: "sales",
       name: COPY.newSales,
       what: COPY.calFigYear,
+      draws: COPY.newSalesDraws,
+      says: "sales",
       href: "/market/#volume",
       form: "columns",
       mark: nsiHousingPreliminary(sales?.ref_period, sales?.ref_period) ? COPY.srcPrelim : null,
@@ -154,10 +212,10 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       id: "permits",
       name: COPY.newPermits,
       what: COPY.newPermitsWhat,
+      draws: COPY.newPermitsDraws,
       href: "/market/#supply",
       form: "columns",
       unit: UNITS.thousands,
-      back: 4,
       // Announced two months before the prices, and final from the start.
       since: permits?.released_on,
       points: pointsOf(permits?.series_by_period),
@@ -172,6 +230,8 @@ const inflation = ({ hicpHeadline = null }) => [
     id: "inflation",
     name: COPY.navInflation,
     what: COPY.calFigYear,
+    draws: COPY.newInflationDraws,
+    says: "inflation",
     href: "/how/#inflation",
     mark: hicpHeadline?.is_flash ? COPY.srcFlash : null,
     unit: UNITS.share,
@@ -194,6 +254,7 @@ function goods({ hicpItems = null }) {
     ranks({
       id: "goods",
       name: COPY.newGoods,
+      draws: COPY.newGoodsDraws,
       what: both((lang) => t(COPY.newGoodsWhat, lang, { name: rows[0].name[lang] })),
       href: "/ceni/",
       period: hicpItems.ref_period,
@@ -219,11 +280,13 @@ function europe({ euCompare = null }) {
       name: COPY.newEurope,
       value: both((lang) => unitText(ranking.eu.value, UNITS.share, lang)),
       what: COPY.newEuropeWhat,
+      draws: COPY.newEuropeDraws,
       href: "/evropa/",
       period: ranking.period,
       unit: UNITS.share,
       rows,
       own: rows.find((r) => r.geo === "BG"),
+      average: { name: COPY.geoEU, value: ranking.eu.value },
       from: { who: COPY.navWhoEurostat, href: ranking.apiUrl },
     }),
   ];
@@ -244,6 +307,7 @@ function cities({ cityPrice = null }) {
     ranks({
       id: "cities",
       name: COPY.newCities,
+      draws: COPY.newCitiesDraws,
       what: both((lang) => t(COPY.navFigCities, lang, { city: rows[0].name[lang] })),
       href: "/market/#m2",
       period: rows[0].day,
@@ -256,10 +320,12 @@ function cities({ cityPrice = null }) {
 }
 
 /** What a new loan costs, of the kind `block` describes. */
-const loan = (id, name, href, block) =>
+const loan = (id, name, draws, href, block) =>
   series({
     id,
     name,
+    draws,
+    says: "rate",
     what: COPY.newLoanWhat,
     href,
     unit: UNITS.rate,
@@ -271,10 +337,16 @@ const loan = (id, name, href, block) =>
   });
 
 const homeLoan = ({ mortgage = null }) => [
-  loan("mortgage", COPY.newMortgage, "/credit/#glance", mortgage?.new_business),
+  loan(
+    "mortgage",
+    COPY.newMortgage,
+    COPY.newMortgageDraws,
+    "/credit/#glance",
+    mortgage?.new_business
+  ),
 ];
 const otherLoan = ({ credit = null }) => [
-  loan("consumer", COPY.newConsumer, "/credit/#other", credit?.consumer),
+  loan("consumer", COPY.newConsumer, COPY.newConsumerDraws, "/credit/#other", credit?.consumer),
 ];
 
 const jobless = ({ unemployment = null }) => [
@@ -282,6 +354,8 @@ const jobless = ({ unemployment = null }) => [
     id: "jobless",
     name: COPY.newJobless,
     what: COPY.howKUnempShare,
+    draws: COPY.newJoblessDraws,
+    says: "rate",
     href: "/how/#work",
     unit: UNITS.share,
     points: pointsOf(unemployment?.series_by_period),
@@ -292,18 +366,27 @@ const jobless = ({ unemployment = null }) => [
 
 function pay({ sectorSalary = null }) {
   const total = (sectorSalary?.sectors ?? []).find((row) => row.en_name === "Total");
+  const points = pointsOf(total?.series_by_period);
+  const open = openPayYears(
+    sectorSalary,
+    points.map((p) => p.period)
+  );
   return [
     series({
       id: "pay",
       name: COPY.newPay,
       what: COPY.newPayWhat,
+      draws: COPY.salHistoryTitle,
       href: "/salary/#over-time",
       mark: sectorSalary?.is_preliminary ? COPY.srcPrelim : null,
       form: "columns",
       unit: UNITS.euro,
-      back: 4,
-      open: (period) => payIsPreliminary(sectorSalary, period),
-      points: pointsOf(total?.series_by_period),
+      points,
+      // The line over the plot reads every column, so the years are named once
+      // and not at each of them.
+      note: open.length
+        ? both((lang) => t(COPY.nsiOpenYears, lang, { years: listed(open, lang) }))
+        : null,
       from: { who: COPY.navWhoNsi, href: nsiPages(sectorSalary) },
     }),
   ];
@@ -319,6 +402,7 @@ function regions({ regionSalary = null }) {
     ranks({
       id: "regions",
       name: COPY.newRegions,
+      draws: COPY.newRegionsDraws,
       what: both((lang) => t(COPY.calFigWageIn, lang, { region: rows[0].name[lang] })),
       href: "/salary/#averages",
       period: regionSalary.ref_period,

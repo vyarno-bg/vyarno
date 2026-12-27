@@ -212,46 +212,43 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
-  /* The newest figure stands two cards wide and two high, and the rest fill
-     the rows round it. The last widens to close a row it would leave open:
-     with the first counting for four, that is every count not a multiple of
-     three. */
   .board {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 18px;
-    margin: 20px 0 0;
+    gap: 12px;
+    margin: 16px 0 0;
     padding: 0;
     list-style: none;
   }
-  .board > :global(.lead) {
-    grid-area: span 2 / span 2;
-  }
-  .board > :global(li:last-child:nth-child(3n + 1)) {
-    grid-column: 1 / -1;
-  }
-  .board > :global(li:last-child:nth-child(3n + 2)) {
-    grid-column: span 2;
-  }
-  @media (max-width: 1023px) {
+  /* Two in a row under the newest, and one left over closes its row. */
+  @media (min-width: 641px) {
     .board {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 20px;
     }
-    .board > :global(li:last-child:nth-child(n)) {
-      grid-column: auto;
+    .board > :global(li) {
+      grid-column: span 3;
     }
+    .board > :global(.lead),
     .board > :global(li:last-child:nth-child(even)) {
       grid-column: 1 / -1;
     }
   }
-  @media (max-width: 640px) {
-    .board {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      margin-top: 16px;
-    }
+  /* The newest stands two cards wide, with the rest in threes beside and under
+     it. The one or two a last row would leave over share it by halves, with the
+     row above where it is one: across the page a chart is half a screen tall. */
+  @media (min-width: 1024px) {
     .board > :global(li:nth-child(n)) {
-      grid-area: auto;
+      grid-column: span 2;
+    }
+    .board > :global(.lead:nth-child(n)) {
+      grid-column: span 4;
+    }
+    .board > :global(li:nth-last-child(4):nth-child(3n)),
+    .board > :global(li:nth-last-child(4):nth-child(3n) ~ li),
+    .board > :global(li:nth-last-child(2):nth-child(3n)),
+    .board > :global(li:nth-last-child(2):nth-child(3n) ~ li) {
+      grid-column: span 3;
     }
   }
   section {

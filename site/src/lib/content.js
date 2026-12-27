@@ -512,6 +512,116 @@ export const COPY = {
   newPay: { bg: "Средна заплата", en: "Average pay" },
   newPayWhat: { bg: "бруто на месец, за страната", en: "gross a month, whole country" },
   newRegions: { bg: "Заплати по области", en: "Pay by district" },
+  // What each picture on /kalendar/ draws, over it, in words that hold whichever
+  // way the figures go: a column over a year ago's is not a column of prices.
+  newPricesDraws: {
+    bg: "Промяна в цените за една година, по тримесечия",
+    en: "Change in prices over a year, by quarter",
+  },
+  newSalesDraws: {
+    bg: "Промяна в броя продадени жилища за една година, по тримесечия",
+    en: "Change in the number of homes sold over a year, by quarter",
+  },
+  newPermitsDraws: {
+    bg: "Нови жилища с разрешение за строеж, по тримесечия",
+    en: "New homes given a building permit, by quarter",
+  },
+  newInflationDraws: {
+    bg: "Промяна в цените за 12 месеца, по месеци",
+    en: "Change in prices over 12 months, by month",
+  },
+  newMortgageDraws: {
+    bg: "Средна лихва по новите жилищни кредити, по месеци",
+    en: "Average rate on new home loans, by month",
+  },
+  newConsumerDraws: {
+    bg: "Средна лихва по новите потребителски кредити, по месеци",
+    en: "Average rate on new consumer loans, by month",
+  },
+  newJoblessDraws: {
+    bg: "Дял на хората без работа, по месеци",
+    en: "Share of people out of work, by month",
+  },
+  newGoodsDraws: {
+    bg: "Стоките и услугите, поскъпнали най-много за една година",
+    en: "The goods and services that rose most over a year",
+  },
+  newEuropeDraws: {
+    bg: "Държавите с най-висока инфлация, България и средното за ЕС",
+    en: "The countries with the highest inflation, Bulgaria and the EU average",
+  },
+  newCitiesDraws: {
+    bg: "Градовете с най-висока обявена цена на кв. м",
+    en: "The cities with the highest asking price per m²",
+  },
+  newRegionsDraws: {
+    bg: "Областите с най-висока средна заплата, бруто на месец",
+    en: "The districts with the highest average pay, gross a month",
+  },
+  // Under a picture, chosen by the figure (`view/board.js#told`). A change over a
+  // year is said against the year before and never as «поскъпват, но по-бавно»:
+  // the quarter after a jump can be cheaper than the one before it and still
+  // dearer than a year earlier.
+  newPricesUp: {
+    bg: "Жилищата са по-скъпи от година по-рано.",
+    en: "Homes cost more than a year earlier.",
+  },
+  newPricesDown: {
+    bg: "Жилищата са по-евтини от година по-рано.",
+    en: "Homes cost less than a year earlier.",
+  },
+  newPricesFlat: {
+    bg: "Жилищата струват колкото година по-рано.",
+    en: "Homes cost the same as a year earlier.",
+  },
+  newSalesUp: {
+    bg: "Продадени са повече жилища от година по-рано.",
+    en: "More homes were sold than a year earlier.",
+  },
+  newSalesDown: {
+    bg: "Продадени са по-малко жилища от година по-рано.",
+    en: "Fewer homes were sold than a year earlier.",
+  },
+  newSalesFlat: {
+    bg: "Продадени са толкова жилища, колкото година по-рано.",
+    en: "As many homes were sold as a year earlier.",
+  },
+  newInflationUp: {
+    bg: "Цените са по-високи от година по-рано.",
+    en: "Prices are higher than a year earlier.",
+  },
+  newInflationDown: {
+    bg: "Цените са по-ниски от година по-рано.",
+    en: "Prices are lower than a year earlier.",
+  },
+  newInflationFlat: {
+    bg: "Цените са колкото година по-рано.",
+    en: "Prices are the same as a year earlier.",
+  },
+  newGapWider: {
+    bg: "Разликата расте: през {before} беше {v}.",
+    en: "The gap is widening: it was {v} in {before}.",
+  },
+  newGapNarrower: {
+    bg: "Разликата намалява: през {before} беше {v}.",
+    en: "The gap is narrowing: it was {v} in {before}.",
+  },
+  newGapSame: {
+    bg: "Разликата е същата като през {before}.",
+    en: "The gap is the same as in {before}.",
+  },
+  newGapTurned: { bg: "През {before} промяната беше {v}.", en: "In {before} the change was {v}." },
+  newRateUp: {
+    bg: "По-висока е от {before}, когато беше {v}.",
+    en: "Higher than {before}, when it was {v}.",
+  },
+  newRateDown: {
+    bg: "По-ниска е от {before}, когато беше {v}.",
+    en: "Lower than {before}, when it was {v}.",
+  },
+  newRateFlat: { bg: "Същата е като {before}.", en: "The same as {before}." },
+  newBeforeQuarter: { bg: "предишното тримесечие", en: "the quarter before" },
+  newBeforeMonth: { bg: "предишния месец", en: "the month before" },
   // No stop after either end: a Bulgarian period closes on «г.» and a count of
   // thousands on «хил.».
   newAria: {

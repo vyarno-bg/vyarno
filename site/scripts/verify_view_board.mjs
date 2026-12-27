@@ -48,7 +48,7 @@ test("every payload named here brings its cards, whole in both languages", () =>
   assert.equal(new Set(CARDS.map(([, c]) => c.id)).size, CARDS.length, "two cards share an id");
   for (const [key, c] of CARDS) {
     for (const lang of LANGS) {
-      for (const part of ["name", "what", "when", "value"])
+      for (const part of ["name", "what", "draws", "when", "value"])
         assert.ok(c[part][lang]?.trim(), `${key}/${c.id} has no ${part} in ${lang}`);
       assert.match(c.value[lang], /\d/, `${c.id} ${lang}: «${c.value[lang]}»`);
       assert.match(c.from.href[lang], /^https:\/\//, `${c.id} cites no address in ${lang}`);
@@ -120,35 +120,70 @@ test("the card of rises says how small a thing it leaves out", () => {
   assert.match(card("goods").note.en, /at least 10 cents of every €100/);
 });
 
-test("a rate stands beside the reading before it, and a level that has seasons beside its year", () => {
-  const quarters = Object.fromEntries(
-    [2024, 2025, 2026].flatMap((y) => [1, 2, 3, 4].map((q) => [`${y}-Q${q}`, y * 10 + q]))
+/** `prices` or `mortgage` with the last two readings replaced, as its card tells them. */
+const plain = (text) => text?.replaceAll("\u00a0", " ") ?? null;
+const pricesAt = (series) => {
+  const block = SHIPPED.nsiHousing.national_price_index_yoy;
+  const series_by_period = Object.fromEntries(
+    Object.entries(series).map(([period, total]) => [period, { total }])
   );
   const nsiHousing = {
     ...SHIPPED.nsiHousing,
-    building_permits: { ...SHIPPED.nsiHousing.building_permits, series_by_period: quarters },
+    national_price_index_yoy: { ...block, series_by_period },
   };
-  assert.match(card("permits", { nsiHousing }).was.en, /^October–December 2025: /);
-  const [year, month] = SHIPPED.mortgage.new_business.ref_period.split("-").map(Number);
-  const before = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7);
-  assert.equal(card("mortgage").points.at(-2).period, before);
-  assert.ok(card("mortgage").was.en.includes(String(card("mortgage").points.at(-2).value)));
+  return card("prices", { ...SHIPPED, nsiHousing }).told;
+};
+const loanAt = (series_by_period, splice = undefined) =>
+  card("mortgage", { mortgage: { new_business: { series_by_period, splice } } }).told;
+
+test("a change over a year is told by its own sign and by the one before it", () => {
+  const told = (then, now) => plain(pricesAt({ "2026-Q1": then, "2026-Q2": now }).bg);
+  const dearer = "Жилищата са по-скъпи от година по-рано.";
+  const cheaper = "Жилищата са по-евтини от година по-рано.";
+  const before = "през предишното тримесечие";
+  assert.equal(told(15.5, 11.8), `${dearer} Разликата намалява: ${before} беше +15,5%.`);
+  assert.equal(told(11.8, 15.5), `${dearer} Разликата расте: ${before} беше +11,8%.`);
+  assert.equal(told(-2, -5), `${cheaper} Разликата расте: ${before} беше −2,0%.`);
+  assert.equal(told(-5, -2), `${cheaper} Разликата намалява: ${before} беше −5,0%.`);
+  assert.equal(told(3, -1), `${cheaper} През предишното тримесечие промяната беше +3,0%.`);
+  // Read as printed: 4,01 and 4,04 are one figure to a reader, and so is 0,04 nought.
+  assert.equal(told(4.01, 4.04), `${dearer} Разликата е същата като ${before}.`);
+  assert.equal(told(0.04, 0.01), "Жилищата струват колкото година по-рано.");
+  assert.equal(
+    plain(pricesAt({ "2025-Q4": 15.5, "2026-Q1": 11.8 }).en),
+    "Homes cost more than a year earlier. The gap is narrowing: it was +15.5% in the quarter before."
+  );
 });
 
-test("pay a year earlier says НСИ may still correct it, for as long as they do", () => {
+test("a rate is told beside the month before it", () => {
+  const told = (then, now) => plain(loanAt({ "2025-12": then, "2026-01": now }).bg);
+  assert.equal(told(2.47, 2.43), "По-ниска е от предишния месец, когато беше 2,47%.");
+  assert.equal(told(2.43, 2.47), "По-висока е от предишния месец, когато беше 2,43%.");
+  assert.equal(told(2.431, 2.432), "Същата е като предишния месец.");
+});
+
+test("nothing is told of a month that is missing, or across a break", () => {
+  assert.equal(pricesAt({ "2025-Q4": 15.5, "2026-Q2": 11.8 }), null);
+  assert.equal(loanAt({ "2025-11": 2.5, "2026-01": 2.4 }), null);
+  assert.equal(loanAt({ "2025-12": 2.5, "2026-01": 2.4 }, { first_month_after: "2026-01" }), null);
+  // A spring beside a winter is the weather: the line over these says a year before.
+  for (const id of ["permits", "pay"]) assert.equal(card(id).told, null, id);
+});
+
+test("pay names the years НСИ may still correct, for as long as they do", () => {
   const { sectorSalary } = SHIPPED;
   const at = (preliminary_years) =>
-    card("pay", { sectorSalary: { ...sectorSalary, preliminary_years } }).was.bg;
-  const [newest, before] = [0, 1].map((n) =>
-    String(Number(sectorSalary.ref_period.slice(0, 4)) - n)
-  );
-  assert.ok(at([before, newest]).endsWith(COPY.srcPrelim.bg));
-  assert.ok(!at([newest]).includes(COPY.srcPrelim.bg.trim()));
+    card("pay", { sectorSalary: { ...sectorSalary, preliminary_years } }).note;
+  const newest = sectorSalary.ref_period.slice(0, 4);
+  const before = String(Number(newest) - 1);
+  assert.ok(at([before, newest]).bg.includes(`${before} и ${newest}`));
+  assert.ok(!at([newest]).en.includes(before));
+  assert.equal(at([]), null);
 });
 
 test("a ranking is five rows, the longest full, and Bulgaria is one of them", () => {
   for (const [, c] of CARDS.filter(([, c]) => c.rows)) {
-    assert.equal(c.rows.length, 5, c.id);
+    assert.equal(c.rows.filter((r) => !r.average).length, 5, c.id);
     assert.equal(Math.max(...c.rows.map((r) => r.width)), 100, c.id);
     assert.equal(c.rows.filter((r) => r.own).length, 1, `${c.id} is about one row`);
   }
@@ -157,9 +192,15 @@ test("a ranking is five rows, the longest full, and Bulgaria is one of them", ()
     ...SHIPPED.euCompare,
     inflation: { ...inflation, values: { ...inflation.values, BG: 0.1 } },
   };
-  const rows = card("europe", { euCompare: cheapest }).rows;
-  assert.equal(rows.length, 5);
+  const { rows, value } = card("europe", { euCompare: cheapest });
+  assert.equal(rows.length, 6);
   assert.deepEqual([rows.at(-1).name.en, rows.at(-1).own], ["Bulgaria", true]);
+  // The figure over the list is the average's, so the average is in the list, in
+  // its place: a headline under every one of its rows looks like a mistake.
+  const average = rows.find((r) => r.average);
+  assert.equal(average.text.bg, value.bg);
+  assert.equal(average.name, COPY.geoEU);
+  assert.equal(rows.indexOf(average), 4, "between the dearest four and the cheapest");
 });
 
 test("a month in which nothing rose has no card for what rose most", () => {
