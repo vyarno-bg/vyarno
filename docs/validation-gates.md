@@ -223,6 +223,8 @@ divisions', so a shape change breaks them together.
 Eurostat returns **200 OK with an error JSON payload** on rate-limit and invalid
 params, so `cli.py#_is_real_estat_cube` requires `dimension` **and** `value`
 **and** a non-empty value map. A 200 with `value: {}` is a failure, not a pass.
+A 5xx, a 429 or no answer is asked again, three times in all, because one 500
+among 95 links says nothing about the link.
 
 **`--skip-link-check` is for a sandbox with no outbound HTTP, never a production
 refresh.** It is the only gate that catches a dead link in the published JSON,

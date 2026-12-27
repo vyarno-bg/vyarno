@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import itertools
 import re
+import time
 from collections.abc import Callable, Iterable
 from datetime import date
 
@@ -504,6 +505,28 @@ def validate_reference_month(categories: list, ref_period: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+# One HTTP 500 among 95 answers threw away November's whole inflation refresh on
+# 25 December 2026. A server failing is no verdict on the URL, so it is asked
+# again; a 4xx or the wrong body is one, and is not.
+LINK_ATTEMPTS = 3
+LINK_RETRY_WAIT = 5.0
+
+
+def _link_answer(client: httpx.Client, url: str) -> httpx.Response:
+    """GET, asked again where the server failed rather than answered."""
+    for attempt in range(1, LINK_ATTEMPTS + 1):
+        last = attempt == LINK_ATTEMPTS
+        try:
+            response = client.get(url)
+            if last or (response.status_code < 500 and response.status_code != 429):
+                return response
+        except httpx.HTTPError:
+            if last:
+                raise
+        time.sleep(LINK_RETRY_WAIT * attempt)
+    raise AssertionError("the last attempt neither returned nor raised")
+
+
 def validate_link_status(
     urls: list[str],
     predicate: Callable[[dict], bool],
@@ -517,7 +540,7 @@ def validate_link_status(
     with httpx.Client(timeout=timeout, follow_redirects=True) as client:
         for url in urls:
             try:
-                r = client.get(url)
+                r = _link_answer(client, url)
             except httpx.HTTPError as e:
                 raise ValidationError(f"link: {url} request failed: {e}") from e
             if r.status_code != 200:
