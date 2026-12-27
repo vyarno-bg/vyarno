@@ -109,6 +109,7 @@ site/
 │   ├── check-all.mjs          # lint → test → render, and the counts at the end
 │   ├── check-test-floors.mjs  # no suite got smaller — the only counts there are
 │   ├── tap-by-suite.mjs       # the TAP reporter, plus what each suite file passed
+│   ├── render-parts.mjs       # the browser suites in parts: at once here, a runner each in CI
 │   ├── find-chromium.mjs      # which browser test:render will use, proved by launching it
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
 │   ├── indexnow.mjs           # after a deploy: which pages' words changed, and telling IndexNow

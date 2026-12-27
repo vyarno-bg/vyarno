@@ -98,6 +98,8 @@
  * Usage — name the suites whose reports should be there:
  *
  *     node scripts/check-test-floors.mjs pytest node render
+ *
+ * or hand over what a run in parts counted: `render=205+190+198+189`.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -109,14 +111,15 @@ const ROOT = resolve(SITE, "..");
 /**
  * What a TAP report asserted. `# pass` is the plan footer's passing count, and
  * it already excludes skips — `node:test` totals them on their own `# skipped`
- * line — so there is nothing to take off.
+ * line — so there is nothing to take off. A run in parts leaves one footer a
+ * part (`render-parts.mjs`), and the count is all of them.
  *
  * @param {string} text
  * @returns {number|null}
  */
-const tapPassed = (text) => {
-  const found = /^# pass (\d+)$/m.exec(text);
-  return found ? Number(found[1]) : null;
+export const tapPassed = (text) => {
+  const found = [...text.matchAll(/^# pass (\d+)$/gm)];
+  return found.length ? found.reduce((sum, [, n]) => sum + Number(n), 0) : null;
 };
 
 /**
@@ -254,6 +257,21 @@ export function counted(key) {
 }
 
 /**
+ * `205+190+198`, what parts of one run on separate machines each asserted
+ * (`render-parts.mjs`), as one count. Null when a part gave no number: the sum
+ * of the others is not what ran. Each part has already refused its own hollow
+ * files, which is the half of the check that needs the report.
+ *
+ * @param {string} sum
+ * @returns {number|null}
+ */
+export function addedUp(sum) {
+  const parts = sum.split("+");
+  if (!parts.every((n) => /^\d+$/.test(n))) return null;
+  return parts.reduce((total, n) => total + Number(n), 0);
+}
+
+/**
  * The files in a suite's run that passed no test. Empty when there is no
  * report, because that is `counted`'s failure to name and not a second one.
  *
@@ -312,9 +330,10 @@ function outermostSuiteProblem() {
  * Check the named suites.
  *
  * @param {Array<keyof typeof FLOORS>} keys
+ * @param {Record<string, number|null>} [given]  counts taken elsewhere, in place of a report
  * @returns {{summary: string, problems: string[]}}
  */
-export function checkFloors(keys) {
+export function checkFloors(keys, given = {}) {
   const summary = [];
   const problems = [];
   // Asked on every run rather than alongside a particular floor: it is not a
@@ -327,13 +346,13 @@ export function checkFloors(keys) {
       continue;
     }
     const { floor } = FLOORS[key];
-    const actual = counted(key);
+    const actual = key in given ? given[key] : counted(key);
     if (actual === null) {
       problems.push(`${key}: no count — the suite wrote no report, so it did not run`);
       continue;
     }
     summary.push(`${key} ${actual} (floor ${floor})`);
-    const hollow = emptied(key);
+    const hollow = key in given ? [] : emptied(key);
     if (hollow.length) {
       problems.push(
         `${key}: ${hollow.join(", ")} passed no test — a file that asserts nothing ` +
@@ -372,12 +391,17 @@ export function floorsMessage(problems) {
 // Only when run directly. `check-all.mjs` imports the functions above so the
 // whole run reports its counts once, at the end, rather than twice.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const keys = process.argv.slice(2);
+  const given = {};
+  const keys = process.argv.slice(2).map((arg) => {
+    const [key, sum] = arg.split("=");
+    if (sum !== undefined) given[key] = addedUp(sum);
+    return key;
+  });
   if (!keys.length) {
     console.error(`Name the suites to check: ${Object.keys(FLOORS).join(" ")}`);
     process.exit(2);
   }
-  const { summary, problems } = checkFloors(keys);
+  const { summary, problems } = checkFloors(keys, given);
   if (summary) console.log(summary);
   if (problems.length) {
     console.error(floorsMessage(problems));

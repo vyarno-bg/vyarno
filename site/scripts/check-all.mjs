@@ -98,7 +98,7 @@ const STAGES = {
   render: [
     ["node", [join("scripts", "find-chromium.mjs")], SITE],
     ["npm", ["run", "build:release"], SITE],
-    ["npm", ["run", "test:render"], SITE],
+    ["node", [join("scripts", "render-parts.mjs")], SITE],
   ],
 };
 
