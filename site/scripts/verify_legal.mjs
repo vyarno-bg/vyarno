@@ -44,6 +44,7 @@ import {
 } from "../src/lib/legal-nav.js";
 import { BUILD_ID } from "../src/lib/build.js";
 import { LEGAL_LASTMOD } from "./gen-sitemap.mjs";
+import { firstAtBnb } from "./worlds.mjs";
 import { blankComments } from "./live-copy.mjs";
 import { published } from "./published-payload.mjs";
 
@@ -734,8 +735,9 @@ test("the sources page says every kind of figure taken from the ЕЦБ and БН�
     lending_limits: [/границите/, /limits on mortgages/],
   };
   let read = 0;
-  for (const file of ["credit", "mortgage"]) {
-    for (const [block, value] of Object.entries(published(file))) {
+  const today = { credit: published("credit"), mortgage: published("mortgage") };
+  for (const [file, payload] of [today, firstAtBnb(today)].flatMap(Object.entries)) {
+    for (const [block, value] of Object.entries(payload)) {
       const upstream = UPSTREAMS.find((u) => u.id === value?.source);
       if (!upstream) continue;
       read += 1;
