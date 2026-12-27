@@ -4097,6 +4097,8 @@ export const COPY = {
   salPeriodK: { bg: "Покажи сумите", en: "Show the amounts" },
   salPerMonth: { bg: "на месец", en: "a month" },
   salPerYear: { bg: "на година", en: "a year" },
+  // After «на месец», where the relief is in the figure.
+  salWithTelk: { bg: "с ТЕЛК", en: "with a TELK decision" },
   // The answer, read into the figure under it: the net of a gross, or the
   // gross behind a net. No «ти» in it, because it also reads out the example.
   salSaysNet: {

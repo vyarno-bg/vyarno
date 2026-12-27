@@ -438,11 +438,13 @@ word would find another one lit.
 **An address that names an answer lands on it** (`fragment.js`), on a page that
 is drawn twice and grows as it is. The id goes on a section, on a note in a
 fold, which is opened, or on the page's own switch: a `button[aria-pressed]`, a
-checkbox or a radio, which is pressed. The reader is held on it while the page
-settles and let go at the first wheel, touch, press or key. A page does nothing
-but call `landOnFragment` once it is live. A press on a button with an id writes
-the id into the address, so the menu's mark follows the switch as the switch
-follows the menu.
+checkbox or a radio, which is pressed. A tick is not what the reader came to
+see: its page stays at the top, where the answer names what was pressed.
+Elsewhere the reader is held on the place while the page settles and let go at
+the first wheel, touch, press or key. A page does nothing but call
+`landOnFragment` once it is live. A press on a button with an id writes the id
+into the address, so the menu's mark follows the switch as the switch follows
+the menu.
 
 ### The footer is a table of labelled groups, then an imprint
 
