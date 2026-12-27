@@ -287,7 +287,8 @@ one number the answer is the next thing under the box, and what fills the box,
 qualifies the figure or keeps it on the device comes after that. `typing.js`
 brings the box to the top of the window with its name over it, which leaves the
 answer in the part that shows. `/`'s pay card is kept whole between the two:
-the second salary and the promise belong to the box. The tab bar and the row
+the second salary belongs to the box, and so does the promise, which gives its
+place to the switch that keeps the pay once there is one. The tab bar and the row
 under the masthead go for as long as a box has the focus, and a finger drawn
 over the page anywhere else puts the keyboard away and brings them back.
 

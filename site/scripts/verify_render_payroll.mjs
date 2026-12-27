@@ -42,7 +42,9 @@ test("no comparison is drawn before there is a pay", { skip }, async () => {
 
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
-    assert.match(await flat(pay), /2400 € на ръка/i, "the pay card repeats no pay back");
+    // The box takes a pension as well, and a pension has no gross: the other
+    // side of the payslip is for who asked for it.
+    assert.equal(await pay.locator(".pair").count(), 0, "a take-home pay was told its gross");
     assert.match(await flat(place), /по-(ниска|висока)/i, "no comparison after a pay was typed");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -146,6 +148,7 @@ test("the card's own answer outranks the sentences around it", { skip }, async (
   // which one the card produced rather than asked for. Prominence, never a hue.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2150");
+    await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.waitForTimeout(400);
 
     const seen = await page.evaluate(() => {
@@ -191,6 +194,7 @@ test("adding an income changes nothing until it is answered", { skip }, async ()
   // direction. So the row arrives empty and contributes nothing.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("2400");
+    await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.waitForTimeout(400);
     // The gross out of the summary line, whichever of the two wordings is on
     // screen. The SENTENCE is expected to change — with two incomes it has to
@@ -237,6 +241,9 @@ test("two incomes are taxed as two contracts, not as one salary", { skip }, asyn
     await page.locator("#inSalary").fill("2000");
     await page.getByRole("button", { name: /добави още една заплата/i }).click();
     await page.locator("#inEarner1").fill("2000");
+    await page.waitForTimeout(400);
+    assert.match(await page.locator(".m-pay .pair").innerText(), /общо 4\s?000\s€ на ръка$/i);
+    await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.waitForTimeout(400);
 
     const pay = await page.locator(".m-pay .pair").innerText();
@@ -328,6 +335,9 @@ test("the minimum wage gets one place, whichever box it is typed into", { skip }
       await page.getByRole("button", { name: new RegExp(`^${basis}$`, "i") }).click();
       await page.locator("#inSalary").fill(String(amount).replace(".", ","));
       await page.waitForTimeout(400);
+      // The day a coming law starts is said once a page, and where turns on the box.
+      const day = page.locator(".q-place .payroll-note");
+      if (await day.count()) await day.evaluate((el) => el.remove());
       const text = (await page.locator(".m-more .q-place").innerText()).replace(/\s+/g, " ");
       if (r) assert.match(text, new RegExp(`${r.more} от 100 работещи в страната взимат повече`));
       said.add(text);
@@ -346,7 +356,6 @@ test("switching to gross moves the field and nothing else", { skip }, async () =
     await page.locator("#inSalary").fill("2400");
     await page.waitForTimeout(400);
     const inflation = await page.locator(".r-big").innerText();
-    const pairBefore = await page.locator(".m-pay .pair").innerText();
 
     await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.waitForTimeout(400);
@@ -365,10 +374,10 @@ test("switching to gross moves the field and nothing else", { skip }, async () =
       inflation,
       "flipping the basis moved the reader's inflation figure"
     );
-    assert.equal(
+    assert.match(
       await page.locator(".m-pay .pair").innerText(),
-      pairBefore,
-      "flipping the basis moved the net/gross pair it is supposed to leave alone"
+      /^2\s?400\s€ на ръка · /,
+      "what the gross leaves in hand is not the pay that was typed"
     );
 
     // Back again restores exactly what was typed, rather than a rounded
@@ -394,6 +403,7 @@ test("the raise card names its raise for the pocket it reaches", { skip }, async
   await withApp(async (page, errors) => {
     await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.locator("#inSalary").fill("4000");
+    await page.getByRole("button", { name: COPY.raiseInPct.bg }).click();
     await page.locator("#inRaise").fill("5");
     await page.waitForTimeout(400);
     const row = async () =>
@@ -428,6 +438,7 @@ test(
         "the second income got no raise field"
       );
 
+      await page.getByRole("button", { name: COPY.raiseInPct.bg }).click();
       await page.locator("#inRaise").fill("20");
       await page.waitForTimeout(400);
       const row = page.locator(".m-more .q-raise .r-row");
@@ -512,20 +523,24 @@ test("sums under rules that have not started say so, until the day", { skip }, a
   ]) {
     await withApp(
       async (page, errors) => {
+        const from = dateLong(next.effective_from, "bg");
+        const said = (s) => s.replace(/\s+/g, " ").trim();
+        // Once on the page, by the first sum the law moves, and not under every
+        // row: the ladder of a pay typed as take-home, and the pay card itself
+        // where it says what a gross comes to.
+        const once = async (where) => {
+          const notes = (await page.locator(".payroll-note").allInnerTexts()).map(said);
+          assert.deepEqual(notes, ahead ? [said(t(COPY.lawFrom, "bg", { from }))] : []);
+          assert.equal(await page.locator(`${where} .payroll-note.ahead`).count(), ahead ? 1 : 0);
+        };
         await page.locator("#inSalary").fill("2400");
+        await page.waitForTimeout(400);
+        await once(".q-place");
+        await page.getByRole("button", { name: /^бруто$/i }).click();
         await page.waitForTimeout(400);
         const pay = (await page.locator(".m-pay").innerText()).replace(/\s/g, "");
         assert.ok(pay.includes(`${gross}`), `${clock}: 2400 net is not a ${gross} contract`);
-        if (ahead) {
-          const from = dateLong(next.effective_from, "bg");
-          const said = (s) => s.replace(/\s+/g, " ").trim();
-          // Once on the page, by the pay it is about, and not under every row.
-          const notes = (await page.locator(".payroll-note").allInnerTexts()).map(said);
-          assert.deepEqual(notes, [said(t(COPY.lawFrom, "bg", { from }))]);
-          assert.equal(await page.locator(".m-pay .payroll-note.ahead").count(), 1);
-        } else {
-          assert.equal(await page.locator(".payroll-note").count(), 0);
-        }
+        await once(".m-pay");
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       "/",
@@ -550,6 +565,7 @@ test(
     await withApp(
       async (page, errors) => {
         await page.locator("#inSalary").fill("2400");
+        await page.getByRole("button", { name: /^бруто$/i }).click();
         await page.waitForTimeout(400);
         const said = (await page.locator(".m-pay .payroll-note").innerText()).replace(/\s+/g, " ");
         assert.match(said, new RegExp(`още по правилата за ${staged.year}\\sг\\.`));

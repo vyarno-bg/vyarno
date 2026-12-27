@@ -283,9 +283,9 @@ test(
     ]) {
       await withApp(
         async (page, errors) => {
-          await page.locator(".remember input").check();
           await openRows(page);
           await move(page);
+          await page.locator(".remember input").check();
           await page.waitForTimeout(300);
           await page.reload({ waitUntil: "networkidle" });
           assert.equal(await rowsShown(page), rows, "the stored basket came back wrong");

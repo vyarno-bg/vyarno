@@ -34,11 +34,16 @@
   import { CITY_NO_PAGE, CITY_UNREAD } from "../lib/view/region.js";
 
   /**
+   * A second one stands in the card that prices a home, under its own `id` and
+   * `label`: the same choice, asked where the square metres turn on it.
+   *
    * @type {{
    *   options: Array<{code: string, name: string, coverage: string}>,
+   *   id?: string,
+   *   label?: {bg: string, en: string},
    * }}
    */
-  const { options = [] } = $props();
+  const { options = [], id = "region-select", label = COPY.regionLabel } = $props();
 
   // The options with no €/m² are marked in the list rather than left out of
   // it: НСИ publish a wage for every област and a reader who lives in one
@@ -57,11 +62,11 @@
 </script>
 
 <div class="region">
-  <label for="region-select">
-    <span class="l-bg">{COPY.regionLabel.bg}</span>
-    <span class="l-en">{COPY.regionLabel.en}</span>
+  <label for={id}>
+    <span class="l-bg">{label.bg}</span>
+    <span class="l-en">{label.en}</span>
   </label>
-  <select id="region-select" bind:value={$region} disabled={options.length === 0}>
+  <select {id} bind:value={$region} disabled={options.length === 0}>
     <option value="">{$lang === "bg" ? COPY.regionNone.bg : COPY.regionNone.en}</option>
     {#each options as o (o.code)}
       <option value={o.code}>

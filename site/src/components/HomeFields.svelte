@@ -1,22 +1,14 @@
 <!--
   The home a reader is looking at: where its price comes from, its size, the
-  rate and the term. Everything it moves is in `HomeRow.svelte` under it.
+  rate and the term. Everything it moves is in `HomeRow.svelte` under it, and
+  where the rate and the limits come from is under that (`HomeTerms.svelte`).
 -->
 <script>
   import { untrack } from "svelte";
   import { lang } from "../lib/stores.js";
-  import {
-    number,
-    integer,
-    periodLong,
-    decimalText,
-    parsePercent,
-    unreadable,
-  } from "../lib/format.js";
+  import { number, integer, decimalText, parsePercent, unreadable } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { rateIsUsable } from "../lib/view/loan.js";
-  import { bankOf } from "../lib/view/lending.js";
-  import LimitsNote from "$lib/LimitsNote.svelte";
   import AmountField from "./AmountField.svelte";
   import FieldNote from "./FieldNote.svelte";
 
@@ -53,22 +45,6 @@
         : COPY.fieldRateKept
       : null
   );
-
-  // Which published rate the box opened on, in words.
-  const RATE_SOURCE = {
-    new_business: { bg: "нови жилищни кредити", en: "new home loans" },
-    // Only reached if the new-business tier is missing. It answers a
-    // different question, so it says so rather than passing for "the rate".
-    outstanding_stock: {
-      bg: "средно по изплащаните кредити",
-      en: "loans already being repaid",
-    },
-  };
-  const rateArgs = (l) => ({
-    src: `${bankOf(calc.mortgageRateData.source)[l]} · ${RATE_SOURCE[calc.mortgageRateData.label][l]}`,
-    pct: number(calc.mortgageRateData.pct, 2, l),
-    p: periodLong(calc.mortgageRateData.refPeriod, l),
-  });
 </script>
 
 <div id="homeInputs">
@@ -161,39 +137,6 @@
         />
       </span>
       <FieldNote id="inRate-note" copy={rateNote} args={{ rate: fmt(calc.rate, 2) }} />
-      <div class="hint" style="margin-top:4px">
-        {#if calc.mortgageRateData.pct !== null}
-          <span class="l-bg">{@html t(COPY.rateDefaultLive, "bg", rateArgs("bg"))}</span>
-          <span class="l-en">{@html t(COPY.rateDefaultLive, "en", rateArgs("en"))}</span>
-        {:else}
-          <span class="l-bg">{COPY.crdRateNone.bg}</span>
-          <span class="l-en">{COPY.crdRateNone.en}</span>
-        {/if}
-      </div>
-      <!-- The total cost of the same credit: APRC (ГПР), the
-         charges the bank requires in order to lend included. An
-         official monthly ЕЦБ figure rather than an advertised
-         promotional from-rate, and the cost of the CREDIT rather
-         than of the purchase — the directives defining it exclude
-         notarial costs and the transfer-registration fee. Shown as
-         a sub-caption so the cheaper headline rate is never the
-         only number on screen. -->
-      {#if calc.mortgageAprcData}
-        <div class="hint" style="margin-top:2px">
-          <span class="l-bg">
-            {@html t(COPY.rateAprc, $lang, {
-              pct: fmt(calc.mortgageAprcData.pct, 2),
-              p: periodLong(calc.mortgageAprcData.refPeriod, $lang),
-            })}
-          </span>
-          <span class="l-en">
-            {@html t(COPY.rateAprc, $lang, {
-              pct: fmt(calc.mortgageAprcData.pct, 2),
-              p: periodLong(calc.mortgageAprcData.refPeriod, $lang),
-            })}
-          </span>
-        </div>
-      {/if}
     </div>
   </div>
   <div class="f-row">
@@ -216,23 +159,6 @@
           aria-label={t(COPY.termLabel, $lang)}
         />
       </span>
-      <div class="hint" style="margin-top:4px">
-        <span class="l-bg">
-          {@html t(COPY.limitsNote, $lang, {
-            ltv: fmt0(100 - calc.downPayPct),
-            d: fmt0(calc.downPayPct),
-            ty: fmt0(calc.limits.maturityMaxYears),
-          })}
-        </span>
-        <span class="l-en">
-          {@html t(COPY.limitsNote, $lang, {
-            ltv: fmt0(100 - calc.downPayPct),
-            d: fmt0(calc.downPayPct),
-            ty: fmt0(calc.limits.maturityMaxYears),
-          })}
-        </span>
-      </div>
-      <LimitsNote ahead={calc.limitsAhead} />
     </div>
   </div>
 </div>

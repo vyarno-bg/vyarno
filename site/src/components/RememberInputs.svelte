@@ -12,9 +12,9 @@
   /**
    * `onkeep` writes the pay on a page that has no write-through of its own.
    *
-   * @type {{ ruled?: boolean, onkeep?: () => void }}
+   * @type {{ onkeep?: () => void }}
    */
-  const { ruled = false, onkeep } = $props();
+  const { onkeep } = $props();
 
   let box;
 
@@ -30,7 +30,7 @@
   }
 </script>
 
-<div class="remember" class:ruled>
+<div class="remember">
   <div class="row">
     <label class="tog">
       <input
@@ -61,13 +61,6 @@
 <style>
   .remember {
     margin: 10px 0 0;
-  }
-  /* Ruled off from the basket above it: the thirteen rows describe spending
-     and this describes the device. */
-  .ruled {
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
   }
   .row {
     display: flex;

@@ -1246,7 +1246,8 @@ code it constrains.
 | `NationalStrip`       | A wrapping flex row, never an auto-fit grid, and the charted card renders last in a row of its own. Every card is gated on **its own payload**, never on what the reader typed           |
 | `RankedContributions` | Euro a month, and the column adds up to the amount at the top of the card whatever is folded, the rent and the groups left out included                                                  |
 | `PercentileRow`       | Ranks nobody who has not typed a salary, and no pension: the ladder is of people in work. See the rule below                                                                             |
-| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7); what the reader typed is repeated back in both readings, net and gross                                  |
+| `PayField`            | The heading is the box's label, so the card asks once. The box opens empty (P7), and only a gross is told what it leaves in hand: a pension is typed here too, and has no other side     |
+| `EarnerBoxes`         | One income a box, in the pay card and in the home card while no pay is typed. The same state in both, so ids are the only thing that differs                                             |
 | `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window                     |
 | `OtherQuestions`      | Out of `nav.js`, with no figure in it, and last in `main`. Served by the build too, so a crawler and a reader without JavaScript get the links                                           |
 | `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match             |
@@ -1254,6 +1255,8 @@ code it constrains.
 | `MoreAnswers`         | Two stacks and not a grid, so a card that opens pushes only what is under it. `.q-*` names a card, for the suites. Only the card the reader is in is read aloud                          |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
+| `WayBack`             | Under the pay box, the card that sent the reader there, until it is pressed: a phone's number keys may have no Enter, and a second pay is a second box                                   |
+| `HomeTerms`           | The published rate, the APRC and БНБ's limits, under the home card's answer and not between its boxes and it                                                                             |
 | `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |
 | `Unloaded`            | Under a served calculator's boxes: says why nothing answers while `showPage` keeps the served page. The region is empty from the start, so the line is announced when it comes           |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                              |

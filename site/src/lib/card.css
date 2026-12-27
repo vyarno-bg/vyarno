@@ -243,8 +243,18 @@
 .field .first.unit::after {
   font-size: var(--fs-h3);
 }
-.m-pay .earner-add {
+.earner-add {
   margin-top: 10px;
+}
+.m-pay > .remember {
+  flex: 1 0 100%;
+  margin: 0;
+}
+/* Clear of the thumb's room round „добави още една заплата“ over it. */
+@media (pointer: coarse) {
+  .m-pay > .remember {
+    margin-top: 4px;
+  }
 }
 .m-pay > .keeps {
   margin: 2px 0 0;
@@ -267,6 +277,7 @@
   padding: 0;
   border-bottom: 0;
 }
+.m-stack .field + .homeTog,
 .m-stack .homeTog + .r-row,
 .m-stack .field + .r-row,
 .m-stack > .m-card > .field + .field,
