@@ -117,7 +117,7 @@
     gdp_per_head: {
       label: COPY.euFigGdp,
       axis: { eur: COPY.euAxisGdp },
-      col: { eur: COPY.euColShareEu },
+      col: { eur: COPY.euColGdp },
     },
   };
   const named = (key) => FIG[key].file ?? FIG[key].label;
@@ -351,7 +351,7 @@
         работа. Средно в ЕС: {eu("bg")}.
       {:else}
         БВП на човек показва колко произвежда страната за година, разделено на всички хора в нея, а
-        не колко взима всеки от тях. В България е <b>{v("bg")}</b> от средното за ЕС.
+        не колко взима всеки. С поправка за цените България има <b>{v("bg")}</b> от средното за ЕС.
       {/if}
       {#if r.missing.length}
         За {names(r.missing, "bg")} още няма число.
@@ -390,7 +390,7 @@
         work. The EU average: {eu("en")}.
       {:else}
         GDP per person is what the country produces in a year divided by everyone in it, not what
-        people earn. In Bulgaria it is <b>{v("en")}</b> of the EU average.
+        people earn. Adjusted for prices, Bulgaria has <b>{v("en")}</b> of the EU average.
       {/if}
       {#if r.missing.length}
         There is no figure yet for {names(r.missing, "en")}.
