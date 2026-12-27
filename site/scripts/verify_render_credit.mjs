@@ -94,6 +94,9 @@ test("the fixation table adds up to the whole of new lending", { skip }, async (
       Math.abs(figure(headline) - shares[0]) < 0.1,
       `the headline share ${headline} is not the first row's ${shares[0]}%`
     );
+    // A reader takes the share for a count of contracts, and it is of the money.
+    const caption = await page.locator("main.credit #fixation p.src").textContent();
+    assert.match(caption, /дял от сумите, а не от броя/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
@@ -209,25 +212,6 @@ test("every axis label on the page is the gridline it sits on", { skip }, async 
         );
       }
     }
-    assert.deepEqual(errors, [], errors.join(" | "));
-  }, "/credit/");
-});
-
-test("the fixation curve is drawn against the whole 0-100%", { skip }, async () => {
-  // The share has never been below 84%. An axis cropped to its own range draws
-  // the 2022 dip as the country giving up on floating rates, which is the one
-  // reading this section may not produce — and the caption has to keep saying
-  // the share is of the MONEY, since a reader takes it for a count of contracts.
-  await withApp(async (page, errors) => {
-    const labels = await page
-      .locator("main.credit #fixation .chart .yaxis .plot-tick")
-      .evaluateAll((els) => els.map((el) => el.textContent.trim()));
-    assert.ok(labels.length >= 4, `the fixation curve drew ${labels.length} axis ticks`);
-    const values = labels.map(figure);
-    assert.equal(Math.min(...values), 0, `the fixation axis starts at ${Math.min(...values)}%`);
-    assert.equal(Math.max(...values), 100, `the fixation axis ends at ${Math.max(...values)}%`);
-    const caption = await page.locator("main.credit #fixation p.src").textContent();
-    assert.match(caption, /дял от сумите, а не от броя/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

@@ -23,7 +23,7 @@ import {
   creditArrears,
   creditBusinessSpread,
   creditFixation,
-  creditFixationHistory,
+  creditFloatingLow,
   creditGlance,
   creditLimits,
   creditLoanBasis,
@@ -33,7 +33,6 @@ import {
   creditRates,
   creditStockHistory,
   peakWorthNaming,
-  troughWorthNaming,
   creditRenegotiation,
   creditSavings,
 } from "../src/lib/view/credit.js";
@@ -271,38 +270,25 @@ test("a rate that is one borrower's is not printed as the price of fixing", () =
   assert.equal(bucket(1).thin, false);
 });
 
-test("the shares over time come out oldest first, whatever order the JSON held", () => {
-  const history = creditFixationHistory({
-    fixation: { floating_share_by_period: { "2026-06": 99.6, "2007-01": 95.1, "2015-03": 96.7 } },
+test("the lowest floating share is named with its month and the record it is lowest of", () => {
+  const low = (floating_share_by_period) =>
+    creditFloatingLow({ fixation: { floating_share_by_period } });
+  // Whatever order the JSON held, the record runs from its first month to its last.
+  assert.deepEqual(low({ "2026-06": 99.6, "2007-01": 95.1, "2015-03": 84.7 }), {
+    period: "2015-03",
+    value: 84.7,
+    from: "2007-01",
+    to: "2026-06",
+    sourceUrl: null,
   });
-  assert.deepEqual(
-    history.series.points.map((p) => p.period),
-    ["2007-01", "2015-03", "2026-06"]
-  );
-});
-
-test("the fixation curve's axis reaches zero, so the dip is drawn as a dip", () => {
-  // Measured against its own range the 2022 dip is the whole height of the plot
-  // and reads as fixing collapsing; against zero it is what it is, a share that
-  // stayed near its ceiling. There is no argument here that would let a caller
-  // raise the floor.
-  const history = creditFixationHistory(PUBLISHED);
-  assert.equal(history.series.min, 0);
-  // The month the page names comes off the points, never out of the prose.
-  const shares = PUBLISHED.fixation.floating_share_by_period;
-  assert.equal(history.trough.value, Math.min(...Object.values(shares)));
-  assert.equal(history.peak.value, Math.max(...Object.values(shares)));
-  assert.equal(history.latest.value, shares[PUBLISHED.fixation.ref_period]);
-});
-
-test("a fixation series too short to be a line comes back as no chart at all", () => {
-  // One point renders a path with a single `M` command and no stroke — a
-  // figure with an axis, a caption and nothing drawn in it.
-  assert.equal(
-    creditFixationHistory({ fixation: { floating_share_by_period: { "2026-06": 99.6 } } }),
-    null
-  );
-  assert.equal(creditFixationHistory(null), null);
+  const { floating_share_by_period: shares, ref_period } = PUBLISHED.fixation;
+  const shipped = creditFloatingLow(PUBLISHED);
+  assert.equal(shipped.value, Math.min(...Object.values(shares)));
+  assert.equal(shares[shipped.period], shipped.value);
+  assert.equal(shipped.to, ref_period);
+  // One month is lowest of nothing.
+  assert.equal(low({ "2026-06": 99.6 }), null);
+  assert.equal(creditFloatingLow(null), null);
 });
 
 test("the three prices share one scale, and it is the dearest of them", () => {
@@ -804,10 +790,9 @@ test("a missing savings block drops its section rather than throwing", () => {
 // ---------------------------------------------------------------------------
 
 /** A series in the shape `plotLevels` returns, from three readings. */
-const arc = (first, peakOrTrough, latest) => ({
+const arc = (first, between, latest) => ({
   first: { value: first },
-  peak: { value: Math.max(first, peakOrTrough, latest) },
-  trough: { value: Math.min(first, peakOrTrough, latest) },
+  peak: { value: Math.max(first, between, latest) },
   latest: { value: latest },
 });
 
@@ -825,56 +810,33 @@ test("peakWorthNaming allows «с връх» only where the rate came back down"
   assert.equal(peakWorthNaming(arc(9.0, 5, 2.66)), false, "a peak at the first reading is not one");
 });
 
-test("the lowest month is marked only between the ends of its line", () => {
-  // The newest point of every line has a mark of its own, so a fresh low would
-  // carry two, with a key that explains one of them.
-  assert.equal(troughWorthNaming(arc(87.21, 84.03, 99.59)), true);
-  assert.equal(
-    troughWorthNaming(arc(99.59, 90, 84.03)),
-    false,
-    "a fresh low as the latest reading has not been recovered from"
-  );
-  assert.equal(troughWorthNaming(arc(84.03, 90, 99.59)), false, "a low at the start is not a dip");
-});
-
-test("neither names an extreme on a flat or a one-sided series", () => {
-  // A series that never moves has no peak and no dip worth a word, and one
-  // where an endpoint ties the extreme is the same case: `>` rather than `>=`
-  // is what keeps «връх» off a level the series is sitting on.
+test("no peak is named on a flat or a one-sided series", () => {
+  // A series that never moves has no peak worth a word, and one where an
+  // endpoint ties the extreme is the same case: `>` rather than `>=` is what
+  // keeps «връх» off a level the series is sitting on.
   assert.equal(peakWorthNaming(arc(5, 5, 5)), false, "a flat series has no peak");
-  assert.equal(troughWorthNaming(arc(5, 5, 5)), false, "a flat series has no dip");
   assert.equal(peakWorthNaming(arc(5, 9, 9)), false, "a peak tied with the latest is not interior");
-  assert.equal(
-    troughWorthNaming(arc(5, 1, 1)),
-    false,
-    "a dip tied with the latest is not interior"
-  );
 });
 
-test("neither speaks where a reading is missing", () => {
+test("no peak is named where a reading is missing", () => {
   // A series short of an end has no shape to describe. Returning false renders
   // the figures with no verdict, which is the neutral form the caption falls
   // back to rather than a sentence with a hole in it.
   for (const bad of [null, undefined, {}, { peak: { value: 9 } }, arc(1, 9, NaN)]) {
     assert.equal(peakWorthNaming(bad), false, `${JSON.stringify(bad)} produced a peak`);
-    assert.equal(troughWorthNaming(bad), false, `${JSON.stringify(bad)} produced a trough`);
   }
 });
 
-test("the shipped credit series get the verdict their own readings support", () => {
+test("the shipped credit series gets the verdict its own readings support", () => {
   // Against the payload, so the gate and the caption cannot disagree on today's
   // data. Nothing is pinned: which quarter holds the extreme is upstream's.
-  const mortgage = PUBLISHED;
-  for (const history of [creditStockHistory(mortgage), creditFixationHistory(mortgage)]) {
-    if (!history) continue;
-    const s = history.series;
-    if (peakWorthNaming(s)) {
-      assert.ok(s.peak.value > s.latest.value && s.peak.value > s.first.value);
-    }
-    if (troughWorthNaming(s)) {
-      assert.ok(s.trough.value < s.latest.value && s.trough.value < s.first.value);
-    }
-  }
+  const { series } = creditStockHistory(PUBLISHED);
+  const { peak, first, latest } = series;
+  assert.equal(
+    peakWorthNaming(series),
+    peak.value > latest.value && peak.value > first.value,
+    `${first.value} · ${peak.value} · ${latest.value}`
+  );
 });
 
 test("creditGlance shows each rate the cards show, off the same block", () => {
