@@ -605,6 +605,7 @@ registry(b)     = max(0,1% × b, floor)                 # Тарифа на АВ
 municipal tax   = rate × base, rate ∈ [0,1%; 3%]       # ЗМДТ чл. 47, ал. 2
   − 23% of it   when чл. 47а holds (from 1.01.2027, base ≤ €300 000)
 VAT on notary   = 20% × notary                         # ЗДДС чл. 66, ал. 1, т. 1
+loan            = price − own money, ≤ price − БНБ's least share of it
 mortgage deed   = notary(loan) + VAT + registry(loan)  # ЗННД чл. 97, ал. 1, т. 7
 seller tax      = 10% × (gain − 10% of gain)           # ЗДДФЛ чл. 33, ал. 1; чл. 48, ал. 1
 ```

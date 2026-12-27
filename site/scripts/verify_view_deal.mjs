@@ -200,6 +200,40 @@ test("the cash a buyer needs is the price the bank does not lend, plus every cha
   assert.equal(line(cash, "mortgageNotary"), undefined);
 });
 
+test("money of the reader's own makes the loan smaller, and never larger than БНБ allow", () => {
+  const mortgage = published("mortgage");
+  const panel = (ownMoney) => buyerPanel({ ...BUYER, withLoan: true, mortgage, ownMoney });
+  const most = panel(null);
+  const least = (150000 * most.mortgage.downPaymentPct) / 100;
+  assert.ok(most.loanIsMost && most.ownShort === null && !most.ownCovers);
+
+  const half = panel(75000);
+  assert.deepEqual([half.loanCents, half.downCents, half.loanPct], [7500000, 7500000, 50]);
+  assert.equal(half.loanIsMost, false);
+  // The payment and the two fees on the loan go down with it; the rest stands.
+  assert.ok(
+    Math.abs(half.mortgage.payment / half.loanCents - most.mortgage.payment / most.loanCents) < 1e-9
+  );
+  assert.equal(line(half, "mortgageRegistry"), 7500);
+  assert.equal(line(half, "transferTax"), line(most, "transferTax"));
+
+  // Under the least a bank may take, the sums are the least's, and it is named.
+  const short = panel(least - 1000);
+  assert.equal(short.loanCents, most.loanCents);
+  assert.equal(short.ownShort, least);
+  assert.equal(panel(least).ownShort, null);
+
+  // The whole price is no loan at all, and then no mortgage to pay fees on.
+  for (const own of [150000, 200000]) {
+    const covers = panel(own);
+    assert.ok(covers.ownCovers);
+    assert.deepEqual([covers.loanCents, covers.mortgage], [0, null]);
+    assert.deepEqual(covers.lines, buyerPanel(BUYER).lines);
+  }
+  // Typed and then the mortgage unticked: the box is gone and counts for nothing.
+  assert.deepEqual(buyerPanel({ ...BUYER, ownMoney: 75000 }), buyerPanel(BUYER));
+});
+
 test("every receipt line names the texts it was computed from, and every name is a link", () => {
   const p = buyerPanel({
     ...BUYER,

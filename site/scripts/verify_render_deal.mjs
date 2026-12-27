@@ -23,7 +23,7 @@ import {
 } from "../src/lib/view/deal.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { COPY, HOME, t } from "../src/lib/content.js";
-import { dateShort } from "../src/lib/format.js";
+import { dateShort, euro } from "../src/lib/format.js";
 
 /** A rendered amount back to cents, in either language («1 234,50 €», "€1,234.50"). */
 const cents = (text) => {
@@ -40,8 +40,9 @@ const BUYER = { price: "150000", net: "2500", commission: { bg: "2,5", en: "2.5"
 
 async function typeBuyer(page, lang) {
   await page.fill("#dealPrice", BUYER.price);
-  await page.locator(".ask .homeTog input").check();
+  await page.locator("#dealLoan").check();
   await page.fill("#dealNet", BUYER.net);
+  await page.locator("#dealBroker").check();
   await page.fill("#dealBuyCommission", BUYER.commission[lang]);
 }
 
@@ -52,6 +53,7 @@ async function typeSeller(page, { year = "2024", acquisition = "120000" } = {}) 
   await page.selectOption("#dealAcq-m", "6");
   await page.selectOption("#dealAcq-y", year);
   await page.fill("#dealAcqPrice", acquisition);
+  await page.locator("#dealBroker").check();
   await page.fill("#dealSellCommission", "2");
 }
 
@@ -234,7 +236,7 @@ test("each side opens on a labelled example that gives way to a price", { skip }
     assert.match(await named(), /^Пример: цена 150 000 €\. Напиши/);
     assert.equal(cents(await figure.textContent()), dealExample(today).costsCents);
     // It moves with the boxes that are filled: a loan is a bigger deal to pay for.
-    await page.locator(".ask .homeTog input").check();
+    await page.locator("#dealLoan").check();
     assert.ok(cents(await figure.textContent()) > dealExample(today).costsCents);
 
     await page.click(".side .segbtn >> nth=1");
@@ -280,6 +282,68 @@ test("each side opens on a labelled example that gives way to a price", { skip }
 });
 
 test(
+  "own money and a broker are asked for beside the price, and the answer says both",
+  { skip },
+  async () => {
+    await withApp(async (page, errors) => {
+      const flat = (text) => text.replace(/\s+/g, " ").trim();
+      const args = {
+        price: 150000,
+        taxValuation: null,
+        transferPct: 3,
+        reliefClaimed: false,
+        notaryDrafts: false,
+        commissionPct: null,
+        withLoan: true,
+        netSalary: null,
+        termYears: HOME.termDefaultYears,
+        mortgage: published("mortgage"),
+        day: sofiaDay(Date.now()),
+      };
+      await page.fill("#dealPrice", "150000");
+      const top = () => page.locator(".answer .figure .k").innerText().then(flat);
+      assert.match(await top(), new RegExp(COPY.dealNoBroker.bg));
+      // Ticked beside the price, and a commission nobody typed is in no sum.
+      await page.locator(".ask #dealBroker").check();
+      assert.match(await top(), new RegExp(COPY.dealNoBroker.bg));
+      await page.fill("#dealBuyCommission", "3");
+      assert.match(await top(), new RegExp(COPY.dealPlusBroker.bg));
+      await page.locator("#dealBroker").uncheck();
+      assert.match(await top(), new RegExp(COPY.dealNoBroker.bg));
+      const priced = buyerPanel({ ...args, withLoan: false });
+      assert.equal(
+        cents(await page.locator(".answer .figure strong").textContent()),
+        priced.costsCents,
+        "the commission stayed after its broker"
+      );
+
+      await page.locator("#dealLoan").check();
+      const said = () => page.locator(".answer .said").innerText().then(flat);
+      const own = () => page.locator(".answer .also b").textContent().then(cents);
+      assert.match(await said(), /най-големия кредит/);
+      await page.fill("#dealOwn", "60000");
+      const typed = buyerPanel({ ...args, ownMoney: 60000 });
+      assert.match(await said(), /^Кредитът е 90 000 €, или 60% от цената\.$/);
+      assert.equal(await own(), typed.cashCents);
+
+      // Less than a bank may take is worked as the least it may, said by the box.
+      await page.fill("#dealOwn", "1000");
+      const { ownShort } = buyerPanel({ ...args, ownMoney: 1000 });
+      assert.equal(
+        flat(await page.locator("#dealOwn-note").innerText()),
+        flat(t(COPY.dealOwnShort, "bg", { m: euro(ownShort, "bg") }))
+      );
+      assert.equal(await own(), buyerPanel(args).cashCents);
+
+      await page.fill("#dealOwn", "150000");
+      assert.equal(await said(), COPY.dealOwnCovers.bg);
+      assert.equal(await page.locator(".answer .loan").count(), 0, "a payment on no loan");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/sdelka/");
+  }
+);
+
+test(
   "an amount the page cannot read is named under its box, and nothing is priced from it",
   { skip },
   async () => {
@@ -298,6 +362,7 @@ test(
       assert.equal(await page.locator(".answer .figure").count(), 0, "an unread price was priced");
 
       await page.fill("#dealPrice", "150000");
+      await page.locator("#dealBroker").check();
       await page.fill("#dealBuyCommission", "две");
       assert.equal(
         (await page.locator("#dealBuyCommission-note").innerText()).trim(),

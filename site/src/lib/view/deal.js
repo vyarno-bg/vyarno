@@ -196,6 +196,7 @@ export function pctInRange(pct, min, max) {
  * @param {boolean} a.notaryDrafts
  * @param {number|null} a.commissionPct    blank for no broker
  * @param {boolean} a.withLoan
+ * @param {number|null} [a.ownMoney]       towards the price; blank is the least БНБ allow
  * @param {number|null} a.netSalary        monthly net, for the 30% line
  * @param {number|null} a.termYears
  * @param {object|null} a.mortgage         data.mortgage, unmodified
@@ -213,16 +214,21 @@ export function buyerPanel(a) {
   const commission = rateIsUsable(a.commissionPct) ? Math.round(a.commissionPct * 100) : 0;
 
   const credit = dealMortgage(a.mortgage ?? null, a.day);
-  const mortgage = a.withLoan
-    ? mortgagePanel({
-        price: a.price,
-        ratePct: credit.ratePct,
-        termYears: a.termYears,
-        netSalary: a.netSalary > 0 ? a.netSalary : 0,
-        eurPerM2: 0,
-        limits: credit.limits,
-      })
-    : null;
+  const own = a.withLoan && a.ownMoney > 0 ? a.ownMoney : null;
+  const leastOwn = Math.ceil((a.price * credit.limits.minDownPaymentPct) / 100);
+  const ownCovers = own !== null && own >= a.price;
+  const mortgage =
+    a.withLoan && !ownCovers
+      ? mortgagePanel({
+          price: a.price,
+          ratePct: credit.ratePct,
+          termYears: a.termYears,
+          ownMoney: own,
+          netSalary: a.netSalary > 0 ? a.netSalary : 0,
+          eurPerM2: 0,
+          limits: credit.limits,
+        })
+      : null;
   // The loan and the fees on it are the price's and БНБ's, and hold without one.
   if (mortgage && credit.ratePct === null) {
     Object.assign(mortgage, { payment: null, sharePct: null, capVerdict: null });
@@ -258,6 +264,12 @@ export function buyerPanel(a) {
     // and every charge, the mortgage deed's included.
     cashCents: costs.totalCents - loanCents,
     downCents: priceCents - loanCents,
+    // The loan's part of the price, and whether it is the most БНБ let a bank
+    // give: `own` below their least is worked as the least, and said so.
+    loanPct: (100 * loanCents) / priceCents,
+    loanIsMost: own === null || own <= leastOwn,
+    ownShort: own !== null && own < leastOwn ? leastOwn : null,
+    ownCovers,
     costsPct: (100 * costs.costsCents) / priceCents,
     mortgage,
     credit,
