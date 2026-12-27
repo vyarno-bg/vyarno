@@ -70,21 +70,18 @@ function periodBefore(period) {
   return `${year}-${quarter}${String(part - 1).padStart(one.length, "0")}`;
 }
 
-/** What a change over a year says, by the way it goes. */
-const SAYS = Object.freeze({
-  prices: { up: COPY.newPricesUp, down: COPY.newPricesDown, flat: COPY.newPricesFlat },
-  sales: { up: COPY.newSalesUp, down: COPY.newSalesDown, flat: COPY.newSalesFlat },
-  inflation: { up: COPY.newInflationUp, down: COPY.newInflationDown, flat: COPY.newInflationFlat },
-  rate: { up: COPY.newRateUp, down: COPY.newRateDown, flat: COPY.newRateFlat },
+/** What a change over a year is called, by the way it goes. */
+const MOVES = Object.freeze({
+  prices: { up: COPY.newPricesRise, down: COPY.newPricesFall },
+  sales: { up: COPY.newSalesRise, down: COPY.newSalesFall },
 });
 
-/** The sentence after it: how the gap to a year before moved since the last one. */
-function gapSays(now, then, same, digits) {
+/** A change over a year beside the one before it: a rise that shrank is still a rise. */
+function moveSays(now, then, names, digits) {
   const [way, was] = [now, then].map((value) => direction(value, digits));
-  if (way !== was) return COPY.newGapTurned;
-  if (way === "flat") return null;
-  if (same) return COPY.newGapSame;
-  return Math.abs(now) > Math.abs(then) ? COPY.newGapWider : COPY.newGapNarrower;
+  if (way !== was) return { copy: COPY.newMoveTurned };
+  const copy = Math.abs(now) > Math.abs(then) ? COPY.newMoveMore : COPY.newMoveLess;
+  return { copy, move: names[way] };
 }
 
 /**
@@ -92,36 +89,33 @@ function gapSays(now, then, same, digits) {
  * they are PRINTED, or null: with a month missing between them, and across a
  * break, «предишния месец» is not the reading beside it.
  *
- * @param {{says?: keyof typeof SAYS, unit: object, points: object[], breaks?: string[]}} card
+ * @param {{says?: "rate"|keyof typeof MOVES, unit: object, points: object[],
+ *          breaks?: string[]}} card
  */
 function told({ says, unit, points, breaks = [] }) {
   const [then, now] = points.slice(-2);
   if (!says || then.period !== periodBefore(now.period) || breaks.includes(now.period)) return null;
-  const same = unitText(now.value, unit, "bg") === unitText(then.value, unit, "bg");
-  const way = same ? "flat" : now.value > then.value ? "up" : "down";
-  const said =
-    says === "rate"
-      ? [SAYS.rate[way]]
-      : [
-          SAYS[says][direction(now.value, unit.digits)],
-          gapSays(now.value, then.value, same, unit.digits),
-        ];
+  const { copy, move = null } =
+    unitText(now.value, unit, "bg") === unitText(then.value, unit, "bg")
+      ? { copy: COPY.newSame }
+      : says === "rate"
+        ? { copy: now.value > then.value ? COPY.newRateUp : COPY.newRateDown }
+        : moveSays(now.value, then.value, MOVES[says], unit.digits);
   const before = now.period.includes("Q") ? COPY.newBeforeQuarter : COPY.newBeforeMonth;
   return both((lang) =>
-    said
-      .filter(Boolean)
-      .map((copy) =>
-        t(copy, lang, { before: t(before, lang), v: unitText(then.value, unit, lang) })
-      )
-      .join(" ")
+    t(copy, lang, {
+      before: t(before, lang),
+      v: unitText(then.value, unit, lang),
+      ...(move && { move: t(move, lang) }),
+    })
   );
 }
 
 /**
- * A figure and the run of readings it ends. The line over the picture says what
- * it was a year before, and under it `told` sets it beside the reading before,
- * for the figures that have one: pay and permits have seasons, and a spring
- * beside a winter is news about the weather.
+ * A figure and the run of readings it ends. `told` sets it beside the reading
+ * before, for the figures that have one: pay and permits have seasons, and a
+ * spring beside a winter is news about the weather. `yearly` is a change over a
+ * year already, so its card sets no second year beside it.
  */
 function series({ form = "line", unit, points, says, ...rest }) {
   const last = points.at(-1);
@@ -188,6 +182,7 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       what: COPY.calFigYear,
       draws: COPY.newPricesDraws,
       says: "prices",
+      yearly: true,
       href: "/market/#prices",
       mark: open ? COPY.srcPrelim : null,
       form: "columns",
@@ -201,6 +196,7 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       what: COPY.calFigYear,
       draws: COPY.newSalesDraws,
       says: "sales",
+      yearly: true,
       href: "/market/#volume",
       form: "columns",
       mark: nsiHousingPreliminary(sales?.ref_period, sales?.ref_period) ? COPY.srcPrelim : null,
@@ -232,7 +228,8 @@ const inflation = ({ hicpHeadline = null }) => [
     what: COPY.calFigYear,
     draws: COPY.newInflationDraws,
     of: "prices",
-    says: "inflation",
+    says: "rate",
+    yearly: true,
     href: "/how/#inflation",
     mark: hicpHeadline?.is_flash ? COPY.srcFlash : null,
     unit: UNITS.share,
@@ -255,7 +252,6 @@ function goods({ hicpItems = null }) {
     ranks({
       id: "goods",
       name: COPY.newGoods,
-      draws: COPY.newGoodsDraws,
       of: "prices",
       what: both((lang) => t(COPY.newGoodsWhat, lang, { name: rows[0].name[lang] })),
       href: "/ceni/",
@@ -282,7 +278,7 @@ function europe({ euCompare = null }) {
       name: COPY.newEurope,
       value: both((lang) => unitText(ranking.eu.value, UNITS.share, lang)),
       what: COPY.calFigYear,
-      draws: COPY.newEuropeDraws,
+      over: COPY.newEuropeDraws,
       of: "prices",
       href: "/evropa/",
       period: ranking.period,
@@ -310,7 +306,6 @@ function cities({ cityPrice = null }) {
     ranks({
       id: "cities",
       name: COPY.newCities,
-      draws: COPY.newCitiesDraws,
       what: both((lang) => t(COPY.navFigCities, lang, { city: rows[0].name[lang] })),
       href: "/market/#m2",
       period: rows[0].day,
@@ -406,7 +401,6 @@ function regions({ regionSalary = null }) {
     ranks({
       id: "regions",
       name: COPY.newRegions,
-      draws: COPY.newRegionsDraws,
       of: "pay",
       what: both((lang) => t(COPY.calFigWageIn, lang, { region: rows[0].name[lang] })),
       href: "/salary/#averages",

@@ -813,7 +813,9 @@ drawn up or down it scrolls the page (`chart.css`'s `touch-action`).
   each of several lines, which is the only key they have. Every part keeps room
   for its longest text, so the line never changes height
   (`verify_render_layout.mjs` §"reading a chart moves nothing"), and a screen
-  reader hears it only when the reader moves it.
+  reader hears it only when the reader moves it. A card on `/kalendar/`
+  passes `head` and is that line itself: its big figure is the chart's newest
+  point and follows the finger, so the card prints the number once.
 
 - **A ranking is read in a box over it**, under the row the finger is on, since a
   line at the top of 27 rows is not read with the tenth. `/evropa/`'s rows are

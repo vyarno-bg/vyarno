@@ -103,9 +103,11 @@ test("the served page dates every row and leaves the clock to the reader", { ski
       words(a)
     );
     const cards = html.split('<li class="card').slice(1);
-    for (const { since, id, value, when, draws, told } of board(ROWS)) {
+    for (const { since, id, value, when, draws, told, points } of board(ROWS)) {
       const card = cards.find((c) => c.includes(`data-figure="${id}"`)) ?? "";
-      const lines = [draws, ...(told ? [told] : [])].map((line) => `>${line[lang]}<`);
+      const lines = told ? [`>${told[lang]}<`] : [];
+      // A picture's name is for whoever cannot see it; the rows of a ranking are text.
+      if (points) lines.push(`aria-label="${draws[lang]}, `);
       for (const said of [`>${dayWords(since, lang)}<`, value[lang], `>${when[lang]}<`, ...lines])
         assert.ok(card.includes(plain(said)), `${lang}: the card «${id}» does not say «${said}»`);
     }
@@ -302,10 +304,10 @@ test(
               const row = Math.round(box.top);
               rows.set(row, [...(rows.get(row) ?? []), box]);
             }
-            const lead = board.querySelector(".lead .figure");
+            const lead = [".came", ".figure"].map((of) => board.querySelector(`.lead ${of}`));
             return {
-              said: lead.innerText,
-              foot: lead.getBoundingClientRect().bottom,
+              said: lead.map((el) => el.innerText).join(" "),
+              foot: Math.max(...lead.map((el) => el.getBoundingClientRect().bottom)),
               open: [...rows.values()]
                 .filter((row) => row[0].left > left + 1 || row.at(-1).right < right - 1)
                 .map((row) => row.length),

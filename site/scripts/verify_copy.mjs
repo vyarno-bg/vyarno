@@ -384,8 +384,8 @@ const DIRECTION_ALLOWED = {
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
   // state — view/board.js#told, off the two newest readings as they are printed
-  newGapWider: "state: told's branch where the change is larger than the one before, of one sign",
-  newGapNarrower: "state: the branch where it is smaller",
+  newMoveMore: "state: told's branch where the change is larger than the one before, of one sign",
+  newMoveLess: "state: the branch where it is smaller",
   newRateUp: "state: told's branch where a rate prints higher than the month before",
   newRateDown: "state: the branch where it prints lower",
   tbkLastLess: "state: view/taxback.js#reliefShown says whether a year's sums are under the next's",
