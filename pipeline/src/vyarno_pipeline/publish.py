@@ -58,15 +58,32 @@ CREDIT_FILE: str = "credit.json"
 EU_COMPARE_FILE: str = "eu_compare.json"
 
 
+# A block's own newer months, from a source that has them out sooner.
+AHEAD = ("early", "first_estimate")
+
+
+def _newest_period(block: dict) -> str:
+    """The newest month a reader has seen, so the slower source is not news again."""
+    ahead = (block.get(key) for key in AHEAD)
+    return max(str(b["ref_period"]) for b in (block, *ahead) if b)
+
+
+def _early(payload: dict) -> list[dict]:
+    blocks = [block for block in payload.values() if isinstance(block, dict)]
+    return [block["early"] for block in blocks if block.get("early")]
+
+
 def _dated(node: object, path: str = "") -> tuple[dict[str, str], set[str]]:
     """Each block's period with its marks, by where it stands, and every bare figure."""
     periods: dict[str, str] = {}
     figures: set[str] = set()
     if isinstance(node, dict) and node.get("ref_period"):
         marks = sorted(f"{k}={v}" for k, v in node.items() if isinstance(v, bool))
-        periods[path] = " ".join([str(node["ref_period"]), *marks])
+        periods[path] = " ".join([_newest_period(node), *marks])
     if isinstance(node, (dict, list)):
         for key, value in node.items() if isinstance(node, dict) else enumerate(node):
+            if key in AHEAD:
+                continue
             inner, plain = _dated(value, f"{path}.{key}")
             periods |= inner
             figures |= plain
@@ -87,7 +104,10 @@ def first_read(payload: dict, held: dict | None) -> str:
     if held is None:
         return payload["as_of"]
     (periods, figures), (had, stood) = _dated(payload), _dated(held)
-    moved = any(had.get(at, now) != now for at, now in periods.items())
+    # БНБ's month of a loan rate is what the pages lead with, so the rest of the
+    # ЕЦБ's release for that month does not make the file new a second time.
+    seen = max((str(b["ref_period"]) for b in _early(held)), default="")
+    moved = any(had.get(at, now) != now and now.split()[0] > seen for at, now in periods.items())
     if moved if periods else figures - stood:
         return payload["as_of"]
     return held.get("first_read") or held["as_of"]
@@ -606,7 +626,7 @@ def write_mortgage_payload(
             "official and monthly. No scraped offered-rate tier by design."
         ),
     )
-    payload["schema_version"] = "4.1"
+    payload["schema_version"] = "4.2"
     # Names the tier the calculator defaults to, so the contract is explicit
     # in the data rather than implied by key order in the SPA.
     payload["headline"] = "new_business"
@@ -683,7 +703,7 @@ def write_credit_payload(
             "company is charged can be read against what a homebuyer is."
         ),
     )
-    payload["schema_version"] = "1.3"
+    payload["schema_version"] = "1.4"
     payload.update(products)
     payload["business_lending"] = business_lending
     payload["outstanding"] = outstanding

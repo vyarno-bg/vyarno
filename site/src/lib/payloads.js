@@ -61,9 +61,9 @@ export function imotDay(cityPrice) {
 
 /**
  * `refPeriodsBeside` for a payload whose blocks each carry a `ref_period`:
- * every one that differs from the envelope's, once, labelled with every block
- * on it. Two blocks on one period get one entry, because the panel would
- * otherwise print the same vintage twice.
+ * every one that differs from `p`'s own, once, labelled with every block on it.
+ * Two blocks on one period get one entry, because the panel would otherwise
+ * print the same vintage twice.
  *
  * @param {object | null | undefined} p
  * @param {Array<[object | null | undefined, {bg: string, en: string}]>} blocks
@@ -511,17 +511,12 @@ export const PAYLOADS = Object.freeze(
       // `outstanding_stock` a month behind on БНБ's workbook. The same guard
       // `credit` carries below — a ref_period nothing names is a red suite,
       // not a silently dropped column.
-      refPeriodsBeside: (p) => {
-        const rates = p?.new_business?.ref_period;
-        return [
-          {
-            at: p?.outstanding_stock?.ref_period,
-            label: { bg: "всички изплащани", en: "outstanding" },
-          },
-        ]
-          .filter((r) => r.at && String(r.at) !== String(rates ?? ""))
-          .map((r) => ({ period: String(r.at), label: r.label }));
-      },
+      refPeriodsBeside: (p) =>
+        blocksBeside(p?.new_business, [
+          // A month behind for the days БНБ alone have the rate.
+          [p?.new_business?.aprc, { bg: "ГПР", en: "APRC" }],
+          [p?.outstanding_stock, { bg: "всички изплащани", en: "outstanding" }],
+        ]),
     },
     {
       key: "credit",
@@ -556,18 +551,13 @@ export const PAYLOADS = Object.freeze(
       // every distinct `ref_period` among a payload's blocks has to be named
       // here or in `refPeriod`, so a clock arriving with nowhere to go is a red
       // suite rather than a period quietly dropped.
-      refPeriodsBeside: (p) => {
-        const rates = p?.consumer?.ref_period;
-        return [
-          { at: p?.savings?.ref_period, label: { bg: "спестявания", en: "savings" } },
-          {
-            at: p?.non_performing?.ref_period,
-            label: { bg: "необслужвани", en: "non-performing" },
-          },
-        ]
-          .filter((r) => r.at && String(r.at) !== String(rates ?? ""))
-          .map((r) => ({ period: String(r.at), label: r.label }));
-      },
+      refPeriodsBeside: (p) =>
+        blocksBeside(p?.consumer, [
+          // A month behind for the days БНБ alone have the consumer loan's.
+          [p?.card, { bg: "останалите лихви", en: "the other rates" }],
+          [p?.savings, { bg: "спестявания", en: "savings" }],
+          [p?.non_performing, { bg: "необслужвани", en: "non-performing" }],
+        ]),
     },
     {
       key: "unemployment",

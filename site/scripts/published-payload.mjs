@@ -30,6 +30,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { sofiaDay } from "../src/lib/view/freshness.js";
+import { atItsNewest } from "../src/lib/view/lending.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
 import { officialInflation } from "../src/lib/mirror.js";
 
@@ -39,7 +40,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const PUBLISHED_DIR = join(HERE, "..", "..", "data", "published");
 
 /**
- * A published payload by filename stem, or null when the file is not there.
+ * A published payload by filename stem, as the pages read it, or null when the
+ * file is not there.
  *
  * `dir` is here so the two answers above can be tested against a scratch
  * directory. A suite must never point it at one to get a payload it likes:
@@ -52,7 +54,7 @@ export const PUBLISHED_DIR = join(HERE, "..", "..", "data", "published");
  */
 export function published(name, dir = PUBLISHED_DIR) {
   const path = join(dir, `${name}.json`);
-  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+  return existsSync(path) ? atItsNewest(name, JSON.parse(readFileSync(path, "utf8"))) : null;
 }
 
 /**

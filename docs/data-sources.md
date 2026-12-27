@@ -43,7 +43,7 @@ what comes back.
 | **ЕЦБ MIR new-business rate** — `M.BG.B.A2C.A.R.A.2250.{BGN,EUR}.N` | VERIFIED | `mortgage.json → new_business.value_pct`. **The mortgage headline** — the rate excluding charges; `R` is AAR-or-NDER and which one BG reports is unsettled. |
 | **ЕЦБ MIR new-business APRC** — `M.BG.B.A2C.A.C.A.2250.{BGN,EUR}.N` | VERIFIED | `new_business.aprc.value_pct` — the same loans' all-in cost with fees (ГПР). |
 | **БНБ housing-loan rate** — `s_ir_loan_oa_hh_bg.xlsx` | VERIFIED | `outstanding_stock.value_pct`, with `book_volume_eur_m` beside it. Monthly back to 2007-01. |
-| **БНБ new business by rate fixation** — `s_ir_loan_nbf_hh_bg.xlsx` | VERIFIED | `mortgage.json → fixation`. Rates AND volumes for four initial-fixation buckets, monthly 2007-01 →, in euro. **The only source of the fixed/floating split after euro adoption** — ЕЦБ MIR's euro leg publishes no volume by fixation. Same 4-row header grammar as the workbook above, so one locator reads both. |
+| **БНБ new business by rate fixation** — `s_ir_loan_nbf_hh_bg.xlsx` | VERIFIED | `mortgage.json → fixation`. Rates AND volumes for four initial-fixation buckets, monthly 2007-01 →, in euro. **The only source of the fixed/floating split after euro adoption** — ЕЦБ MIR's euro leg publishes no volume by fixation. Same 4-row header grammar as the workbook above, so one locator reads both. **And a new loan's rate about nine days before MIR**: `mortgage.json → new_business.early` and `credit.json → consumer.early` ([`sources/bnb.md`](sources/bnb.md)). |
 | **БНБ outstanding balances by purpose** — `s_ir_loan_oa_hh_bg.xlsx`, volume half | VERIFIED | `credit.json → outstanding`. The same sheet's other two purposes plus the volume column for all three, monthly 2007-01 →. **The only published size of the household loan book** — every ЕЦБ MIR outstanding-amount volume key for BG is a 404. |
 | **БНБ overdraft and credit-card balances** — `s_ir_ovdr_cc_oa_hh_bg.xlsx` | VERIFIED | `credit.json → card.stock_*`, `overdraft.stock_*`. The card balance carried past the interest-free period, which is the quantity the card rate is charged on. ЕЦБ MIR publishes no volume for either item. |
 | **ЕЦБ CBD2 non-performing loans** — `I3632` | VERIFIED | `credit.json → non_performing`. Quarterly, split by counterparty, so the household ratio is separable from the portfolio-wide one that reaches the news. |
@@ -343,7 +343,7 @@ Dated or conditional changes we already know are coming.
 | A BG-specific 404 | The connector returns 0 valid values on a clean probe | Tag `WRONG` here, switch to the verified alternative, surface it in the payload's `disclaimer` |
 | A БНБ methodology change | A new column or sheet in the workbook | Say so in the block's `methodology_change` |
 
-## `mortgage.json` schema (v4.1)
+## `mortgage.json` schema (v4.2)
 
 Two tiers answering two plainly different questions, two breakdowns of the new
 lending, and the regulatory limits.
@@ -354,6 +354,7 @@ from key order.
 |---|---|
 | `schema_version`, `as_of`, `source`, `source_url`, `notes`, `headline` | Envelope. `headline: "new_business"`. |
 | `new_business` | ЕЦБ. `_role`, `dataset` (the BGN key to 2025-12 spliced with the EUR key from 2026-01), `source_url`, `ref_period`, `value_pct`, `rate_basis` (the charge-free rate), `series_by_period` (monthly since the ЕЦБ series starts), `splice` (the step at that join, [`sources/ecb.md`](sources/ecb.md)), `currency`, `currency_history`, `methodology_change`. |
+| `new_business.early` | БНБ's rate for the months the ЕЦБ have yet to publish: `source`, `dataset`, `source_url`, `ref_period`, `value_pct`, `series_by_period`. Null when the two are level. The site reads it as the block's newest month (`view/lending.js`). |
 | `new_business.aprc` | The same loans' all-in cost with fees (ГПР): `value_pct` + `series_by_period` + its own `splice`. |
 | `new_business.monthly_volume` | How much was lent, in millions of euro throughout: `unit`, `currency`, and every housing loan of the month: before `converted_before` ЕЦБ's lev figures at `bgn_per_eur` plus their figures for the loans in euro, as `conversion` says, then `splice`. |
 | `outstanding_stock` | БНБ. `_role`, the XLSX + sheet + cell in `dataset`, `value_pct`, `book_volume_eur_m`, `series_by_period` monthly back to 2007-01, `methodology_change`. |
@@ -370,7 +371,7 @@ it without this document.
 
 | Shown as | From | Label the user reads |
 |---|---|---|
-| The default rate in the input | `new_business.value_pct` (charge-free) | "ЕЦБ · new home loans" |
+| The default rate in the input | `new_business.value_pct` (charge-free), or `early`'s when it is newer | "ЕЦБ · new home loans", or "БНБ · …" |
 | Sub-caption under it | `new_business.aprc.value_pct` | "with the loan's charges (APRC/ГПР)" |
 | Learn-more only | `outstanding_stock.value_pct` | "БНБ · loans already being repaid" |
 

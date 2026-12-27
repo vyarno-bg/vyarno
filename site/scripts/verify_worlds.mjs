@@ -15,11 +15,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { payloadsFor } from "../src/lib/payloads.js";
+import { periodLong } from "../src/lib/format.js";
 import { cityRoster } from "../src/lib/view/city.js";
 import { NO_ROWS, PAGES, cityHeadText, feedText, figuresText, pageText } from "./page-text.mjs";
 import { readPayloads } from "./prerender.mjs";
 import { SENTENCES, typedFigures } from "./typed-figures.mjs";
-import { aYearOn, oneWay, still, without } from "./worlds.mjs";
+import { aYearOn, firstAtBnb, oneWay, still, without } from "./worlds.mjs";
 
 const published = await readPayloads();
 const TODAY = published.cityPrice.as_of;
@@ -140,12 +141,15 @@ const UP = read(oneWay(published, 1), { pay: 5000 });
 const DOWN = read(oneWay(published, -1), { pay: 150 });
 const NOW = read(published, { pay: 1500, served: true });
 const LATER = read(aYearOn(published), { day: aYearOn(TODAY), pay: 1500 });
+const EARLY = firstAtBnb(published);
+const AHEAD = read(EARLY, { pay: 1500 });
 const WORLDS = {
   "today's figures": NOW,
   "everything up": UP,
   "everything down": DOWN,
   "nothing moved": read(still(published)),
   "a year on": LATER,
+  "a rate БНБ had first": AHEAD,
 };
 const YEAR = /^(?:19|20)\d\d$/;
 /** A sentence with its figures out and its years in: which year was the highest is a claim. */
@@ -193,6 +197,21 @@ for (const [world, sentences] of Object.entries(WORLDS)) {
     );
   });
 }
+
+test("a month only БНБ have is never credited to the ЕЦБ", async () => {
+  const { ref_period } = EARLY.mortgage.new_business;
+  for (const [lang, bank] of [
+    ["bg", "ЕЦБ"],
+    ["en", "ECB"],
+  ]) {
+    const month = periodLong(ref_period, lang).replace(/\s/g, " ");
+    const dated = (await AHEAD).filter(({ s }) => s.includes(month));
+    // A line drawn over both banks' months names each beside its own.
+    const wrong = dated.filter(({ s }) => new RegExp(`${bank}\\S*[ ·,]+${month}`).test(s));
+    assert.ok(dated.length, `no page has ${month}`);
+    assert.equal(wrong.length, 0, `the ЕЦБ have not published ${month}:${lines(wrong)}`);
+  }
+});
 
 const TABLES_OF_ONE_FILE = new Set(["market", "credit", "prices"]);
 

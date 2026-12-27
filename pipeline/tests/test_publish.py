@@ -271,6 +271,29 @@ def test_the_headline_cites_the_all_items_queries_its_figures_come_from(tmp_path
             {"ref_period": "2026-11", "is_flash": False},
             "2026-12-23",
         ),
+        # БНБ's month of a rate is news; the ЕЦБ's release of that month, no more.
+        (
+            {"a": {"ref_period": "2026-10", "early": None}},
+            {"a": {"ref_period": "2026-10", "early": {"ref_period": "2026-11"}}},
+            "2026-12-23",
+        ),
+        (
+            {
+                "a": {"ref_period": "2026-10", "early": {"ref_period": "2026-11"}},
+                "b": {"ref_period": "2026-10"},
+            },
+            {
+                "a": {"ref_period": "2026-11", "early": None},
+                "b": {"ref_period": "2026-11"},
+            },
+            "2026-10-01",
+        ),
+        # The country's count before its regions'.
+        (
+            {"a": {"ref_period": "2025", "first_estimate": None}, "b": {"ref_period": "2024"}},
+            {"a": {"ref_period": "2025", "first_estimate": {"ref_period": "2026"}}},
+            "2026-12-23",
+        ),
         # The law names no period: a new wage is news, a longer note is not.
         ({"wage": 551}, {"wage": 620.2}, "2026-12-23"),
         ({"wage": 551, "notes": "a"}, {"wage": 551, "notes": "b"}, "2026-10-01"),

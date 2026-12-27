@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-03",
+  "as_of": "2026-12-27",
   "first_read": "2026-12-03",
-  "schema_version": "1.3",
+  "schema_version": "1.4",
   "source": "ecb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
   "notes": "BG household credit other than housing, from ECB MIR: loans for consumption (rate and APRC), overdrafts and revolving credit, and extended credit card credit — the balance carried past the interest-free period. The two deposit series are the comparator. The euro amounts under those rates are БНБ's own workbooks, because every ECB MIR outstanding-amount volume key for BG is a 404: MIR publishes what the stock costs and never how big it is. The arrears ratios are ECB CBD2, split by counterparty, because the portfolio-wide figure that reaches the news is not a household one. One block has a different borrower: new lending to non-financial corporations, spliced from the same lev and euro legs, so what a company is charged can be read against what a homebuyer is.",
@@ -106,11 +106,12 @@
       "monthly_moves": 81,
       "monthly_moves_larger": 29
     },
+    "early": null,
     "aprc_pct": 8.91,
     "aprc_ref_period": "2026-10",
     "aprc_source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.C.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
     "monthly_volume_eur_m": 641.42,
-    "monthly_volume_note": "ЕЦБ MIR's own new-business volume. БНБ's workbooks print the same figure from their own vintage and it can sit ~1% away in the newest month; the two are one series reported by one institution, not two measurements to average"
+    "monthly_volume_note": "ЕЦБ MIR's own new-business volume. БНБ's workbooks print the same figure from their own vintage and it can differ in the newest month; the two are one series reported by one institution, not two measurements to average"
   },
   "overdraft": {
     "_role": "what going past zero on a current account costs, and what a revolving credit line costs — the same item to the ЕЦБ",
@@ -525,7 +526,7 @@
     "no_aprc": "BG reports no APRC here: БНБ compute the ГПР for consumer and housing credit only, so a company's rate carries no fees-included companion and must not be compared with the mortgage ГПР",
     "currency": "EUR",
     "currency_history": "BGN through 2025-12, EUR from 2026-01 (BG adopted the euro on 2026-01-01)",
-    "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Before then CURRENCY_TRANS=EUR meant loans DENOMINATED in euro rather than the currency of the country, and for company lending that was a real and differently priced part of the market: over the months both legs publish, the lev and euro rates sit as much as 2.08 pp apart. This series is therefore BGN through 2025-12 spliced with EUR from 2026-01. The euro leg publishes months this series does not use, and reading it whole would report that slice as the market. The splice steps 0.21 pp against a median month-to-month move of 0.17 pp, so it is an ordinary month for this series rather than the near-zero join the mortgage rate shows.",
+    "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Before then CURRENCY_TRANS=EUR meant loans DENOMINATED in euro rather than the currency of the country, and for company lending that was a real and differently priced part of the market: over the months both legs publish, the lev and euro rates sit as much as 2.08 pp apart. This series is therefore BGN through 2025-12 spliced with EUR from 2026-01. The euro leg publishes months this series does not use, and reading it whole would report that slice as the market. The splice steps 0.21 pp against a median month-to-month move of 0.17 pp.",
     "series_starts": "2017-08",
     "why_it_starts_there": "the lev leg of this key begins here, and so does the lev leg of the mortgage rate this is compared with. Before it there is no month in which both are published in the currency Bulgarians were borrowing in",
     "splice_evidence": "MIR publishes no new-business volume for this aggregation (M.BG.B.A2A.A.B.A.2240.EUR.N is a 404 on both legs), so the evidence is the smallest loan bucket instead: euro lending up to EUR 0.25 m averaged 10.5 m/month over the year before the changeover and 101.1 m/month since, while the lev leg stops at 2025-12",
@@ -1848,7 +1849,7 @@
       "corporations": "https://data-api.ecb.europa.eu/service/data/CBD2/Q.BG.W0.67.S11._Z.A.F.I3632._Z._Z._Z._Z._Z._Z.PC?format=jsondata&startPeriod=2020-Q1",
       "all": "https://data-api.ecb.europa.eu/service/data/CBD2/Q.BG.W0.67._Z._Z.A.F.I3632._Z._Z._Z._Z._Z._Z.PC?format=jsondata&startPeriod=2020-Q1"
     },
-    "reporting_population": "every bank operating in Bulgaria — domestic groups and stand-alone banks together with foreign-controlled subsidiaries and branches (CB_REP_SECTOR 67). The narrower 67-minus-foreign population (CB_REP_SECTOR 11) reports a household ratio well above this one because it is looking at a minority of the country's lending",
+    "reporting_population": "every bank operating in Bulgaria — domestic groups and stand-alone banks together with foreign-controlled subsidiaries and branches (CB_REP_SECTOR 67). The narrower 67-minus-foreign population (CB_REP_SECTOR 11) covers a minority of the country's lending, so its household ratio is another figure and not this one",
     "denominator": "total gross loans and advances to the same counterparty sector. It is not БНБ's own supervisory credit-portfolio ratio, which is built on a different denominator and published quarterly in a PDF",
     "quarterly": "CBD2 is quarterly and lands about five months after the quarter it describes, so this figure is older than every monthly rate beside it and says which quarter it is"
   },

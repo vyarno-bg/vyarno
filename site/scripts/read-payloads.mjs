@@ -10,6 +10,7 @@ import { join, resolve } from "node:path";
 
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
+import { atItsNewest } from "../src/lib/view/lending.js";
 
 const DATA = resolve(import.meta.dirname, "..", "..", "data", "published");
 
@@ -33,7 +34,8 @@ export async function readPayloads(dir = DATA) {
     PAYLOADS.map(async (entry) => {
       const file = join(dir, `${entry.file}.json`);
       try {
-        return [entry.key, { ...JSON.parse(await readFile(file, "utf8")), read_on }];
+        const payload = JSON.parse(await readFile(file, "utf8"));
+        return [entry.key, { ...atItsNewest(entry.key, payload), read_on }];
       } catch (cause) {
         throw new Error(
           `cannot read ${file}. The published payloads are committed and the pages ` +

@@ -239,6 +239,14 @@ def fetch_housing_fixation_bg() -> list[dict[str, Any]]:
     return parse_housing_fixation_xlsx(body)
 
 
+def fetch_consumer_rate_bg() -> dict[str, float | None]:
+    """The average rate on new consumer loans (EUR), by month.
+
+    Raises the same two as `fetch_housing_stock_rate_bg`.
+    """
+    return parse_new_rate_xlsx(_download(FIXATION_URL), "consumer")
+
+
 def _headings(row: tuple) -> list[str]:
     """A header row without the footnote marks БНБ print against a label.
 
@@ -501,6 +509,22 @@ def parse_overdraft_card_stock_xlsx(body: bytes) -> list[dict[str, Any]]:
         )
     out.sort(key=lambda r: r["period"])
     return out
+
+
+def parse_new_rate_xlsx(body: bytes, purpose: str) -> dict[str, float | None]:
+    """One purpose's total in the new-lending workbook: the rate alone, by month."""
+    rows = _sheet_rows(body, FIXATION_SHEET)
+    rate_col, _ = _locate_purpose_eur_columns(rows, LOAN_PURPOSES[purpose])
+    rates = {
+        row[0].strftime("%Y-%m"): _number(row, rate_col)
+        for row in rows
+        if isinstance(row[0], datetime)
+    }
+    if not rates:
+        raise ValueError(
+            f"BNB: no dated data rows found in {FIXATION_SHEET!r}. The workbook layout changed."
+        )
+    return dict(sorted(rates.items()))
 
 
 def parse_housing_fixation_xlsx(body: bytes) -> list[dict[str, Any]]:

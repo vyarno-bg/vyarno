@@ -38,6 +38,7 @@
     cityRoster,
     compareDefault,
   } from "./lib/view/city.js";
+  import { bankInText, bankOf } from "./lib/view/lending.js";
   import {
     bnbRelease,
     dateLong,
@@ -559,11 +560,15 @@
             <p>
               {t(
                 {
-                  bg: "Кредитът е за {k}. По-малко от {d} свои пари правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според ЕЦБ. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
-                  en: "The loan is for {k}. The rules of Bulgaria's central bank (BNB) allow no down payment under {d}. The interest is the average on new home loans, from the ECB. Insurance and fees are extra, so a bank's figure is usually bigger.",
+                  bg: "Кредитът е за {k}. По-малко от {d} свои пари правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според {bank}. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
+                  en: "The loan is for {k}. The rules of Bulgaria's central bank (BNB) allow no down payment under {d}. The interest is the average on new home loans, from {bank}. Insurance and fees are extra, so a bank's figure is usually bigger.",
                 },
                 $lang,
-                { k: eur(l.loan), d: share(l.downPaymentPct) }
+                {
+                  k: eur(l.loan),
+                  d: share(l.downPaymentPct),
+                  bank: t(bankInText(l.rate.source), $lang),
+                }
               )}
               {#if l.afford}
                 {t(
@@ -581,7 +586,9 @@
               {@render src(
                 ecbPage(l.rate.sourceUrl),
                 t(COPY.howSrc, $lang, {
-                  s: t({ bg: "Лихва: ЕЦБ", en: "Interest: ECB" }, $lang),
+                  s: t({ bg: "Лихва: {bank}", en: "Interest: {bank}" }, $lang, {
+                    bank: t(bankOf(l.rate.source), $lang),
+                  }),
                   p: at(l.rate.refPeriod),
                 })
               )}

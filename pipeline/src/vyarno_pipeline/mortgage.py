@@ -293,6 +293,37 @@ def series_through(series: dict[str, float], period: str) -> dict[str, float]:
     return {p: v for p, v in series.items() if p <= period}
 
 
+# БНБ's workbook against MIR on a new loan's rate. The same cells to 0.005 pp,
+# the rounding of MIR's second decimal, in every month of 2026; БНБ may revise a
+# month in the workbook that MIR has yet to take, and this leaves room for it.
+EARLY_RATE_TOLERANCE_PP = 0.1
+
+
+def rate_ahead_of_ecb(
+    bnb: dict[str, float | None], ecb: dict[str, float], what: str
+) -> dict[str, Any] | None:
+    """БНБ's rate for the months the ЕЦБ have yet to publish, or None when level.
+
+    БНБ report MIR to the ЕЦБ and upload the same rate to their own workbook
+    first: October 2026 was in it on 24 November and in MIR on 3 December. The
+    last month both carry is what shows the column is still that rate. The
+    caller holds the months ahead to the product's own band.
+    """
+    last = latest_period(ecb)
+    ahead = {p: v for p, v in sorted(bnb.items()) if p > last and v}
+    if not ahead:
+        return None
+    ours = bnb.get(last)
+    if not ours or abs(ours - ecb[last]) > EARLY_RATE_TOLERANCE_PP:
+        raise MortgageValidationError(
+            f"{what}: БНБ's workbook reads {ours}% at {last} and ЕЦБ MIR {ecb[last]}%, more than "
+            f"{EARLY_RATE_TOLERANCE_PP} pp apart. The column and the key have stopped being one "
+            f"rate, so БНБ's months after it are not the ЕЦБ's either."
+        )
+    newest = max(ahead)
+    return {"ref_period": newest, "value_pct": ahead[newest], "series_by_period": ahead}
+
+
 def rate_at(series: dict[str, float], period: str, whose: str, what: str) -> float:
     """One publisher's reading at the month a cross-check is being made at.
 

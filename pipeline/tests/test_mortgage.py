@@ -37,6 +37,7 @@ from vyarno_pipeline.mortgage import (
     latest_period,
     lending_limits_at,
     newest_shared_period,
+    rate_ahead_of_ecb,
     series_through,
     validate_aprc_above_aar,
     validate_fixation_rows,
@@ -49,6 +50,7 @@ from vyarno_pipeline.sources.bnb import (
     FIXATION_BUCKETS,
     FIXATION_SHEET,
     parse_housing_fixation_xlsx,
+    parse_new_rate_xlsx,
 )
 
 
@@ -441,7 +443,7 @@ def test_published_json_has_no_scraped_offer_tier():
 def test_published_json_names_its_headline_tier_explicitly():
     """The SPA reads `headline` rather than inferring from key order."""
     payload = json.loads(PUBLISHED.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "4.1"
+    assert payload["schema_version"] == "4.2"
     assert payload["headline"] == "new_business"
     assert payload["headline"] in payload
 
@@ -740,6 +742,34 @@ def test_a_bucket_is_read_at_the_month_asked_for_and_never_at_its_own_newest():
     cross_check_fixation_rates({"5y_to_10y": 1.2066}, ecb, "2026-07")
     with pytest.raises(MortgageValidationError, match="5y_to_10y at 2026-05"):
         cross_check_fixation_rates({"5y_to_10y": 1.2066}, ecb, "2026-05")
+
+
+def test_bnbs_newer_month_is_read_only_past_the_ecbs_last():
+    ecb = {"2026-09": 2.41, "2026-10": 2.43}
+    bnb = {"2026-09": 2.4102, "2026-10": 2.4271, "2026-11": 2.4012}
+    assert rate_ahead_of_ecb(bnb, ecb, "x") == {
+        "ref_period": "2026-11",
+        "value_pct": 2.4012,
+        "series_by_period": {"2026-11": 2.4012},
+    }
+    # Level, and a month БНБ have dated but not computed.
+    assert rate_ahead_of_ecb(bnb, ecb | {"2026-11": 2.4}, "x") is None
+    assert rate_ahead_of_ecb(bnb | {"2026-11": None}, ecb, "x") is None
+
+
+@pytest.mark.parametrize("october", [8.6487, None])
+def test_bnbs_newer_month_is_refused_where_the_last_shared_one_differs(october):
+    """The consumer column in the housing one's place, or a cell that stopped parsing."""
+    with pytest.raises(MortgageValidationError, match="stopped being one rate"):
+        rate_ahead_of_ecb({"2026-10": october, "2026-11": 8.7}, {"2026-10": 2.43}, "x")
+
+
+def test_a_new_consumer_loan_and_a_new_home_loan_are_two_columns():
+    body = FIXATION_XLSX.read_bytes()
+    housing, consumer = (parse_new_rate_xlsx(body, p) for p in ("housing", "consumer"))
+    newest = max(housing)
+    assert housing[newest] == parse_housing_fixation_xlsx(body)[-1]["total_rate_pct"]
+    assert consumer[newest] > 3 * housing[newest]
 
 
 def test_the_bnb_fixation_workbook_reads_as_the_housing_block():

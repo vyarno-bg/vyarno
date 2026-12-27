@@ -83,6 +83,7 @@ from vyarno_pipeline.mortgage import (
     latest_period,
     lending_limits_at,
     newest_shared_period,
+    rate_ahead_of_ecb,
     series_through,
     validate_aprc_above_aar,
     validate_fixation_rows,
@@ -137,6 +138,7 @@ from vyarno_pipeline.sources.bnb import (
     FIXATION_BUCKETS,
     LOAN_PURPOSES,
     SHEET_NAME,
+    fetch_consumer_rate_bg,
     fetch_housing_fixation_bg,
     fetch_housing_stock_rate_bg,
     fetch_loan_stock_bg,
@@ -1813,6 +1815,14 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
         validate_rate_series(bnb_series, "BNB outstanding housing stock")
         validate_rate_series(ecb_out, "ECB MIR outstanding (cross-check)")
 
+        click.echo("→ gate: БНБ's newest rate on a new home loan carries the ЕЦБ's on...")
+        early = _bnb_early(
+            {r["period"]: r["total_rate_pct"] for r in fixation_rows}, aar, "Жилищни кредити"
+        )
+        if early:
+            validate_rate_series(aar | early["series_by_period"], "New home loans, with БНБ's")
+            click.echo(f"  БНБ {early['value_pct']}% at {early['ref_period']}")
+
         click.echo("→ gate: APRC ≥ AAR (fees cannot be negative)...")
         validate_aprc_above_aar(aar, aprc)
 
@@ -1863,7 +1873,7 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             f"{cross['ecb_mir_outstanding_pct']}% → Δ {cross['delta_pp']} pp "
             f"(tolerance {cross['tolerance_pp']} pp)"
         )
-    except MortgageValidationError as e:
+    except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
 
@@ -1976,6 +1986,10 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
             "series_by_period": volume,
             "splice": splice_join(volume),
         },
+        # The same rate for the months the ЕЦБ have yet to publish, from the bank
+        # that reports it to them. Beside the ЕЦБ's figures rather than among
+        # them, so every number in this block has the source printed on it.
+        "early": early,
         "currency": "EUR",
         "currency_history": (
             f"BGN through {_month_before(EURO_SWITCH_PERIOD)}, EUR from "
@@ -2159,6 +2173,24 @@ def _refresh_mortgage(out: Path, as_of: date) -> None:
     )
 
 
+def _bnb_early(bnb: dict[str, float | None], ecb: dict[str, float], purpose: str) -> dict | None:
+    """`rate_ahead_of_ecb`'s months with the workbook they are read from.
+
+    The page draws them on the end of the ЕЦБ's curve, so the join is held to
+    what every published curve is.
+    """
+    early = rate_ahead_of_ecb(bnb, ecb, purpose)
+    if early is None:
+        return None
+    validate_curves_contiguous({"rate": ecb | early["series_by_period"]}, purpose)
+    return {
+        "source": "bnb",
+        "dataset": f"s_ir_loan_nbf_hh_bg.xlsx, sheet LOAN_NBF_HH, {purpose} × в евро",
+        "source_url": BNB_FIXATION_URL,
+        **early,
+    }
+
+
 def _refresh_credit(out: Path, as_of: date) -> None:
     """Refresh `credit.json` — household borrowing other than a home loan.
 
@@ -2218,6 +2250,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         )
         stock = fetch_loan_stock_bg()
         revolving = fetch_overdraft_card_stock_bg()
+        consumer_bnb = fetch_consumer_rate_bg()
         click.echo(
             f"  loan book {len(stock['housing'])} monthly rows, overdraft/cards {len(revolving)}"
         )
@@ -2334,6 +2367,14 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         ):
             validate_product_series(series, product)
 
+        click.echo("→ gate: БНБ's newest rate on a new consumer loan carries the ЕЦБ's on...")
+        consumer_early = _bnb_early(consumer_bnb, spliced["consumer_aar"], "Кредити за потребление")
+        if consumer_early:
+            validate_product_series(
+                spliced["consumer_aar"] | consumer_early["series_by_period"], "consumer"
+            )
+            click.echo(f"  БНБ {consumer_early['value_pct']}% at {consumer_early['ref_period']}")
+
         click.echo("→ gate: the company rate is the splice, not the euro leg whole...")
         validate_business_splice(
             spliced["business_aar"], business["business_aar_bgn"], EURO_SWITCH_PERIOD
@@ -2448,7 +2489,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             max(deposits["deposit_term"]),
             "ЕЦБ MIR new term deposits",
         )
-    except MortgageValidationError as e:
+    except (MortgageValidationError, ValidationError) as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
 
@@ -2462,6 +2503,7 @@ def _refresh_credit(out: Path, as_of: date) -> None:
             spliced_url(CONSUMER_KEYS["consumer_aar_eur"]),
             {
                 "splice": splice_join(spliced["consumer_aar"]),
+                "early": consumer_early,
                 "aprc_pct": spliced["consumer_aprc"][consumer_aprc_ref],
                 "aprc_ref_period": consumer_aprc_ref,
                 "aprc_source_url": series_url(CONSUMER_KEYS["consumer_aprc_eur"]),

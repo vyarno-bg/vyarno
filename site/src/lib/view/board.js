@@ -22,6 +22,7 @@ import { PRICE_NAMES } from "../price-names.js";
 import { dateShort } from "../format.js";
 import { forPeriod, unitText } from "./calendar.js";
 import { euGeo, euRanking } from "./europe.js";
+import { bankOf } from "./lending.js";
 import { marketHeadlinePrice, nsiHousingPreliminary } from "./market.js";
 import { priceList, sortedRows } from "./prices.js";
 import { regionNames } from "./region.js";
@@ -246,7 +247,7 @@ const loan = (id, name, href, block) =>
     href,
     unit: UNITS.rate,
     points: pointsOf(block?.series_by_period),
-    from: { who: COPY.navWhoEcb, href: block?.source_url },
+    from: { who: bankOf(block?.source), href: block?.source_url },
   });
 
 const homeLoan = ({ mortgage = null }) => [

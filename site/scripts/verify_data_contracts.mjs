@@ -80,11 +80,12 @@ test("mortgageDefaultRate falls back to outstanding_stock AND relabels", () => {
   // tier carries its OWN reference month, not the missing one's.
   const r = mortgageDefaultRate({
     new_business: null,
-    outstanding_stock: { value_pct: 2.67, ref_period: "2026-04" },
+    outstanding_stock: { value_pct: 2.67, ref_period: "2026-04", source: "bnb" },
   });
   assert.equal(r.pct, 2.67);
   assert.equal(r.label, "outstanding_stock");
   assert.equal(r.refPeriod, "2026-04");
+  assert.equal(r.source, "bnb");
 });
 
 test("mortgageDefaultRate skips a tier present but empty (value_pct null)", () => {
@@ -99,7 +100,12 @@ test("mortgageDefaultRate ends at no rate when nothing loaded", () => {
   // Every page that starts from it asks the reader for theirs. A stand-in here
   // is a payment worked at a rate no publisher printed, with no date on it.
   for (const payload of [null, undefined, {}, { new_business: {}, outstanding_stock: {} }]) {
-    assert.deepEqual(mortgageDefaultRate(payload), { pct: null, label: null, refPeriod: null });
+    assert.deepEqual(mortgageDefaultRate(payload), {
+      pct: null,
+      label: null,
+      refPeriod: null,
+      source: null,
+    });
   }
 });
 

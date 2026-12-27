@@ -414,7 +414,8 @@ homeYears(price, salary) = price / (salary × 12)      # net monthly pay
 
 The **rate excluding charges** from `new_business.value_pct` — `DATA_TYPE_MIR=R`
 on the ЕЦБ's new-business key, over the home-loan agreements Bulgarian banks
-signed last month.
+signed last month. For the days the ЕЦБ's table is a month behind, it is the same
+rate from БНБ's workbook, which reports to it (`view/lending.js`).
 
 **"New business" is wider than "new loan", and the annuity is fed the wider
 figure.** БНБ's методологически бележки for лихвена статистика, read

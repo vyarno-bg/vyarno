@@ -5,6 +5,8 @@
  * one is a page's fault and not the world's. `verify_worlds.mjs` renders the
  * site from them all.
  */
+import { atItsNewest } from "../src/lib/view/lending.js";
+
 const PERIOD = /^(?:19|20)\d\d(?:-(?:Q[1-4]|\d\d|S[12]))?$/;
 /** Figures that are changes already: a world gives them its sign. */
 const RATE = /annual_rate|yoy|headline_rate|since_baseline|^inflation$/;
@@ -161,6 +163,31 @@ export function aYearOn(o, key = "") {
   return Object.fromEntries(
     Object.entries(o).map(([k, v]) => [PERIOD.test(k) ? yearOn(k) : k, aYearOn(v, k)])
   );
+}
+
+const FIRST_AT_BNB = Object.freeze({ mortgage: "new_business", credit: "consumer" });
+
+/** The days БНБ have a new loan's rate and the ЕЦБ do not, which are in every month. */
+export function firstAtBnb(payloads) {
+  const out = { ...payloads };
+  for (const [key, at] of Object.entries(FIRST_AT_BNB)) {
+    const { early: _, before, ...block } = payloads[key][at];
+    const [year, month] = (before?.ref_period ?? block.ref_period).split("-").map(Number);
+    const ref_period = new Date(Date.UTC(year, month)).toISOString().slice(0, 7);
+    const value_pct = block.value_pct + 0.1234;
+    const early = {
+      source: "bnb",
+      source_url: "https://www.bnb.bg/first.xlsx",
+      dataset: "first.xlsx",
+      ref_period,
+      value_pct,
+      series_by_period: { [ref_period]: value_pct },
+    };
+    out[key] = before
+      ? payloads[key]
+      : atItsNewest(key, { ...payloads[key], [at]: { ...block, early } });
+  }
+  return out;
 }
 
 /** The same day with one file that did not arrive. */
