@@ -17,7 +17,13 @@
    * reader types is computed in their tab and goes nowhere.
    */
   import { onMount } from "svelte";
-  import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import {
+    keptPay,
+    lang,
+    offerToLanguageSwitch,
+    takeCarriedFor,
+    whenInputsChange,
+  } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -39,8 +45,10 @@
     contractReceipt,
     contractRules,
     EXAMPLE_AMOUNT,
+    keptGross,
   } from "./lib/view/contracts.js";
   import {
+    amountText,
     euro,
     euroSpan,
     httpUrl,
@@ -65,6 +73,7 @@
   onMount(async () => {
     if (!payloads) data = await loadAll("contracts");
     notice = dataNotice({ age: dataAge(data, payloadsFor("contracts")), ready: true });
+    recall(keptPay());
   });
 
   let basis = $state("gross");
@@ -77,6 +86,17 @@
       });
   if (carried) ({ basis, typed } = carried);
   $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { basis, typed } : null), "contracts"));
+  $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
+
+  /** What the box was filled with off this device, which it says of itself. */
+  let kept = $state("");
+  /** Read and never written: a fee tried out here is nobody's pay. */
+  function recall(pay) {
+    if (typed.trim() && typed !== kept) return;
+    kept = amountText(keptGross(pay, data.payroll ?? null, today), $lang);
+    typed = kept;
+    if (kept) basis = "gross";
+  }
 
   const amount = $derived(parseAmount(typed));
   const note = $derived(amountNote(typed, true));
@@ -218,6 +238,7 @@
           {/if}
         </span>
         <FieldNote id="ctrCost-note" copy={note} />
+        {#if isGross && kept && typed === kept}<p class="note">{says(COPY.keptOne)}</p>{/if}
       </div>
       {#if prerender}
         <Unloaded />
@@ -412,6 +433,12 @@
   .field label {
     font-size: var(--fs-lead);
     color: var(--ink);
+  }
+  .note {
+    margin: 6px 0 0;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+    color: var(--muted);
   }
   .nojs {
     margin: 14px 0 0;
