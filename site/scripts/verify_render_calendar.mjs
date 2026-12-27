@@ -80,6 +80,13 @@ test("every figure is on the page its link opens, in both languages", { skip }, 
         const of = row.figure.of?.[lang];
         const named = !of || text.toLowerCase().includes(plain(of).toLowerCase());
         assert.ok(named, `${path} does not name «${of}»`);
+        // And in the part of the page the link names, where a sentence can say
+        // the sign as «по-малко».
+        const [, id] = row.href.split("#");
+        if (!id) continue;
+        const at = plain(await page.locator(`[id="${id}"]`).innerText());
+        const digits = value.replace(/^[−-]/, "");
+        assert.ok(at.includes(digits), `${row.key}: «${digits}» is not under #${id}`);
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, path);

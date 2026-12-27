@@ -55,6 +55,10 @@ test("every payload named here brings its cards, whole in both languages", () =>
     }
     assert.ok(toolAt(c.href) ?? toolAt(c.href.split("#")[0]), `${c.id} opens ${c.href}`);
   }
+  // A page that opens on a calculator is the wrong place to leave a reader who
+  // pressed a figure: only these two open on theirs.
+  const tops = CARDS.filter(([, c]) => !c.href.includes("#")).map(([, c]) => c.id);
+  assert.deepEqual(tops, ["goods", "europe"]);
 });
 
 test("a chart draws the publisher's own cells and ends on the newest", () => {
