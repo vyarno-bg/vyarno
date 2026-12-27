@@ -330,34 +330,56 @@ test("the three prices share one scale, and it is the dearest of them", () => {
     [consumer, CREDIT.consumer],
     [mortgage, PUBLISHED.new_business],
   ]) {
-    assert.equal(series.latest.value, block.series_by_period[history.to]);
+    assert.equal(series.latest.value, block.series_by_period[series.to]);
     assert.equal(series.peak.value, Math.max(...series.points.map((p) => p.value)));
     assert.equal(series.peak.value, block.series_by_period[series.peak.period]);
   }
 });
 
-test("the three prices end together, when one file has the next month and one has not", () => {
-  // Both files land on their own day. The chart's cursor reads the three at one
-  // month, and a line without it printed «—%» between two rates.
-  const upTo = (last) => ({
-    series_by_period: Object.fromEntries(
-      ["2026-08", "2026-09", "2026-10", "2026-11"].filter((m) => m <= last).map((m) => [m, 5])
-    ),
+test("each of the three prices runs to its own newest month, on the longest one's axis", () => {
+  // The files land on their own days, and БНБ print the two loans' month before
+  // the ЕЦБ have any: a chart cut to the shortest line ends behind the figures
+  // printed above it.
+  const MONTHS = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+  const upTo = (last, more = {}) => ({
+    series_by_period: Object.fromEntries(MONTHS.filter((m) => m <= last).map((m) => [m, 5])),
+    ref_period: last,
+    source: "ecb",
+    source_url: "https://ecb.example/",
+    ...more,
   });
-  const files = (credit, mortgage) =>
-    creditProductHistory(
-      { card: upTo(credit), consumer: upTo(credit) },
-      { new_business: upTo(mortgage) }
-    );
-  for (const history of [files("2026-11", "2026-10"), files("2026-10", "2026-11")]) {
-    assert.equal(history.to, "2026-10");
-    for (const line of Object.values(history.series)) {
-      assert.deepEqual(
-        line.points.map((p) => p.period),
-        ["2026-08", "2026-09", "2026-10"]
-      );
-    }
-  }
+  const ends = (history) =>
+    Object.fromEntries(Object.entries(history.series).map(([key, line]) => [key, line.to]));
+
+  const files = creditProductHistory(
+    { card: upTo("2026-10"), consumer: upTo("2026-10") },
+    { new_business: upTo("2026-11") }
+  );
+  assert.deepEqual(ends(files), { card: "2026-10", consumer: "2026-10", mortgage: "2026-11" });
+  assert.equal(files.longest, files.series.mortgage, "the axis is the line that got furthest");
+  assert.equal(files.to, "2026-11");
+  assert.deepEqual(files.ahead, [], "the ЕЦБ's own month is credited to another bank");
+
+  const early = { source: "bnb", source_url: "https://bnb.example/", before: upTo("2026-10") };
+  const first = creditProductHistory(
+    { card: upTo("2026-10"), consumer: upTo("2026-11", early) },
+    { new_business: upTo("2026-10") }
+  );
+  assert.deepEqual(ends(first), { card: "2026-10", consumer: "2026-11", mortgage: "2026-10" });
+  assert.equal(first.to, "2026-10", "the ЕЦБ are given a month only БНБ have");
+  assert.deepEqual(
+    first.ahead.map((line) => [line.key, line.source, line.from, line.to]),
+    [["consumer", "bnb", "2026-11", "2026-11"]]
+  );
+
+  // A month missing in the middle would put every later point a month early.
+  const holed = upTo("2026-12");
+  delete holed.series_by_period["2026-11"];
+  const cut = creditProductHistory(
+    { card: upTo("2026-10"), consumer: holed },
+    { new_business: upTo("2026-12") }
+  );
+  assert.deepEqual(ends(cut), { card: "2026-10", consumer: "2026-10", mortgage: "2026-12" });
 });
 
 test("no chart is drawn where one of the three prices is missing", () => {
