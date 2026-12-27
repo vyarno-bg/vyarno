@@ -2093,6 +2093,7 @@ test(
               await frame();
               return lengths();
             };
+            const opened = lengths();
             const atEnd = await settle((el) => el.scrollWidth);
             const atStart = await settle(() => 0);
             return found.map((el, index) => {
@@ -2100,6 +2101,7 @@ test(
               return {
                 index,
                 over: el.scrollWidth - el.clientWidth,
+                opened: opened[index],
                 atStart: atStart[index],
                 atEnd: atEnd[index],
                 name: el.getAttribute("aria-label") ?? "",
@@ -2129,7 +2131,10 @@ test(
               `${route} at ${width}px${SAID.get(before) ?? ""}: ` +
               `the box around "${box.name || "(unnamed)"}" hides ${box.over}px`;
             assert.ok(
-              box.masked && box.atStart.after > 0 && box.atStart.before === 0,
+              box.masked &&
+                box.opened.after > 0 &&
+                box.atStart.after > 0 &&
+                box.atStart.before === 0,
               `${where} to the right and draws nothing at that edge to say so`
             );
             assert.ok(
