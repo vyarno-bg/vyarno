@@ -309,13 +309,13 @@
   {#if rates}
     <!-- 1 ---------------------------------------------------------------- -->
     <!-- The tool is the first screen: the box and the published figures that
-         fill it, then the answer, beside them on a desk. The served page holds
-         the box's height, so the bundle does not push the answer down. -->
+         fill it, then the answer, beside them on a desk. The served page has
+         the same box, and `swap.js` carries what is typed into it. -->
     <section id="calc" class="ask-grid" aria-labelledby="salary-h">
       <div class="m-card ask" use:typing>
         <div class="field">
           <div class="over">
-            <label for={prerender ? undefined : "salPay"}>
+            <label for="salPay">
               <span class="l-bg">{COPY.salField.bg}</span>
               <span class="l-en">{COPY.salField.en}</span>
             </label>
@@ -335,23 +335,19 @@
             </div>
           </div>
           <span class="unit first" data-u="€">
-            {#if prerender}
-              <span class="place"></span>
-            {:else}
-              <input
-                id="salPay"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                value={typed}
-                oninput={(e) => {
-                  typed = e.currentTarget.value;
-                  keep();
-                }}
-                aria-invalid={fieldNote ? "true" : undefined}
-                aria-describedby={fieldNote ? "salPay-note" : undefined}
-              />
-            {/if}
+            <input
+              id="salPay"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value={typed}
+              oninput={(e) => {
+                typed = e.currentTarget.value;
+                keep();
+              }}
+              aria-invalid={fieldNote ? "true" : undefined}
+              aria-describedby={fieldNote ? "salPay-note" : undefined}
+            />
           </span>
           <FieldNote id="salPay-note" copy={fieldNote} />
           <ul class="presets" aria-label={t(COPY.salPresetsK, $lang)}>

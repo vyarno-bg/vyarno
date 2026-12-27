@@ -37,7 +37,7 @@
  *     one beside the figure. Freezing that into served HTML publishes an
  *     answer to a question nobody asked, to be quoted without the sentence
  *     that says whose pay it is. `App.svelte`
- *     renders that region empty under `prerender`;
+ *     serves its question and no answer under `prerender`;
  *   - **the freshness verdict.** `view/freshness.js#dataAge` compares each payload's
  *     `as_of` against its cadence and the current time, and the build's clock
  *     is not the reader's. A page stamped "fresh" at build time still says so

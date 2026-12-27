@@ -389,6 +389,32 @@
   const A_MONTH = { bg: "на месец", en: "a month" };
 </script>
 
+{#snippet side()}
+  <div class="seg side" role="group" aria-label={t(COPY.crdAskK, $lang)}>
+    <button
+      type="button"
+      class="segbtn"
+      disabled={prerender}
+      aria-pressed={ask === "pay"}
+      onclick={() => (ask = "pay")}
+    >
+      <span class="l-bg">Колко ще плащам</span>
+      <span class="l-en">What I will pay</span>
+    </button>
+    <button
+      type="button"
+      class="segbtn"
+      id="capacity"
+      disabled={prerender}
+      aria-pressed={ask === "borrow"}
+      onclick={() => (ask = "borrow")}
+    >
+      <span class="l-bg">Колко мога да взема</span>
+      <span class="l-en">How much I can borrow</span>
+    </button>
+  </div>
+{/snippet}
+
 {#snippet amountField(id, label, hint, value, onInput, first = false)}
   {@const note = amountNote(value, first || id === "crPayment")}
   <div class="field">
@@ -416,6 +442,17 @@
     </span>
     <FieldNote id="{id}-note" copy={note} />
   </div>
+{/snippet}
+
+{#snippet loanField()}
+  {@render amountField(
+    "crAmount",
+    COPY.crdAmountK,
+    null,
+    amountText,
+    (v) => (amountText = v),
+    true
+  )}
 {/snippet}
 
 <!-- One box, asked where it answers: first when the question is how much to
@@ -481,14 +518,13 @@
   <DataLate {notice} inset />
 
   {#if prerender}
-    <!-- The calculator's place, held by the build (the module comment says
-         why). A window tall, so nothing a reader is looking at moves when the
-         bundle mounts. -->
+    <!-- The calculator's first box and the place of the rest, held by the build
+         (the module comment says why). A window tall, so nothing a reader is
+         looking at moves when the bundle mounts. -->
     <div class="ask-grid wait" id="rise">
-      <div class="m-card">
-        <span class="shape seg-shape" id="capacity" aria-hidden="true"></span>
-        <span class="shape label" aria-hidden="true"></span>
-        <span class="shape box" aria-hidden="true"></span>
+      <div class="m-card ask">
+        {@render side()}
+        {@render loanField()}
         <noscript>
           <p class="nojs">
             <span class="l-bg">
@@ -509,37 +545,10 @@
       <!-- ASK: which way round, the one figure that decides it, and the two
              that price it. -->
       <div class="m-card ask">
-        <div class="seg side" role="group" aria-label={t(COPY.crdAskK, $lang)}>
-          <button
-            type="button"
-            class="segbtn"
-            aria-pressed={ask === "pay"}
-            onclick={() => (ask = "pay")}
-          >
-            <span class="l-bg">Колко ще плащам</span>
-            <span class="l-en">What I will pay</span>
-          </button>
-          <button
-            type="button"
-            class="segbtn"
-            id="capacity"
-            aria-pressed={ask === "borrow"}
-            onclick={() => (ask = "borrow")}
-          >
-            <span class="l-bg">Колко мога да взема</span>
-            <span class="l-en">How much I can borrow</span>
-          </button>
-        </div>
+        {@render side()}
 
         {#if ask === "pay"}
-          {@render amountField(
-            "crAmount",
-            COPY.crdAmountK,
-            null,
-            amountText,
-            (v) => (amountText = v),
-            true
-          )}
+          {@render loanField()}
         {:else}
           {@render netField(true)}
           <p class="note">
@@ -2608,7 +2617,7 @@
     .ask-grid > .answer {
       grid-row-end: span 3;
     }
-    .ask-grid > .ask {
+    .ask-grid:not(.wait) > .ask {
       padding-bottom: 10px;
       border-bottom: 0;
       border-end-start-radius: 0;
@@ -2629,26 +2638,9 @@
     min-height: 100vh;
     min-height: 100svh;
   }
-  .wait .m-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .shape {
-    display: block;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-  }
-  .seg-shape {
-    width: 220px;
-    height: 34px;
-  }
-  .label {
-    width: 140px;
-    height: 14px;
-  }
-  .box {
-    height: 40px;
+  /* Asked how much to borrow, the page opens on the other half and its box. */
+  .wait:has(#capacity:target) .field {
+    visibility: hidden;
   }
   .nojs {
     margin: 0;

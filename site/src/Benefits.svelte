@@ -298,7 +298,7 @@
       </div>
       <div class="field">
         <div class="over">
-          <label for={prerender ? undefined : "benPay"}>{@render copy(COPY.benPayK)}</label>
+          <label for="benPay">{@render copy(COPY.benPayK)}</label>
           <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
             <button
               type="button"
@@ -321,30 +321,26 @@
           </div>
         </div>
         <span class="unit first" data-u="€">
-          {#if prerender}
-            <span class="place"></span>
-          {:else}
-            <input
-              id="benPay"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              value={typed}
-              oninput={(e) => {
-                typed = e.currentTarget.value;
-                keep();
-              }}
-              aria-invalid={payNote ? "true" : undefined}
-              aria-describedby={payNote ? "benPay-note" : undefined}
-            />
-          {/if}
+          <input
+            id="benPay"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            value={typed}
+            oninput={(e) => {
+              typed = e.currentTarget.value;
+              keep();
+            }}
+            aria-invalid={payNote ? "true" : undefined}
+            aria-describedby={payNote ? "benPay-note" : undefined}
+          />
         </span>
         <FieldNote id="benPay-note" copy={payNote} />
       </div>
 
       {#if kind === "sick"}
         <div class="field">
-          <label for={prerender ? undefined : "benDays"}>{@render copy(COPY.benDaysK)}</label>
+          <label for="benDays">{@render copy(COPY.benDaysK)}</label>
           <div class="stepper">
             <button
               type="button"
@@ -355,22 +351,18 @@
             >
               −
             </button>
-            {#if prerender}
-              <span class="place"></span>
-            {:else}
-              <input
-                id="benDays"
-                type="number"
-                min="1"
-                max={SICK_DAYS_MAX}
-                step="1"
-                inputmode="numeric"
-                autocomplete="off"
-                bind:value={days}
-                aria-invalid={daysFit ? undefined : "true"}
-                aria-describedby={daysFit ? "benDays-hint" : "benDays-note benDays-hint"}
-              />
-            {/if}
+            <input
+              id="benDays"
+              type="number"
+              min="1"
+              max={SICK_DAYS_MAX}
+              step="1"
+              inputmode="numeric"
+              autocomplete="off"
+              bind:value={days}
+              aria-invalid={daysFit ? undefined : "true"}
+              aria-describedby={daysFit ? "benDays-hint" : "benDays-note benDays-hint"}
+            />
             <button
               type="button"
               class="btn"
@@ -790,6 +782,12 @@
     align-items: center;
     gap: 6px;
   }
+  /* Days nobody can change are no question. */
+  @media (scripting: none) {
+    .field:has(.stepper) {
+      display: none;
+    }
+  }
   .stepper .hint {
     flex: 1 1 6.75rem;
     margin: 0;
@@ -801,11 +799,6 @@
     width: 4rem;
     text-align: center;
     appearance: textfield;
-  }
-  .stepper .place {
-    flex: none;
-    width: 4rem;
-    height: 2.5rem;
   }
   .stepper input::-webkit-inner-spin-button {
     appearance: none;

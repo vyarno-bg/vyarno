@@ -272,9 +272,10 @@ Two things stay out, and both are things the build cannot know.
 and until they type it is an example on НСИ's average wage, named as one beside
 the figure. Freezing that into served HTML publishes an answer to a question
 nobody asked, and a search result would quote the euro without the sentence that
-says whose pay it is. Under `prerender`, `App.svelte`
-renders `CalcWait` there instead: the region's place, a window tall, holding no
-figure. It states the privacy promise, which is true of every reader, and inside
+says whose pay it is. Under `prerender`, `App.svelte` renders `CalcWait` there
+instead: the region's place, a window tall, holding no figure. It asks for the
+pay in a box that already takes one, which `lib/swap.js` carries to the live
+page; states the privacy promise, which is true of every reader; and says inside
 a `<noscript>` why there is no calculator. Under it stand the five question
 headings the menus link to, over outlines with no figure in them. The bundle
 mounts the cards into both.

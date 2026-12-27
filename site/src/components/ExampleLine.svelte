@@ -15,8 +15,8 @@
   <b>{word}</b>
   {rest}
   {#if served}
-    <!-- There is no box to go to yet, and its place is held, so the figure under
-         the line does not move when there is. -->
+    <!-- The way to the box is the script's (`JumpTo`), and its place is held, so
+         the figure under the line does not move when it comes. -->
     <span aria-hidden="true">{yours}</span>
   {:else}
     <JumpTo {to}>{yours}</JumpTo>

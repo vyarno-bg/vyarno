@@ -47,7 +47,7 @@ test("the served page answers for the round sum, and offers no box", { skip: noD
     await withApp(
       async (page) => {
         assert.equal(await big(page), answer(ROUND_SUM, OPENS, lang));
-        assert.equal(await page.locator("main input, main select, main button").count(), 0);
+        assert.equal(await page.locator("main :is(input, select, button):visible").count(), 0);
         // Every year is there to read without a script to pick one.
         assert.equal(await page.locator("#how tbody tr").count(), YEARS.length);
         assert.equal(await page.locator("#send .card").isVisible(), false, "an empty picture");

@@ -1288,7 +1288,7 @@ code it constrains.
 | `EarnerBoxes`         | One income a box, in the pay card and in the home card while no pay is typed. The same state in both, so ids are the only thing that differs                                             |
 | `BasketReadout`       | The answer card's euro and rates, not a live region. Beside the card, drawn only once the card's own figure has left the window. One line past a fifth of the window                     |
 | `OtherQuestions`      | Out of `nav.js`, with no figure in it, and last in `main`. Served by the build too, so a crawler and a reader without JavaScript get the links                                           |
-| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and a first card that opens where `PayField`'s does. `DataBanner` keeps the panel's row to match             |
+| `CalcWait`            | What the build serves where the cards will mount: no figure, a window tall, and `PayField`'s question over a box that already takes a pay. `DataBanner` keeps the panel's row to match |
 | `ResultsSummary`      | The euro runs on НСИ's average wage until a pay is typed, and says so with the amount (`view/payroll.js#payOrExample`). Every sentence in the second person waits for `earnersDirty`     |
 | `MoreAnswers`         | Two stacks and not a grid, so a card that opens pushes only what is under it. `.q-*` names a card, for the suites. Only the card the reader is in is read aloud                          |
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |

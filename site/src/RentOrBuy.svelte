@@ -349,6 +349,25 @@
   </div>
 {/snippet}
 
+{#snippet rentAndPrice()}
+  <div class="two">
+    {@render field({
+      id: "rbRent",
+      needed: true,
+      label: COPY.rbRentK,
+      value: rentText,
+      set: (v) => (rentText = v),
+    })}
+    {@render field({
+      id: "rbPrice",
+      needed: true,
+      label: COPY.rbPriceK,
+      value: priceText,
+      set: (v) => (priceText = v),
+    })}
+  </div>
+{/snippet}
+
 {#snippet yearsField(id, label, value, max, set)}
   <div class="field">
     <label for={id}>{t(label, $lang)}</label>
@@ -462,13 +481,12 @@
   <DataLate {notice} inset />
 
   {#if prerender}
-    <!-- The tool's place, held by the build. A window tall, so nothing a reader
-         is looking at moves when the bundle mounts. -->
+    <!-- The tool's first two boxes and the place of the rest, held by the
+         build. A window tall, so nothing a reader is looking at moves when the
+         bundle mounts. -->
     <div class="ask-grid wait" id="rise">
-      <div class="m-card">
-        <span class="shape label" aria-hidden="true"></span>
-        <span class="shape box" aria-hidden="true"></span>
-        <span class="shape box" aria-hidden="true"></span>
+      <div class="m-card ask">
+        {@render rentAndPrice()}
         <noscript>
           <p class="nojs">
             <span class="l-bg">
@@ -487,22 +505,7 @@
     <div class="ask-grid" id="paths" use:typing={".answer"}>
       <!-- ASK: the figures the answer turns on. -->
       <div class="m-card ask">
-        <div class="two">
-          {@render field({
-            id: "rbRent",
-            needed: true,
-            label: COPY.rbRentK,
-            value: rentText,
-            set: (v) => (rentText = v),
-          })}
-          {@render field({
-            id: "rbPrice",
-            needed: true,
-            label: COPY.rbPriceK,
-            value: priceText,
-            set: (v) => (priceText = v),
-          })}
-        </div>
+        {@render rentAndPrice()}
         <div class="two">
           {@render field({
             id: "rbOwn",
@@ -1345,23 +1348,6 @@
   .wait {
     min-height: 100vh;
     min-height: 100svh;
-  }
-  .wait .m-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .shape {
-    display: block;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-  }
-  .label {
-    width: 140px;
-    height: 14px;
-  }
-  .box {
-    height: 40px;
   }
   .nojs {
     margin: 0;

@@ -214,40 +214,32 @@
     <section class="ask-grid tool" aria-labelledby="omSaid">
       <div class="m-card ask" use:typing>
         <div class="field">
-          <label for={prerender ? undefined : "omSum"}>{t(COPY.omSumK, $lang)}</label>
+          <label for="omSum">{t(COPY.omSumK, $lang)}</label>
           <span class="unit first" data-u="€">
-            {#if prerender}
-              <span class="place"></span>
-            {:else}
-              <input
-                id="omSum"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                bind:value={sumText}
-                aria-invalid={note ? "true" : undefined}
-                aria-describedby={note ? "omSum-note" : undefined}
-              />
-            {/if}
+            <input
+              id="omSum"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              bind:value={sumText}
+              aria-invalid={note ? "true" : undefined}
+              aria-describedby={note ? "omSum-note" : undefined}
+            />
           </span>
           <FieldNote id="omSum-note" copy={note} />
         </div>
         <div class="field">
-          <label for={prerender ? undefined : "omYear"}>{t(COPY.omYearK, $lang)}</label>
+          <label for="omYear">{t(COPY.omYearK, $lang)}</label>
           <span class="first">
-            {#if prerender}
-              <span class="place"></span>
-            {:else}
-              <select
-                id="omYear"
-                value={year}
-                onchange={(e) => (picked = Number(e.currentTarget.value))}
-              >
-                {#each newestFirst as y (y)}
-                  <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
-                {/each}
-              </select>
-            {/if}
+            <select
+              id="omYear"
+              value={year}
+              onchange={(e) => (picked = Number(e.currentTarget.value))}
+            >
+              {#each newestFirst as y (y)}
+                <option value={y}>{t(COPY.omYear, $lang, { y: yearText(y) })}</option>
+              {/each}
+            </select>
           </span>
         </div>
         {#if prerender}
