@@ -1856,6 +1856,51 @@ test("a chart or a map that is pressed draws no ring round itself", { skip }, as
   }
 });
 
+test("a finger slides along a chart, and up or down it scrolls the page", { skip }, async () => {
+  // Real touch events, since the browser is what has to be told which drag is
+  // whose: left to itself it takes the sideways one for a swipe, one point is
+  // read, and a drag begun near the edge goes back a page.
+  for (const [path, plot, says] of [
+    ["/market/", "#prices .plot", ".readout"],
+    ["/kalendar/", ".lead .plot", ".readout"],
+    ["/inflacia/", ".path .plot", ".tip"],
+  ]) {
+    await withApp(
+      async (page) => {
+        const pane = page.locator(`main ${plot} svg.pane`).first();
+        await pane.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        const box = await pane.boundingBox();
+        const touch = await page.context().newCDPSession(page);
+        const send = (type, touchPoints) =>
+          touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+        const drag = async (dx, dy) => {
+          const from = { x: box.x + 40, y: box.y + box.height / 2 };
+          const read = [];
+          await send("touchStart", [from]);
+          for (let i = 1; i <= 8; i += 1) {
+            await send("touchMove", [{ x: from.x + i * dx, y: from.y + i * dy }]);
+            await page.waitForTimeout(20);
+            read.push(await page.locator(`main ${plot} ${says}`).first().textContent());
+          }
+          await send("touchEnd", []);
+          await page.waitForTimeout(150);
+          return new Set(read).size;
+        };
+        const at = () => page.evaluate(() => [location.pathname, Math.round(scrollY)]);
+        const before = await at();
+        const points = await drag(24, 0);
+        assert.ok(points >= 5, `${path}: a finger across eight steps read ${points} points`);
+        assert.deepEqual(await at(), before, `${path}: the drag moved the page`);
+        await drag(0, -24);
+        const [, y] = await at();
+        assert.ok(y > before[1] + 60, `${path}: a finger drawn up the chart scrolled ${y}px`);
+      },
+      path,
+      THUMB
+    );
+  }
+});
+
 test("high contrast keeps the bars, the swatches and the page's mark", { skip }, async () => {
   // The browser drops every ground there, so a part that is nothing but a ground
   // is gone: the key of a map that kept its shades, the bars of a comparison, the

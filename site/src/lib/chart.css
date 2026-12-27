@@ -220,6 +220,13 @@
   display: block;
   overflow: visible;
 }
+/* A finger drawn across a run of points reads them one after another, and drawn
+   up or down it still scrolls the page. Without this the browser takes the
+   sideways drag for its own: one point is read, and a drag begun near the edge
+   goes back a page. A ranking is read down its rows and keeps the browser's. */
+.plot:not(.ranked) svg.pane {
+  touch-action: pan-y;
+}
 
 .chart figcaption {
   margin-top: 8px;
