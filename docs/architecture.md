@@ -136,7 +136,7 @@ and `null` everywhere else.
 | `eu_compare.json` | Bulgaria among the 27: `inflation`, `price_level`, `net_earnings`, `minimum_wage`, `unemployment` and `gdp_per_head`, each at the newest period that carries Bulgaria and the EU, with `missing` naming the members that have no figure. Beside them `pay_history`, Bulgaria's gross pay for the years НСИ's workbooks do not reach. The ranks are the browser's. Read by `/evropa/` |
 | `house_market.json` | The quarterly transaction market: `deals` and `value` (how many dwellings households bought and what they paid), `avg_deal_eur`, and `price_index` beside `price_index_real` — the nominal series and the same series deflated, so a rise in prices is never reported as a rise in what a home costs in real terms. `price_index_eu` and `price_index_real_eu` are both indices for every EU member Eurostat publish, from the base year. `building_permits` and `construction_cost` are the supply side: dwellings given a permit, quarterly and as an annual count, and what building them costs |
 | `house_market_structure.json` | `tenure`, `census_dwellings` and `housing_cost_overburden` — what the country owns rather than rents, the census dwelling stock, and the share spending over 40% of income on housing — then three for every EU member: `price_to_income`, house prices over income per head, each against its own average; `overcrowding`; and `with_parents`, the 25-34-year-olds counted in their parents' household. And `population`, each област's residents on 1 January by broad age group since 2000. Annual, so it moves on a different clock from the quarterly market above and carries its own `ref_period` |
-| `nsi_housing.json` | НСИ's own housing series: `national_price_index_yoy`, `city_price_index_yoy` for the cities НСИ publish one for, and `city_deals_yoy`. **Percentages, never a level** — no НСИ city series carries €/m², which is why `/market/` compares change against change and the € level comes from `city_price.json` |
+| `nsi_housing.json` | НСИ's own housing series: `national_price_index_yoy`, `national_deals_yoy` and `national_value_yoy`, `city_price_index_yoy` for the cities НСИ publish one for, and `city_deals_yoy`. **Percentages, never a level** (`building_permits`, the dwellings given a permit each quarter, is the one count) — no НСИ city series carries €/m², which is why `/market/` compares change against change and the € level comes from `city_price.json` |
 
 Field-level detail sits beside the connector that produces it, in
 [`data-sources.md`](./data-sources.md). The load-bearing schema rule is in
@@ -272,8 +272,9 @@ minutes until everything it is waiting for has come or the window has closed
 GitHub delivered, the 26 releases published between August and December are found
 a median few minutes after they appear and 22 of them inside twenty; the same
 ticks without staying find them a median 3.5 hours late and 14 at worst. It
-costs a runner asleep for about two hours a day. Two ticks never wait side by
-side, and a 23:00 batch is left to the next tick, because nobody is up to read
+costs a runner asleep for about two hours a day, and most of a working day in the
+ten or so НСИ's housing files are due, which are uploaded at any hour of it. Two
+ticks never wait side by side, and a 23:00 batch is left to the next tick, because nobody is up to read
 it.
 
 **What is left over is a morning on which no tick arrives in time**, about

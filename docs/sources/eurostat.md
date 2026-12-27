@@ -499,10 +499,12 @@ All three at `cpa2_1=CPA_F41001_X_410014` and `s_adj=NSA`.
   one with a count: 49.8 thousand dwellings permitted in 2025, the most since
   2007's 64.2 thousand and nearly five times 2012's 10.6. The quarterly index
   is what dates the turn: 2026-Q3 is 36.3% below 2025-Q3.
-- **Not watched.** Each cube is one table for every country and is re-loaded as
-  any of them reports; its `updated` moved on 15, 16, 17 and 18 December 2026.
-  `release_calendar.py` says why the arm picks them up on the runs the price
-  cubes start instead.
+- **Watched by Bulgaria's own period.** Each cube is one table for every country
+  and is re-loaded as any of them reports; its `updated` moved on 15, 16, 17, 18
+  and 23 December 2026. So the stamp starts the arm only once Bulgaria's cell
+  carries a period we do not publish (`release_calendar.py#Release.ours`).
+- **НСИ have the permits first**, a month after the quarter, and the page reads
+  the newest quarters off theirs (`docs/sources/nsi.md` §"Building permits").
 - **No monthly series for Bulgaria.** The monthly STS cubes carry none, so
   quarterly is the finest grain there is.
 

@@ -857,19 +857,27 @@ def test_every_committed_splice_states_its_join() -> None:
         assert splice_misstatements(_published(name)) == [], name
 
 
-def test_the_two_house_price_publishers_still_agree_on_the_committed_files() -> None:
-    """НСИ and Eurostat, off disk — the reconciliation the arm can only skip.
+@pytest.mark.parametrize(
+    "gate",
+    [
+        validate.validate_hpi_across_publishers,
+        validate.validate_sales_across_publishers,
+        validate.validate_permits_across_publishers,
+    ],
+)
+def test_the_two_housing_publishers_still_agree_on_the_committed_files(gate) -> None:
+    """НСИ and Eurostat, off disk — the reconciliations the arm can only skip.
 
-    `validate_hpi_across_publishers` runs inside the `nsi-housing` arm and is
-    skipped, loudly, when `house_market.json` is not in the output directory.
-    Both files are committed, so here it can never be skipped: the two payloads
-    carry ONE statistic by two routes, and a disagreement means one of them was
-    read at the wrong quarter, the wrong column or the wrong purchase type.
+    They run inside the `nsi-housing` arm and are skipped, loudly, when
+    `house_market.json` is not in the output directory. Both files are
+    committed, so here they can never be skipped: the two payloads carry ONE
+    statistic by two routes, and a disagreement means one of them was read at
+    the wrong quarter, the wrong column or the wrong purchase type.
 
     A refresh of either arm alone has to pass it too, so the newest shared quarter
     may differ while one file is a release ahead of the other.
     """
-    validate.validate_hpi_across_publishers(_published("nsi_housing"), _published("house_market"))
+    gate(_published("nsi_housing"), _published("house_market"))
 
 
 def test_bulgaria_among_the_27_is_still_the_site_s_own_bulgaria() -> None:

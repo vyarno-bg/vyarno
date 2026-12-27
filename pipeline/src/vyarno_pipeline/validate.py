@@ -1692,21 +1692,27 @@ def validate_nsi_housing(payload: dict) -> None:
     An identity rather than a tolerance, because there is no arithmetic between
     them that could legitimately round.
     """
-    national = payload.get("national_price_index_yoy", {})
-    period = national.get("ref_period")
-    series = national.get("series_by_period", {})
-    if not period or period not in series:
-        raise ValidationError(
-            "nsi housing: the national block names a ref_period its own series "
-            "does not carry, so the headline is dated by a quarter nobody published."
-        )
-    if national.get("value_pct") != series[period]:
-        raise ValidationError(
-            f"nsi housing: the national headline {national.get('value_pct')} is not "
-            f"the published cell at {period}, which is {series[period]}. A figure "
-            f"we computed rather than selected is a licence breach that reads as "
-            f"a correct number."
-        )
+    for key, cell in (
+        ("national_price_index_yoy", "value_pct"),
+        ("national_deals_yoy", "value_pct"),
+        ("national_value_yoy", "value_pct"),
+        ("building_permits", "value"),
+    ):
+        block = payload.get(key, {})
+        period = block.get("ref_period")
+        series = block.get("series_by_period", {})
+        if not period or period not in series:
+            raise ValidationError(
+                f"nsi housing: {key} names a ref_period its own series does not "
+                f"carry, so the headline is dated by a quarter nobody published."
+            )
+        if block.get(cell) != series[period]:
+            raise ValidationError(
+                f"nsi housing: the {key} headline {block.get(cell)} is not the "
+                f"published cell at {period}, which is {series[period]}. A figure "
+                f"we computed rather than selected is a licence breach that reads as "
+                f"a correct number."
+            )
 
     for key in ("city_price_index_yoy", "city_deals_yoy"):
         block = payload.get(key, {})
@@ -1792,6 +1798,97 @@ def validate_hpi_across_publishers(nsi_housing: dict, house_market: dict) -> Non
             f"hpi cross-check: {gap}. These are the same statistic by two routes. A gap "
             f"means a wrong quarter, a wrong column or a wrong purchase type on our "
             f"side — find which. Do not widen this."
+        )
+
+
+def _changes_agree(
+    what: str,
+    printed: dict[str, dict[str, float]],
+    levels: dict[str, dict[str, float]],
+    kinds: tuple[str, ...],
+) -> None:
+    """НСИ's printed change against the one Eurostat's own levels give.
+
+    Where `validate_hpi_across_publishers` meets one number printed twice, here
+    Eurostat print the level and НСИ the change, so the two part by a rounding:
+    0.053 at the widest of 204 cells read 2026-12-27, and 0.1 is one digit of
+    what НСИ print. The newest shared quarter may differ while one publisher is
+    a release ahead, for that gate's reason.
+    """
+
+    def theirs(period: str, kind: str) -> float | None:
+        year, quarter = period.split("-")
+        now = levels.get(period, {}).get(kind)
+        before = levels.get(f"{int(year) - 1}-{quarter}", {}).get(kind)
+        return None if not now or not before else (now / before - 1) * 100
+
+    shared = sorted(p for p in printed if theirs(p, kinds[0]) is not None)
+    if not shared:
+        raise ValidationError(
+            f"{what} cross-check: НСИ and Eurostat share no quarter with a year before "
+            f"it, so nothing could be compared. They are the same statistic."
+        )
+    a_release_apart = max(printed) != max(levels) and len(shared) > 1
+    for period in shared[:-1] if a_release_apart else shared:
+        for kind in kinds:
+            ours, other = printed[period].get(kind), theirs(period, kind)
+            if ours is not None and other is not None and abs(ours - other) > 0.1:
+                raise ValidationError(
+                    f"{what} cross-check: at {period} НСИ print a change of {ours}% for "
+                    f"{kind} and Eurostat's levels give {other:.2f}%. A gap means a wrong "
+                    f"quarter, a wrong row or a wrong measure on our side. Do not widen this."
+                )
+
+
+def validate_sales_across_publishers(nsi_housing: dict, house_market: dict) -> None:
+    """НСИ's changes in sales are the changes in Eurostat's own counts and sums.
+
+    The page multiplies Eurostat's quarter a year ago by НСИ's change to say
+    what the newest quarter came to, which is right only while the two are one
+    statistic: this is the check that they are, over every quarter both have.
+    """
+    kinds = ("total", "new", "existing")
+    for what, key, block in (
+        ("sales count", "national_deals_yoy", "deals"),
+        ("sales value", "national_value_yoy", "value"),
+    ):
+        _changes_agree(
+            what,
+            nsi_housing.get(key, {}).get("series_by_period", {}),
+            house_market.get(block, {}).get("series_by_period", {}),
+            kinds,
+        )
+
+
+def validate_permits_across_publishers(nsi_housing: dict, house_market: dict) -> None:
+    """НСИ's quarters of permits add up to the year Eurostat print, in thousands.
+
+    The page sets НСИ's quarters of this year beside Eurostat's earlier years,
+    in one chart, so a count of buildings read for one of dwellings would stand
+    there as a collapse. Whole years only, at the decimal Eurostat print. Once
+    НСИ are into a later year they may have corrected the last whole one, and
+    Eurostat print a year once: that year may differ while an earlier one holds.
+    """
+    quarters = nsi_housing.get("building_permits", {}).get("series_by_period", {})
+    block = house_market.get("building_permits", {}).get("annual", {})
+    years = block.get("dwellings_thousands_by_year", {})
+    added = {
+        year: sum(quarters[f"{year}-Q{q}"] for q in (1, 2, 3, 4))
+        for year in sorted(years)
+        if all(f"{year}-Q{q}" in quarters for q in (1, 2, 3, 4))
+    }
+    a_release_apart = len(added) > 1 and max(quarters)[:4] > max(years)
+    for year in list(added)[:-1] if a_release_apart else added:
+        if abs(added[year] / 1000 - years[year]) > 0.051:
+            raise ValidationError(
+                f"permits cross-check: НСИ's four quarters of {year} add up to {added[year]} "
+                f"dwellings and Eurostat print {years[year]} thousand. They are the same "
+                f"count, so one side is another row or another year."
+            )
+    if not added:
+        raise ValidationError(
+            "permits cross-check: НСИ's quarters cover no year Eurostat have printed, so "
+            "nothing could be compared."
         )
 
 

@@ -200,18 +200,50 @@ def retry_wait(err: BaseException, now: datetime) -> float:
     return min(max(seconds, RETRY_WAIT), RETRY_AFTER_MAX)
 
 
-def marker_of(release: Release) -> datetime:
-    """`_fetch_marker` with one retry, so a dropped connection is not a red run."""
+def _fetch_period(release: Release) -> str:
+    """The newest period Bulgaria's cell carries, `""` where it has no value there."""
+    _, body = _request(release.url, "GET")
+    cell = json.loads(body)
+    periods = cell.get("dimension", {}).get("time", {}).get("category", {}).get("index")
+    if periods is None:
+        raise ProbeError(f"{release.label}: the response names no period")
+    return max(periods, default="") if cell.get("value") else ""
+
+
+def _with_retry(release: Release, fetch: Callable[[Release], Any]) -> Any:
+    """`fetch` with one retry, so a dropped connection is not a red run."""
     last: Exception | None = None
     for attempt in range(RETRIES):
         try:
-            return _fetch_marker(release)
+            return fetch(release)
         except (OSError, http.client.HTTPException, ValueError, ProbeError) as err:
             last = err
             if attempt + 1 < RETRIES:
                 time.sleep(retry_wait(err, datetime.now(UTC)))
     said = str(last) if isinstance(last, ProbeError) else f"{release.label}: {last}"
     raise ProbeError(said, transient=_transient(last))
+
+
+def marker_of(release: Release) -> datetime:
+    return _with_retry(release, _fetch_marker)
+
+
+def brings_a_period(repo: Path, release: Release) -> bool:
+    """Does this release's stamp stand for a period of Bulgaria's we do not publish?
+
+    Yes for every cube whose stamp already says so. Asked only of a stamp that
+    has moved, so a quiet cube costs the one request.
+    """
+    if not release.ours:
+        return True
+    file, *path = release.ours
+    published = repo / "data" / "published" / file
+    if not published.exists():
+        return True
+    held: Any = json.loads(published.read_text("utf-8"))
+    for key in path:
+        held = held[key]
+    return _with_retry(release, _fetch_period) > held
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -589,6 +621,8 @@ def sweep(
                     )
                 probed += 1
                 marker = marker_of(release)
+                if marker > ours and not brings_a_period(repo, release):
+                    marker = EPOCH
             except ProbeError as err:
                 if err.transient:
                     refusals[host] = refusals.get(host, 0) + 1

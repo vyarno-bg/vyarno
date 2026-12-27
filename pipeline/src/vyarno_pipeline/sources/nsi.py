@@ -733,28 +733,36 @@ NSI_TIMESERIES_DIR = "https://www.nsi.bg/sites/default/files/files/data/timeseri
 # lists every subject НСИ publish and walking it would be a crawl rather than a
 # fetch — the topic id is the smallest thing that has to be written down, and a
 # topic that stops listing its own workbook raises.
-HOUSING_WORKBOOKS: dict[str, dict[str, str]] = {
+#
+# `cities` says whether a city column stands in front of НСИ's row codes.
+HOUSING_WORKBOOKS: dict[str, dict[str, Any]] = {
     # National house price index, change on the same quarter a year earlier.
     # **The cross-publisher reconciliation reads this**: it is the same
     # statistic as Eurostat's `prc_hpi_q` RCH_A, reaching us by a second route.
-    "HPI_1.3": {"topic": "99", "role": "national price index, y/y"},
+    "HPI_1.3": {"topic": "99", "cities": False, "role": "national price index, y/y"},
+    # The country's sales, by number and by what was paid. НСИ print the change
+    # and no level, about ten days before Eurostat have the quarter's counts.
+    "HSI_2.3.2": {"topic": "94", "cities": False, "role": "national sales count, y/y"},
+    "HSI_2.1.2": {"topic": "96", "cities": False, "role": "national value of sales, y/y"},
     # The six cities over 120,000 people, price index y/y.
-    "HPI_2.6": {"topic": "98", "role": "six-city price index, y/y"},
+    "HPI_2.6": {"topic": "98", "cities": True, "role": "six-city price index, y/y"},
     # The same six cities, number of sales, y/y.
-    "HSI_2.4.5": {"topic": "93", "role": "six-city sales count, y/y"},
+    "HSI_2.4.5": {"topic": "93", "cities": True, "role": "six-city sales count, y/y"},
 }
 
 # The three rows every one of these workbooks publishes per geography, keyed by
-# НСИ's own code. `H.` is the price index and `N.` the sales count; the suffix
-# is the same split in both.
+# НСИ's own code: `H.` is the price index, `N.` the sales count and `V.` what
+# was paid. The suffix is the same split in all three.
 HOUSING_ROW_CODES: dict[str, str] = {
-    "H.1.": "total",
-    "H.1.1.": "new",
-    "H.1.2.": "existing",
-    "N.1.": "total",
-    "N.1.1.": "new",
-    "N.1.2.": "existing",
+    f"{measure}.{suffix}": kind
+    for measure in ("H", "N", "V")
+    for suffix, kind in (("1.", "total"), ("1.1.", "new"), ("1.2.", "existing"))
 }
+
+# Building permits, on a topic and a release calendar of their own.
+PERMITS_WORKBOOK = "Construction_1_2"
+PERMITS_TOPIC = "414"
+PERMITS_ROW = "Жилищни сгради - брой жилища"
 
 # The six cities, in НСИ's own spelling, and the slug each maps to.
 #
@@ -942,11 +950,70 @@ def fetch_housing_workbook(stem: str, timeout: float = 60.0) -> dict[str, Any]:
     url = discover_housing_workbook(stem, spec["topic"], timeout=timeout)
     wb = openpyxl.load_workbook(io.BytesIO(_get_xlsx(url, timeout=timeout)), data_only=True)
     sheet = year_on_year_sheet(wb.sheetnames, stem)
-    has_geography = stem != "HPI_1.3"
     return {
         "stem": stem,
         "url": url,
         "role": spec["role"],
         "sheet": sheet,
-        "data": _parse_housing_sheet(wb[sheet], has_geography),
+        "data": _parse_housing_sheet(wb[sheet], spec["cities"]),
+    }
+
+
+# The sheet that sets three years side by side, «2024-2026» today. The other
+# sheets are one year each, by област.
+_PERMITS_SHEET_RE = re.compile(r"^\s*\d{4}\s*-\s*\d{4}\s*$")
+_PERMITS_YEAR_RE = re.compile(r"^\s*Тримесечия на (\d{4})")
+
+
+def parse_permits_sheet(ws) -> dict[str, int]:
+    """`{"YYYY-Qn": dwellings}` off the permits sheet's block for the country.
+
+    The sheet opens with the области, a year to a block, and ends with the
+    country by quarter under «Тримесечия на 2026 година». That heading is what
+    the block is found by: the row's label alone is not on the области, but a
+    row index is what НСИ move whenever a year is added.
+    """
+    rows = [tuple(row) for row in ws.iter_rows(values_only=True)]
+    for at, row in enumerate(rows[:-1]):
+        years = {i: int(m[1]) for i, c in enumerate(row) if (m := _PERMITS_YEAR_RE.match(str(c)))}
+        if not years:
+            continue
+        columns: dict[int, str] = {}
+        year = None
+        for i, cell in enumerate(rows[at + 1]):
+            year = years.get(i, year)
+            quarter = _housing_quarter(cell)
+            if year and quarter:
+                columns[i] = f"{year}-Q{quarter}"
+        named = [r for r in rows[at + 2 :] if " ".join(str(r[0]).split()) == PERMITS_ROW]
+        whole = [f"{y}-Q{q}" for y in sorted(years.values()) for q in (1, 2, 3, 4)]
+        if len(named) != 1 or sorted(columns.values()) != whole:
+            break
+        return {
+            period: int(named[0][i])
+            for i, period in columns.items()
+            if isinstance(named[0][i], (int, float))
+        }
+    raise ValueError(
+        f"НСИ {PERMITS_WORKBOOK}.xlsx: no block headed «Тримесечия на … година» with four "
+        f"quarters a year and one row {PERMITS_ROW!r}. The sheet's layout has moved."
+    )
+
+
+def fetch_permits_workbook(timeout: float = 60.0) -> dict[str, Any]:
+    """НСИ's building permits, as `fetch_housing_workbook` returns the others."""
+    url = discover_housing_workbook(PERMITS_WORKBOOK, PERMITS_TOPIC, timeout=timeout)
+    wb = openpyxl.load_workbook(io.BytesIO(_get_xlsx(url, timeout=timeout)), data_only=True)
+    sheets = [name for name in wb.sheetnames if _PERMITS_SHEET_RE.match(name)]
+    if len(sheets) != 1:
+        raise ValueError(
+            f"НСИ {PERMITS_WORKBOOK}.xlsx has sheets {wb.sheetnames!r}; expected exactly "
+            f"one spanning several years."
+        )
+    return {
+        "stem": PERMITS_WORKBOOK,
+        "url": url,
+        "role": "dwellings given a building permit, by quarter",
+        "sheet": sheets[0],
+        "data": parse_permits_sheet(wb[sheets[0]]),
     }

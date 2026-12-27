@@ -139,7 +139,7 @@ distance from the whole economy. `view/payroll.js#sectorOptions` leaves it out a
 `sectorComparison` refuses it at the lookup, so one list's contents are not the
 whole guarantee.
 
-## The housing workbooks — `HPI_1.3`, `HPI_2.6`, `HSI_2.4.5`
+## The housing workbooks — `HPI_1.3`, `HSI_2.3.2`, `HSI_2.1.2`, `HPI_2.6`, `HSI_2.4.5`
 
 Same host and directory as `Labour_1.1.2.x`. Three things differ.
 
@@ -150,6 +150,8 @@ plausible-looking number:
 | Workbook | Its own title | A cell is |
 |---|---|---|
 | `HPI_1.3` | «ИЦЖ, национално ниво - съответното тримесечие на предходната година = 100 (изменение спрямо съответното тримесечие на предходната година) (%)» | the y/y **change** in %, by dwelling type (`H.1.` общ, `H.1.1.` нови, `H.1.2.` съществуващи) |
+| `HSI_2.3.2` | «ППЖ според броя на продажбите, национално ниво» | the y/y change in the **number of sales** in the country, `N.1.*` rows, from 2018-Q1 |
+| `HSI_2.1.2` | «ППЖ според стойността на продажбите, национално ниво» | the y/y change in **what was paid** for them, `V.1.*` rows, from 2018-Q1 |
 | `HPI_2.6` | «ИЦЖ за шестте града в България с население над 120 000 жители» | the same change, per city, same three `H.1.*` rows |
 | `HSI_2.4.5` | «ППЖ според броя на продажбите, за шестте града» | the y/y change in the **number of sales**, per city, `N.1.*` rows |
 
@@ -166,7 +168,7 @@ Offices (NSIs) and the European aggregates by Eurostat, by combining the nationa
 indices.»
 
 **The filenames are discovered, never hardcoded.** `discover_housing_workbook`
-walks `/statistical-data/{topic}` — topics 99, 98 and 93 — and takes the
+walks `/statistical-data/{topic}` — 99, 94, 96, 98 and 93 — and takes the
 `timeseries/` link naming the workbook, raising if it is gone. Guessing would
 have failed on the first attempt: `HPI_1.3.xls` 404s where `HPI_1.3.xlsx` serves.
 
@@ -177,6 +179,12 @@ q/q changes (`HPI_1.2`, `HPI_2.5`, `HSI_2.4.4`), read 2026-11-19.
 `nsi.py#year_on_year_sheet` refuses a workbook without exactly one «съответно
 тримесечие=100» sheet, because a renumbered stem would otherwise publish a
 quarter's change as a year's in the two city files nothing else reconciles.
+
+**The two national sales files are what the news quotes, and they come first.**
+НСИ announce the quarter nine or ten days before Eurostat load its counts and a
+week more before its sums, and print a change with no count beside it. The payload carries the change
+as printed; what it makes of Eurostat's count a year earlier is worked out in
+the reader's tab (`docs/math.md` §"The quarter НСИ have announced").
 
 **No level exists to publish, and that is the upstream rather than a choice.**
 Every НСИ city series is an index or a percentage; their own «Пазарни цени на
@@ -189,3 +197,24 @@ discontinued.
 различават от тези, изчислени от динамичния ред при база 2025=100». That is why
 the rate on `/market/` is the one each publisher **prints** rather than one
 computed from an index.
+
+## Building permits — `Construction_1_2`
+
+`nsi_housing.json → building_permits`: how many dwellings in new residential
+buildings were given a permit, by quarter, for the whole country. Topic 414,
+read 2026-12-27.
+
+- **The block is found by its heading.** The sheet named for its years,
+  «2024-2026», opens with every област, a year to a block, and closes with the
+  country by quarter under «Тримесечия на 2026 година». `parse_permits_sheet`
+  takes the row «Жилищни сгради - брой жилища» there and refuses a sheet without
+  four quarters a year, or with the row twice.
+- **Dwellings, not buildings or floor area**, which are the rows either side of
+  it. НСИ's four quarters add up to Eurostat's yearly count at every whole year
+  the sheet carries, and `validate_permits_across_publishers` holds them to it.
+- **Three years and no more.** The window moves on every January, so the earlier
+  years on the page are Eurostat's.
+- **No year's sum is in the payload.** НСИ do not print one, and a sum would be
+  ours (`docs/legal.md` §НСИ).
+- **A calendar of its own.** 2026-Q3 was uploaded on 30 October, two months
+  before the same quarter's sales.

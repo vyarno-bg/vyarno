@@ -243,16 +243,17 @@ def test_a_renamed_heading_is_not_a_wrong_figure() -> None:
     """
     fixtures = {
         audit_book.HOMES: "nsi_HPI_1.3.xlsx",
+        audit_book.HOMES_SOLD: "nsi_HSI_2.3.2.xlsx",
+        audit_book.HOMES_PAID: "nsi_HSI_2.1.2.xlsx",
+        audit_book.QUARTER_PERMITS: "nsi_Construction_1_2.xlsx",
         audit_book.CITY_HOMES: "nsi_HPI_2.6.xlsx",
         audit_book.CITY_SALES: "nsi_HSI_2.4.5.xlsx",
     }
 
     def serve(table):
         lines = audit.read_nsi(audit.sheets_of((FIXTURES / fixtures[table]).read_bytes()))
-        renamed = {
-            ("Нови жилища, общо" if line == "Нови жилища" else line, when): value
-            for (line, when), value in lines.items()
-        }
+        moved = {"Нови жилища": "Нови жилища, общо"} if table is audit_book.HOMES else {}
+        renamed = {(moved.get(line, line), when): value for (line, when), value in lines.items()}
         return Answer({((("line", line),), when): v for (line, when), v in renamed.items()})
 
     findings, [_, housing], (_, code) = _books(serve)
@@ -447,6 +448,9 @@ def test_a_bnb_cell_is_found_by_its_headings(fixture, line, month, value) -> Non
         ("nsi_HPI_2.6.xlsx", "Пловдив · Общ ИЦЖ", "2026-Q1", 8.8),
         ("nsi_HSI_2.4.5.xlsx", "София · Общ ППЖ", "2022-Q1", 6.4),
         ("nsi_HSI_2.4.5.xlsx", "Пловдив · Общ ППЖ", "2022-Q1", -6.0),
+        ("nsi_HSI_2.3.2.xlsx", "Общ ППЖ", "2026-Q3", -23.9),
+        ("nsi_HSI_2.1.2.xlsx", "Нови жилища", "2026-Q3", -7.9),
+        ("nsi_Construction_1_2.xlsx", "Жилищни сгради - брой жилища", "2025-Q4", 15642),
     ],
 )
 def test_an_nsi_housing_cell_is_found_by_its_headings(fixture, line, quarter, value) -> None:
@@ -472,6 +476,9 @@ def test_every_heading_the_book_names_is_in_the_workbook() -> None:
         audit_book.REVOLVING: (audit.read_bnb, REVOLVING),
         audit_book.NEW_LOANS: (audit.read_bnb, FIXATION),
         audit_book.HOMES: (audit.read_nsi, "nsi_HPI_1.3.xlsx"),
+        audit_book.HOMES_SOLD: (audit.read_nsi, "nsi_HSI_2.3.2.xlsx"),
+        audit_book.HOMES_PAID: (audit.read_nsi, "nsi_HSI_2.1.2.xlsx"),
+        audit_book.QUARTER_PERMITS: (audit.read_nsi, "nsi_Construction_1_2.xlsx"),
         audit_book.CITY_HOMES: (audit.read_nsi, "nsi_HPI_2.6.xlsx"),
         audit_book.CITY_SALES: (audit.read_nsi, "nsi_HSI_2.4.5.xlsx"),
     }

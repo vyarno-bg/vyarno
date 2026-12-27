@@ -25,7 +25,7 @@ name: refresh-salary-dist
 
 on:
   schedule:
-    - cron: "50 12 1 6 *"
+    - cron: "50 16 1 6 *"
   workflow_dispatch:
     inputs:
       detected:

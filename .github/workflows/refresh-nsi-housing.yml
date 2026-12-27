@@ -25,7 +25,8 @@ name: refresh-nsi-housing
 
 on:
   schedule:
-    - cron: "20 12 29 3,6,9,12 *"
+    - cron: "20 16 29 3,6,9,12 *"
+    - cron: "20 16 12 2,5,8,11 *"
   workflow_dispatch:
     inputs:
       detected:

@@ -153,7 +153,12 @@ ARM_GATES = {
         "validate_house_market_structure": 1,
         "validate_link_status": 1,
     },
-    "nsi-housing": {"validate_nsi_housing": 1, "validate_hpi_across_publishers": 1},
+    "nsi-housing": {
+        "validate_nsi_housing": 1,
+        "validate_hpi_across_publishers": 1,
+        "validate_sales_across_publishers": 1,
+        "validate_permits_across_publishers": 1,
+    },
     "eu-compare": {  # gate 10
         "validate_eu_compare": 1,
         "validate_pay_history": 1,

@@ -214,12 +214,12 @@ def test_an_arm_with_no_green_run_inside_its_backstop_s_gap_is_an_alarm() -> Non
     overdue = watch.arm_alarms(healthy, datetime(2027, 1, 13, 4, 0, tzinfo=UTC), None)
     assert overdue["raise"] and "no green run since 2026-12-10" in overdue["raise"][0]
     # A quarterly arm is held to a quarter, not to a month.
-    quarterly = {"nsi-housing": _runs(("success", "2026-09-29T18:07:00Z"))}
-    assert watch.arm_alarms(quarterly, datetime(2026, 12, 20, 7, 0, tzinfo=UTC), None) == {
+    quarterly = {"region-salary": _runs(("success", "2026-08-22T07:07:00Z"))}
+    assert watch.arm_alarms(quarterly, datetime(2026, 11, 18, 7, 0, tzinfo=UTC), None) == {
         "raise": [],
         "standing": [],
     }
-    assert watch.arm_alarms(quarterly, datetime(2027, 1, 3, 7, 0, tzinfo=UTC), None)["raise"]
+    assert watch.arm_alarms(quarterly, datetime(2026, 11, 28, 7, 0, tzinfo=UTC), None)["raise"]
 
 
 def test_the_tick_goes_red_for_an_arm_that_needs_a_person(monkeypatch, tmp_path, capsys) -> None:
@@ -882,7 +882,7 @@ TICK_GAPS = (4.7, 2.1, 7.4, 6.7, 4.9, 6.6, 0.9, 5.3, 10.0, 3.2, 2.5, 8.8)
 def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, list]:
     """Tick after tick to a fortnight past `back`: the ticks, the runs, the alarms."""
     runs = _ran_at("2026-12-19T12:00:00Z") | {
-        "nsi-housing": _runs(("success", "2026-09-29T18:07:00Z")),
+        "nsi-housing": _runs(("success", "2026-11-13T02:07:00Z")),
         "region-salary": _runs(("success", "2026-11-21T19:44:00Z")),
         "sector-salary": _runs(("success", "2026-11-21T19:44:00Z")),
     }
@@ -918,7 +918,7 @@ def _play_outage(monkeypatch, tmp_path, back: datetime) -> tuple[list, list, lis
     [
         datetime(2026, 12, 23, 6, 0, tzinfo=UTC),  # the morning after the upload
         datetime(2026, 12, 27, 23, 30, tzinfo=UTC),  # a Sunday night
-        datetime(2026, 12, 28, 12, 0, tzinfo=UTC),  # an hour after the window closed
+        datetime(2026, 12, 28, 16, 0, tzinfo=UTC),  # an hour after the window closed
         datetime(2026, 12, 31, 22, 10, tzinfo=UTC),  # ten minutes into the new year
         datetime(2027, 1, 9, 3, 0, tzinfo=UTC),
         datetime(2027, 2, 2, 17, 0, tzinfo=UTC),
@@ -935,10 +935,13 @@ def test_the_first_tick_after_an_outage_reads_the_release_behind_it(
     assert [at for at in housing if at >= back] == [first], (
         "the arm did not run once, on the first tick that got an answer"
     )
-    # Six hours apart while the window was open, and not at all after it.
+    # Six hours apart while a window was open, and not at all between the sales'
+    # and the permits', or between the permits' two.
     asked = [at for at in housing if at < back]
     assert all(b - a >= watch.BLIND_EVERY for a, b in pairwise(asked))
-    assert not [at for at in asked if at > datetime(2026, 12, 29, tzinfo=UTC)]
+    for shut, opens in (("2026-12-29T03:00", "2027-01-01"), ("2027-01-11T03:00", "2027-01-24")):
+        idle = [at.isoformat() for at in asked if shut < at.isoformat() < opens]
+        assert not idle, f"started blind with no window open: {idle}"
 
 
 def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
@@ -948,7 +951,7 @@ def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
 
     29 December's backstop met НСИ down with the release read a week before.
     The tick is one no window and no sweep instant calls for, and the arm goes
-    first thing it can: an hour after it last asked, once all three files answer.
+    first thing it can: an hour after it last asked, once every file answers.
     """
     runs = {
         "nsi-housing": [
@@ -970,7 +973,7 @@ def test_a_backstop_lost_to_an_outage_is_run_again_whatever_the_markers_say(
     assert "answers again" in due["refresh"][0]["detected"]
 
     # One file still refused, and another newer than anything the arm has read:
-    # the run needs all three, so it would only meet the same refusal.
+    # the run needs them all, so it would only meet the same refusal.
     monkeypatch.setattr(watch, "marker_of", _refusing("HPI_2.6"))
     runs["nsi-housing"][1]["created_at"] = "2026-08-01T00:00:00Z"
     assert _at(6, 50)["refresh"] == []
@@ -981,11 +984,11 @@ def test_an_outage_is_quiet_until_the_release_is_late_and_then_said_once_a_week(
 ) -> None:
     """«Some action failed. Investigate and fix», for a site showing its own 503 page.
 
-    НСИ's window closes on 28 December at 13:00 in Sofia. Before that nothing
+    НСИ's window closes on 28 December at 17:00 in Sofia. Before that nothing
     is late and there is nothing to do; after it a person is told, with the one
     command that may get past a refusal aimed at GitHub's machines.
     """
-    closes = datetime(2026, 12, 28, 11, 0, tzinfo=UTC)
+    closes = datetime(2026, 12, 28, 15, 0, tzinfo=UTC)
     ticks, _, quiet = _play_outage(monkeypatch, tmp_path, datetime(2026, 12, 28, 6, 0, tzinfo=UTC))
     assert quiet == [], "an outage that ended inside the window reached a person"
 
@@ -1097,3 +1100,66 @@ def test_every_watched_arm_answers_a_marker_the_probe_can_read(source: str) -> N
             f"{release.label} is watched with marker {release.marker!r}, which "
             f"`watch.py` cannot read — every tick reports it as a failed probe."
         )
+
+
+@pytest.mark.parametrize(
+    ("cell", "starts"),
+    [
+        ({"2026-Q3": 0}, False),
+        ({"2026-Q4": 0}, True),
+        # The cube has the quarter, for a member that is not Bulgaria.
+        (None, False),
+    ],
+)
+def test_another_country_s_quarter_starts_nothing(monkeypatch, tmp_path, cell, starts) -> None:
+    """One permits cube holds every member, and its stamp moves when any of them reports.
+
+    Watched on the stamp alone it starts the arm four times a week for figures
+    this site does not show; not watched, Bulgaria's own quarter waits for the
+    next release of something else, up to three months behind the news.
+    """
+    published = tmp_path / "data" / "published"
+    published.mkdir(parents=True)
+    period = {"ref_period": "2026-Q3"}
+    (published / "house_market.json").write_text(
+        json.dumps(
+            {
+                "building_permits": {**period, "annual": {"ref_period": "2026"}},
+                "construction_cost": period,
+            }
+        ),
+        "utf-8",
+    )
+    moved = datetime(2027, 2, 16, 10, 0, tzinfo=UTC)
+    monkeypatch.setattr(
+        watch, "marker_of", lambda r: moved if r.ours else moved - timedelta(days=30)
+    )
+
+    def _answer(url: str, _method: str) -> tuple[dict[str, str], bytes]:
+        index = (cell or {"2026-Q4": 0}) if "sts_cobp_q" in url else {"2026": 0}
+        time = {"category": {"index": index}}
+        body = {"value": {"1": 97.4} if cell else {}, "dimension": {"time": time}}
+        return {}, json.dumps(body).encode()
+
+    monkeypatch.setattr(watch, "_request", _answer)
+    result = watch.sweep(
+        tmp_path, moved + timedelta(hours=1), watch_all=True, last_runs=_ran_at("2027-02-15T09:00Z")
+    )
+    assert _sources(result) == ({"house-market"} if starts else set())
+    assert result["failed"] == []
+    # Still awaited, so a tick waiting for the quarter does not go home on it.
+    label = next(r.label for r in WATCHED["house-market"] if "sts_cobp_q" in r.label)
+    assert (datetime.fromisoformat(result["markers"][label]) == moved) is starts
+
+
+def test_the_period_a_cube_is_held_to_is_one_the_payload_carries() -> None:
+    """A path that names nothing raises on the tick that needs it, in February."""
+    published = Path(__file__).resolve().parents[2] / "data" / "published"
+    held = [release for releases in WATCHED.values() for release in releases if release.ours]
+    assert held, "nothing is watched by Bulgaria's own period"
+    for release in held:
+        file, *path = release.ours
+        value = json.loads((published / file).read_text("utf-8"))
+        for key in path:
+            value = value[key]
+        assert re.fullmatch(r"\d{4}(-Q[1-4])?", value), f"{release.label} is held to {value!r}"

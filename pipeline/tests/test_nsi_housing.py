@@ -30,11 +30,14 @@ import respx
 from vyarno_pipeline.sources import nsi
 from vyarno_pipeline.sources.nsi import (
     HOUSING_CITIES,
+    HOUSING_WORKBOOKS,
     HOUSING_YOY_SHEET,
     _housing_quarter,
     _housing_year,
     _parse_housing_sheet,
     _strip_footnote,
+    fetch_permits_workbook,
+    parse_permits_sheet,
     year_on_year_sheet,
 )
 from vyarno_pipeline.transform import build_nsi_housing_payload
@@ -42,15 +45,17 @@ from vyarno_pipeline.validate import (
     ValidationError,
     validate_hpi_across_publishers,
     validate_nsi_housing,
+    validate_permits_across_publishers,
+    validate_sales_across_publishers,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 WORKBOOKS = {
-    "HPI_1.3": ("nsi_HPI_1.3.xlsx", False, "national price index, y/y"),
-    "HPI_2.6": ("nsi_HPI_2.6.xlsx", True, "six-city price index, y/y"),
-    "HSI_2.4.5": ("nsi_HSI_2.4.5.xlsx", True, "six-city sales count, y/y"),
+    stem: (f"nsi_{stem}.xlsx", spec["cities"], spec["role"])
+    for stem, spec in HOUSING_WORKBOOKS.items()
 }
+PERMITS = "nsi_Construction_1_2.xlsx"
 
 
 def _sheet(name: str):
@@ -75,6 +80,21 @@ def workbooks() -> dict:
         }
         for stem, (_, _, role) in WORKBOOKS.items()
     }
+
+
+@pytest.fixture
+def permits() -> dict:
+    return {
+        "stem": "Construction_1_2",
+        "url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Construction_1_2.xlsx",
+        "role": "permits",
+        "sheet": "2024-2026",
+        "data": parse_permits_sheet(_permits_book()["2024-2026"]),
+    }
+
+
+def _permits_book():
+    return openpyxl.load_workbook(io.BytesIO((FIXTURES / PERMITS).read_bytes()), data_only=True)
 
 
 # --- the four traps --------------------------------------------------------
@@ -300,34 +320,34 @@ def test_every_committed_workbook_names_the_measure_it_carries():
 # --- the payload and its gates ---------------------------------------------
 
 
-def test_the_payload_publishes_only_cells_nsi_published(workbooks):
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+def test_the_payload_publishes_only_cells_nsi_published(workbooks, permits):
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     validate_nsi_housing(payload)
     for key in ("city_price_index_yoy", "city_deals_yoy"):
         for city in payload[key]["cities"]:
             assert city["value_pct"] == city["series_by_period"][city["ref_period"]]
 
 
-def test_a_headline_that_is_not_the_published_cell_is_refused(workbooks):
+def test_a_headline_that_is_not_the_published_cell_is_refused(workbooks, permits):
     """§2.1.1 forbids distributing производни произведения.
 
     A headline this pipeline calculated rather than selected is a licence breach
     that looks exactly like a correct number, and the identity is the only thing
     in the payload that can tell them apart.
     """
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     payload["city_price_index_yoy"]["cities"][0]["value_pct"] += 0.1
     with pytest.raises(ValidationError, match="headlines"):
         validate_nsi_housing(payload)
 
 
-def test_the_two_publishers_house_price_index_must_agree(workbooks):
+def test_the_two_publishers_house_price_index_must_agree(workbooks, permits):
     """The same statistic by two routes, so equality rather than a band.
 
     Both mutations below produce a figure that looks entirely reasonable: the
     first reads the wrong purchase type, the second the wrong quarter.
     """
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     nsi = payload["national_price_index_yoy"]["series_by_period"]
     agreeing = {"price_index": {"annual_rate_pct": {p: dict(v) for p, v in nsi.items()}}}
     validate_hpi_across_publishers(payload, agreeing)
@@ -351,11 +371,11 @@ def test_the_two_publishers_house_price_index_must_agree(workbooks):
 
 @pytest.mark.parametrize("ahead", ["nsi", "eurostat"])
 def test_a_quarter_corrected_by_the_next_release_holds_neither_publisher_back(
-    workbooks, ahead: str
+    workbooks, permits, ahead: str
 ):
     """НСИ add a quarter and correct the one before it. Whichever file arrives
     first meets the other without either, and refusing it refuses both."""
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     released = payload["national_price_index_yoy"]["series_by_period"]
     *_, corrected, newest = sorted(released)
     stale = {p: dict(v) for p, v in released.items() if p != newest}
@@ -382,10 +402,10 @@ def test_a_quarter_corrected_by_the_next_release_holds_neither_publisher_back(
         check(swapped)
 
 
-def test_an_older_quarter_counts_as_much_as_the_newest(workbooks):
+def test_an_older_quarter_counts_as_much_as_the_newest(workbooks, permits):
     """Both files draw the whole series, so a cell misread in its middle reaches
     a reader with the newest quarter right."""
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     released = payload["national_price_index_yoy"]["series_by_period"]
     middle = sorted(released)[len(released) // 2]
     misread = {**released, middle: {**released[middle], "total": 99.0}}
@@ -393,7 +413,7 @@ def test_an_older_quarter_counts_as_much_as_the_newest(workbooks):
         validate_hpi_across_publishers(payload, {"price_index": {"annual_rate_pct": misread}})
 
 
-def test_two_series_that_share_no_quarter_are_refused(workbooks):
+def test_two_series_that_share_no_quarter_are_refused(workbooks, permits):
     """Not a tolerance question — non-overlapping windows on one series.
 
     The gate compares the quarters both carry, so a refresh landing between the
@@ -401,8 +421,127 @@ def test_two_series_that_share_no_quarter_are_refused(workbooks):
     floor: no overlap at all means one of the two is not the series it is taken
     for.
     """
-    payload = build_nsi_housing_payload(workbooks, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
     with pytest.raises(ValidationError, match="share no quarter"):
         validate_hpi_across_publishers(
             payload, {"price_index": {"annual_rate_pct": {"1999-Q1": {"total": 1.0}}}}
         )
+
+
+# --- the country's sales and its permits -----------------------------------
+
+
+def _levels(changes: dict, base: float = 1000.0) -> dict:
+    """Counts whose change on a year earlier is `changes`, a flat year before them."""
+    out: dict[str, dict[str, float]] = {}
+    for period in sorted(changes):
+        year, quarter = period.split("-")
+        before = out.setdefault(
+            f"{int(year) - 1}-{quarter}", dict.fromkeys(("total", "new", "existing"), base)
+        )
+        out[period] = {k: before[k] * (1 + v / 100) for k, v in changes[period].items()}
+    return out
+
+
+def _eurostat(payload: dict) -> dict:
+    return {
+        "deals": {"series_by_period": _levels(payload["national_deals_yoy"]["series_by_period"])},
+        "value": {"series_by_period": _levels(payload["national_value_yoy"]["series_by_period"])},
+    }
+
+
+def test_a_change_that_is_not_eurostats_own_is_refused(workbooks, permits):
+    """The page multiplies Eurostat's quarter a year ago by НСИ's change, so a
+    change of another measure would become a count nobody published."""
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
+    estat = _eurostat(payload)
+    validate_sales_across_publishers(payload, estat)
+
+    crossed = {"deals": estat["value"], "value": estat["deals"]}
+    with pytest.raises(ValidationError, match="sales count cross-check"):
+        validate_sales_across_publishers(payload, crossed)
+
+    series = estat["deals"]["series_by_period"]
+    swapped = {
+        **estat,
+        "deals": {
+            "series_by_period": {
+                p: {**v, "new": v["existing"], "existing": v["new"]} for p, v in series.items()
+            }
+        },
+    }
+    with pytest.raises(ValidationError, match="sales count cross-check"):
+        validate_sales_across_publishers(payload, swapped)
+    with pytest.raises(ValidationError, match="share no quarter"):
+        validate_sales_across_publishers(payload, {**estat, "deals": {"series_by_period": {}}})
+
+
+def test_a_quarter_only_nsi_have_does_not_hold_the_sales_back(workbooks, permits):
+    """It is the case the block exists for, and the quarter before it may have
+    been corrected by the same release."""
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
+    estat = _eurostat(payload)
+    *_, corrected, newest = sorted(payload["national_deals_yoy"]["series_by_period"])
+    counts = estat["deals"]["series_by_period"]
+    del counts[newest]
+    counts[corrected] = {k: v * 1.02 for k, v in counts[corrected].items()}
+    validate_sales_across_publishers(payload, estat)
+    first = min(payload["national_deals_yoy"]["series_by_period"])
+    counts[first] = {k: v * 1.02 for k, v in counts[first].items()}
+    with pytest.raises(ValidationError, match=f"at {first}"):
+        validate_sales_across_publishers(payload, estat)
+
+
+def test_the_permits_are_the_countrys_dwellings_by_quarter():
+    """The sheet has thirty rows of области above the block, and a row of
+    buildings and one of floor area on either side of the dwellings."""
+    quarters = parse_permits_sheet(_permits_book()["2024-2026"])
+    assert quarters["2024-Q1"] == 10487
+    assert quarters["2025-Q4"] == 15642
+    assert max(quarters) == "2026-Q3" and quarters["2026-Q3"] == 8624
+    assert len(quarters) == 11, "the quarter НСИ left empty is not a quarter of none"
+
+
+@pytest.mark.parametrize(
+    ("cell", "becomes"),
+    [
+        ("Тримесечия на 2025 година", "Тримесечия, 2025"),
+        ("Жилищни сгради - брой жилища", "Жилищни сгради - жилища"),
+    ],
+)
+def test_a_permits_sheet_whose_headings_moved_is_refused(cell, becomes):
+    """A year whose heading is not read leaves its quarters under the year before."""
+    ws = _permits_book()["2024-2026"]
+    [hit] = [c for row in ws.iter_rows() for c in row if str(c.value).strip() == cell]
+    hit.value = becomes
+    with pytest.raises(ValueError, match="layout has moved"):
+        parse_permits_sheet(ws)
+
+
+@respx.mock
+def test_the_permits_are_read_off_the_sheet_that_spans_the_years(monkeypatch):
+    url = "https://www.nsi.bg/sites/default/files/files/data/timeseries/Construction_1_2.xlsx"
+    monkeypatch.setattr(nsi, "discover_housing_workbook", lambda *a, **k: url)
+    respx.get(url).respond(content=(FIXTURES / PERMITS).read_bytes())
+    got = fetch_permits_workbook()
+    assert got["sheet"] == "2024-2026" and got["data"]["2026-Q3"] == 8624
+
+
+def test_the_permits_add_up_to_the_years_eurostat_print(workbooks, permits):
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
+
+    def held_to(years: dict) -> None:
+        annual = {"annual": {"dwellings_thousands_by_year": years}}
+        validate_permits_across_publishers(payload, {"building_permits": annual})
+
+    held_to({"2023": 41.0, "2024": 39.8, "2025": 49.8})
+    # 2024's residential buildings, where its dwellings belong.
+    with pytest.raises(ValidationError, match="four quarters of 2024"):
+        held_to({"2024": 7.8, "2025": 49.8})
+    # НСИ are into 2026, so a correction to 2025 waits for Eurostat's next print
+    # and holds up nothing; the only year they share is held to it all the same.
+    held_to({"2024": 39.8, "2025": 49.6})
+    with pytest.raises(ValidationError, match="four quarters of 2025"):
+        held_to({"2025": 49.6})
+    with pytest.raises(ValidationError, match="cover no year"):
+        held_to({"2023": 41.0})

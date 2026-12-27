@@ -14,7 +14,7 @@ name: refresh-mortgage
 
 on:
   schedule:
-    - cron: "20 12 9 * *"
+    - cron: "20 16 9 * *"
   workflow_dispatch:
     inputs:
       detected:
