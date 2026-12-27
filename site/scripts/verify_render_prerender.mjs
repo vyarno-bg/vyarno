@@ -1034,6 +1034,31 @@ test("the cross-city table is the index of the city pages", { skip: needsBuild }
   }
 });
 
+test(
+  "every served chart says its newest point in words, and announces nothing",
+  { skip: needsBuild },
+  async () => {
+    // Without a script a picture is all a chart is, and the one figure a reader
+    // came for is a dot on its edge. The line over it holds the point it rests on
+    // from the first byte, and the live region beside it is filled by a move only.
+    let seen = 0;
+    for (const page of SERVED_PAGES) {
+      const html = await servedText(...page);
+      for (const [, line, aloud] of html.matchAll(
+        /<p class="reads[^>]*>(.*?)<\/p>\s*<p class="aloud[^>]*>(.*?)<\/p>/gs
+      )) {
+        seen++;
+        const where = `${page.join("/")}: «${line}»`;
+        assert.match(line, /<span class="when[^>]*>[^<]+<\/span>/, where);
+        assert.match(line, /<b [^>]*>[^<]*\d[^<]*<\/b>/, where);
+        assert.equal(aloud, "", where);
+      }
+      assert.equal(html.match(/<p class="reads/g)?.length, html.match(/class="plotted/g)?.length);
+    }
+    assert.ok(seen > 20, `${seen} served charts say a point`);
+  }
+);
+
 test("every point a served chart marks sits inside the chart", { skip: needsBuild }, async () => {
   // A `$derived` the server re-runs on every read hands a template two builds
   // of one series, and an index looked up in the other build is -1: /market/'s

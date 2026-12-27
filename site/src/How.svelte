@@ -44,8 +44,9 @@
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { readout } from "./lib/readout.js";
   import { eurostatFile, inUnit } from "./lib/reuse.js";
+  import Plot from "./lib/Plot.svelte";
+  import { readingAt } from "./lib/view/reading.js";
   import TakeAway from "./lib/TakeAway.svelte";
   import {
     QUARTERS,
@@ -371,16 +372,22 @@
     bg: t(key, "bg", { n: integer(n, "bg") }),
     en: t(key, "en", { n: integer(n, "en") }),
   });
-  /** What `lib/readout.js` says at mark `i`: the period and figure its `<title>` has. */
-  const reads = (n, text, kind) => ({ n, text, kind, hint: t(COPY.readoutHint, $lang) });
-  const yearAt = (i) => {
-    const p = years?.drawn.points[i];
-    if (!p) return "";
-    return `${p.month ? periodLong(p.month, $lang) : p.period} · ${percentSigned(p.value, 1, $lang)}`;
+  const shareOf = (value) => `${number(value, 1, $lang)}%`;
+  const signedPct = (value) => percentSigned(value, 1, $lang);
+  /** A year's column; the one still running is a month's rate and says which. */
+  const yearAt = (axis) => (i) => {
+    const read = readingAt(i, { lines: [years.drawn], axis, show: signedPct, lang: $lang });
+    const { open } = years;
+    if (years.drawn.points[i] !== open) return read;
+    const before = Number.isFinite(open.yearAgo)
+      ? t(COPY.readYearAgo, $lang, { v: signedPct(open.yearAgo) })
+      : null;
+    return { ...read, when: periodLong(open.month, $lang), aside: before };
   };
-  const monthAt = (i) => {
-    const p = unemployment?.points[i];
-    return p ? `${periodLong(p.period, $lang)} · ${number(p.value, 1, $lang)}%` : "";
+  const monthAt = (axis) => (i) => {
+    const { points, breaks } = unemployment;
+    const line = { points, breaks: breaks.map((b) => b.period) };
+    return readingAt(i, { lines: [line], axis, show: shareOf, lang: $lang });
   };
 
   // The three Eurostat tables offered as files (`lib/reuse.js#eurostatFile`).
@@ -809,7 +816,7 @@
           both((l) => t(COPY.howAxisYears, l) + (openYear ? ` ${openYear[l]}` : ""))
         )}
         <figure class="chart">
-          <div class="plot written" use:readout={reads(n, yearAt, "column")}>
+          <Plot {n} kind="column" read={yearAt(axis)} class="written">
             {@render yAxis(
               axis.values.map((v) => ({ at: tickAt(v, axis), label: percentShare(v, 0, $lang) }))
             )}
@@ -870,7 +877,7 @@
                 : []),
             ])}
             {@render xYears(xTicks(drawn))}
-          </div>
+          </Plot>
         </figure>
         <p class="src">
           {@render cited(
@@ -1876,7 +1883,7 @@
           both((l) => t(COPY.howAxisWork, l, { y: unemployment.from.slice(0, 4) }))
         )}
         <figure class="chart">
-          <div class="plot written" use:readout={reads(n, monthAt, "line")}>
+          <Plot {n} read={monthAt(axis)} class="written">
             {@render yAxis(
               axis.values.map((v) => ({ at: tickAt(v, axis), label: `${number(v, 0, $lang)}%` }))
             )}
@@ -1945,7 +1952,7 @@
                   ]),
             ])}
             {@render xYears(xTicks(unemployment))}
-          </div>
+          </Plot>
           {#if unemployment.breaks.length > 0}
             <!-- Named only where one is drawn, `Market.svelte`'s rule: a mark with
                  no key is a mark a reader cannot account for. -->
@@ -2195,14 +2202,13 @@
      of its box is a share of the plot's, and nothing in it takes the pointer
      from the marks under it. */
   /* The 4px are the newest point's radius, which paper cuts at the sheet. */
-  .plot.written {
+  :global(.plot.written) {
     margin: 22px 4px 0 0;
   }
-  .plot.written > :global(.yaxis),
-  .plot.written > :global(svg.pane) {
+  :global(.plot.written > :is(.yaxis, svg.pane)) {
     grid-row: 1;
   }
-  .plot.written > :global(.xyears) {
+  :global(.plot.written > .xyears) {
     grid-row: 2;
   }
   .marks {

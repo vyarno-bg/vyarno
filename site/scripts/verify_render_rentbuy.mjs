@@ -216,7 +216,7 @@ test("the chart reads by keyboard, and says what the year table says", { skip },
     await page.locator(".chart svg.pane").focus();
     await page.keyboard.press("End");
     await page.keyboard.press("ArrowLeft");
-    const read = clean(await page.locator(".chart .readout").innerText());
+    const read = clean(await page.locator(".chart .reads").innerText());
     const nine = rentBuyPanel(asked()).months[9 * 12];
     for (const value of [nine.renterHas, nine.buyerHas]) {
       const figure = clean(euro(value, "bg"));

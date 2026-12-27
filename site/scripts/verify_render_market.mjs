@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
-import { chartsRead, filesOffered } from "./render-figures.mjs";
+import { chartsRead, filesOffered, linesNamed } from "./render-figures.mjs";
 import { marketRentSeries, marketSupply, newestHousing } from "../src/lib/view/market.js";
 import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
 import { PAYLOADS, imotDay } from "../src/lib/payloads.js";
@@ -1088,6 +1088,8 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
   const periods = Object.keys(market.deals.series_by_period).sort();
   const quarter = periods[periods.length - 1].slice(-2);
   const want = periods.filter((p) => p.endsWith(quarter));
+  /** As the mark says them, and with the no-break spaces of a page. */
+  const named = (quarters) => quarters.map((p) => periodMonths(p, "bg"));
 
   await withApp(
     async (page, errors) => {
@@ -1098,7 +1100,7 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
       );
       assert.deepEqual(
         marked,
-        want,
+        named(want),
         "the tinted columns are not the quarters that share the newest reading's place in the " +
           "year. A mark on a chart is a claim about which columns are comparable."
       );
@@ -1138,7 +1140,7 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
       );
       assert.deepEqual(
         marked,
-        want.filter((p) => p !== gapped),
+        named(want.filter((p) => p !== gapped)),
         `with ${gapped} missing from the series, the tint no longer lands on the quarters that ` +
           "share the newest reading's place in the year — so it is counting columns rather than " +
           "reading their periods, which is the mistake the year-on-year arithmetic refuses to make."
@@ -1166,16 +1168,13 @@ test("no period reaches a reader in the notation the pipeline keys it by", { ski
   // screen reader and the other way to an eye, on the page whose smallest
   // promise is that a figure and its period are legible together.
   //
-  // Both surfaces are walked, because they fail separately: a caption is
+  // Every surface is walked, because they fail separately: a caption is
   // rendered by the template and a text alternative is assembled inside a `t()`
   // slot, and the one nobody looks at is the one that goes stale.
   //
-  // **The `<title>` marks are deliberately outside this.** One per point on an
-  // eighty-five-quarter line, they are the browser's own tooltip on a mark a
-  // reader is already pointing at — the terse key is what identifies the point
-  // and there is no sentence around it to read oddly. `docs/testing-strategy.md`
-  // §"What does NOT get a test" is the same call: a rule that would fire on 288
-  // marks to catch nothing a reader reads is a rule that gets relaxed.
+  // The marks' own `<title>`s are read too. They come up under a resting pointer
+  // over the line that says the same point, and «2026-Q3» beside «юли–септември
+  // 2026 г.» is one quarter under two names.
   await withApp(
     async (page, errors) => {
       await openFolds(page);
@@ -1186,8 +1185,7 @@ test("no period reaches a reader in the notation the pipeline keys it by", { ski
         for (const el of main.querySelectorAll("[aria-label]")) {
           out.push(["aria-label", el.getAttribute("aria-label")]);
         }
-        // Rendered text only — an SVG `<title>` is not rendered, so the marks
-        // stay out of this without being filtered by name.
+        for (const el of main.querySelectorAll("svg title")) out.push(["mark", el.textContent]);
         out.push(["visible text", main.innerText]);
         return out;
       });
@@ -1275,41 +1273,10 @@ test("every chart publishes its own numbers, and every mark names itself", { ski
   );
 });
 
-test("every dashed line's key is drawn in its colour, and dashed", { skip }, async () => {
-  // The dash is what tells these lines from the solid one, so a key painted
-  // solid names a line the plot does not draw. `/credit/`'s suite holds its
-  // keys to the same rule, off the same `--key-second`.
+test("a chart of several lines names each beside its own stroke", { skip }, async () => {
   await withApp(async (page, errors) => {
-    const lines = await page.locator("main.market figure.chart").evaluateAll((figs) =>
-      figs.flatMap((fig) =>
-        [
-          [".plot-line.second:not(.third)", ".key.two"],
-          [".plot-line.third", ".key.three"],
-        ].flatMap(([path, key]) => {
-          const line = fig.querySelector(path);
-          if (!line) return [];
-          const style = getComputedStyle(line);
-          return [
-            {
-              where: `${fig.closest("section[id], details.fold")?.id} ${key}`,
-              stroke: style.stroke,
-              dashed: style.strokeDasharray !== "none",
-              keys: [...fig.querySelectorAll(`figcaption ${key}`)].map(
-                (el) => getComputedStyle(el, "::before").backgroundImage
-              ),
-            },
-          ];
-        })
-      )
-    );
-    assert.ok(lines.length >= 7, `${lines.length} dashed lines drawn`);
-    for (const line of lines) {
-      assert.ok(line.dashed, `${line.where}: the line is not dashed`);
-      assert.equal(line.keys.length, 1, `${line.where}: ${line.keys.length} keys name it`);
-      const [key] = line.keys;
-      assert.ok(key.includes(line.stroke), `${line.where}: the key is not ${line.stroke}`);
-      assert.match(key, /rgba\(0, 0, 0, 0\)/, `${line.where}: the key is a solid swatch`);
-    }
+    const charts = await linesNamed(page, "main.market");
+    assert.ok(charts.length >= 6, `${charts.length} charts of several lines`);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/market/");
 });

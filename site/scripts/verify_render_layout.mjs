@@ -1860,14 +1860,14 @@ test("a finger slides along a chart, and up or down it scrolls the page", { skip
   // Real touch events, since the browser is what has to be told which drag is
   // whose: left to itself it takes the sideways one for a swipe, one point is
   // read, and a drag begun near the edge goes back a page.
-  for (const [path, plot, says] of [
-    ["/market/", "#prices .plot", ".readout"],
-    ["/kalendar/", ".lead .plot", ".readout"],
+  for (const [path, chart, says] of [
+    ["/market/", "#prices .plotted", ".reads"],
+    ["/kalendar/", ".lead .plotted", ".reads"],
     ["/inflacia/", ".path .plot", ".tip"],
   ]) {
     await withApp(
       async (page) => {
-        const pane = page.locator(`main ${plot} svg.pane`).first();
+        const pane = page.locator(`main ${chart} svg.pane`).first();
         await pane.evaluate((el) => el.scrollIntoView({ block: "center" }));
         const box = await pane.boundingBox();
         const touch = await page.context().newCDPSession(page);
@@ -1880,7 +1880,7 @@ test("a finger slides along a chart, and up or down it scrolls the page", { skip
           for (let i = 1; i <= 8; i += 1) {
             await send("touchMove", [{ x: from.x + i * dx, y: from.y + i * dy }]);
             await page.waitForTimeout(20);
-            read.push(await page.locator(`main ${plot} ${says}`).first().textContent());
+            read.push(await page.locator(`main ${chart} ${says}`).first().textContent());
           }
           await send("touchEnd", []);
           await page.waitForTimeout(150);
@@ -1897,6 +1897,71 @@ test("a finger slides along a chart, and up or down it scrolls the page", { skip
       },
       path,
       THUMB
+    );
+  }
+});
+
+test("reading a chart moves nothing, whichever point is read", { skip }, async () => {
+  // The line stands between the title and the plot, so one more row in it moves
+  // the plot under the finger that is reading it. Every point of every chart,
+  // since the longest is rarely the newest: «−1,9%» fits where «+14,3%» wraps.
+  for (const [path, width] of [
+    ["/market/", 360],
+    ["/en/market/", 1280],
+    ["/credit/", 320],
+    ["/en/credit/", 1024],
+    ["/how/", 360],
+    ["/en/kalendar/", 390],
+    ["/kalendar/", 1280],
+    ["/market/sofiya/", 360],
+    ["/naem-ili-pokupka/", 360],
+    ["/salary/", 360],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const charts = await page.locator("main .plotted").evaluateAll(async (all) => {
+          for (const fold of document.querySelectorAll("details")) fold.open = true;
+          const drawn = () => new Promise((go) => setTimeout(go));
+          await drawn();
+          const out = [];
+          for (const chart of all) {
+            const pane = chart.querySelector("svg.pane");
+            const line = chart.querySelector(".reads");
+            const press = async (key) => {
+              pane.dispatchEvent(new KeyboardEvent("keydown", { key }));
+              await drawn();
+            };
+            const said = [chart.querySelector(".aloud").textContent];
+            const from = { height: line.offsetHeight, text: line.innerText };
+            const points = pane.querySelectorAll(".plot-hit, .plot-bar").length;
+            const moved = [];
+            await press("Home");
+            for (let i = 0; i < points; i += 1) {
+              if (line.offsetHeight !== from.height) moved.push(line.innerText);
+              if (i === 0) said.push(chart.querySelector(".aloud").textContent);
+              await press("ArrowRight");
+            }
+            await press("Escape");
+            said.push(chart.querySelector(".aloud").textContent);
+            const back = line.innerText === from.text;
+            out.push({ where: chart.closest("[id]")?.id, points, moved, back, said });
+          }
+          return out;
+        });
+        assert.ok(charts.length > 0, `${path} draws no chart`);
+        for (const { where, points, moved, back, said } of charts) {
+          const at = `${path} #${where} at ${width}px`;
+          assert.ok(points > 1, `${at}: ${points} points`);
+          assert.deepEqual(moved, [], `${at}: another height on these readings`);
+          assert.ok(back, `${at}: Escape does not bring the reading at rest back`);
+          // Heard when the reader moves it, and never of its own accord.
+          assert.deepEqual([said[0], said[2]], ["", ""], `${at}: says «${said}» at rest`);
+          assert.ok(said[1].length > 0, `${at}: a move is not heard`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width, height: 900 } }
     );
   }
 });

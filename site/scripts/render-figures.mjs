@@ -15,24 +15,33 @@ import { REUSE } from "../src/lib/reuse.js";
  * under them, and lets go on Escape.
  *
  * A `<title>` is the browser's tooltip and nothing else: no finger and no
- * keyboard reaches it. `readout.js` puts the same period and figure in one
- * line over the plot. Measured on the mark's own centre, so a readout naming
- * the neighbouring point is red, and on its `<title>`, so the figure is the
- * one the mark was drawn for.
+ * keyboard reaches it. A series says the same period and figure in the line
+ * over its plot, which goes back to the point it rested on, and a ranking in a
+ * box over it, which goes away. Measured on the mark's own centre, so a reading
+ * naming the neighbouring point is red, and on its `<title>`, so the figure is
+ * the one the mark was drawn for.
  *
  * @param {import("playwright").Page} page
  * @param {{main: string, width: number, charts: number}} at
  *        the page's `main` selector, the viewport width and how many charts it draws
  */
 export async function chartsRead(page, { main, width, charts }) {
-  const valueOf = async (mark) => (await mark.locator("title").textContent()).split(": ")[1];
+  /** Whether a reading has every figure of a mark's title, which lists them on one line. */
+  const says = async (read, mark) =>
+    (await mark.locator("title").textContent())
+      .split(": ")[1]
+      .split(", ")
+      .every((figure) => read.includes(figure));
   const plots = page.locator(`${main} figure.chart .plot`);
   const n = await plots.count();
   assert.ok(n >= charts, `${n} charts to read`);
   for (let k = 0; k < n; k += 1) {
     const plot = plots.nth(k);
     const pane = plot.locator("svg.pane");
-    const box = plot.locator("p.readout");
+    const over = plot.locator("xpath=parent::*[contains(@class, 'plotted')]");
+    const line = (await over.count()) === 1;
+    const box = line ? over.locator("p.reads") : plot.locator("p.readout");
+    const rest = line ? await box.innerText() : "";
     const marks = pane.locator("rect.plot-bar, rect.plot-hit");
     const count = await marks.count();
     const j = Math.floor(count / 3);
@@ -44,8 +53,8 @@ export async function chartsRead(page, { main, width, charts }) {
     await assert.doesNotReject(box.waitFor({ state: "visible", timeout: 2000 }), `chart ${k}`);
     const read = await box.innerText();
     assert.ok(
-      read.includes(await valueOf(marks.nth(j))),
-      `chart ${k}: the pointer is on mark ${j} and the readout says «${read}»`
+      await says(read, marks.nth(j)),
+      `chart ${k}: the pointer is on mark ${j} and the reading says «${read}»`
     );
     assert.doesNotMatch(read, /\b\d{4}-(Q\d|\d{2})\b/, `chart ${k} reads «${read}»`);
     assert.equal(await pane.locator(".is-read").count(), 1, `chart ${k} marks one point`);
@@ -53,21 +62,75 @@ export async function chartsRead(page, { main, width, charts }) {
     await page.mouse.move(0, 0);
     await pane.focus();
     await page.keyboard.press("End");
-    assert.ok((await box.innerText()).includes(await valueOf(marks.nth(count - 1))));
+    assert.ok(await says(await box.innerText(), marks.nth(count - 1)));
     await page.keyboard.press("ArrowLeft");
     assert.ok(
-      (await box.innerText()).includes(await valueOf(marks.nth(count - 2))),
+      await says(await box.innerText(), marks.nth(count - 2)),
       `chart ${k}: one step left reads «${await box.innerText()}»`
     );
     await page.keyboard.press("Home");
-    assert.ok((await box.innerText()).includes(await valueOf(marks.nth(0))));
-    // The box sits over the plot, so at either end it may not push a
+    assert.ok(await says(await box.innerText(), marks.nth(0)));
+    // A box sits over the plot, so at either end it may not push a
     // phone's page sideways.
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(wide <= width, `chart ${k} at ${width}px scrolls the page to ${wide}px`);
     await page.keyboard.press("Escape");
-    assert.equal(await box.isVisible(), false, `chart ${k} keeps its readout after Escape`);
+    if (line) assert.equal(await box.innerText(), rest, `chart ${k} stays on a point left behind`);
+    else assert.equal(await box.isVisible(), false, `chart ${k} keeps its box after Escape`);
   }
+}
+
+/**
+ * Where a plot draws several lines, the line over it names each beside a stroke
+ * of that line's own colour and dash.
+ *
+ * The stroke is the only key there is: one in another colour names a line the
+ * plot does not draw, and a solid one beside a dashed line names its neighbour.
+ *
+ * @param {import("playwright").Page} page
+ * @param {string} main  the page's `main` selector
+ * @returns {Promise<{where: string, names: string[]}[]>} the charts with several lines
+ */
+export async function linesNamed(page, main) {
+  const charts = await page.locator(`${main} .plotted`).evaluateAll((els) =>
+    els
+      .map((el) => ({
+        where: el.closest("section[id], details.fold")?.id ?? el.closest("[id]")?.id,
+        lines: [...el.querySelectorAll(".plot-line:not(.carried)")].map((line) => {
+          const { stroke, strokeDasharray } = getComputedStyle(line);
+          return { stroke, dashed: strokeDasharray !== "none" };
+        }),
+        names: [...el.querySelectorAll(".reads .val")].map((val) => {
+          const key = val.querySelector(".stroke");
+          const { backgroundColor, backgroundImage } = key ? getComputedStyle(key) : {};
+          return {
+            text: val.textContent.replace(/\s+/g, " ").trim(),
+            backgroundColor,
+            backgroundImage,
+          };
+        }),
+      }))
+      .filter((chart) => chart.lines.length > 1)
+  );
+  for (const { where, lines, names } of charts) {
+    assert.equal(
+      names.length,
+      lines.length,
+      `#${where}: ${names.length} names, ${lines.length} lines`
+    );
+    for (const { stroke, dashed } of lines) {
+      const own = names.filter(({ backgroundColor, backgroundImage }) =>
+        dashed
+          ? backgroundImage.includes(stroke) && backgroundImage.includes("rgba(0, 0, 0, 0)")
+          : backgroundColor === stroke && backgroundImage === "none"
+      );
+      assert.equal(own.length, 1, `#${where}: ${own.length} names are drawn as ${stroke}`);
+    }
+    for (const { text } of names) {
+      assert.match(text, /^\p{L}.*\s(—|[−+]?\d[\s\S]*)$/u, `#${where} names a line «${text}»`);
+    }
+  }
+  return charts.map(({ where, names }) => ({ where, names: names.map((n) => n.text) }));
 }
 
 /** One CSV line's fields, quotes undone (RFC 4180). */

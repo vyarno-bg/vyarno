@@ -60,7 +60,7 @@
   } from "./lib/format.js";
   import { direction } from "./lib/words.js";
   import { hitW, hitX, niceTicks, pathOf, plotY, tickAt } from "./lib/plot.js";
-  import { readout } from "./lib/readout.js";
+  import Plot from "./lib/Plot.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
 
@@ -307,11 +307,19 @@
   });
   const readYear = (i) => {
     const row = chart.yearly[i];
-    return [
-      i === 0 ? t(COPY.rbReadNow, $lang) : t(COPY.rbReadAt, $lang, { n: i }),
-      `${t(COPY.rbLineRent, $lang)} ${euro(row.renterHas, $lang)}`,
-      `${t(COPY.rbLineBuy, $lang)} ${euro(row.buyerHas, $lang)}`,
-    ].join(" · ");
+    const line = (key, cls, value) => ({
+      name: t(key, $lang),
+      cls,
+      text: euro(value, $lang),
+      y: tickAt(value, chart.axis),
+    });
+    return {
+      when: i === 0 ? t(COPY.rbReadNow, $lang) : t(COPY.rbReadAt, $lang, { n: i }),
+      values: [
+        line(COPY.rbLineRent, "rent", row.renterHas),
+        line(COPY.rbLineBuy, "buy", row.buyerHas),
+      ],
+    };
   };
 </script>
 
@@ -650,15 +658,7 @@
 
             <figure class="chart">
               <p class="point" id="rbChartK">{t(COPY.rbChartK, $lang)}</p>
-              <div
-                class="plot"
-                use:readout={{
-                  n: chart.yearly.length,
-                  start: shown.years,
-                  text: readYear,
-                  hint: t(COPY.readoutHint, $lang),
-                }}
-              >
+              <Plot n={chart.yearly.length} start={shown.years} read={readYear}>
                 <div class="yaxis" aria-hidden="true">
                   {#each chart.axis.values as v (v)}
                     <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">
@@ -746,7 +746,7 @@
                     </span>
                   {/each}
                 </div>
-              </div>
+              </Plot>
               <p class="xname" aria-hidden="true">{t(COPY.rbChartX, $lang)}</p>
             </figure>
           </div>
@@ -1562,7 +1562,7 @@
   .two-paths thead .rent::before {
     height: 3px;
     border: 0;
-    background: var(--key-second);
+    background: repeating-linear-gradient(90deg, var(--series-2) 0 5px, transparent 5px 8px);
   }
   .two-paths .has td {
     padding-left: 18px;
@@ -1585,7 +1585,7 @@
     margin: 0;
   }
   .point {
-    margin: 0 0 22px;
+    margin: 0 0 8px;
     font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--ink);
@@ -1602,20 +1602,16 @@
   /* Neither line in a colour that judges: green is "good" on this site and red
      "costs you", and the page takes no side. The dash and the name tell them
      apart where the hue does not. */
-  .plot-line.buy {
-    stroke: var(--ink);
+  .plot-line {
     stroke-width: 2.5;
   }
-  .plot-line.rent {
-    stroke: var(--series-2);
-    stroke-width: 2.5;
-    stroke-dasharray: 6 4;
+  :global(:is(.plot-line, .plot-last, .dot, .stroke).buy) {
+    --mark: var(--ink);
   }
-  .plot-last.buy {
-    fill: var(--ink);
-  }
-  .plot-last.rent {
-    fill: var(--series-2);
+  :global(:is(.plot-line, .plot-last, .dot, .stroke).rent) {
+    --mark: var(--series-2);
+    --dash: 6 4;
+    --painted: repeating-linear-gradient(90deg, var(--mark) 0 5px, transparent 5px 8px);
   }
   .meet {
     fill: var(--surface);

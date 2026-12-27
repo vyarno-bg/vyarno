@@ -168,11 +168,13 @@ export function visitsPage(answer) {
   };
 }
 
-/** One column in words: what the readout and the table print. */
-export function columnSays(day, lang) {
+/** One column as the line over the chart reads it (`lib/Plot.svelte`). */
+export function columnRead(day, lang) {
   const when = dayInWords(day.day, lang);
-  if (day.people === null) return `${when}: ${t(COPY.visitsGap, lang)}`;
-  const opened = t(COPY.visitsOpened, lang, { n: integer(day.opened, lang) });
-  const until = day.running ? `${t(COPY.visitsTodayShort, lang)}, ${clockInSofia(day.at)}` : when;
-  return `${until}: ${people(day, lang)}. ${opened}`;
+  if (day.people === null) return { when, values: [{ text: t(COPY.visitsGap, lang) }] };
+  return {
+    when: day.running ? `${t(COPY.visitsTodayShort, lang)}, ${clockInSofia(day.at)}` : when,
+    values: [{ text: people(day, lang) }],
+    aside: t(COPY.visitsOpened, lang, { n: integer(day.opened, lang) }),
+  };
 }

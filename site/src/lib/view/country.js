@@ -31,6 +31,7 @@ import {
 } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
 import { SECTOR_TOTAL_KEY } from "./payroll.js";
+import { yearBefore } from "./reading.js";
 import { cityRow, payIsPreliminary, regionQuarter } from "./region.js";
 
 /**
@@ -580,7 +581,8 @@ export function datasetIds(...names) {
  *
  * The year still running has no December, so `open` is Eurostat's own rate for
  * its newest month: twelve months like every other column, and the figure in the
- * news. `drawn` is the chart, that column on the end of the years.
+ * news, with the same month's a year before in `yearAgo`. `drawn` is the chart,
+ * that column on the end of the years.
  *
  * @param {{index_by_year?: Record<string, number>, api_url_index?: string,
  *          source_url?: string}|null} payload  data.hicpHeadline
@@ -592,7 +594,7 @@ export function datasetIds(...names) {
  *            latest: object, from: string, to: string,
  *            index: Array<{period: string, value: number}>, apiUrl: string|null,
  *            open: {period: string, value: number, month: string, from: string,
- *                   apiUrl: string|null}|null,
+ *                   yearAgo: number|null, apiUrl: string|null}|null,
  *            drawn: {points: Array<object>, min: number, max: number},
  *            sourceUrl: string|null, datasets: string, base: number|null}|null}
  *            null below two years; `base` is the year the index is 100 in
@@ -619,6 +621,7 @@ export function inflationByYear(payload) {
           value: rate,
           month,
           from: yearBefore(month),
+          yearAgo: payload?.rate_by_period?.[yearBefore(month) ?? ""] ?? null,
           apiUrl: payload?.api_url ?? null,
         }
       : null;
@@ -664,17 +667,6 @@ export function pricesSinceEuro(payload) {
     sourceUrl: payload.source_url ?? null,
   };
 }
-
-/**
- * The same month or quarter a year before `period`, as the payload keys it.
- *
- * @param {string} period  "YYYY-MM" or "YYYY-Qn"
- * @returns {string|null}
- */
-const yearBefore = (period) => {
-  const match = /^(\d{4})(-(?:\d{2}|Q[1-4]))$/.exec(period ?? "");
-  return match ? `${Number(match[1]) - 1}${match[2]}` : null;
-};
 
 /**
  * What `/how/` answers with: which published field feeds its opening sentence

@@ -8,11 +8,11 @@
   `title` over the plot among them where nothing beside it says what is drawn.
 -->
 <script>
-  import { COPY, t } from "./content.js";
   import { columnW, columnX, hitW, hitX, pathOf, plotY, yearTicks } from "./plot.js";
-  import { readout } from "./readout.js";
+  import Plot from "./Plot.svelte";
   import { lang } from "./stores.js";
   import { axisOf, forPeriod, unitText } from "./view/calendar.js";
+  import { readingAt } from "./view/reading.js";
 
   const { series, title: over = "", w, h, years, thin = false, aria } = $props();
 
@@ -22,22 +22,24 @@
   const line = $derived(pathOf({ ...series, ...axis }, w, h));
   const zero = $derived(plotY(0, axis, h));
 
-  const reading = (point) =>
-    `${forPeriod(point.period, $lang)}: ${unitText(point.value, series.unit, $lang)}`;
+  const show = (value) => unitText(value, series.unit, $lang);
+  const reading = (point) => `${forPeriod(point.period, $lang)}: ${show(point.value)}`;
 </script>
 
 {#snippet title(point)}<title>{reading(point)}</title>{/snippet}
 
 <div class="chart">
   {#if over}<p class="ctitle">{over}</p>{/if}
-  <div
-    class="plot"
-    use:readout={{
-      n,
-      text: (i) => reading(series.points[i]),
-      kind: columns ? "column" : "line",
-      hint: t(COPY.readoutHint, $lang),
-    }}
+  <Plot
+    {n}
+    kind={columns ? "column" : "line"}
+    read={(i) =>
+      readingAt(i, {
+        lines: [{ points: series.points, breaks: series.breaks }],
+        axis,
+        show,
+        lang: $lang,
+      })}
   >
     <div class="yaxis" aria-hidden="true">
       {#each axis.ticks as tick (tick.value)}
@@ -89,7 +91,7 @@
         </span>
       {/each}
     </div>
-  </div>
+  </Plot>
 </div>
 
 <style>

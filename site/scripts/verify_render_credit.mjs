@@ -17,6 +17,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { linesNamed } from "./render-figures.mjs";
 import { published } from "./published-payload.mjs";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
@@ -216,93 +217,18 @@ test("every axis label on the page is the gridline it sits on", { skip }, async 
   }, "/credit/");
 });
 
-test("the three prices are drawn as three lines under a legend of three", { skip }, async () => {
-  // The reading is the gap between them, so a legend naming a line the plot
-  // does not draw — or a line the legend does not name — is worse than no
-  // chart: a reader cannot tell which of the three they are looking at.
+test("a chart of several lines names each beside its own stroke", { skip }, async () => {
   await withApp(async (page, errors) => {
-    const chart = page.locator("main.credit #other .chart");
-    assert.equal(await chart.locator(".plot-line").count(), 3, "the price chart drew three lines");
-    const keys = await chart
-      .locator("figcaption .key")
-      .evaluateAll((els) => els.map((el) => el.textContent.trim()));
-    assert.equal(keys.length, 3, `the legend names ${keys.length} lines`);
-    assert.ok(
-      keys.every((key) => key.length > 0),
-      "a legend key rendered blank, which is what a missing translation looks like"
-    );
-    // Three distinct strokes, so which line is which can be read off the plot
-    // rather than guessed from where it sits. The mortgage takes `.floor` and
-    // never `.total`: that class fades to 55% and the home-loan line lies on
-    // the zero rule, where a faded hairline is §8's opening claim rendered
-    // invisible on a phone.
-    assert.equal(await chart.locator(".plot-line.floor").count(), 1);
-    assert.equal(await chart.locator(".plot-line.second").count(), 1);
-    assert.equal(await chart.locator(".plot-line.total").count(), 0);
-    assert.deepEqual(errors, [], errors.join(" | "));
-  }, "/credit/");
-});
-
-test(
-  "the company and home rates are drawn as two lines under a legend of two",
-  { skip },
-  async () => {
-    // §9's whole reading is one line against the other, so a section that
-    // rendered its figures and dropped its chart says nothing — and the count of
-    // `.stat` blocks the suite already checks would not move enough to notice.
-    await withApp(async (page, errors) => {
-      const chart = page.locator("main.credit #business .chart");
-      assert.equal(await chart.locator(".plot-line").count(), 2, "the spread chart drew two lines");
-      // The dashed second stroke is the company's, so which line is which is read
-      // off the plot rather than off the order they were drawn in. The same
-      // assignment §10 gives the same two actors one section below, because a
-      // reader who has learnt the pair here should not have to learn it twice.
-      assert.equal(await chart.locator(".plot-line.second").count(), 1);
-      const keys = await chart
-        .locator("figcaption .key")
-        .evaluateAll((els) => els.map((el) => el.textContent.trim()));
-      assert.deepEqual(
-        keys.length,
-        2,
-        `the legend names ${keys.length} lines over a plot that draws two`
-      );
-      assert.ok(
-        keys.every((key) => key.length > 0),
-        "a legend key rendered blank, which is what a missing translation looks like"
-      );
-      assert.deepEqual(errors, [], errors.join(" | "));
-    }, "/credit/");
-  }
-);
-
-test("every dashed line's key is drawn in its colour, and dashed", { skip }, async () => {
-  // The key is the only way to tell the dashed line from the solid ones, so a
-  // key in another colour names a line the plot does not draw. Five charts on
-  // the page draw one, each under a legend whose `.consumer` key names it.
-  await withApp(async (page, errors) => {
-    const charts = await page
-      .locator("main.credit .chart:has(.plot-line.second)")
-      .evaluateAll((els) =>
-        els.map((chart) => {
-          const line = getComputedStyle(chart.querySelector(".plot-line.second"));
-          return {
-            where: chart.closest("section[id]")?.id,
-            stroke: line.stroke,
-            dashed: line.strokeDasharray !== "none",
-            keys: [...chart.querySelectorAll("figcaption .key.consumer")].map(
-              (key) => getComputedStyle(key, "::before").backgroundImage
-            ),
-          };
-        })
-      );
-    assert.ok(charts.length >= 5, `${charts.length} charts draw a dashed line`);
-    for (const chart of charts) {
-      assert.ok(chart.dashed, `${chart.where}: the second line is not dashed`);
-      assert.equal(chart.keys.length, 1, `${chart.where}: ${chart.keys.length} keys name it`);
-      const [key] = chart.keys;
-      assert.ok(key.includes(chart.stroke), `${chart.where}: the key is not ${chart.stroke}`);
-      assert.match(key, /rgba\(0, 0, 0, 0\)/, `${chart.where}: the key is a solid rule`);
-    }
+    const charts = await linesNamed(page, "main.credit");
+    const drawn = Object.fromEntries(charts.map(({ where, names }) => [where, names.length]));
+    // What is compared in each: three prices of a loan, a home's rate against a
+    // company's, the debt in two parts, savings against it, and who pays late.
+    assert.deepEqual(drawn, { other: 3, owed: 3, savings: 2, business: 2, arrears: 2 });
+    // The home loan lies near the zero rule, where the faded stroke of a sum
+    // behind its parts would not be seen on a phone.
+    const other = page.locator("main.credit #other .chart");
+    assert.equal(await other.locator(".plot-line.floor").count(), 1);
+    assert.equal(await other.locator(".plot-line.total").count(), 0);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
@@ -536,9 +462,9 @@ test("the loan calculator answers at the published rate, line by line", { skip }
     assert.equal(await pane.locator(".plot-bar").count(), 25);
     await pane.focus();
     await page.keyboard.press("End");
-    assert.match(await page.locator(".split-fig .readout").innerText(), /Година 25:/);
+    assert.match(await page.locator(".split-fig .reads").innerText(), /^година 25\b/);
     await page.keyboard.press("Home");
-    assert.match(await page.locator(".split-fig .readout").innerText(), /Година 1:/);
+    assert.match(await page.locator(".split-fig .reads").innerText(), /^година 1\b/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

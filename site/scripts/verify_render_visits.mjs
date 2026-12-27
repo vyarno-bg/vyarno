@@ -234,9 +234,13 @@ test("/posetiteli/ prints the counter's numbers, on a phone and a desktop", { sk
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth
         );
         assert.ok(wide <= 0, `${path} is ${wide}px wider than a ${width}px screen`);
+        // The line over the columns says yesterday, the last day that is whole, and
+        // a step back from it is the day before.
+        const reads = page.locator("main .reads");
+        assert.match(await reads.innerText(), /412/);
         await page.locator("main svg.pane").focus();
         await page.keyboard.press("ArrowLeft");
-        assert.match(await page.locator("main .readout").innerText(), /412/);
+        assert.match(await reads.innerText(), /\b1 (човек|person)/);
         assert.deepEqual(errors, []);
       },
       path,

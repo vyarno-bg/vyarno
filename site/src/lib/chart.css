@@ -52,8 +52,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   align-items: stretch;
-  /* What `readout.js` places its box and its rule against. */
+  /* What the point being read is placed against, and what keeps its rule, drawn
+     behind the marks, in front of the page. */
   position: relative;
+  isolation: isolate;
 }
 
 /* The third column is opt-in rather than always declared: `auto` over an empty
@@ -108,20 +110,6 @@
   color: var(--ink);
 }
 
-/* Named at its ends, the chart needs no key for its lines; with no room at the
-   ends, on a phone or in a desk's column of words, the key does the naming and
-   carries the figures. */
-@media (min-width: 761px) {
-  .chart.named .key.line,
-  .chart:not(.side) .key .now {
-    display: none;
-  }
-}
-.chart .key .now {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: var(--ink);
-}
 .side .plot.labelled {
   grid-template-columns: auto minmax(0, 1fr);
 }
@@ -237,30 +225,39 @@
   gap: 4px 14px;
 }
 
-.plot-line {
-  fill: none;
-  stroke: var(--real);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  /* Two pixels on a phone too, where the drawing is scaled down. */
-  vector-effect: non-scaling-stroke;
+/* What a line is drawn in, wherever it is drawn: the line, the mark on its
+   newest reading, the dot on the one being read and the stroke beside its name.
+   Set in one place, so none of the four can name a line that is not there. */
+:is(.plot-line, .plot-last, .dot, .stroke) {
+  --mark: var(--real);
 }
-
 /* The second series on a shared scale: the ink blue, dashed. Neither the real
    accent nor the erode one, because both mean something here — «your number is
    the good one» and «this costs you» — so a neutral measurement drawn in either
    says which one is the bad news. `tokens.css#--series-2` carries the
    measurements and why the neutral ink it replaces was not separable enough to
    be the only cue. */
-.plot-line.second {
-  stroke: var(--series-2);
-  stroke-dasharray: 5 3;
+:is(.plot-line, .plot-last, .dot, .stroke).second {
+  --mark: var(--series-2);
+  --dash: 5 3;
+  --painted: repeating-linear-gradient(90deg, var(--mark) 0 5px, transparent 5px 8px);
 }
-/* Its key's paint, for every legend that names it: the same colour and dash,
-   painted, since a dashed border draws its dashes at the browser's own length.
-   A property rather than a rule, so each page's swatch keeps its own shape. */
-:root {
-  --key-second: repeating-linear-gradient(90deg, var(--series-2) 0 5px, transparent 5px 8px);
+/* The third line is context for the two above it, so it takes the quiet ink and
+   a dot pattern they do not use. */
+:is(.plot-line, .plot-last, .dot, .stroke).third {
+  --mark: var(--muted);
+  --dash: 1.5 3.5;
+  --painted: repeating-linear-gradient(90deg, var(--mark) 0 1.5px, transparent 1.5px 5px);
+}
+
+.plot-line {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-dasharray: var(--dash, none);
+  /* Two pixels on a phone too, where the drawing is scaled down. */
+  vector-effect: non-scaling-stroke;
 }
 
 /* Today, on a page every figure of which is the newest reading.
@@ -271,12 +268,9 @@
    what a bare filled circle at this stroke width looks like. */
 .plot-last {
   r: 3.4;
-  fill: var(--real);
+  fill: var(--mark);
   stroke: var(--paper);
   stroke-width: 1.6;
-}
-.plot-last.second {
-  fill: var(--series-2);
 }
 /* A reading of ours past the publisher's last one: the stretch to it dotted and
    its point hollow, so nobody takes it for a figure Eurostat have printed. */
@@ -285,12 +279,9 @@
 }
 .plot-last.carried {
   fill: var(--paper);
-  stroke: var(--real);
+  stroke: var(--mark);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-}
-.plot-last.second.carried {
-  stroke: var(--series-2);
 }
 
 /* The hit target over each point of a line. It carries the `<title>` a pointer
@@ -311,10 +302,110 @@
   }
 }
 
-/* The point `readout.js` is reading: the line drawn down through it, the figure
-   in a box over the plot. Over it rather than in the flow, so a box that comes
-   and goes under a finger moves nothing on the page; never wider than the
-   plot, so a long reading wraps rather than scrolling a phone sideways. */
+/* The line over a plot that reads one of its points (`Plot.svelte`): the period
+   over the figures in a narrow box, all in one row in a wide one. It breaks
+   between two figures, and inside one only where that alone is wider than a
+   phone, which 200% text makes of some. */
+.plotted {
+  position: relative;
+  container-type: inline-size;
+}
+.reads {
+  --row: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 14px;
+  max-width: none;
+  margin: 0 0 10px;
+  font-size: var(--fs-small);
+  line-height: var(--row);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.reads .when {
+  flex-basis: 100%;
+  font-weight: 600;
+  color: var(--ink);
+}
+.reads b {
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+}
+@container (min-width: 30rem) {
+  .reads .when {
+    flex: none;
+  }
+}
+/* A part as wide as its longest text at any point, which stands under it with no
+   height, so the rows break in the same places whichever point is read. */
+.reads .hold {
+  display: inline-flex;
+  flex-direction: column;
+}
+.reads .hold::after {
+  content: attr(data-room);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+/* A line's own stroke, beside its name. */
+.stroke {
+  display: inline-block;
+  width: 16px;
+  height: 3px;
+  margin-right: 5px;
+  vertical-align: 0.25em;
+  background: var(--painted, var(--mark));
+}
+/* What a screen reader hears when the reader moves, and no eye sees. */
+.aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Over the pane's own cell, so a share of it is a share of the plot. */
+.plot > .reading {
+  position: absolute;
+  inset: 0;
+  grid-area: 1 / 2 / 2 / 3;
+  pointer-events: none;
+}
+.reading .rule {
+  position: absolute;
+  inset-block: 0;
+  z-index: -1;
+  border-left: 1px solid var(--muted);
+}
+.reading .dot {
+  position: absolute;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 1.6px solid var(--paper);
+  border-radius: 50%;
+  background: var(--mark);
+  transform: translate(-50%, -50%);
+}
+.reading .dot.hollow {
+  border: 2px solid var(--mark);
+  background: var(--paper);
+}
+/* While another point is read, the newest one's mark steps back. */
+.plot.moved .plot-last {
+  opacity: 0.35;
+}
+
+/* The same point read in a box over the plot: a ranking's, under its row, and
+   the two pay curves' (`readout.js`). Over it rather than in the flow, so a box
+   that comes and goes under a finger moves nothing on the page; never wider than
+   the plot, so a long reading wraps rather than scrolling a phone sideways. */
 .readout {
   position: absolute;
   top: 0;
@@ -342,7 +433,7 @@
 .readout-rule[hidden] {
   display: none;
 }
-.chart .plot-bar.is-read {
+.chart .plot .plot-bar.is-read {
   fill: var(--real-ink);
   opacity: 1;
 }

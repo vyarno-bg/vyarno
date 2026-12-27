@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 
 import {
   clockInSofia,
-  columnSays,
+  columnRead,
   footerLine,
   outOf100,
   people,
@@ -89,12 +89,18 @@ test("a day not counted in full is «поне», and is left out of the average"
   assert.equal(young.summary.average, null, "one whole day is called an average");
 });
 
+/** A column's reading as one sentence. */
+const said = (column) => {
+  const { when, values, aside } = columnRead(column, "bg");
+  return `${when}: ${values.map((v) => v.text).join(" ")}${aside ? `. ${aside}` : ""}`;
+};
+
 test("a day with no count is a gap that says so, never a zero", () => {
   const page = visitsPage(answer([day(4, 100), day(1, 250)]));
   const at = page.drawn.findIndex((column) => column.day === "2026-12-20");
   assert.equal(page.drawn[at].people, null);
-  assert.equal(columnSays(page.drawn[at], "bg"), "20 декември: не е броено");
-  assert.equal(columnSays(day(2, 0), "bg"), "20 декември: 0 души. Отворени страници: 0");
+  assert.equal(said(page.drawn[at]), "20 декември: не е броено");
+  assert.equal(said(day(2, 0)), "20 декември: 0 души. Отворени страници: 0");
 });
 
 test("the columns run to today, and today is marked as still running", () => {
@@ -105,10 +111,7 @@ test("the columns run to today, and today is marked as still running", () => {
   assert.equal(full.drawn[0].day, dayFrom(TODAY, -DAYS_SHOWN));
   assert.equal(full.drawn.at(-1).running, true);
   assert.equal(full.drawn.filter((column) => column.running).length, 1);
-  assert.equal(
-    columnSays(full.drawn.at(-1), "bg"),
-    "днес, 14:30: 187 души. Отворени страници: 420"
-  );
+  assert.equal(said(full.drawn.at(-1)), "днес, 14:30: 187 души. Отворени страници: 420");
   // Three days old, it still draws two weeks, or three columns fill the plot.
   assert.equal(visitsPage(answer([day(2, 5), day(1, 9)])).drawn.length, 14);
   // Older than the window, it draws the window and no more.

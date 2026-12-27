@@ -979,6 +979,7 @@ test("the year still running is drawn by its newest month, and no year's figure 
     value: 6,
     month: "2026-11",
     from: "2025-11",
+    yearAgo: null,
     apiUrl: "x",
   });
   assert.equal(years.drawn.points.at(-1), years.open);
@@ -987,6 +988,9 @@ test("the year still running is drawn by its newest month, and no year's figure 
   assert.equal(years.to, "2025");
   assert.equal(years.points.length, 2);
   assert.ok(near(years.peak.value, 100 * (105 / 102 - 1), 1e-9));
+  // Its year before is the same month's rate and not last December's column.
+  const rate_by_period = { "2025-11": 3.7, "2025-12": 3.5, "2026-11": 6 };
+  assert.equal(inflationByYear({ ...payload, rate_by_period }).open.yearAgo, 3.7);
   // Once December's index is out the year is a year like the others.
   const closed = { ...payload, index_by_year: { ...index_by_year, 2026: 111 } };
   assert.equal(inflationByYear({ ...closed, ref_period: "2026-12" }).open, null);
