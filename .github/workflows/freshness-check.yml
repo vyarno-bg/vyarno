@@ -16,7 +16,7 @@
 # the table and carries the argument; `test_cli_dispatch.py` holds this file to
 # it. The alert is a week past the cadence, since releases do not come a cadence
 # apart (`view/freshness.js#alertAfterDays`), and ahead of the banner a reader
-# sees at 1.5 times it. `city_price` has a line of its own, a month: имот.bg
+# sees at 1.5 times it. `city_price` has a line of its own, 28 days: имот.bg
 # answers a datacenter IP with a 403, so a person reads it from an ordinary
 # connection, and this check is the only thing that asks whether they have.
 #

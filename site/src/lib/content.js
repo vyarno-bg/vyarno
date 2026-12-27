@@ -526,8 +526,8 @@ export const COPY = {
     en: "changed by law, usually from this day",
   },
   calWhyCityPrice: {
-    bg: "обновяваме ги ръчно, горе-долу веднъж на три месеца",
-    en: "we update them by hand, about every three months",
+    bg: "обновяваме ги ръчно, веднъж месечно",
+    en: "we update them by hand, once a month",
   },
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
