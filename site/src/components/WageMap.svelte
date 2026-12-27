@@ -3,8 +3,8 @@
    * НСИ's average gross wage in each област, on the map.
    *
    * The fill is honest here in a way it cannot be for a price: the figure is the
-   * whole област's. A tap goes to the town's row on `/market/`, which divides a
-   * home's price there by this same pay, so the hint says that is what opens.
+   * whole област's. What a press opens divides a home's price in the town by this
+   * same pay, so the hint says so.
    * The line under it carries НСИ's link, so nothing is sourced twice.
    */
   import BulgariaMap from "../lib/BulgariaMap.svelte";
@@ -34,8 +34,8 @@
       )}
       hint={t(
         {
-          bg: "Натисни някоя област и виж колко годишни заплати струва едно жилище там.",
-          en: "Press a region to see how many years of pay a home there costs.",
+          bg: "Натисни област и виж колко годишни заплати струва жилище там.",
+          en: "Press a region for the years of pay a home there costs.",
         },
         $lang
       )}

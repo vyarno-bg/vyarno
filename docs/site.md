@@ -136,7 +136,7 @@ site/
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
 │   ├── newest.mjs             # the three newest, for the line over the calculator, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
-│   ├── priced-towns.mjs       # the towns /salary/'s map links to a row of, at build
+│   ├── priced-towns.mjs       # the towns /salary/'s map links to the page of, at build
 │   ├── copy-per-module.mjs    # each module's own COPY names, at build
 │   ├── near.mjs               # the float comparator, and the tolerance it carries
 │   ├── verify_net_salary.mjs      # gross ↔ net payroll pair
@@ -548,8 +548,8 @@ gzipped for one number each. `virtual:newest` is three of the same cards' figure
 `virtual:loan-example` is the average home sold
 (`scripts/loan-example.mjs`), one price out of the 23 KB of
 `house_market.json`, for the worked example `/credit/` opens on.
-`virtual:priced-towns` is the towns with a row on `/market/`
-(`scripts/priced-towns.mjs`), so `/salary/`'s map links to no row that is not
+`virtual:priced-towns` is the towns with a page of their own
+(`scripts/priced-towns.mjs`), so `/salary/`'s map links to none that is not
 there. Built in, they are never older than the deploy, and since the prerender
 compiles through this file too, the served page and the bundle that replaces it
 carry the same ones.

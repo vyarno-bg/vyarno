@@ -195,6 +195,7 @@
         rows={page.rows}
         towns
         marked={page.mine ? mine : ""}
+        pick={(code) => region.set(code)}
         label={t(
           {
             bg: "Карта: за колко квадратни метра стигат {e} по областни градове",
@@ -205,8 +206,8 @@
         )}
         hint={t(
           {
-            bg: "Числата са квадратни метри в областния град. Натисни своя, за да видиш всичко за него.",
-            en: "Square metres in each regional capital. Press yours to see everything about it.",
+            bg: "Числата са квадратни метри в областния град. Натисни своя.",
+            en: "Square metres in each regional capital. Press yours.",
           },
           $lang
         )}

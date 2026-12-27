@@ -1,10 +1,10 @@
 /**
- * The towns `/market/`'s table has a row for, read off the committed data.
+ * The towns with a price, and so a page of their own, off the committed data.
  *
  * Built into the page as `virtual:priced-towns` (`vite.config.js`): `/salary/`
- * links each област on its map to that row, and fetching every city's prices to
- * learn which rows are there would be 11 KB gzipped for a list of names. A town
- * имот.bg stops listing leaves the table, and its link with it.
+ * links each област on its map to that page, and fetching every city's prices to
+ * learn which there are would be 11 KB gzipped for a list of names. A town
+ * имот.bg stops listing loses its page, and the link with it.
  *
  * The filename carries no `verify_` prefix: nothing here is a test.
  */
