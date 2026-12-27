@@ -4771,6 +4771,10 @@ export const COPY = {
   dealValuationK: { bg: "Данъчна оценка", en: "Tax valuation" },
   dealTransferK: { bg: "Местен данък", en: "Municipal transfer tax" },
   dealCommissionK: { bg: "Комисиона на брокера", en: "Broker's commission" },
+  dealCommissionHint: {
+    bg: "пише в договора ти с него",
+    en: "it is in your contract with them",
+  },
   dealNetK: { bg: "Заплата на ръка, на месец", en: "Monthly take-home pay" },
   dealTermK: { bg: "Срок на кредита", en: "Loan term" },
   // «при покупката» and never «на която го купи»: the aorist «купи» is spelled
@@ -4956,10 +4960,13 @@ export const COPY = {
   },
 
   // The answer, over the receipt.
+  // Whether a broker is in it, said both ways: the box for one opens empty.
   dealBuyOnTopK: {
-    bg: "плащаш над цената в деня на сделката ({pct}% от нея)",
-    en: "to pay on top of the price on the day of the deal ({pct}% of the price)",
+    bg: "плащаш над цената, {broker} ({pct}% от цената)",
+    en: "to pay on top of the price, {broker} ({pct}% of the price)",
   },
+  dealNoBroker: { bg: "без комисиона за брокер", en: "with no broker's commission" },
+  dealPlusBroker: { bg: "заедно с брокера", en: "broker included" },
   dealBuyInAll: { bg: "ти трябват общо, с цената", en: "is what you need in all, with the price" },
   dealBuyOwn: {
     bg: "трябва да имаш свои: за частта от цената, която кредитът не покрива, и за разходите",
@@ -4970,6 +4977,23 @@ export const COPY = {
   dealBuyWithLoan: {
     bg: "Сметката е с най-големия кредит, който БНБ позволява: €{loan}, или {ltv}% от цената. Самоучастието е €{down}.",
     en: "The sums take the largest loan the central bank (BNB) allows: €{loan}, or {ltv}% of the price. The down payment is €{down}.",
+  },
+  dealBuyWithOwn: {
+    bg: "Кредитът е €{loan}, или {ltv}% от цената.",
+    en: "The loan is €{loan}, or {ltv}% of the price.",
+  },
+  dealOwnCovers: {
+    bg: "Тези пари стигат за цялата цена и кредит не ти трябва.",
+    en: "That covers the whole price, so you need no loan.",
+  },
+  dealOwnK: { bg: "Свои пари за цената", en: "Own money towards the price" },
+  dealOwnHint: {
+    bg: "празно означава най-малкото, което БНБ допуска",
+    en: "blank means the least the central bank (BNB) allows",
+  },
+  dealOwnShort: {
+    bg: "По правилата на БНБ трябва да имаш поне {m} свои, затова смятаме с тях.",
+    en: "Under the central bank's (BNB) rules at least {m} has to be your own, so the sums use that.",
   },
   dealBuyPayment: {
     bg: "Вноската е €{pm} на месец за {t} г. при лихва {r}%.",
@@ -5009,9 +5033,11 @@ export const COPY = {
   // What was taken off, named: a seller still repaying a loan on the home
   // reads «след сделката» as the money in hand, and the loan is not in it.
   dealSellKeptK: {
-    bg: "остават ти след данъка и комисионата",
-    en: "you keep after the tax and the commission",
+    bg: "остават ти след данъка{broker}",
+    en: "you keep after the tax{broker}",
   },
+  dealSellBroker: { bg: " и комисионата", en: " and the commission" },
+  dealSellNoBroker: { bg: ", без комисиона за брокер", en: ", with no broker's commission" },
   dealSaleExemptA: {
     bg: "Данък няма: жилището е твое повече от {n} години и е първото, което продаваш без данък през годината.",
     en: "No tax: the home has been yours for more than {n} years and is the first you sell tax-free this year.",

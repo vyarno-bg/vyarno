@@ -100,6 +100,8 @@
   });
 
   let withLoan = $state(false);
+  let withBroker = $state(false);
+  let ownText = $state("");
   let netText = $state("");
   let term = $state(HOME.termDefaultYears);
   let valuationText = $state("");
@@ -129,6 +131,8 @@
     priceText: text,
     deal: date,
     withLoan: flag,
+    withBroker: flag,
+    ownText: text,
     netText: text,
     term: loanYears,
     valuationText: text,
@@ -149,6 +153,8 @@
     side = carried.side;
     priceText = carried.priceText;
     withLoan = carried.withLoan;
+    withBroker = carried.withBroker;
+    ownText = carried.ownText;
     netText = carried.netText;
     term = carried.term;
     valuationText = carried.valuationText;
@@ -168,7 +174,7 @@
   $effect(() =>
     offerToLanguageSwitch(
       () =>
-        [priceText, netText, valuationText, buyCommissionText]
+        [priceText, ownText, netText, valuationText, buyCommissionText]
           .concat(acquisitionText, sellCommissionText)
           .some((x) => x.trim())
           ? {
@@ -176,6 +182,8 @@
               priceText,
               deal: { y: deal.y, m: deal.m, d: deal.d },
               withLoan,
+              withBroker,
+              ownText,
               netText,
               term,
               valuationText,
@@ -215,8 +223,9 @@
           transferPct: parsePercent(transferText),
           reliefClaimed,
           notaryDrafts,
-          commissionPct: parsePercent(buyCommissionText),
+          commissionPct: withBroker ? parsePercent(buyCommissionText) : null,
           withLoan,
+          ownMoney: parseAmount(ownText),
           netSalary: parseAmount(netText),
           termYears: term,
           mortgage,
@@ -234,13 +243,15 @@
       sold: day,
       homesUsed: Number(homesUsed),
       anyUsed: Number(anyUsed),
-      commissionPct: parsePercent(sellCommissionText),
+      commissionPct: withBroker ? parsePercent(sellCommissionText) : null,
     };
     return asked.example ? sellerExample(typed) : typed;
   });
   const seller = $derived(side === "sell" ? sellerPanel(sale) : null);
   const loan = $derived(buyer?.mortgage ?? null);
   const lines = $derived(buyer?.lines ?? (seller?.covered ? seller.lines : []));
+  // Of the receipt and not of the tick: a commission nobody typed is not in it.
+  const hasBroker = $derived(lines.some((line) => line.key === "commission"));
   // The acts this receipt cites, once each, for the list a printed sheet keeps.
   const cited = $derived([...new Set(lines.flatMap((line) => line.sources))]);
 
@@ -414,8 +425,8 @@
   </fieldset>
 {/snippet}
 
-{#snippet amountField(id, label, hint, value, onInput, unit = "€")}
-  {@const note = amountNote(value, id === "dealPrice")}
+{#snippet amountField(id, label, hint, value, onInput, short = null)}
+  {@const note = amountNote(value, id === "dealPrice") ?? (short ? COPY.dealOwnShort : null)}
   <div class="field">
     <label for={id}>
       <span class="l-bg">{label.bg}</span>
@@ -427,7 +438,34 @@
         </span>
       {/if}
     </label>
-    <span class="unit" class:first={id === "dealPrice"} data-u={unit}>
+    <span class="unit" class:first={id === "dealPrice"} data-u="€">
+      <input
+        {id}
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        {value}
+        oninput={(e) => onInput(e.currentTarget.value)}
+        aria-invalid={note ? "true" : undefined}
+        aria-describedby={note ? `${id}-note` : undefined}
+      />
+    </span>
+    <FieldNote id="{id}-note" copy={note} args={{ m: short ? euro(short, $lang) : "" }} />
+  </div>
+{/snippet}
+
+{#snippet commissionField(id, value, onInput)}
+  {@const note = commissionNote(value)}
+  <div class="field">
+    <label for={id}>
+      <span class="l-bg">{COPY.dealCommissionK.bg}</span>
+      <span class="l-en">{COPY.dealCommissionK.en}</span>
+      <span class="hint">
+        <span class="l-bg">{COPY.dealCommissionHint.bg}</span>
+        <span class="l-en">{COPY.dealCommissionHint.en}</span>
+      </span>
+    </label>
+    <span class="unit" data-u="%">
       <input
         {id}
         type="text"
@@ -675,20 +713,23 @@
         </h3>
         <p>
           <span class="l-bg">
-            Смятаме с най-големия кредит, който БНБ позволява на датата на сделката. Вноската е по
-            същата формула като в кредитния калкулатор, с годишната лихва по новите жилищни кредити
-            в България според {bankInText(rateBank).bg}. ГПР (годишният процент на разходите) не
-            влиза във формулата: в него са и таксите по кредита и той служи за сравнение на оферти.
-            Таксата за акта за ипотека е сметната върху сумата на кредита (ЗННД, чл. 97, ал. 1, т.
-            7). Ако банката впише по-голяма сума, която покрива лихви и разноски, таксите растат.
+            Докато не напишеш свои пари, кредитът е най-големият, който БНБ позволява на датата на
+            сделката. Вноската е по същата формула като в кредитния калкулатор, с годишната лихва по
+            новите жилищни кредити в България според {bankInText(rateBank).bg}. ГПР (годишният
+            процент на разходите) не влиза във формулата: в него са и таксите по кредита и той служи
+            за сравнение на оферти. Таксата за акта за ипотека е сметната върху сумата на кредита
+            (ЗННД, чл. 97, ал. 1, т. 7). Ако банката впише по-голяма сума, която покрива лихви и
+            разноски, таксите растат.
           </span>
           <span class="l-en">
-            The loan is the largest share of the price the central bank (BNB) allows on the date of
-            the deal. The payment uses the same formula as the loan calculator, with the annual rate
-            on new home loans in Bulgaria according to {bankInText(rateBank).en}. The APRC is not in
-            the formula: it includes the loan's charges and is for comparing offers. The fee for the
-            mortgage deed is worked out on the amount of the loan (Notaries Act, art. 97(1)(7)). If
-            the bank registers a larger sum covering interest and costs, the fees are higher.
+            Until you type your own money, the loan is the largest share of the price the central
+            bank (BNB) allows on the date of the deal. The payment uses the same formula as the loan
+            calculator, with the annual rate on new home loans in Bulgaria according to {bankInText(
+              rateBank
+            ).en}. The APRC is not in the formula: it includes the loan's charges and is for
+            comparing offers. The fee for the mortgage deed is worked out on the amount of the loan
+            (Notaries Act, art. 97(1)(7)). If the bank registers a larger sum covering interest and
+            costs, the fees are higher.
           </span>
         </p>
 
@@ -884,21 +925,51 @@
           {@render datePick("dealDay", COPY.dealDateK, deal, dealYears, dealDayNote)}
         {/if}
 
-        {#if side === "buy"}
-          <label class="homeTog tap toggle">
-            <input type="checkbox" bind:checked={withLoan} />
-            <span class="l-bg">С ипотечен кредит</span>
-            <span class="l-en">With a mortgage</span>
+        <!-- What makes the deal cost more is asked beside the price: a box among
+             the details under the receipt is one a total can be read without. -->
+        <div class="with">
+          {#if side === "buy"}
+            <label class="homeTog tap">
+              <input type="checkbox" id="dealLoan" bind:checked={withLoan} />
+              <span class="l-bg">С ипотечен кредит</span>
+              <span class="l-en">With a mortgage</span>
+            </label>
+          {/if}
+          <label class="homeTog tap">
+            <input type="checkbox" id="dealBroker" bind:checked={withBroker} />
+            <span class="l-bg">С брокер</span>
+            <span class="l-en">With a broker</span>
           </label>
+        </div>
+        {#if withBroker && side === "buy"}
+          {@render commissionField(
+            "dealBuyCommission",
+            buyCommissionText,
+            (v) => (buyCommissionText = v)
+          )}
+        {:else if withBroker}
+          {@render commissionField(
+            "dealSellCommission",
+            sellCommissionText,
+            (v) => (sellCommissionText = v)
+          )}
+        {/if}
+
+        {#if side === "buy"}
           {#if withLoan}
+            {@render amountField(
+              "dealOwn",
+              COPY.dealOwnK,
+              COPY.dealOwnHint,
+              ownText,
+              (v) => (ownText = v),
+              buyer?.ownShort
+            )}
             <div class="f-row">
               {@render amountField(
                 "dealNet",
                 COPY.dealNetK,
-                {
-                  bg: "по желание: каква част от нея е вноската",
-                  en: "optional: how much of it the payment takes",
-                },
+                { bg: "по желание", en: "optional" },
                 netText,
                 (v) => (netText = v)
               )}
@@ -997,7 +1068,10 @@
             <div class="figure" aria-live="polite" aria-atomic="true">
               <strong>{money(buyer.costsCents, $lang)}</strong>
               <span class="k">
-                {t(COPY.dealBuyOnTopK, $lang, { pct: number(buyer.costsPct, 1, $lang) })}
+                {t(COPY.dealBuyOnTopK, $lang, {
+                  pct: number(buyer.costsPct, 1, $lang),
+                  broker: t(hasBroker ? COPY.dealPlusBroker : COPY.dealNoBroker, $lang),
+                })}
               </span>
             </div>
             <p class="also">
@@ -1006,13 +1080,15 @@
             </p>
             {#if loan}
               <p class="said">
-                {t(COPY.dealBuyWithLoan, $lang, {
+                {t(buyer.loanIsMost ? COPY.dealBuyWithLoan : COPY.dealBuyWithOwn, $lang, {
                   loan: cents(buyer.loanCents, $lang),
-                  ltv: integer(100 - loan.downPaymentPct, $lang),
+                  ltv: integer(buyer.loanPct, $lang),
                   down: cents(buyer.downCents, $lang),
                 })}
-                {t(COPY.limitsValuation, $lang)}
+                {#if buyer.loanIsMost}{t(COPY.limitsValuation, $lang)}{/if}
               </p>
+            {:else if buyer.ownCovers}
+              <p class="said">{t(COPY.dealOwnCovers, $lang)}</p>
             {/if}
           {:else if seller && !seller.covered}
             <p class="said">
@@ -1028,7 +1104,11 @@
             {#if seller.ready}
               <div class="figure" aria-live="polite" aria-atomic="true">
                 <strong>{money(seller.keptCents, $lang)}</strong>
-                <span class="k">{t(COPY.dealSellKeptK, $lang)}</span>
+                <span class="k">
+                  {t(COPY.dealSellKeptK, $lang, {
+                    broker: t(hasBroker ? COPY.dealSellBroker : COPY.dealSellNoBroker, $lang),
+                  })}
+                </span>
               </div>
             {:else if seller.untaxedCents !== null}
               <div class="figure" aria-live="polite" aria-atomic="true">
@@ -1282,30 +1362,6 @@
             </span>
             <FieldNote id="dealTransfer-note" copy={transferNote} args={transferArgs} />
           </div>
-          <div class="field">
-            <label for="dealBuyCommission">
-              <span class="l-bg">{COPY.dealCommissionK.bg}</span>
-              <span class="l-en">{COPY.dealCommissionK.en}</span>
-              <span class="hint">
-                <span class="l-bg"> остави празно, ако няма брокер </span>
-                <span class="l-en"> leave blank if there is no broker </span>
-              </span>
-            </label>
-            <span class="unit" data-u="%">
-              <input
-                id="dealBuyCommission"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                bind:value={buyCommissionText}
-                aria-invalid={commissionNote(buyCommissionText) ? "true" : undefined}
-                aria-describedby={commissionNote(buyCommissionText)
-                  ? "dealBuyCommission-note"
-                  : undefined}
-              />
-            </span>
-            <FieldNote id="dealBuyCommission-note" copy={commissionNote(buyCommissionText)} />
-          </div>
           <label class="homeTog tap toggle">
             <input type="checkbox" bind:checked={notaryDrafts} />
             <span class="l-bg">Нотариусът пише и проекта на акта</span>
@@ -1339,30 +1395,6 @@
             </p>
           {/if}
         {:else}
-          <div class="field">
-            <label for="dealSellCommission">
-              <span class="l-bg">{COPY.dealCommissionK.bg}</span>
-              <span class="l-en">{COPY.dealCommissionK.en}</span>
-              <span class="hint">
-                <span class="l-bg">остави празно, ако няма брокер</span>
-                <span class="l-en">leave blank if there is no broker</span>
-              </span>
-            </label>
-            <span class="unit" data-u="%">
-              <input
-                id="dealSellCommission"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                bind:value={sellCommissionText}
-                aria-invalid={commissionNote(sellCommissionText) ? "true" : undefined}
-                aria-describedby={commissionNote(sellCommissionText)
-                  ? "dealSellCommission-note"
-                  : undefined}
-              />
-            </span>
-            <FieldNote id="dealSellCommission-note" copy={commissionNote(sellCommissionText)} />
-          </div>
           {#if how === "bought"}
             <div class="field">
               <label for="dealHomesUsed">
@@ -1510,9 +1542,16 @@
     display: flex;
     font-weight: 400;
   }
+  .with {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    margin: 2px 0 0;
+  }
   .toggle {
     margin: 2px 0 0;
   }
+  .with + .field,
   .toggle + .field {
     margin-top: 12px;
   }

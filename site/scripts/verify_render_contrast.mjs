@@ -500,7 +500,7 @@ async function sweepDeal(collect) {
         const theme = page.locator("header.site .controls button").first();
         const settled = () => page.waitForFunction(ON_THE_CLOCK_SETTLED);
         await page.locator("#dealPrice").fill("150000");
-        await page.locator(".ask .homeTog input").check();
+        await page.locator("#dealLoan").check();
         await page.evaluate(OPEN_DETAILS);
         await settled();
         for (const side of ["buy", "sell"]) {

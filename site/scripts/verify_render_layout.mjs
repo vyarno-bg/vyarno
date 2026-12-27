@@ -1142,9 +1142,11 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator(".homeTog input[type=checkbox]").check();
         } else if (deal) {
           await page.locator("#dealPrice").fill("150000");
-          await page.locator(".ask .homeTog input").check();
+          await page.locator("#dealLoan").check();
           await page.locator("#dealNet").fill("2500");
+          await page.locator("#dealBroker").check();
           await page.locator("#dealBuyCommission").fill("2");
+          await page.locator("#dealBuyCommission").blur();
         } else if (loan) {
           await fillLoan(page);
         } else if (past) {
@@ -1229,7 +1231,7 @@ test(
     ]) {
       await withApp(async (page, errors) => {
         if (text !== 100) await page.addStyleTag({ content: `html { font-size: ${text}% }` });
-        if (route.includes("sdelka")) await page.locator(".ask .homeTog input").check();
+        if (route.includes("sdelka")) await page.locator("#dealLoan").check();
         await page.waitForTimeout(300);
         const glyphs = await page.locator(".field .unit").evaluateAll((els) =>
           els.map((unit) => {
@@ -1357,7 +1359,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
       async (page, errors) => {
         if (path.endsWith("/sdelka/")) {
           await page.fill("#dealPrice", "150000");
-          await page.locator(".ask .homeTog input").check();
+          await page.locator("#dealLoan").check();
         } else if (path.endsWith("/credit/")) {
           await fillLoan(page);
         } else if (path.endsWith("/naem-ili-pokupka/")) {

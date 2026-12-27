@@ -88,6 +88,8 @@ const typedOn = (pay, { hicpHeadline }) => ({
     priceText: "150000",
     deal: { y: "", m: "", d: "" },
     withLoan: true,
+    withBroker: true,
+    ownText: "",
     netText: String(pay),
     term: 25,
     valuationText: "",

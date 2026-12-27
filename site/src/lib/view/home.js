@@ -232,7 +232,8 @@ export function termIsUsable(termYears) {
  * The down payment and both DSTI figures are read out of `limits` (published
  * in `mortgage.json → lending_limits`) rather than accepted as arguments, so a
  * caller cannot pass 0% down or quietly adopt the regulator's 50% ceiling in
- * place of our 30% line.
+ * place of our 30% line. `ownMoney` is the reader's, and only ever makes the
+ * loan smaller than the least down payment does.
  *
  * @param {object} args
  * @param {number} args.price        total asking price
@@ -241,6 +242,7 @@ export function termIsUsable(termYears) {
  * @param {"effective"|"nominal"} [args.rateBasis]  which of the two it is, from
  *   `view/loan.js#loanRate`: a contract's rate is a twelfth of itself a month
  * @param {number} args.termYears
+ * @param {number|null} [args.ownMoney]  what the reader puts towards the price
  * @param {number} args.netSalary    monthly NET take-home
  * @param {number} args.eurPerM2     for the "what could I afford" size
  * @param {{minDownPaymentPct:number, prudentDstiPct:number, maturityMaxYears:number}} args.limits
@@ -260,6 +262,7 @@ export function mortgagePanel({
   ratePct,
   rateBasis = "effective",
   termYears,
+  ownMoney = null,
   netSalary,
   eurPerM2,
   limits,
@@ -275,7 +278,7 @@ export function mortgagePanel({
   const unpriced = rateMissing || termMissing;
 
   const loanFraction = 1 - downPaymentPct / 100;
-  const loan = Math.max(0, price) * loanFraction;
+  const loan = Math.max(0, Math.min(price * loanFraction, price - (ownMoney ?? 0)));
   const payment = unpriced ? 0 : annuityPayment(loan, ratePct, term, rateBasis);
   const sharePct = netSalary > 0 ? (100 * payment) / netSalary : 0;
 
