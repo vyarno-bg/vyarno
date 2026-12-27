@@ -1162,6 +1162,24 @@ test("no built file is named like something a blocker removes", { skip: needsBui
   assert.deepEqual(named, []);
 });
 
+test("the build is named on every page and in no script", { skip: needsBuild }, async () => {
+  // In one script it is in the name of every script that imports that one, so
+  // each deploy sends a returning reader's phone for all of them again.
+  let stamp;
+  for (const path of SERVED_PAGES) {
+    const html = await readFile(join(DIST, ...path), "utf8");
+    stamp = /<html[^>]*\sdata-build="([^"]+)"/.exec(html)?.[1];
+    assert.match(stamp ?? "", /^\S+ · \d{4}-\d\d-\d\d$/, `${path.join("/")} names no build`);
+    const footer = /<span class="build\b[^>]*>([^<]*)</.exec(html)?.[1];
+    assert.equal(footer, stamp, `${path.join("/")}: the footer names another build`);
+  }
+  for (const file of await readdir(join(DIST, "assets"))) {
+    if (!/\.(js|css)$/.test(file)) continue;
+    const text = await readFile(join(DIST, "assets", file), "utf8");
+    assert.ok(!text.includes(stamp), `${file} carries the build stamp`);
+  }
+});
+
 test("no page the build writes is hidden from the navigation", { skip: needsBuild }, async () => {
   // A page reached only from a sentence inside another page is a page most
   // readers never find. `nav.js` is the masthead, the tab bar, the tiles and the

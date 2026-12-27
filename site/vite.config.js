@@ -128,6 +128,22 @@ function headFirst() {
   };
 }
 
+/**
+ * The build stamp, on `<html>` and in the markup the prerender writes, and in
+ * no script: there it would rename the chunk every page shares, and with it
+ * every file that imports that one, so a deploy that changed no code would cost
+ * each returning reader all of them again.
+ */
+function buildStamp() {
+  const stamp = buildId();
+  return {
+    name: "vyarno-build-stamp",
+    config: (_, { isSsrBuild }) =>
+      isSsrBuild ? { define: { __BUILD_ID__: JSON.stringify(stamp) } } : null,
+    transformIndexHtml: (html) => html.replace("<html", `<html data-build="${stamp}"`),
+  };
+}
+
 /** A built file's name, without an extension or a word blockers look for. */
 const unblocked = (name) =>
   /analytic|visit|track|count/i.test(name) ? "part" : name.replace(/\.\w+$/, "");
@@ -137,6 +153,7 @@ export default defineConfig({
     svelte(),
     copyPerModule(),
     headFirst(),
+    buildStamp(),
     dataMiddleware(),
     cityPagesInDev(),
     // `/kalendar/`'s rows, the home `/credit/`'s worked example buys, and the
@@ -148,9 +165,6 @@ export default defineConfig({
   ],
   root: ".",
   publicDir: "public",
-  define: {
-    __BUILD_ID__: JSON.stringify(buildId()),
-  },
   resolve: {
     alias: {
       $lib: resolve(__dirname, "src/lib"),

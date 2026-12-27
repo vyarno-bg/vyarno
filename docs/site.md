@@ -104,7 +104,7 @@ holds the import list that keeps the count honest.
 ```
 site/
 ├── vite.config.js      # Svelte plugin · /data/published middleware ·
-│                       # every build entry · the __BUILD_ID__ define
+│                       # every build entry · the build stamp on <html>
 ├── scripts/
 │   ├── check-all.mjs          # lint → test → render, and the counts at the end
 │   ├── check-test-floors.mjs  # no suite got smaller — the only counts there are
@@ -343,7 +343,7 @@ site/
         │                   # the browser that sends them and the counter
         ├── share-links.js  # the chat addresses a share opens
         ├── stores.js     # lang · theme · област · the opt-in memory
-        ├── build.js      # the build stamp (__BUILD_ID__, or "dev")
+        ├── build.js      # the build stamp (off <html data-build>, or "dev")
         ├── nav.js        # the site's answers under five words: the ONE list
         │                 # every menu reads
         ├── SiteHeader.svelte  # wordmark + bar or tab bar + the row of

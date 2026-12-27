@@ -40,6 +40,11 @@ test("the built page mounts over the shell rather than beside it", { skip }, asy
     ]) {
       assert.equal(await page.locator(selector).count(), 1, `${what} appears twice`);
     }
+    const [build, named] = await page.evaluate(() => [
+      document.querySelector("footer.site .build").textContent,
+      document.documentElement.dataset.build,
+    ]);
+    assert.equal(build, named, "the live footer names another build than the page does");
     assert.deepEqual(errors, [], `the page logged errors: ${errors.join(" | ")}`);
   });
 });
