@@ -1064,8 +1064,9 @@ test("a quarter has one name on every page, its months", { skip: needsBuild }, a
   // it and "2026-Q3" in the table read as three periods. Out of the served file, so
   // a title nobody hovers over is read too; an address may say it Eurostat's way.
   for (const page of SERVED_PAGES) {
-    const html = (await servedText(...page))
-      .replace(/<script\b[\s\S]*?<\/script>/g, "")
+    const [first, ...rest] = (await servedText(...page)).split("<script");
+    const html = [first, ...rest.map((part) => part.slice(part.indexOf("</script>")))]
+      .join("")
       .replace(/\b(?:href|data-[a-z]+)="[^"]*"/g, "");
     const other = html.match(/\b[IV]{1,3}\s?трим\.\s?\d{4}|\bQ[1-4]\s?\d{4}|\b\d{4}-Q[1-4]/g);
     assert.equal(other, null, `${page.join("/")} says ${other?.slice(0, 3).join(", ")}`);
