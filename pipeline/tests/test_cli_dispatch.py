@@ -103,6 +103,7 @@ ARM_GATES = {
         "validate_reference_month": 1,  # gate 5, the month half
         "validate_headline_coverage": 1,  # gate 5, over the headline's own index
         "validate_link_status": 1,  # gate 6
+        "validate_rate_history": 1,  # gate 5, over the headline's monthly rate
         "validate_headline_flash": 1,  # gate 7
         "validate_no_float_noise": 2,  # the categories and the item list
         "validate_item_names": 1,  # the item gates, full release only

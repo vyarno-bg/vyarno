@@ -77,6 +77,7 @@ from vyarno_pipeline.sources.eurostat import (
     PRICE_TO_INCOME_BASE_YEAR,
     PRICE_TO_INCOME_INDEX_UNIT,
     PRICE_TO_INCOME_UNIT,
+    RATE_SINCE_YEAR,
     TENURE_DATASET,
     TENURE_REQUIRED,
     WITH_PARENTS_SLICES,
@@ -304,8 +305,11 @@ def index_api_url(cp: str, geo: str = "BG", since_year: int = INDEX_SINCE_YEAR) 
 
 def headline_api_urls(geo: str = "BG") -> tuple[str, str]:
     """The all-items rate and index extracts `hicp_headline.json` cites.
-    Upstream's code is `TOTAL`; `CP00` is our alias and Eurostat do not know it."""
-    return api_url_rate("TOTAL", geo), index_api_url("TOTAL", geo, HEADLINE_SINCE_YEAR)
+    Upstream's code is `TOTAL`; `CP00` is our alias and Eurostat do not know it.
+    The rate's reaches every month of `rate_by_period`, not the last twelve."""
+    recent, since = "lastTimePeriod=12", f"sinceTimePeriod={RATE_SINCE_YEAR}-01"
+    rate = api_url_rate("TOTAL", geo).replace(recent, since)
+    return rate, index_api_url("TOTAL", geo, HEADLINE_SINCE_YEAR)
 
 
 class MissingSeriesError(ValueError):

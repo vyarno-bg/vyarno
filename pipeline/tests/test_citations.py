@@ -154,10 +154,12 @@ def test_a_eurostat_citation_is_read_at_the_unit_it_declares():
 
 def test_the_headline_rate_is_held_to_its_own_citation():
     """`hicp_headline.json` names its rate `headline_rate_pct`; unmapped, its
-    `api_url` would be fetched and compared with nothing."""
+    `api_url` would be fetched and compared with nothing. The link serves every
+    month of `rate_by_period`, so each is held to it, the headline's included."""
     payload = json.loads((PUBLISHED / "hicp_headline.json").read_text(encoding="utf-8"))
     wants = {where: want for where, _, want, _ in extract(payload)}
-    assert wants["api_url"] == {payload["ref_period"]: payload["headline_rate_pct"]}
+    assert wants["api_url"] == payload["rate_by_period"]
+    assert wants["api_url"][payload["ref_period"]] == payload["headline_rate_pct"]
     latest = payload["latest_index"]
     assert wants["api_url_index"][latest["time"]] == latest["value"]
 

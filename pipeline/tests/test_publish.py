@@ -225,7 +225,7 @@ def test_write_hicp_headline_writes_simple_envelope(tmp_path: Path):
     )
     assert out == tmp_path / HICP_HEADLINE_FILE
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "1.2"
+    assert payload["schema_version"] == "1.3"
     assert payload["headline_rate_pct"] == 5.2
     assert payload["ref_period"] == "2026-12"
     assert "api_url_index" not in payload, "no index here for that link to vouch for"
@@ -247,6 +247,43 @@ def test_the_headline_cites_the_all_items_queries_its_figures_come_from(tmp_path
     rate, index = (parse_qs(urlparse(payload[k]).query) for k in ("api_url", "api_url_index"))
     assert (rate["coicop18"], rate["unit"]) == (["TOTAL"], ["RCH_A"])
     assert (index["coicop18"], index["unit"]) == (["TOTAL"], [INDEX_UNIT])
+
+
+@pytest.mark.parametrize(
+    ("held", "now", "day"),
+    [
+        # A read that brings a correction, and a block we added ourselves.
+        ({"ref_period": "2026-Q2", "v": 1}, {"ref_period": "2026-Q2", "v": 2}, "2026-10-01"),
+        (
+            {"a": {"ref_period": "2026-Q2"}},
+            {"a": {"ref_period": "2026-Q2"}, "b": {"ref_period": "2025"}},
+            "2026-10-01",
+        ),
+        # A new quarter, in the file or in one block of it; an estimate made final.
+        ({"ref_period": "2026-Q2"}, {"ref_period": "2026-Q3"}, "2026-12-23"),
+        (
+            {"a": {"ref_period": "2026-10"}, "b": {"ref_period": "2026-Q2"}},
+            {"a": {"ref_period": "2026-10"}, "b": {"ref_period": "2026-Q3"}},
+            "2026-12-23",
+        ),
+        (
+            {"ref_period": "2026-11", "is_flash": True},
+            {"ref_period": "2026-11", "is_flash": False},
+            "2026-12-23",
+        ),
+        # The law names no period: a new wage is news, a longer note is not.
+        ({"wage": 551}, {"wage": 620.2}, "2026-12-23"),
+        ({"wage": 551, "notes": "a"}, {"wage": 551, "notes": "b"}, "2026-10-01"),
+    ],
+)
+def test_first_read_moves_with_a_new_figure_and_not_with_a_new_read(
+    tmp_path: Path, held: dict, now: dict, day: str
+):
+    """`/kalendar/` lists releases by it, so a re-read may not pose as one."""
+    for as_of, payload in (("2026-10-01", held), ("2026-12-23", now), ("2026-12-27", now)):
+        out = write_payload({"as_of": as_of, **payload}, target_dir=tmp_path, filename="p.json")
+    written = json.loads(out.read_text(encoding="utf-8"))
+    assert (written["as_of"], written["first_read"]) == ("2026-12-27", day)
 
 
 def test_write_payroll_payload_round_trips_the_law_table(tmp_path: Path):

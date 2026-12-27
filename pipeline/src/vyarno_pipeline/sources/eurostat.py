@@ -121,6 +121,10 @@ INDEX_SINCE_YEAR: int = 2003
 # would be read wrong by a thousand; 1996-97 is the hyperinflation above.
 HEADLINE_SINCE_YEAR: int = 2000
 
+# The first year of the all-items RATE by month: the year the interest-rate
+# series open on, so two charts beside each other start together.
+RATE_SINCE_YEAR: int = 2020
+
 # What people remember paying for, each with a December reading since 2000:
 # cereals and cereal products (bread, flour, rice, pasta) and fuel for the car.
 # Bread alone (`CP01113`) starts in December 2012, so it answers half the years.
@@ -292,6 +296,19 @@ def fetch_hicp_rates_bg(
     """
     cube = _fetch_minr(geo, "RCH_A", {"lastTimePeriod": last_periods})
     _require_codes(cube, codes if codes is not None else ["CP00", *CP_DIVISIONS])
+    return cube
+
+
+def fetch_hicp_rate_history(geo: str = "BG") -> HicpCube:
+    """The all-items annual rate for every month since `RATE_SINCE_YEAR`.
+
+    Its own call, for one code: `fetch_hicp_rates_bg` reads each code's newest
+    month as its rate, and over years rather than months a code Eurostat have
+    dropped would arrive with one.
+    """
+    since = {"coicop18": "TOTAL", "sinceTimePeriod": f"{RATE_SINCE_YEAR}-01"}
+    cube = _fetch_minr(geo, "RCH_A", since)
+    _require_codes(cube, ["CP00"])
     return cube
 
 

@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.3",
   "as_of": "2026-12-03",
+  "first_read": "2026-12-03",
+  "schema_version": "1.3",
   "source": "ecb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
   "notes": "BG household credit other than housing, from ECB MIR: loans for consumption (rate and APRC), overdrafts and revolving credit, and extended credit card credit — the balance carried past the interest-free period. The two deposit series are the comparator. The euro amounts under those rates are БНБ's own workbooks, because every ECB MIR outstanding-amount volume key for BG is a 404: MIR publishes what the stock costs and never how big it is. The arrears ratios are ECB CBD2, split by counterparty, because the portfolio-wide figure that reaches the news is not a household one. One block has a different borrower: new lending to non-financial corporations, spliced from the same lev and euro legs, so what a company is charged can be read against what a homebuyer is.",

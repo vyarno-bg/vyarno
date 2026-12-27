@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.0",
   "as_of": "2026-12-27",
+  "first_read": "2026-12-23",
+  "schema_version": "1.0",
   "source": "nsi",
   "source_url": "https://www.nsi.bg/sites/default/files/files/data/timeseries/HPI_1.3.xlsx",
   "notes": "НСИ's housing price and sales statistics, as published. For the country, the change on the same quarter a year earlier in the house price index, in the number of sales and in what was paid for them; for each city НСИ name, listed below, the change in prices and in the NUMBER of sales; and the dwellings given a building permit each quarter, a count dated by its own ref_period. Nothing in this file is computed by us — no gap, no ratio, no rank, and no level: every НСИ city series is an index or a percentage, and their лв./кв.м survey ran to 2014-Q2 and was discontinued, so no transaction price per square metre exists for any Bulgarian city from any publisher.",

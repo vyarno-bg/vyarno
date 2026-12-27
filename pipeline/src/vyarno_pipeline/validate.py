@@ -478,6 +478,28 @@ def validate_headline_coverage(
             )
 
 
+def validate_rate_history(
+    history: dict[str, float], since_year: int, ref_period: str, rate: float
+) -> None:
+    """Every month from January of `since_year` to the headline's, ending on it.
+
+    The months come from a call of their own, so they can be read before a
+    release the headline is read after: the chart would then stop a month short
+    of the figure printed over it. A hole would be drawn as a straight line.
+    """
+    year, month = divmod(int(ref_period[:4]) * 12 + int(ref_period[5:]) - 1, 12)
+    count = (year - since_year) * 12 + month + 1
+    months = [f"{since_year + i // 12}-{i % 12 + 1:02d}" for i in range(count)]
+    if sorted(history) != months:
+        odd = sorted(set(months) ^ set(history))
+        raise ValidationError(f"rate history: {months[0]}..{ref_period} is off by {odd}")
+    if history[ref_period] != rate:
+        raise ValidationError(
+            f"rate history: {history[ref_period]}% at {ref_period} and the headline {rate}%, "
+            f"two readings of one cell. Eurostat updated between the two calls; run it again."
+        )
+
+
 def validate_reference_month(categories: list, ref_period: str) -> None:
     """Every division AND group carries its rate and its index at `ref_period`.
 

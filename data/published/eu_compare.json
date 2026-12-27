@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.1",
   "as_of": "2026-12-22",
+  "first_read": "2026-12-20",
+  "schema_version": "1.1",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table?lang=en",
   "notes": "Bulgaria against every EU member on six figures, each read from its own Eurostat cube at the newest period that carries both Bulgaria and the EU aggregate (Bulgaria alone for the minimum wage, which has no EU figure). The EU figure is Eurostat's own EU27_2020 aggregate, never an average of the members. Every value is the published cell, unmodified; a member with no figure at its block's period is listed under `missing`. Ranks and any comparison between figures are computed in the reader's browser. `pay_history` is Bulgaria's average gross pay by year from two more cubes, each span as published.",

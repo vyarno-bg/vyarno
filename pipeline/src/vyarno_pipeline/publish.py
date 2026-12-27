@@ -57,6 +57,41 @@ CREDIT_FILE: str = "credit.json"
 EU_COMPARE_FILE: str = "eu_compare.json"
 
 
+def _dated(node: object, path: str = "") -> tuple[dict[str, str], set[str]]:
+    """Each block's period with its marks, by where it stands, and every bare figure."""
+    periods: dict[str, str] = {}
+    figures: set[str] = set()
+    if isinstance(node, dict) and node.get("ref_period"):
+        marks = sorted(f"{k}={v}" for k, v in node.items() if isinstance(v, bool))
+        periods[path] = " ".join([str(node["ref_period"]), *marks])
+    if isinstance(node, (dict, list)):
+        for key, value in node.items() if isinstance(node, dict) else enumerate(node):
+            inner, plain = _dated(value, f"{path}.{key}")
+            periods |= inner
+            figures |= plain
+    elif isinstance(node, (int, float)) and not isinstance(node, bool):
+        figures.add(f"{path}={node}")
+    return periods, figures
+
+
+def first_read(payload: dict, held: dict | None) -> str:
+    """The day the newest figures in `payload` were first here.
+
+    `as_of` moves on every read, and a publisher's correction to 2019 is a read
+    worth publishing: listed by it, October's quarter heads the new data in
+    December. This day moves when a block both files carry names another period,
+    or its estimate becomes final. A block we add is not news. A file that names
+    no period, the law or the asking prices, has its figures compared instead.
+    """
+    if held is None:
+        return payload["as_of"]
+    (periods, figures), (had, stood) = _dated(payload), _dated(held)
+    moved = any(had.get(at, now) != now for at, now in periods.items())
+    if moved if periods else figures - stood:
+        return payload["as_of"]
+    return held.get("first_read") or held["as_of"]
+
+
 def write_payload(payload: dict, target_dir: Path, filename: str) -> Path:
     """Write one already-shaped payload dict to `target_dir/filename`.
 
@@ -81,6 +116,10 @@ def write_payload(payload: dict, target_dir: Path, filename: str) -> Path:
     """
     target_dir.mkdir(parents=True, exist_ok=True)
     out = target_dir / filename
+    held = json.loads(out.read_text(encoding="utf-8")) if out.exists() else None
+    if "as_of" in payload:
+        stamps = {"as_of": payload["as_of"], "first_read": first_read(payload, held)}
+        payload = stamps | payload
     beside = target_dir / f"{filename}.tmp"
     beside.write_text(
         json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
@@ -282,6 +321,7 @@ def write_hicp_headline(
     index_by_year: dict[int, float] | None = None,
     latest_index: dict | None = None,
     everyday: list[dict] | None = None,
+    rate_by_period: dict[str, float] | None = None,
     flash: bool = False,
 ) -> Path:
     """Write the CP00 all-items headline — the 12-month rate AND the index.
@@ -321,6 +361,8 @@ def write_hicp_headline(
     already carries, so the most-read figure is checkable from its own file.
     1.2 starts the index at `HEADLINE_SINCE_YEAR` and adds `everyday`
     (`transform.py#build_everyday`), the rows `/inflacia/` sets beside it.
+    1.3 adds `rate_by_period`, the same rate for every month since
+    `RATE_SINCE_YEAR`: what `/kalendar/` draws a new month against.
     """
     payload = _envelope(
         as_of=as_of,
@@ -343,10 +385,12 @@ def write_hicp_headline(
             )
             + index_derivation_note(HEADLINE_SINCE_YEAR)
             + " everyday carries the same readings of the same cube for a few "
-            "codes of the basket; they are indices and state no price."
+            "codes of the basket; they are indices and state no price. "
+            "rate_by_period is the all-items rate as Eurostat print it for each "
+            "month, the newest one included."
         ),
     )
-    payload["schema_version"] = "1.2"
+    payload["schema_version"] = "1.3"
     payload["dataset"] = MINR_DATASET
     payload["api_url"] = headline_api_urls()[0]
     payload["headline_rate_pct"] = headline_rate_pct
@@ -356,6 +400,8 @@ def write_hicp_headline(
     # older envelope that never carried it" — two different states behind one
     # missing key, on the field that decides whether the banner hedges.
     payload["is_flash"] = flash
+    if rate_by_period:
+        payload["rate_by_period"] = dict(sorted(rate_by_period.items()))
     if index_by_year:
         payload["index_base_year"] = INDEX_BASE_YEAR
         payload["unit"] = f"index_{INDEX_BASE_YEAR}=100"

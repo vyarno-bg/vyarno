@@ -69,6 +69,7 @@ def eurostat(dataset: str, since: str | None = None, /, **dims: Any) -> Table:
 
 _HICP = {"freq": "M", "geo": "BG", "coicop18": None}
 HICP_RATE = eurostat("prc_hicp_minr", "2025-01", unit="RCH_A", **_HICP)
+HICP_ALL_ITEMS = eurostat("prc_hicp_minr", "2020-01", unit="RCH_A", **_HICP | {"coicop18": "TOTAL"})
 HICP_INDEX = eurostat("prc_hicp_minr", "2000-12", unit="I15", **_HICP)
 HICP_WEIGHT = eurostat("prc_hicp_iw", "2025", freq="A", geo="BG", coicop18=None, statinfo=("IW",))
 JOBLESS = eurostat("une_rt_m", freq="M", geo="BG", s_adj="SA", age="TOTAL", sex="T", unit="PC_ACT")
@@ -385,6 +386,7 @@ def hicp_headline(p: dict[str, Any], book: Book) -> None:
         HICP_RATE.at(p["ref_period"], coicop18="TOTAL"),
         newest="rate",
     )
+    book.series("rate_by_period", p["rate_by_period"], HICP_ALL_ITEMS.at)
     book.ours("index_base_year", p["index_base_year"], 2015)
     # A flash carries the rate alone.
     if p.get("index_by_year"):

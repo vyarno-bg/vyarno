@@ -53,7 +53,7 @@ from pathlib import Path
 #: Fields the pipeline stamps with the date of the RUN rather than with anything
 #: an upstream published. Read the module docstring before adding one: a
 #: publisher's own date in here hides a real republication.
-RUN_STAMPED = frozenset({"as_of", "published_at"})
+RUN_STAMPED = frozenset({"as_of", "first_read", "published_at"})
 
 
 def strip_run_stamps(node: object) -> object:

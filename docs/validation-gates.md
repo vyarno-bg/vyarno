@@ -150,7 +150,7 @@ group-discovery filter drops something it should not.
 ## Gate 5 — coverage
 
 `validate.py::validate_coverage` (+ `validate_reference_month`,
-`validate_headline_coverage`)
+`validate_headline_coverage`, `validate_rate_history`)
 
 For every division **and every group**, `index_by_year` must contain a value for
 every year from `since_year` (default `INDEX_SINCE_YEAR`) through the most
@@ -187,6 +187,12 @@ no basket divides by it. `validate_headline_coverage` demands every year from
 there to the newest completed one of the all-items index and of each `everyday`
 row, and that the rows end on the all-items index's own month. It runs on a
 flash too: that file is written then, and its index half is unchanged.
+
+`validate_rate_history` holds `rate_by_period`, the monthly all-items rate, to
+every month from January of `RATE_SINCE_YEAR` to the headline's own, with the
+headline's figure at that month. The months are a call of their own, so a
+release landing between the two would draw a chart one month short of the figure
+printed over it.
 
 **When it trips:** Eurostat publishes a partial series; `since_year` is earlier
 than the available data; a code new to BG's basket has a short history; the
