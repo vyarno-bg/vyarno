@@ -112,8 +112,8 @@
       {#if calc.manualEurPerM2 > 0}
         <div class="hint">
           <span class="l-bg">
-            при {decimalText(calc.area, "bg")} кв.&nbsp;м ≈
-            <b>{fmt0(calc.manualEurPerM2)} € на кв.&nbsp;м</b>
+            при {decimalText(calc.area, "bg")}&nbsp;кв.&nbsp;м ≈
+            <b>{fmt0(calc.manualEurPerM2)}&nbsp;€ на кв.&nbsp;м</b>
             {calc.cityEurPerM2 > 0
               ? t(COPY.manualVsMedian, "bg", {
                   city: calc.cityNameBg,

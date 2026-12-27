@@ -90,6 +90,9 @@
   flex-direction: column;
   gap: 6px;
 }
+:where(details).how > ol:last-child {
+  padding-bottom: 14px;
+}
 /* The method block, at the end of the explainer band and closed. It is the
    single place the formulas are published — the results drawer carries no
    algebra, so there is one block here rather than one per drawer item. */

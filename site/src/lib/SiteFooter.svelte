@@ -317,6 +317,12 @@
     gap: 12px 26px;
     line-height: 1.6;
   }
+  .glabel {
+    margin: 0;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
   /* Below the width where a label and its links share a line without the links
      column becoming a two-word ribbon. One column, label above its own group,
      which is the same reading order with the axis turned. */
@@ -331,12 +337,6 @@
     .glabel:first-child {
       margin-top: 0;
     }
-  }
-  .glabel {
-    margin: 0;
-    font-weight: 600;
-    color: var(--muted);
-    white-space: nowrap;
   }
   /* The imprint: the licence-condition attribution, the funding sentence and the
      build stamp, ruled off from the places to go above. `--line-2` because the

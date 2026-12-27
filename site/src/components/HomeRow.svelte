@@ -354,16 +354,16 @@
           <span class="l-en" style="margin-left:auto">100%</span>
         </div>
         <span class="l-bg">
-          Границата от {prudentDstiPct}% е <b>{fmt0(mortCapEur)} € на месец</b>.
+          Границата от {prudentDstiPct}% е <b>{fmt0(mortCapEur)}&nbsp;€ на месец</b>.
           {#if capVerdict.side === "over"}
-            Вноската е {bgWith(gapText)} <b style="color:var(--erode)">{gapText} € над</b> нея.
+            Вноската е {bgWith(gapText)} <b style="color:var(--erode)">{gapText}&nbsp;€ над</b> нея.
           {:else if capVerdict.side === "under"}
-            Вноската е {bgWith(gapText)} <b style="color:var(--real)">{gapText} € под</b> нея.
+            Вноската е {bgWith(gapText)} <b style="color:var(--real)">{gapText}&nbsp;€ под</b> нея.
           {:else if capVerdict.onLine}
             Вноската е <b style="color:var(--erode)">точно на нея</b>.
           {:else}
             Вноската е <b style="color:var(--erode)">почти на нея</b>, {bgWith(gapText)}
-            {gapText} € {mortCapGap > 0 ? "отгоре" : "по-малко"}.
+            {gapText}&nbsp;€ {mortCapGap > 0 ? "отгоре" : "по-малко"}.
           {/if}
         </span>
         <span class="l-en">
@@ -391,8 +391,8 @@
             <span class="l-bg">
               Вноска от {prudentDstiPct}% от заплатата, при тази лихва и този срок, стига за жилище
               от
-              <b>{fmt0(maxAffordPrice)} €</b>{#if maxAffordM2 > 0}&nbsp;или
-                <b>{fmt0(maxAffordM2)} кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
+              <b>{fmt0(maxAffordPrice)}&nbsp;€</b>{#if maxAffordM2 > 0}&nbsp;или
+                <b>{fmt0(maxAffordM2)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
                   v: bgIn(cityNameBg),
                   city: cityNameBg,
                 })}{:else}.{/if}

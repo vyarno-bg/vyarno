@@ -225,8 +225,7 @@
         <p class="src">
           <a href={httpUrl(data.cityPrice.source_url)} target="_blank" rel="noopener">
             {t(COPY.howSrcImot, $lang)} · {dateShort(page.asOf, $lang)}
-          </a>
-          · {t(COPY.mktOurs, $lang)}
+          </a>&nbsp;· {t(COPY.mktOurs, $lang)}
         </p>
       {/if}
     </div>
@@ -381,6 +380,12 @@
     color: var(--real-ink);
   }
 
+  /* Under the words on a phone; beside them on a desk, level with the title. */
+  @media (max-width: 63.99em) {
+    #send .show {
+      margin-top: 14px;
+    }
+  }
   /* The one box, at the size of the thing the page is for. */
   /* No sentence under this title: the box is under it. */
   .front {
