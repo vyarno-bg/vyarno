@@ -525,7 +525,17 @@ def test_the_last_tick_that_looked_is_the_one_that_finished_or_is_waiting() -> N
     assert watch.previous_tick([]) == watch.EPOCH
 
 
-def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstarted=0, said=None):
+def _tick(
+    monkeypatch,
+    tmp_path,
+    at: str,
+    publishes,
+    down=(),
+    before=(),
+    unstarted=0,
+    said=None,
+    leave=lambda _now: False,
+):
     """One scheduled tick as `watch.yml` runs it: its exit code, its looks, what it started.
 
     `publishes` is when each upstream moves, by a part of its label; every other
@@ -574,6 +584,7 @@ def _tick(monkeypatch, tmp_path, at: str, publishes, down=(), before=(), unstart
         start=_start,
         wait=_wait,
         settle=lambda found, ended, at: said.append((at, found, ended)),
+        leave=leave,
     )
     return code, looks, started
 
@@ -646,11 +657,59 @@ def test_a_tick_waits_on_the_day_that_is_named_and_not_through_the_week_before(
     assert looks[-1] == datetime(2026, 12, 30, 12, 10, tzinfo=UTC)
 
 
-def test_two_ticks_do_not_wait_side_by_side(monkeypatch, tmp_path) -> None:
-    """The second looks once and takes over when the first has to leave."""
-    first = {"conclusion": None, "created_at": "2026-12-17T04:00:00Z", "event": "schedule"}
-    _, looks, _ = _tick(monkeypatch, tmp_path, "2026-12-17T07:12:00+00:00", {}, before=[first])
-    assert looks[1] == datetime(2026, 12, 17, 4, 0, tzinfo=UTC) + watch.STAY_MAX + watch.STAY_EVERY
+def test_a_tick_leaves_to_the_one_that_came_after_it(monkeypatch, tmp_path) -> None:
+    """Two hours apart, three ticks of one morning would each ask everything.
+
+    The later one stays: its list of what each arm last did is two hours fresher.
+    """
+    came = datetime(2026, 12, 17, 7, 25, tzinfo=UTC)
+    _, looks, _ = _tick(
+        monkeypatch,
+        tmp_path,
+        "2026-12-17T05:23:00+00:00",
+        FULL_HICP,
+        leave=lambda now: now >= came + watch.SETTLED,
+    )
+    assert looks[-1] - (came + watch.SETTLED) < watch.STAY_EVERY, "it looked on beside the other"
+
+
+NOON = datetime(2026, 12, 30, 12, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("run", "leaves"),
+    [
+        ({}, True),
+        # Started by `wake.yml`, which waits; by a person or a merge, which do not.
+        ({"event": "workflow_dispatch", "actor": {"login": "github-actions[bot]"}}, True),
+        ({"event": "workflow_dispatch"}, False),
+        ({"event": "push"}, False),
+        # Itself, one before it, one over, and one that may be over in a minute.
+        ({"id": 7}, False),
+        ({"id": 6}, False),
+        ({"status": "completed"}, False),
+        ({"run_started_at": "2026-12-30T11:54:00Z"}, False),
+    ],
+    ids=str,
+)
+def test_only_a_later_tick_that_is_waiting_relieves_this_one(monkeypatch, run, leaves) -> None:
+    """Leaving to one that ends at once is a morning with nobody in it."""
+    later = {
+        "id": 8,
+        "event": "schedule",
+        "status": "in_progress",
+        "actor": {"login": "a-person"},
+        "run_started_at": "2026-12-30T11:45:00Z",
+    }
+    monkeypatch.setenv("GITHUB_RUN_ID", "7")
+    monkeypatch.setattr(stuck, "call", lambda *_: {"workflow_runs": [later | run]})
+    assert watch._relieved(NOON) is leaves
+
+    def _down(*_args):
+        raise urllib.error.URLError("503")
+
+    monkeypatch.setattr(stuck, "call", _down)
+    assert watch._relieved(NOON) is False
 
 
 def test_what_a_look_finds_is_said_as_it_ends_and_never_undoes_a_run_s_own_word(
@@ -822,8 +881,9 @@ def test_github_gives_a_waiting_tick_the_time_it_takes() -> None:
     # One tick waiting must not hold the next, or a hand run, in a queue.
     assert "concurrency:" not in workflow
     # What each trigger asks for: `stay` and `red_again` are nothing without it.
-    for event, flag in (("workflow_dispatch", "--all"), ("push", "--mended"), ("*", "--stay")):
-        assert f"{event}) ARGS+=({flag}) ;;" in workflow
+    assert '"$BY_HAND" == true ]]; then ARGS+=(--all)' in workflow
+    assert '"$MENDED" == true ]]; then ARGS+=(--mended)' in workflow
+    assert "else ARGS+=(--stay); fi" in workflow
 
 
 def test_a_first_tick_with_no_history_probes_everything(monkeypatch, tmp_path, capsys) -> None:

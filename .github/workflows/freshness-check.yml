@@ -8,6 +8,7 @@
 # Daily:
 #   waiting  a `data/*` pull request that should have merged itself and did not
 #   deployed, visits   a build the host failed, a counter that stopped counting
+#   watcher  the watcher started where its last tick is old, red after a day of none
 #
 # **The cadence is per payload and comes from the manifest**, because one
 # threshold cannot serve a monthly HICP release, a quarterly Eurostat cube and
@@ -33,8 +34,8 @@ on:
   schedule:
     # Weekly rather than daily: daily would alert on the same stale data
     # for a fortnight. Asked for on Monday morning UTC and run when GitHub
-    # get to it, which in December 2026 was a median 21 hours later, so
-    # nothing below may depend on the day or the hour it runs at.
+    # get to it, 8 to 21 hours later in December 2026, so nothing below may
+    # depend on the day or the hour it runs at.
     - cron: "0 9 * * 1"
     # Daily, for what a week is too long to learn of: a figure that is written
     # and not merged, one merged and not deployed, and a day not counted. Each
@@ -122,6 +123,13 @@ jobs:
         if: always()
         # What CI's `calendar` job asks on a push and mails nobody about.
         run: node --test site/scripts/verify_tree_dates.mjs
+
+  # Started like the other two that come once a day: `wake.yml` says why.
+  watcher:
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/wake.yml
 
   waiting:
     name: waiting · every refresh merged itself

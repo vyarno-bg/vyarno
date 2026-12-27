@@ -15,13 +15,21 @@ name: prune-branches
 
 on:
   schedule:
-    # Daily, off the hour. GitHub run it 6 to 20 hours after this minute.
-    - cron: "17 3 * * *"
+    # Daily, off the hour. GitHub run it 6 to 20 hours after this minute, so
+    # asked for late in the evening it brings the watcher (`wake.yml`) for the
+    # morning the publishers release in.
+    - cron: "17 23 * * *"
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
+  watcher:
+    if: github.event_name == 'schedule'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/wake.yml
+
   prune:
     runs-on: ubuntu-latest
     timeout-minutes: 5

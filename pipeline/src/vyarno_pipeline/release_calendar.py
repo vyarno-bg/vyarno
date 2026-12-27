@@ -12,7 +12,7 @@ publisher releases, which timezone that publisher quotes its hour in, and which
 days of which months to expect it, named or not. `watch.py` probes those whose
 window has been open since the last tick that ran, and dispatches the arm that
 has not read what is served. **How soon that is depends on GitHub delivering a
-tick**, and `WATCH_CRON` below carries what was measured: hours, not minutes.
+tick**, and `WATCH_CRONS` below carries what was measured: hours, not minutes.
 The cron in each `refresh-<source>.yml` is a backstop for a broken watcher and
 nothing else, asked for on a day after the window has closed.
 
@@ -1118,8 +1118,8 @@ def hand_reads_due(today: date) -> list[str]:
 LOCAL_SOURCES = ("city-price", "payroll", "nsi-housing", "region-salary", "sector-salary")
 
 # The cron each `refresh-<source>.yml` carries: what runs if the watcher is
-# broken, asked for on a day after the arm's window has closed. 16:xx UTC is
-# outside both watch lines, but GitHub start a backstop 5 to 15 hours late,
+# broken, asked for on a day after the arm's window has closed. 16:xx UTC is an
+# hour no watch line asks for, but GitHub start a backstop 5 to 15 hours late,
 # so what keeps two runs off one arm is `refresh.yml`'s concurrency group.
 BACKSTOP: dict[str, tuple[str, ...]] = {
     # Two windows, two backstops: the flash the papers run, then the full cube.
@@ -1146,19 +1146,19 @@ BACKSTOP: dict[str, tuple[str, ...]] = {
     "payroll": ("5 22 28,29,30,31 * *", "35 4,16 1,2,3 * *"),
 }
 
-# When `watch.yml` asks to look: the UTC hours a window can occupy
-# (`utc_hours()`, held by `test_release_calendar.py`), off :00. **A ceiling,
-# not a rate, and never when a tick runs**: GitHub delivered 70 of the 574
-# ticks asked for on 1-20 December 2026, hours late, so `watch.py#sweep` goes
-# by the last tick that ran (docs/architecture.md §"What starts a refresh").
-WATCH_CRON = "5-55/20 6-14,20-22 * * *"
+# When `watch.yml` asks to look. **One line, one tick**: GitHub hold a single
+# pending run for each cron line, hours late, and drop what the line asks for
+# meanwhile, so forty-two asks on two lines came to five ticks a day. Twelve
+# lines two hours apart keep that spacing however late they all are. The odd
+# hours, because the backstops are asked for at 16 UTC.
+WATCH_CRONS = tuple(f"23 {hour} * * *" for hour in range(1, 24, 2))
 
-# Every upstream, window or not, at these UTC instants: a correction lands on
-# no calendar, and five releases in autumn 2026 landed outside their window.
-# Four hours apart is the most often any publisher is asked off its calendar.
+# Every upstream, window or not, at the first tick after these UTC instants: a
+# correction lands on no calendar, and five releases in autumn 2026 landed
+# outside their window. Four hours apart is the most often any publisher is
+# asked off its calendar.
 SWEEP_HOURS = (1, 5, 9, 13, 17, 21)
 SWEEP_MINUTE = 40
-SWEEP_CRON = f"{SWEEP_MINUTE} {','.join(str(hour) for hour in SWEEP_HOURS)} * * *"
 
 
 def sweep_due(since: datetime, now: datetime, hours: tuple[int, ...] = SWEEP_HOURS) -> bool:
@@ -1231,25 +1231,6 @@ def closing(now: datetime, lead: timedelta) -> datetime | None:
         and datetime.combine(day, start, tzinfo=ZoneInfo(release.tz)) <= now + lead
     ]
     return max((at for at in closes if at > now), default=None)
-
-
-def utc_hours(year: int) -> set[int]:
-    """The UTC hours any window in this table occupies over one whole year.
-
-    Computed rather than written down, because the answer depends on two
-    daylight-saving transitions that do not fall on the same dates every year
-    and on bands quoted in two different zones. A cron hour list maintained by
-    hand goes stale the first time a band moves by fifteen minutes.
-    """
-    hours: set[int] = set()
-    cursor = datetime(year, 1, 1, tzinfo=UTC)
-    end = datetime(year + 1, 1, 1, tzinfo=UTC)
-    step = timedelta(minutes=10)
-    while cursor < end:
-        if any(r.due(cursor) for releases in WATCHED.values() for r in releases):
-            hours.add(cursor.hour)
-        cursor += step
-    return hours
 
 
 def payload_stems(source: str, stems: list[str]) -> list[str]:

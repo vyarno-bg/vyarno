@@ -39,18 +39,15 @@ from vyarno_pipeline.release_calendar import (
     ESTAT_BASE,
     HAND_READ,
     NOT_WATCHED,
-    SWEEP_CRON,
-    SWEEP_HOURS,
-    SWEEP_MINUTE,
-    WATCH_CRON,
+    WATCH_CRONS,
     WATCHED,
     Release,
+    closing,
     hand_reads_due,
     payload_stems,
     releases_due,
     site_export,
     sweep_due,
-    utc_hours,
 )
 from vyarno_pipeline.sources import bnb
 from vyarno_pipeline.sources.ecb import (
@@ -60,6 +57,7 @@ from vyarno_pipeline.sources.ecb import (
     SERIES_KEYS,
     cbd2_npl_key,
 )
+from vyarno_pipeline.watch import STAY_LEAD, STAY_MAX
 
 from .test_cli_dispatch import ARMS
 
@@ -142,46 +140,67 @@ def test_a_reading_is_asked_of_a_person_from_its_own_day_and_until_it_is_moved()
     assert len(hand_reads_due(max(days) + timedelta(days=400))) == len(HAND_READ)
 
 
-def test_the_watcher_polls_every_hour_a_window_can_reach() -> None:
-    """A window outside the poll hours is a release nothing sees.
+@pytest.mark.parametrize("late", [4, 6.75, 11.5, 20], ids=lambda hours: f"{hours} h late")
+def test_a_tick_is_waiting_at_every_named_hour_however_late_github_run(late: float) -> None:
+    """A release no tick waits for is read hours after the newspapers have it.
 
-    The hours are computed from the bands rather than written down because two
-    daylight-saving transitions move them: a band quoted 09:00–17:00 Sofia is
-    06:00–14:00 UTC in summer and 07:00–15:00 in winter, and a cron hour list
-    maintained by hand goes stale the first time a band moves by a quarter of
-    an hour. Two years, because the transitions do not fall on the same dates.
+    The lines are asked for once a day each and every one comes, so what a tick
+    is late by moves them all: up to 20 hours in the autumn of 2026. Whatever it
+    is, one of them is near enough to each day the publishers name to stay for
+    it, and a second is there to take over where the first has to leave.
     """
-    polled = _cron_field(WATCH_CRON, 1)
-    for year in (2026, 2027):
-        missed = sorted(utc_hours(year) - polled)
-        assert not missed, (
-            f"{year}: a window falls in UTC hour(s) {missed}, which "
-            f"WATCH_CRON ({WATCH_CRON}) never polls. That upstream is watched "
-            f"on paper and read by nothing."
+    named = {at for releases in WATCHED.values() for r in releases for at in r.named}
+    assert len(named) > 60
+    asked = [int(cron.split()[1]) * 60 + int(cron.split()[0]) for cron in WATCH_CRONS]
+    for at in sorted(named):
+        midnight = at.replace(hour=0, minute=0)
+        ticks = (
+            midnight + timedelta(days=back, minutes=minute, hours=late)
+            for back in (-2, -1, 0)
+            for minute in asked
         )
+        near = [t for t in ticks if at - STAY_MAX < t <= at and (closing(t, STAY_LEAD) or t) > at]
+        assert len(near) >= 2, f"{at.isoformat()}: only {near} would still be here"
 
 
 def test_the_watch_workflow_runs_the_crons_the_calendar_declares() -> None:
-    """Both schedules, verbatim, and neither decides what a tick probes.
+    """Every line, verbatim, once a day each, and none decides what a tick probes.
 
-    GitHub deliver a tick hours after the minute its cron names: 26 of the 31
-    window ticks of 1-20 December 2026 found every window closed and probed
-    nothing, because the workflow read the cron line to choose between
-    "windows only" and "everything". So the line may ask for a tick and say
-    nothing more: what is due comes from the watcher's own run history.
+    `23 1-23/2 * * *` is the same twelve hours and one line, which GitHub
+    deliver as one tick at a time: hours late, with the rest dropped. And a tick
+    reads neither its line nor the clock to choose what to probe, since what is
+    due comes from the watcher's own run history.
     """
-    assert _crons("watch.yml") == [WATCH_CRON, SWEEP_CRON]
-    assert _cron_field(SWEEP_CRON, 0) == {SWEEP_MINUTE}
-    assert _cron_field(SWEEP_CRON, 1) == set(SWEEP_HOURS)
+    assert _crons("watch.yml") == list(WATCH_CRONS)
+    for cron in WATCH_CRONS:
+        assert re.fullmatch(r"\d+ \d+ \* \* \*", cron), f"{cron} asks more than once a day"
     text = (WORKFLOWS / "watch.yml").read_text("utf-8")
     assert "--ticks /tmp/ticks.json" in text, (
         "watch.yml does not hand the probe its own run history, so a tick "
         "cannot know what came due since the one before it."
     )
-    assert "github.event.schedule" not in text, (
-        "watch.yml reads which cron line fired. A tick delivered five hours "
-        "late then does what was due at the minute it was asked for."
-    )
+    assert "github.event.schedule" not in text
+
+
+@pytest.mark.parametrize("workflow", ["freshness-check.yml", "prune-branches.yml"])
+def test_the_jobs_that_come_once_a_day_bring_the_watcher(workflow: str) -> None:
+    """GitHub answered every line that asks for one run a day, and one ask in eight of the rest.
+
+    Only their schedule brings it: a push that runs one of them is no late tick.
+    The scope is lent to that job alone, and it can start a run and do no more.
+    """
+    text = (WORKFLOWS / workflow).read_text("utf-8")
+    job = text.split("\n  watcher:\n")[1].split("\n\n")[0]
+    assert "uses: ./.github/workflows/wake.yml" in job
+    assert re.findall(r"^      (\S+: \w+)$", job, re.M) == ["actions: write"]
+    assert "if: github.event_name == 'schedule'" in job
+    assert text.count("actions: write") == 1
+    wake = (WORKFLOWS / "wake.yml").read_text("utf-8")
+    assert re.findall(r"^      (\S+: \w+)$", wake, re.M) == ["actions: write"]
+    assert "actions/checkout" not in wake
+    # The tick it starts is one of the schedule's: it waits, and the next sees it waiting.
+    watch = (WORKFLOWS / "watch.yml").read_text("utf-8")
+    assert watch.count("'github-actions[bot]'") == 2
 
 
 def test_a_window_that_closed_since_the_last_tick_is_still_due() -> None:
@@ -262,12 +281,9 @@ def test_no_backstop_opens_an_upstream_on_a_watch_tick() -> None:
     does not contain. `refresh.yml`'s concurrency group is what stops that
     becoming a failed run; keeping the hours apart is what stops it happening.
 
-    Both watch schedules, because the wide sweep probes every upstream whatever
-    the window says — so a backstop moved into an hour only the sweep occupies
-    (1, 5, 13 or 17 UTC) collides with a tick the other half of this assertion
-    cannot see.
+    GitHub start both hours late, by about as much on one evening.
     """
-    watched_hours = _cron_field(WATCH_CRON, 1) | _cron_field(SWEEP_CRON, 1)
+    watched_hours = set().union(*(_cron_field(cron, 1) for cron in WATCH_CRONS))
     for source, crons in sorted(BACKSTOP.items()):
         # `payroll` is exempt because nothing watches it: its hour is a
         # statutory boundary in Sofia rather than a window, and no probe ever
@@ -348,8 +364,8 @@ def test_the_calendar_and_the_connectors_agree_on_where_an_api_lives() -> None:
 def test_the_watcher_imports_nothing_the_runner_would_have_to_install() -> None:
     """A tick runs on the runner's own Python, before the pipeline exists.
 
-    That is what makes a tick cheap enough to ask for every twenty minutes: no
-    venv, no pip. One `import httpx` — or one import of a module that reaches
+    That is what makes a tick cheap enough to run twelve times a day: no venv, no
+    pip. One `import httpx` — or one import of a module that reaches
     it — turns every tick into a full install, and the failure is not an error
     message but a schedule quietly becoming too expensive to keep.
     """
