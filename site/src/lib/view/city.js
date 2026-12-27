@@ -56,6 +56,21 @@ import {
  */
 export const HOME_SIZES = Object.freeze({ min: 30, max: 150, step: 5 });
 
+/** What the box over the slider takes: a listing says 83, and a house 220. */
+export const TYPED_SIZES = Object.freeze({ min: 10, max: 500 });
+
+/**
+ * A typed size as the whole metres every figure on the page is printed for, or
+ * null where no home is that size.
+ *
+ * @param {number|null} m2
+ * @returns {number|null}
+ */
+export function homeSize(m2) {
+  const whole = Math.round(m2 ?? 0);
+  return whole >= TYPED_SIZES.min && whole <= TYPED_SIZES.max ? whole : null;
+}
+
 /**
  * The sum `/kvadrati/` opens on, in euro. Here and not in `view/squares.js`,
  * which brings the map's outlines: the masthead's tile prints it on every page.

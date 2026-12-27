@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { CITY_CODE, cityCodeFromPath } from "../src/lib/city-path.js";
 import {
   HOME_SIZES,
+  TYPED_SIZES,
   cityCompare,
   cityGap,
   cityHistory,
@@ -33,6 +34,7 @@ import {
   cityStanding,
   cityTable,
   compareDefault,
+  homeSize,
 } from "../src/lib/view/city.js";
 import {
   marketCities,
@@ -226,6 +228,12 @@ test("a change of a few days is not set beside НСИ's twelve months", () => {
   // A year typed ahead of the page it was read off is days apart too.
   assert.equal(at("3.12.2026").yearApart, false);
   assert.equal(at(undefined).yearApart, false);
+});
+
+test("a typed size is a whole number of metres, and a home's", () => {
+  assert.deepEqual([83, 83.4, 10, 500].map(homeSize), [83, 83, 10, 500]);
+  assert.deepEqual([null, 0, 9, 501, NaN].map(homeSize), [null, null, null, null, null]);
+  assert.ok(TYPED_SIZES.min <= HOME_SIZES.min && HOME_SIZES.max <= TYPED_SIZES.max);
 });
 
 test("one size of home runs through every sum on the page, and only through sums", () => {
