@@ -810,7 +810,7 @@
         series={history}
         title={t(COPY.salHistoryTitle, $lang)}
         w={540}
-        h={150}
+        h={270}
         years={7}
         aria={t(COPY.newAria, $lang, {
           name: t(COPY.salHistoryTitle, $lang),

@@ -396,12 +396,11 @@
   /**
    * `CH_TALL` is for the index chart, the one a reader follows for twenty years
    * on two lines, and for a chart in a desk's 20rem column of words, which in the
-   * common shape is a finger high. `CH_LOW` is for one line that barely moves.
+   * common shape is a finger high.
    */
   const CH_W = 600,
     CH_H = 264,
-    CH_TALL = 420,
-    CH_LOW = 220;
+    CH_TALL = 420;
   /**
    * This page's box, bound to the geometry in `$lib/plot.js`.
    *
@@ -2590,7 +2589,6 @@
               axis: niceTicks(0, rates.max, 3),
               show: pct2,
               tick: (v) => (Number.isInteger(v) ? percentShare(v, 0, $lang) : pct2(v)),
-              h: CH_LOW,
               aria: t(COPY.mktChartRate, $lang, {
                 from: at(rates.from),
                 to: at(rates.to),

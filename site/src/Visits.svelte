@@ -42,7 +42,7 @@
 
   // The plot's own box; the page scales it (`plot.js`).
   const W = 600;
-  const H = 210;
+  const H = 300;
 
   const view = $derived(visitsPage(answer));
   /** Every seventh column back from today, so the labels are one weekday. */

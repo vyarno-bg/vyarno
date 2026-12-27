@@ -295,32 +295,23 @@
   const termDeposit = $derived(products.find((p) => p.key === "deposit_term") ?? null);
   const overnight = $derived(products.find((p) => p.key === "deposit_overnight")?.rate ?? null);
 
-  /**
-   * The box every chart on this page is drawn in, in its own units. Two sizes,
-   * and the taller one is for the debt levels: two decades of two lines that
-   * cross needs the height to show where.
-   *
-   * **4:1 is a strip, not a plot.** At 600x150 the rate series' whole descent
-   * reads as a gentle slope and the year the prose points at is a wiggle.
-   * 600x230 is the same honest scale at a shape a reader can take a value off —
-   * near the 2.5:1 the two panels on `/market/` are drawn at, which is the
-   * other page a reader arrives here from.
-   */
+  // The box every chart on this page is drawn in, in its own units: half as tall
+  // as it is wide. At 600x150 the rate series' whole descent reads as a gentle
+  // slope and the year the prose points at is a wiggle.
   const CH_W = 600,
-    CH_H = 230,
-    CH_TALL = 300;
+    CH_H = 300;
   // Between the two parts of a column, in the box's units: a pixel or more at
   // a phone's width, so interest and principal never touch.
   const SPLIT_GAP = 3;
-  const yOf = (v, axis, h = CH_H) => plotY(v, axis, h);
+  const yOf = (v, axis) => plotY(v, axis, CH_H);
   const xOf = (i, n) => plotX(i, n, CH_W);
   // A year rule's x. `yearTicks` answers in a percentage so one value places
   // both the HTML label in the gutter and the rule inside the box, and this is
   // the inverse it goes back through — the same `plotX` and the same width, so
   // the rule lands on the column it labels rather than a last bit away.
   const yearX = (at) => (at / 100) * CH_W;
-  const path = (series, axis, h = CH_H, n = series.points.length) =>
-    pathOf({ ...series, ...axis }, CH_W, h, { n });
+  const path = (series, axis, n = series.points.length) =>
+    pathOf({ ...series, ...axis }, CH_W, CH_H, { n });
   const xTicks = (series) => yearTicks(series, CH_W);
   // Billions on the axis and in the headline, millions in the payload. €30,863 m
   // is not a figure anybody reads, and the table under the chart carries the
@@ -1506,7 +1497,7 @@
                 )}
                 <svg
                   class="pane"
-                  viewBox="0 0 {CH_W} {CH_TALL}"
+                  viewBox="0 0 {CH_W} {CH_H}"
                   role="img"
                   aria-label={t(
                     peakWorthNaming(consumer) ? COPY.crdChartPrices : COPY.crdChartPricesNoPeak,
@@ -1526,13 +1517,7 @@
                   )}
                 >
                   {#each axis.values as v (v)}
-                    <line
-                      class="plot-grid"
-                      x1="0"
-                      y1={yOf(v, axis, CH_TALL)}
-                      x2={CH_W}
-                      y2={yOf(v, axis, CH_TALL)}
-                    />
+                    <line class="plot-grid" x1="0" y1={yOf(v, axis)} x2={CH_W} y2={yOf(v, axis)} />
                   {/each}
                   {#each xTicks(productHistory.longest) as tick (tick.year)}
                     <line
@@ -1540,7 +1525,7 @@
                       x1={yearX(tick.at)}
                       y1="0"
                       x2={yearX(tick.at)}
-                      y2={CH_TALL}
+                      y2={CH_H}
                     />
                   {/each}
                   <!-- The mortgage is the floor the other two are read against, and it
@@ -1548,21 +1533,15 @@
                  is. That total is context behind its own components; this line is
                  the section's opening claim, and at 390px a 55%-opacity hairline
                  lying on the zero rule is a claim a phone cannot check. -->
-                  <path class="plot-line floor" d={path(mortgageLine, axis, CH_TALL, n)} />
-                  <path class="plot-line second" d={path(consumer, axis, CH_TALL, n)} />
-                  <path class="plot-line" d={path(card, axis, CH_TALL, n)} />
-                  {@render lastPoint(mortgageLine, axis, CH_TALL, "floor", n)}
-                  {@render lastPoint(consumer, axis, CH_TALL, "second", n)}
-                  {@render lastPoint(card, axis, CH_TALL, "", n)}
-                  <line
-                    class="plot-axis"
-                    x1="0"
-                    y1={yOf(0, axis, CH_TALL)}
-                    x2={CH_W}
-                    y2={yOf(0, axis, CH_TALL)}
-                  />
+                  <path class="plot-line floor" d={path(mortgageLine, axis, n)} />
+                  <path class="plot-line second" d={path(consumer, axis, n)} />
+                  <path class="plot-line" d={path(card, axis, n)} />
+                  {@render lastPoint(mortgageLine, axis, "floor", n)}
+                  {@render lastPoint(consumer, axis, "second", n)}
+                  {@render lastPoint(card, axis, "", n)}
+                  <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
                   {#each months as p, i (p.period)}
-                    <rect class="plot-hit" x={xOf(i, n) - 2} y="0" width="4" height={CH_TALL}>
+                    <rect class="plot-hit" x={xOf(i, n) - 2} y="0" width="4" height={CH_H}>
                       <title>
                         {periodLong(p.period, $lang)}: {[card, consumer, mortgageLine]
                           .filter((line) => line.points[i])
@@ -1730,7 +1709,7 @@
                     )}
                     <svg
                       class="pane"
-                      viewBox="0 0 {CH_W} {CH_TALL}"
+                      viewBox="0 0 {CH_W} {CH_H}"
                       role="img"
                       aria-label={t(COPY.crdChartStock, $lang, {
                         from: periodLong(stock.total.from, $lang),
@@ -1745,9 +1724,9 @@
                         <line
                           class="plot-grid"
                           x1="0"
-                          y1={yOf(v, axis, CH_TALL)}
+                          y1={yOf(v, axis)}
                           x2={CH_W}
-                          y2={yOf(v, axis, CH_TALL)}
+                          y2={yOf(v, axis)}
                         />
                       {/each}
                       {#each xTicks(stock.total) as tick (tick.year)}
@@ -1756,24 +1735,24 @@
                           x1={yearX(tick.at)}
                           y1="0"
                           x2={yearX(tick.at)}
-                          y2={CH_TALL}
+                          y2={CH_H}
                         />
                       {/each}
                       <!-- The total is the quiet line and the two components are the
                    story: housing overtook consumer credit and kept going. Drawn
                    total-first so the components sit on top of it. -->
-                      <path class="plot-line total" d={path(stock.total, axis, CH_TALL)} />
-                      <path class="plot-line" d={path(stock.housing, axis, CH_TALL)} />
-                      <path class="plot-line second" d={path(stock.consumer, axis, CH_TALL)} />
-                      {@render lastPoint(stock.total, axis, CH_TALL, "total")}
-                      {@render lastPoint(stock.consumer, axis, CH_TALL, "second")}
-                      {@render lastPoint(stock.housing, axis, CH_TALL)}
+                      <path class="plot-line total" d={path(stock.total, axis)} />
+                      <path class="plot-line" d={path(stock.housing, axis)} />
+                      <path class="plot-line second" d={path(stock.consumer, axis)} />
+                      {@render lastPoint(stock.total, axis, "total")}
+                      {@render lastPoint(stock.consumer, axis, "second")}
+                      {@render lastPoint(stock.housing, axis)}
                       <line
                         class="plot-axis"
                         x1="0"
-                        y1={yOf(0, axis, CH_TALL)}
+                        y1={yOf(0, axis)}
                         x2={CH_W}
-                        y2={yOf(0, axis, CH_TALL)}
+                        y2={yOf(0, axis)}
                       />
                       {#each stock.total.points as p, i (p.period)}
                         <rect
@@ -1781,7 +1760,7 @@
                           x={xOf(i, stock.total.points.length) - 2}
                           y="0"
                           width="4"
-                          height={CH_TALL}
+                          height={CH_H}
                         >
                           <title>
                             {periodLong(p.period, $lang)}: {inBn(p.value)}
@@ -1977,7 +1956,7 @@
                       {/each}
                       <path class="plot-line" d={path(held.deposits, axis)} />
                       <path class="plot-line second" d={path(held.loans, axis)} />
-                      {@render lastPoint(held.loans, axis, CH_H, "second")}
+                      {@render lastPoint(held.loans, axis, "second")}
                       {@render lastPoint(held.deposits, axis)}
                       <line
                         class="plot-axis"
@@ -2157,7 +2136,7 @@
                     {/each}
                     <path class="plot-line second" d={path(business, axis)} />
                     <path class="plot-line" d={path(home, axis)} />
-                    {@render lastPoint(business, axis, CH_H, "second")}
+                    {@render lastPoint(business, axis, "second")}
                     {@render lastPoint(home, axis)}
                     <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
                     {#each spread.gap.points as p, i (p.period)}
@@ -2317,7 +2296,7 @@
                       {/each}
                       <path class="plot-line second" d={path(arrears.series.corporations, axis)} />
                       <path class="plot-line" d={path(arrears.series.households, axis)} />
-                      {@render lastPoint(arrears.series.corporations, axis, CH_H, "second")}
+                      {@render lastPoint(arrears.series.corporations, axis, "second")}
                       {@render lastPoint(arrears.series.households, axis)}
                       <line
                         class="plot-axis"
@@ -2378,13 +2357,13 @@
   the one the paragraph above just quoted. `chart.css#.plot-last` paints the
   ground around it so it reads as a point rather than as the line thickening.
 -->
-{#snippet lastPoint(series, axis, h = CH_H, cls = "", n = series?.points?.length)}
+{#snippet lastPoint(series, axis, cls = "", n = series?.points?.length)}
   {@const p = series?.points?.[series.points.length - 1]}
   {#if p}
     <circle
       class="plot-last {cls}"
       cx={xOf(series.points.length - 1, n)}
-      cy={yOf(p.value, axis, h)}
+      cy={yOf(p.value, axis)}
       aria-hidden="true"
     />
   {/if}
