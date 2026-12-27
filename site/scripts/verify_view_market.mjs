@@ -184,7 +184,7 @@ test("a quarter НСИ have announced reaches the page before Eurostat's count o
   const v = marketVolume(newest);
   assert.equal(v.period, "2026-Q3");
   assert.equal(v.deals.value, 20700, "27 205 homes less 23,9%, to the hundred");
-  assert.deepEqual([v.newBuild, v.existing], [5900, 14800]);
+  assert.deepEqual([v.newBuild, v.existing], [5930, 14780]);
   assert.equal(marketAverageDeal(newest).avg.value, 79500, "1,645 billion € over 20 703 homes");
   assert.equal(marketPriceIndexSeries(newest).latest.value, 286);
 
@@ -207,8 +207,17 @@ test("a quarter НСИ have announced reaches the page before Eurostat's count o
     assert.equal(series.carried.from, "2025-Q3");
     assert.match(series.carried.url, /xlsx$/, "the carried quarter names no НСИ file");
   }
-  const { avg, carried } = marketAverageDeal(newest);
+  const { avg, carried, ...paid } = marketAverageDeal(newest);
   assert.equal(carried.to, "2026-Q3");
+  // The table prints the sum, the count and the average of each kind in a row:
+  // whoever divides them has to land on the average, give or take its step.
+  for (const [kind, average, value, deals] of [
+    ["total", avg.value, paid.totalValue, paid.deals],
+    ["new", paid.newBuild, paid.newValue, paid.newDeals],
+    ["existing", paid.existing, paid.existingValue, paid.existingDeals],
+  ]) {
+    assert.ok(Math.abs(value / deals - average) < 200, `${kind}: ${value} ÷ ${deals}`);
+  }
   assert.equal(avg.derivedFrom.length, 4, "both publishers' halves of both sides of the division");
 
   // The file a reader takes away is Eurostat's, so the payload is left alone.
@@ -2463,6 +2472,12 @@ test("a first estimate moves the country's sentence and line on, and nothing by 
   assert.equal(p.country.population, 1280);
   assert.ok(near(p.country.changePct, -20, 1e-9));
   assert.equal(p.country.first.apiUrl, "https://example.invalid/api/demo_gind");
+  assert.equal(p.country.first.estimate, true);
+  // Out before the regions and final: the word is Eurostat's flag, not the date.
+  const settled = structuredClone(structure);
+  settled.population.first_estimate.status_by_period = {};
+  const { first } = marketRegionPopulation(settled, POPULATION_NAMES).country;
+  assert.deepEqual([first.refPeriod, first.estimate], ["2026", false]);
   assert.deepEqual([p.year, p.national.population, p.rows], ["2025", 1320, plain.rows]);
 
   const [all, working, old] = marketRegionPopulationLines(structure, "BG").lines;

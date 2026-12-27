@@ -1414,11 +1414,11 @@ its place on the refresh that brings it.
 
 - **The base is Eurostat's own quarter a year earlier**, never a quarter carried
   before it, so no error is carried into the next one.
-- **The steps are what the change can support** (`CARRIED_STEPS`): 100 homes, a
-  million euro, 100 € on the average deal and a whole point of the index. НСИ
-  print the change to a tenth, which on 27 000 sales is 27 of them. Checked
-  against every quarter both publish, the figure at the step is Eurostat's own or
-  the one beside it.
+- **The steps are what the change can support** (`CARRIED_STEPS`): 100 homes, or
+  10 where the count is under 20 000, a million euro, 100 € on the average deal
+  and a whole point of the index. НСИ print the change to a tenth, which on
+  27 000 sales is 14 either way and on 7600 is 4. Checked against every quarter
+  both publish, the figure at the step is Eurostat's own or the one beside it.
 - **Every year-on-year change printed is НСИ's cell**, never one divided back out
   of a rounded figure.
 - **It is said on the page**: a hollow point on a dotted line, «наша сметка» in

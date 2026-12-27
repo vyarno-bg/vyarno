@@ -185,7 +185,7 @@
       show: (x) => fmt(x),
     },
     people: {
-      label: { bg: "Хора в цялата област", en: "People in the whole region" },
+      label: { bg: "Хора в цялата област, {p} г.", en: "People in the whole region, {p}" },
       show: (x) => integer(x, $lang),
     },
   };
@@ -561,8 +561,8 @@
             <p>
               {t(
                 {
-                  bg: "Кредитът е за {k}. По-малко от {d} свои пари правилата на БНБ не допускат. Лихвата е средната по новите жилищни кредити според {bank}. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
-                  en: "The loan is for {k}. The rules of Bulgaria's central bank (BNB) allow no down payment under {d}. The interest is the average on new home loans, from {bank}. Insurance and fees are extra, so a bank's figure is usually bigger.",
+                  bg: "Кредитът е за {k}. С по-малко от {d} свои пари банките рядко дават кредит. Лихвата е средната по новите жилищни кредити според {bank}. Застраховките и таксите са отделно, затова в банката сумата обикновено е по-голяма.",
+                  en: "The loan is for {k}. Banks rarely lend with a down payment under {d}. The interest is the average on new home loans, from {bank}. Insurance and fees are extra, so a bank's figure is usually bigger.",
                 },
                 $lang,
                 {
@@ -943,6 +943,7 @@
                           t(CMP[row.key].label, $lang, {
                             m: size(m2),
                             y: history.move?.year ?? "",
+                            p: page.people?.year ?? "",
                           })
                         )}
                       </th>
