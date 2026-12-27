@@ -19,7 +19,7 @@ import { bgNetSalary, BG_CONTRIB_LINES, payrollParams, round2, wageGap } from ".
 import { nationalQuarter, nationalRow } from "./country.js";
 import { employerCostPanel } from "./employer.js";
 import { netsOf, payrollShown, payslipPanel, SECTOR_TOTAL_KEY } from "./payroll.js";
-import { regionOptions, regionQuarter } from "./region.js";
+import { openPayYears, regionOptions, regionQuarter } from "./region.js";
 
 const isDay = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const pct = (fraction) => 100 * fraction;
@@ -474,6 +474,10 @@ export function salaryHistory(sectorSalary) {
     now,
     yearAgo: points.find((p) => p.period === `${year - 1}${quarter}`) ?? null,
     first: Number(first.period.slice(0, 4)) < year - 1 ? first : null,
+    openYears: openPayYears(
+      sectorSalary,
+      points.map((p) => p.period)
+    ),
   };
 }
 

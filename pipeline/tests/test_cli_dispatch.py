@@ -144,8 +144,8 @@ ARM_GATES = {
         "validate_no_float_noise": 1,
     },
     "city-price": {"validate_city_price": 1},
-    "region-salary": {"validate_region_salary": 1},
-    "sector-salary": {"validate_sector_salary": 1},  # gate 8
+    "region-salary": {"validate_region_salary": 1, "validate_preliminary_years": 1},
+    "sector-salary": {"validate_sector_salary": 1, "validate_preliminary_years": 1},  # gate 8
     # No gate of its own: the ladder is one cube reshaped, and the transform
     # refuses a shape it cannot build from.
     "salary-dist": {},

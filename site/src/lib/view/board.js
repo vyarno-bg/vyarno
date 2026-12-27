@@ -25,7 +25,7 @@ import { euGeo, euRanking } from "./europe.js";
 import { bankOf } from "./lending.js";
 import { marketHeadlinePrice, nsiHousingPreliminary } from "./market.js";
 import { priceList, sortedRows } from "./prices.js";
-import { regionNames } from "./region.js";
+import { payIsPreliminary, regionNames } from "./region.js";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
 
@@ -63,9 +63,9 @@ function pointsOf(series, read = (cell) => cell) {
  * `back` is how many points before the newest one is the reading to set it
  * beside: the one before for a rate, a year for a level that has seasons. НСИ
  * print permits and pay by the quarter, and a spring beside a winter is news
- * about the weather.
+ * about the weather. `open` says whether that reading may still be corrected.
  */
-function series({ form = "line", unit, points, back = 1, ...rest }) {
+function series({ form = "line", unit, points, back = 1, open = () => false, ...rest }) {
   const last = points.at(-1);
   if (points.length < 2) return null;
   const was = points.at(-1 - back) ?? null;
@@ -80,7 +80,12 @@ function series({ form = "line", unit, points, back = 1, ...rest }) {
     when: both((lang) => forPeriod(last.period, lang)),
     value: both((lang) => unitText(last.value, unit, lang)),
     was:
-      was && both((lang) => `${forPeriod(was.period, lang)}: ${unitText(was.value, unit, lang)}`),
+      was &&
+      both(
+        (lang) =>
+          `${forPeriod(was.period, lang)}: ${unitText(was.value, unit, lang)}` +
+          (open(was.period) ? t(COPY.srcPrelim, lang) : "")
+      ),
   };
 }
 
@@ -289,6 +294,7 @@ function pay({ sectorSalary = null }) {
       form: "columns",
       unit: UNITS.euro,
       back: 4,
+      open: (period) => payIsPreliminary(sectorSalary, period),
       points: pointsOf(total?.series_by_period),
       from: { who: COPY.navWhoNsi, href: nsiPages(sectorSalary) },
     }),

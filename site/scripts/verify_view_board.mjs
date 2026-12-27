@@ -113,6 +113,17 @@ test("a rate stands beside the reading before it, and a level that has seasons b
   assert.ok(card("mortgage").was.en.includes(String(card("mortgage").points.at(-2).value)));
 });
 
+test("pay a year earlier says НСИ may still correct it, for as long as they do", () => {
+  const { sectorSalary } = SHIPPED;
+  const at = (preliminary_years) =>
+    card("pay", { sectorSalary: { ...sectorSalary, preliminary_years } }).was.bg;
+  const [newest, before] = [0, 1].map((n) =>
+    String(Number(sectorSalary.ref_period.slice(0, 4)) - n)
+  );
+  assert.ok(at([before, newest]).endsWith(COPY.srcPrelim.bg));
+  assert.ok(!at([newest]).includes(COPY.srcPrelim.bg.trim()));
+});
+
 test("a ranking is five rows, the longest full, and Bulgaria is one of them", () => {
   for (const [, c] of CARDS.filter(([, c]) => c.rows)) {
     assert.equal(c.rows.length, 5, c.id);

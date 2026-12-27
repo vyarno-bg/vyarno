@@ -551,6 +551,7 @@ def build_region_salary_payload(
         "published_at": as_of.isoformat(),
         "unit": "eur_per_month",
         "is_preliminary": is_preliminary,
+        "preliminary_years": scrape["preliminary_years"],
         "regions": [
             {
                 "code": r["code"],
@@ -847,6 +848,7 @@ def build_sector_salary_payload(
         "published_at": as_of.isoformat(),
         "unit": "eur_per_month",
         "is_preliminary": is_preliminary,
+        "preliminary_years": scrape["preliminary_years"],
         "sectors": [
             {
                 "en_name": s["en_name"],

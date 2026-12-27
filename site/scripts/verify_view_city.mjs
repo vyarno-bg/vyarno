@@ -353,6 +353,16 @@ test("years of pay are the cross-city figure for every city it carries", () => {
     );
   }
   assert.equal(cityPay(PAYLOADS.cityPrice, null, PAYLOADS.payroll, "varna"), null);
+  // Marked by the year its own wage is in, and it names the open years it draws.
+  const said = (preliminary_years) => {
+    const wages = { ...PAYLOADS.regionSalary, preliminary_years };
+    return cityPay(PAYLOADS.cityPrice, wages, PAYLOADS.payroll, "varna");
+  };
+  const newest = said([]).points.at(-1).year;
+  assert.deepEqual([said([]).preliminary, said([]).openYears], [false, []]);
+  const both = said([String(newest - 1), String(newest), "2099"]);
+  assert.equal(both.preliminary, true);
+  assert.deepEqual(both.openYears, [String(newest - 1), String(newest)]);
 });
 
 test("each row of /market/#m2 is its city page's own figures, НСИ's only where НСИ publish", () => {

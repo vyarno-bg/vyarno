@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-11-13",
+  "as_of": "2026-12-27",
   "first_read": "2026-11-13",
   "schema_version": "1.0",
   "source": "nsi",
@@ -9,9 +9,14 @@
   "source_url_bg": "https://www.nsi.bg/sites/default/files/files/data/timeseries/Labour_1.1.2.1_EUR.xlsx",
   "dataset": "Labour_1.1.2.1_EUR_EN.xlsx + Labour_1.1.2.1_EUR.xlsx:sheet={year}NaceRev2|{year}КИД2008:quarterly by-activity block",
   "ref_period": "2026-Q3",
-  "published_at": "2026-11-13",
+  "published_at": "2026-12-27",
   "unit": "eur_per_month",
   "is_preliminary": true,
+  "preliminary_years": [
+    "2024",
+    "2025",
+    "2026"
+  ],
   "sectors": [
     {
       "en_name": "Total",

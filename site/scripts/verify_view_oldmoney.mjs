@@ -56,6 +56,7 @@ const HEADLINE = {
 const SECTORS = {
   ref_period: "2026-Q3",
   is_preliminary: true,
+  preliminary_years: ["2025", "2026"],
   source_url: "https://www.nsi.bg/en.xlsx",
   source_url_bg: "https://www.nsi.bg/bg.xlsx",
   sectors: [
@@ -163,9 +164,11 @@ test("pay is one publisher's cell a year, at the newest quarter where НСИ hav
   const recent = payThenAndNow(COMPARE, SECTORS, 2025);
   assert.deepEqual(
     [recent.then.eur, recent.then.period, recent.then.preliminary],
-    [1300, "2025-Q3", false],
+    [1300, "2025-Q3", true],
     "НСИ's own cell, though Eurostat's file also names the year"
   );
+  const closed = { ...SECTORS, preliminary_years: ["2026"] };
+  assert.equal(payThenAndNow(COMPARE, closed, 2025).then.preliminary, false);
   assert.deepEqual(
     [recent.now.eur, recent.now.period, recent.now.preliminary],
     [1500, "2026-Q3", true]

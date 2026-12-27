@@ -56,6 +56,7 @@
   import { columnW, columnX, niceTicks, plotY, tickAt, yearTicks } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { listed } from "./lib/words.js";
 
   const { payloads = null, servedLang = null, code = "" } = $props();
 
@@ -1109,14 +1110,8 @@
                 $lang,
                 { g: eur(p.gross), q: at(p.refPeriod) }
               )}
-              {#if p.preliminary}
-                {t(
-                  {
-                    bg: "НСИ още може да промени числото за последното тримесечие.",
-                    en: "NSI may still correct the latest pay figure.",
-                  },
-                  $lang
-                )}
+              {#if p.openYears.length}
+                {t(COPY.nsiOpenYears, $lang, { years: listed(p.openYears, $lang) })}
               {/if}
             </p>
           </details>

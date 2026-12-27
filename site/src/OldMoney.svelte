@@ -386,7 +386,8 @@
                 {/if}
               </a>, {then.eurostat
                 ? t(COPY.omYearAverage, $lang, { y: then.period })
-                : periodMonths(then.period, $lang)};
+                : periodMonths(then.period, $lang) +
+                  (then.preliminary ? t(COPY.srcPrelim, $lang) : "")};
               <a href={payUrl(now, $lang)} target="_blank" rel="noopener">
                 <span class="l-bg">НСИ</span><span class="l-en">NSI</span>
               </a>, {periodMonths(now.period, $lang)}{now.preliminary

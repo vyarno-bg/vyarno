@@ -87,7 +87,8 @@
     provisionText,
     yearText,
   } from "./lib/format.js";
-  import { direction } from "./lib/words.js";
+  import { openPayYears } from "./lib/view/region.js";
+  import { direction, listed } from "./lib/words.js";
   import {
     columnW,
     columnX,
@@ -172,6 +173,13 @@
       Both НСИ payloads carry the same quarter under the same marker, and the
       by-activity one is where every wage on this page comes from. */
   const wagesArePreliminary = $derived(Boolean(calc.data.sectorSalary?.is_preliminary));
+  /** Every year of the quarterly table НСИ may still correct. */
+  const openYears = $derived(
+    openPayYears(
+      calc.data.sectorSalary,
+      calc.nationalWageGrid.map((row) => row.year)
+    )
+  );
   /**
    * WHICH date is on the имот.bg figures, said out loud.
    *
@@ -1212,10 +1220,16 @@
       {#if first.wage?.yearAgo}
         <p>
           <span class="l-bg">
-            Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки.
+            Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки{first
+              .wage.yearAgo.isPreliminary
+              ? COPY.srcPrelim.bg
+              : ""}.
           </span>
           <span class="l-en">
-            A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions.
+            A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions{first
+              .wage.yearAgo.isPreliminary
+              ? COPY.srcPrelim.en
+              : ""}.
           </span>
         </p>
       {/if}
@@ -1504,13 +1518,13 @@
               <p>
                 <span class="l-bg">
                   Това са числата на НСИ, както са публикувани: взимаме ги направо от таблицата му и
-                  не ги осредняваме. {#if wagesArePreliminary}
-                    „Предварителни данни“ значи, че НСИ още може да ги поправи.{/if}
+                  не ги осредняваме. {#if openYears.length}
+                    {t(COPY.nsiOpenYears, "bg", { years: listed(openYears, "bg") })}{/if}
                 </span>
                 <span class="l-en">
                   These are NSI's own figures, exactly as published: we pick them from its table and
-                  never average them. {#if wagesArePreliminary}
-                    “Preliminary” means NSI may still correct them.{/if}
+                  never average them. {#if openYears.length}
+                    {t(COPY.nsiOpenYears, "en", { years: listed(openYears, "en") })}{/if}
                 </span>
               </p>
             </div>

@@ -45,7 +45,7 @@ import {
 import { HOME } from "../content.js";
 import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
-import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
+import { payIsPreliminary, regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
 import { creditRates } from "./credit.js";
 import { rateBanks } from "./lending.js";
 import { payrollShown } from "./payroll.js";
@@ -439,8 +439,7 @@ export function marketDealInYearsOfPay(houseMarket, sectorSalary) {
     monthlyGrossEur: wage,
     dealPeriod: period,
     wagePeriod,
-    wagePreliminary:
-      sectorSalary?.is_preliminary === true && wagePeriod === sectorSalary?.ref_period,
+    wagePreliminary: payIsPreliminary(sectorSalary, wagePeriod),
     wageUrl: sectorSalary?.source_url ?? null,
   };
 }
@@ -1295,9 +1294,9 @@ export function marketCityAffordability(cityPrice, regionSalary, payroll) {
     latestYear,
     years,
     refPeriod,
-    // Of the newest wage the table divides by, which is an older and settled
-    // quarter while имот.bg's archive trails НСИ's year.
-    preliminary: regionSalary?.is_preliminary === true && latestYear === refYear,
+    // Of the newest wage the table divides by, which is a year older than НСИ's
+    // newest while имот.bg's archive trails it.
+    preliminary: payIsPreliminary(regionSalary, latestYear),
     m2,
     // Which way most of the cities went against pay, and how many of them:
     // counted off the changes as the table prints them.

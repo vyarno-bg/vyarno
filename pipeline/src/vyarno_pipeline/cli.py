@@ -275,6 +275,7 @@ from vyarno_pipeline.validate import (
     validate_pay_history,
     validate_payroll,
     validate_permits_across_publishers,
+    validate_preliminary_years,
     validate_rate_history,
     validate_rates_from_index,
     validate_reconciliation,
@@ -1498,18 +1499,19 @@ def _refresh_region_salary(out: Path, as_of: date) -> None:
         click.echo(f"ERROR: NSI regional XLSX parse failed: {e}", err=True)
         sys.exit(2)
 
-    try:
-        validate_region_salary(scrape["regions"], scrape["ref_period"], [r.code for r in REGIONS])
-    except ValidationError as e:
-        click.echo(f"ERROR: regional wage gate failed: {e}", err=True)
-        sys.exit(3)
-
     payload = build_region_salary_payload(
         scrape,
         as_of=as_of,
         source_url=NSI_REGION_SALARY_URL,
         source_url_bg=NSI_REGION_SALARY_URL_BG,
     )
+    try:
+        validate_region_salary(scrape["regions"], scrape["ref_period"], [r.code for r in REGIONS])
+        validate_preliminary_years(payload)
+    except ValidationError as e:
+        click.echo(f"ERROR: regional wage gate failed: {e}", err=True)
+        sys.exit(3)
+
     write_payload(payload, target_dir=out, filename=REGION_SALARY_FILE)
     click.echo(
         f"OK: wrote {REGION_SALARY_FILE} "
@@ -1543,18 +1545,19 @@ def _refresh_sector_salary(out: Path, as_of: date) -> None:
         click.echo(f"ERROR: NSI by-activity XLSX parse failed: {e}", err=True)
         sys.exit(2)
 
-    try:
-        validate_sector_salary(scrape["sectors"], scrape["ref_period"])
-    except ValidationError as e:
-        click.echo(f"ERROR: sector wage gate failed: {e}", err=True)
-        sys.exit(3)
-
     payload = build_sector_salary_payload(
         scrape,
         as_of=as_of,
         source_url=SECTOR_SOURCE_URL_EN,
         source_url_bg=SECTOR_SOURCE_URL_BG,
     )
+    try:
+        validate_sector_salary(scrape["sectors"], scrape["ref_period"])
+        validate_preliminary_years(payload)
+    except ValidationError as e:
+        click.echo(f"ERROR: sector wage gate failed: {e}", err=True)
+        sys.exit(3)
+
     write_payload(payload, target_dir=out, filename=SECTOR_SALARY_FILE)
     top = max(scrape["sectors"][1:], key=lambda s: s["value_eur"])
     click.echo(

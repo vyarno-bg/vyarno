@@ -42,6 +42,7 @@
   import RememberInputs from "./components/RememberInputs.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { listed } from "./lib/words.js";
   import { typing } from "./lib/typing.js";
   import { COPY, SECTOR_HINTS, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
@@ -820,7 +821,12 @@
           value: euro(now.value, $lang),
         })}
       />
-      {@render nsiLine(averages.sectors)}
+      {@render nsiLine(
+        averages.sectors,
+        history.openYears.length
+          ? t(COPY.nsiOpenYears, $lang, { years: listed(history.openYears, $lang) })
+          : ""
+      )}
     </section>
   {/if}
 {/snippet}
@@ -1039,7 +1045,10 @@
   </th>
 {/snippet}
 
-{#snippet nsiLine(table)}
+<!-- `years` names those НСИ may still correct, where the figures over the line
+     are more than its newest quarter. -->
+{#snippet nsiLine(table, years = "")}
+  {@const open = years || (table.isPreliminary ? t(COPY.salPrelim, $lang) : "")}
   {@const href = httpUrl($lang === "bg" ? table.sourceUrlBg : table.sourceUrl)}
   <!-- The period closes with «г.» in Bulgarian, so only English needs a stop. -->
   <p class="src">
@@ -1052,8 +1061,8 @@
       <span>
         {t(COPY.salPresetNsi, $lang, { period: periodMonths(table.refPeriod, $lang) })}
       </span>
-    {/if}{#if table.isPreliminary}{$lang === "en" ? "." : ""}
-      <span>{t(COPY.salPrelim, $lang)}</span>{/if}
+    {/if}{#if open}{$lang === "en" ? "." : ""}
+      <span>{open}</span>{/if}
   </p>
 {/snippet}
 

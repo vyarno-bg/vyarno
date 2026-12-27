@@ -40,7 +40,14 @@ import {
   yearsOfPayPoints,
 } from "./market.js";
 import { CITY_CODE } from "../city-path.js";
-import { cityRow, regionDisplayName, regionRow, SOFIA_CITY_CODE } from "./region.js";
+import {
+  cityRow,
+  openPayYears,
+  payIsPreliminary,
+  regionDisplayName,
+  regionRow,
+  SOFIA_CITY_CODE,
+} from "./region.js";
 
 /**
  * What the size slider runs over, in m²: a room to a house, in steps a listing
@@ -376,7 +383,11 @@ export function cityPay(
     regionBg: regionDisplayName(region.bg_name, "bg"),
     regionEn: regionDisplayName(region.en_name, "en"),
     refPeriod,
-    preliminary: afford.preliminary && latest.year === afford.latestYear,
+    preliminary: payIsPreliminary(regionSalary, refPeriod),
+    openYears: openPayYears(
+      regionSalary,
+      points.map((point) => point.year)
+    ),
     gross: latest.gross,
     net: latest.net,
     years: latest.value,

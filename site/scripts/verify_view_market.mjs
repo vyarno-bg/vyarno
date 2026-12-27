@@ -538,10 +538,13 @@ test("marketDealInYearsOfPay divides a quarter's deal by THAT quarter's wage", (
   const later = { ...HOUSE_MARKET, ref_period: "2026-Q3" };
   assert.equal(marketDealInYearsOfPay(later, sectorSalary).wagePeriod, "2026-Q2");
 
-  // Preliminary is said of НСИ's newest quarter and never of the one before it.
-  const draft = { ...sectorSalary, is_preliminary: true };
-  assert.equal(marketDealInYearsOfPay(later, draft).wagePreliminary, true);
-  assert.equal(marketDealInYearsOfPay(later, sectorSalary).wagePreliminary, false);
+  // Preliminary is said of the wage's own year, which НСИ leave open for two more.
+  const open = (years) => ({ ...sectorSalary, preliminary_years: years });
+  assert.equal(marketDealInYearsOfPay(later, open(["2026"])).wagePreliminary, true);
+  assert.equal(marketDealInYearsOfPay(later, open([])).wagePreliminary, false);
+  const winter = { ...HOUSE_MARKET, ref_period: "2025-Q4" };
+  assert.equal(marketDealInYearsOfPay(winter, open(["2026"])).wagePreliminary, false);
+  assert.equal(marketDealInYearsOfPay(winter, open(["2025", "2026"])).wagePreliminary, true);
 });
 
 test("marketCities dates each column by its own workbook and each row by its own cell", () => {
@@ -724,6 +727,7 @@ const CITY_PRICE = Object.freeze({
 const REGION_SALARY = Object.freeze({
   ref_period: "2022-Q2",
   is_preliminary: true,
+  preliminary_years: ["2022"],
   dataset: "Labour_1.1.2.2",
   source_url: "https://example.invalid/nsi/en.xlsx",
   source_url_bg: "https://example.invalid/nsi/bg.xlsx",
@@ -906,9 +910,14 @@ test("the window is the years both publishers cover, whichever is ahead", () => 
   };
   const ahead = marketCityAffordability(CITY_PRICE, wagesAhead, PAYROLL);
   assert.equal(ahead.latestYear, 2022, "НСИ publishing first empties the table");
-  // `is_preliminary` is about the newest quarter, which this table is not on.
+  // The mark is the year's the table stands on, whichever quarter НСИ are at.
+  const open = (years) => ({ ...wagesAhead, preliminary_years: years });
   assert.equal(a.preliminary, true);
-  assert.equal(ahead.preliminary, false);
+  assert.equal(marketCityAffordability(CITY_PRICE, open(["2023"]), PAYROLL).preliminary, false);
+  assert.equal(
+    marketCityAffordability(CITY_PRICE, open(["2022", "2023"]), PAYROLL).preliminary,
+    true
+  );
   assert.ok(ahead.rows.length >= 3);
 
   // имот.bg a year ahead: the same, from the other side.
