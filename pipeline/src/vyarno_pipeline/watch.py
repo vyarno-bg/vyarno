@@ -96,7 +96,7 @@ HOST_REFUSALS = 2
 
 # A refused probe inside the release's own window starts the arm unseen, this
 # long after the arm last ran: the connector asks with its own client and may
-# get through. Six hours is one run early in НСИ's four-hour band and one
+# get through. Six hours is one run early in НСИ's eight-hour band and one
 # after it closes, where a day apart reads a morning's release a day late.
 BLIND_EVERY = timedelta(hours=6)
 

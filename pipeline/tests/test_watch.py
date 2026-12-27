@@ -462,24 +462,24 @@ def test_a_tick_delivered_late_probes_the_window_it_missed(monkeypatch, tmp_path
     """26 of the 31 window ticks of 1-20 December 2026 logged `"probed": 0`.
 
     Each was asked for inside a window, delivered after it closed, and read the
-    clock at the moment it ran. НСИ's wage window on 2026-08-11 is 06:00-10:00
-    UTC: a tick at 10:30 whose predecessor ran at 09:45 is the only thing that
-    will ever look at the last quarter-hour of that morning.
+    clock at the moment it ran. НСИ's wage window on 2026-08-11 is 06:00-14:00
+    UTC: a tick at 14:30 whose predecessor ran at 13:45 is the only thing that
+    will ever look at the last quarter-hour of that day.
     """
     monkeypatch.setattr(watch, "marker_of", _markers(PUBLISHED))
     runs = _ran_at("2026-08-01T00:00:00Z")
-    late = datetime(2026, 8, 11, 10, 30, tzinfo=UTC)
+    late = datetime(2026, 8, 11, 14, 30, tzinfo=UTC)
     by_the_clock = watch.sweep(tmp_path, late, watch_all=False, last_runs=runs)
     assert by_the_clock["probed"] == 0, "the fixture is inside a window"
 
-    since = datetime(2026, 8, 11, 9, 45, tzinfo=UTC)
+    since = datetime(2026, 8, 11, 13, 45, tzinfo=UTC)
     covered = watch.sweep(tmp_path, late, watch_all=False, last_runs=runs, since=since)
     assert _sources(covered) == {"region-salary", "sector-salary"}
-    assert not covered["everything"], "no sweep instant lies between 09:45 and 10:30"
+    assert not covered["everything"], "no sweep instant lies between 13:45 and 14:30"
 
     # Twenty minutes after a tick that looked, outside every window and with no
     # sweep instant between: nothing is due, and no publisher is asked.
-    soon = datetime(2026, 8, 11, 10, 50, tzinfo=UTC)
+    soon = datetime(2026, 8, 11, 14, 50, tzinfo=UTC)
     quiet = watch.sweep(tmp_path, soon, watch_all=False, last_runs=runs, since=late)
     assert quiet["probed"] == 0
 
@@ -487,7 +487,7 @@ def test_a_tick_delivered_late_probes_the_window_it_missed(monkeypatch, tmp_path
     everything = sum(len(releases) for releases in WATCHED.values())
     silent = watch.sweep(
         tmp_path,
-        datetime(2026, 8, 11, 15, 30, tzinfo=UTC),
+        datetime(2026, 8, 11, 19, 30, tzinfo=UTC),
         watch_all=False,
         last_runs=runs,
         since=late,

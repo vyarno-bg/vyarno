@@ -143,8 +143,8 @@ def test_the_watcher_polls_every_hour_a_window_can_reach() -> None:
     """A window outside the poll hours is a release nothing sees.
 
     The hours are computed from the bands rather than written down because two
-    daylight-saving transitions move them: a band quoted 09:00–13:00 Sofia is
-    06:00–10:00 UTC in summer and 07:00–11:00 in winter, and a cron hour list
+    daylight-saving transitions move them: a band quoted 09:00–17:00 Sofia is
+    06:00–14:00 UTC in summer and 07:00–15:00 in winter, and a cron hour list
     maintained by hand goes stale the first time a band moves by a quarter of
     an hour. Two years, because the transitions do not fall on the same dates.
     """
@@ -182,19 +182,19 @@ def test_the_watch_workflow_runs_the_crons_the_calendar_declares() -> None:
 
 
 def test_a_window_that_closed_since_the_last_tick_is_still_due() -> None:
-    """A tick asked for at 09:05 and delivered at 14:03 has a morning to cover.
+    """A tick asked for at 09:05 and delivered at 15:03 has a day to cover.
 
-    НСИ's wage window on 2026-11-13 is 09:00-13:00 Sofia, 07:00-11:00 UTC. A
-    tick at 12:03 UTC is outside it, and a window closed before the last tick
+    НСИ's wage window on 2026-11-13 is 09:00-17:00 Sofia, 07:00-15:00 UTC. A
+    tick at 15:03 UTC is outside it, and a window closed before the last tick
     stays closed, or every tick would probe every upstream for ever.
     """
-    late = datetime(2026, 11, 13, 12, 3, tzinfo=UTC)
+    late = datetime(2026, 11, 13, 15, 3, tzinfo=UTC)
     assert "region-salary" not in releases_due(late), "the fixture is inside the window"
     before_it_opened = datetime(2026, 11, 13, 5, 40, tzinfo=UTC)
     assert "region-salary" in releases_due(late, since=before_it_opened)
     inside_it = datetime(2026, 11, 13, 9, 30, tzinfo=UTC)
     assert "region-salary" in releases_due(late, since=inside_it)
-    after_it_closed = datetime(2026, 11, 13, 11, 0, tzinfo=UTC)
+    after_it_closed = datetime(2026, 11, 13, 15, 0, tzinfo=UTC)
     assert "region-salary" not in releases_due(late, since=after_it_closed)
 
     # Days, not hours: nothing ran from the 12th to the 16th and the window of
@@ -203,7 +203,7 @@ def test_a_window_that_closed_since_the_last_tick_is_still_due() -> None:
         datetime(2026, 11, 22, 3, 0, tzinfo=UTC), since=datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
     )
     assert "region-salary" not in releases_due(
-        datetime(2026, 11, 22, 3, 0, tzinfo=UTC), since=datetime(2026, 11, 20, 11, 0, tzinfo=UTC)
+        datetime(2026, 11, 22, 3, 0, tzinfo=UTC), since=datetime(2026, 11, 20, 15, 0, tzinfo=UTC)
     )
     assert set(releases_due(late, since=datetime.fromtimestamp(0, tz=UTC))) == set(WATCHED)
 
@@ -370,8 +370,8 @@ def test_the_watcher_imports_nothing_the_runner_would_have_to_install() -> None:
 def test_a_window_is_read_in_its_publisher_s_own_timezone() -> None:
     """Written in UTC a window drifts an hour against the release twice a year.
 
-    НСИ upload between 10:08 and 12:05 Sofia whatever the season, so 06:30 UTC
-    is inside their morning in summer and half an hour short of it in winter. A
+    НСИ's window opens at 09:00 Sofia whatever the season, so 06:30 UTC is
+    inside it in summer and half an hour short of it in winter. A
     calendar that could not tell those apart would either miss a winter release
     or poll an hour nobody publishes in.
     """
@@ -414,6 +414,45 @@ def test_a_window_holds_every_day_eurostat_date_for_the_release() -> None:
         for day in days:
             at = datetime.fromisoformat(f"{day}T11:00").replace(tzinfo=ZoneInfo("Europe/Brussels"))
             assert release.due(at), f"{cube} is dated {day}, and {source}'s window is shut"
+
+
+# The two that name an hour of their own, as read on 27 December 2026 and to the
+# end of 2027: nsi.bg/calendar, and bnb.bg's «Лихвена статистика», which is at
+# 14:00 every month. Sofia time.
+SOFIA_DATED = {
+    ("mortgage", "БНБ"): (
+        *("2026-12-30T14:00", "2027-01-29T14:00", "2027-02-25T14:00", "2027-03-25T14:00"),
+        *("2027-04-27T14:00", "2027-06-01T14:00", "2027-06-25T14:00", "2027-07-27T14:00"),
+        *("2027-08-26T14:00", "2027-09-27T14:00", "2027-10-27T14:00", "2027-11-26T14:00"),
+        "2027-12-29T14:00",
+    ),
+    ("region-salary", "НСИ Labour"): (
+        *("2027-02-15T11:00", "2027-05-17T11:00", "2027-08-12T15:00", "2027-11-12T11:00"),
+    ),
+    ("nsi-housing", "НСИ H"): (
+        *("2027-03-26T11:00", "2027-06-24T11:00", "2027-09-23T11:00", "2027-12-23T11:00"),
+    ),
+    ("nsi-housing", "НСИ Construction"): (
+        *("2027-02-03T11:00", "2027-05-05T11:00", "2027-08-03T11:00", "2027-11-03T11:00"),
+    ),
+}
+
+
+def test_a_window_holds_every_hour_the_publishers_in_sofia_name() -> None:
+    """БНБ publish at 14:00, and a band shut at 13:00 leaves the figure to a sweep.
+
+    An hour after it too: a tick stays only while a band is open, and a file
+    takes minutes to be served and a refused request a few more.
+    """
+    alike = {"mortgage": "credit", "region-salary": "sector-salary", "nsi-housing": "nsi-housing"}
+    for (source, label), instants in SOFIA_DATED.items():
+        releases = [*WATCHED[source], *WATCHED[alike[source]]]
+        for release in (r for r in releases if r.label.startswith(label)):
+            for instant in instants:
+                at = datetime.fromisoformat(instant).replace(tzinfo=ZoneInfo("Europe/Sofia"))
+                for minutes in (0, 60):
+                    held = release.due(at + timedelta(minutes=minutes))
+                    assert held, f"{release.label}: shut {minutes} minutes after {instant}"
 
 
 def test_a_day_the_backstop_covers_does_not_end_a_window() -> None:
