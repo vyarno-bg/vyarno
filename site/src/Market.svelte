@@ -102,7 +102,7 @@
   } from "./lib/plot.js";
   import { readout } from "./lib/readout.js";
   import { nextSort, sortedBy } from "./lib/sort.js";
-  import { eurostatFile } from "./lib/reuse.js";
+  import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
 
   const { payloads = null, servedLang = null } = $props();
@@ -703,17 +703,33 @@
       read: readMarket,
       source: filed.index.sourceUrl,
       datasets: datasetsOf([filed.index, indexRealSeries]),
-      columns: [PERIOD, ...[COPY.mktColIndex, COPY.mktColIndexReal].map(ofBase)],
-      rows: () => periodRows(filed.index, [indexRealSeries]),
+      ...periodTable(PERIOD, [
+        [ofBase(COPY.mktColIndex), filed.index],
+        [ofBase(COPY.mktColIndexReal), indexRealSeries],
+      ]),
     })
   );
+  /** What the ranking's change is over. A change over a year carries the name of
+      its last quarter alone, so the file's name has to say it as well. */
+  const euOver = $derived(
+    euSpan === "year"
+      ? { bg: " за една година", en: " over one year" }
+      : {
+          bg: ` от ${periodLong(euRank.from, "bg")}`,
+          en: ` since ${periodLong(euRank.from, "en")}`,
+        }
+  );
+  const euChange = $derived({
+    bg: `${COPY.mktColChange.bg}${euOver.bg}, %`,
+    en: `${COPY.mktColChange.en}${euOver.en}, %`,
+  });
   const takeEu = $derived(
     take({
       file: `vyarno-eu-house-prices-${euSide}-${euSpan}`,
       anchor: "eu",
       what: {
-        bg: `${COPY.mktTblEu.bg}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "bg")}`,
-        en: `${COPY.mktTblEu.en}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "en")}`,
+        bg: `${COPY.mktTblEu.bg}${euSpan === "year" ? euOver.bg : ""}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "bg")}`,
+        en: `${COPY.mktTblEu.en}${euSpan === "year" ? euOver.en : ""}, ${t(euSide === "real" ? COPY.mktKeyReal : COPY.mktKeyNominal, "en")}`,
       },
       period:
         euSpan === "year"
@@ -725,9 +741,9 @@
       read: readMarket,
       source: euRank.sourceUrl,
       datasets: datasetsOf([euRank]),
-      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColChange, COPY.mktColRank, COPY.mktColFlag],
+      columns: [GEO_CODE, COPY.mktColCountry, euChange, COPY.mktColRank, COPY.mktColFlag],
       rows: geoRows(euTable.rows, (row) => [round1(row.value), row.rank, row.flag]),
-      ours: euRank.method ? [COPY.mktColChange, COPY.mktColRank] : [COPY.mktColRank],
+      ours: euRank.method ? [euChange, COPY.mktColRank] : [COPY.mktColRank],
     })
   );
   const takeDeal = $derived(
@@ -739,13 +755,13 @@
       read: readMarket,
       source: filed.dealNew.sourceUrl,
       datasets: datasetsOf([filed.dealNew, filed.dealExisting]),
-      columns: [PERIOD, COPY.mktColAvgNew, COPY.mktColAvgExisting],
+      columns: [PERIOD, inUnit(COPY.mktColAvgNew, "€"), inUnit(COPY.mktColAvgExisting, "€")],
       rows: () =>
         periodRows(filed.dealNew, [filed.dealExisting]).map(([p, ...v]) => [
           p,
           ...v.map((x) => (Number.isFinite(x) ? Math.round(x) : null)),
         ]),
-      ours: [COPY.mktColAvgNew, COPY.mktColAvgExisting],
+      ours: [inUnit(COPY.mktColAvgNew, "€"), inUnit(COPY.mktColAvgExisting, "€")],
     })
   );
   const takeVolume = $derived(
@@ -770,8 +786,13 @@
       read: readStructure,
       source: pti.sourceUrl,
       datasets: datasetsOf([pti]),
-      columns: [PERIOD, geo("BG"), geo("EU27_2020")],
-      rows: () => periodRows(pti.lines.at(-1), [pti.lines[0]]),
+      ...periodTable(
+        PERIOD,
+        [pti.lines.at(-1), pti.lines[0]].map((line) => [
+          filled(COPY.mktCsvOwnAverage, (lang) => ({ who: geo(line.geo)[lang] })),
+          line,
+        ])
+      ),
     })
   );
   const takePermits = $derived(
@@ -791,6 +812,8 @@
     const lines = filed.supply.costAgainstPrice.lines;
     const cost = lines.find((l) => l.key === "cost");
     const price = lines.find((l) => l.key === "newBuildPrice");
+    const of = (key) => filled(key, () => ({ year: filed.supply.costAgainstPrice.baseYear }));
+    const points = price.points.map((p) => ({ ...p, value: round1(p.value) }));
     return take({
       file: "vyarno-building-cost",
       anchor: "cost",
@@ -799,9 +822,11 @@
       read: readMarket,
       source: cost.sourceUrl,
       datasets: datasetsOf(lines),
-      columns: [PERIOD, COPY.mktKeyCost, COPY.mktKeyNewPrice],
-      rows: () => periodRows(cost, [price]).map(([p, c, n]) => [p, c, round1(n)]),
-      ours: [COPY.mktKeyNewPrice],
+      ...periodTable(PERIOD, [
+        [of(COPY.mktCsvCost), cost],
+        [of(COPY.mktCsvNewPrice), { ...price, points }],
+      ]),
+      ours: [of(COPY.mktCsvNewPrice)],
     });
   });
   const takeLiving = $derived(
@@ -813,8 +838,14 @@
       read: readStructure,
       source: living.overcrowding.sourceUrl,
       datasets: datasetsOf([living.overcrowding, living.withParents]),
-      columns: [GEO_CODE, COPY.mktColCountry, COPY.mktColCrowded, COPY.mktColWithParents],
-      rows: geoRows(living.rows, (row) => [row.overcrowding, row.withParents]),
+      columns: [
+        GEO_CODE,
+        COPY.mktColCountry,
+        inUnit(COPY.mktColCrowded, "%"),
+        inUnit(COPY.mktColWithParents, "%"),
+        COPY.mktColFlag,
+      ],
+      rows: geoRows(living.rows, (row) => [row.overcrowding, row.withParents, row.flag]),
     })
   );
   const takeTenure = $derived(
@@ -826,7 +857,7 @@
       read: readStructure,
       source: structure.owner.sourceUrl,
       datasets: datasetsOf([structure.owner]),
-      columns: [COPY.mktColHowLive, COPY.mktColShareOfPeople],
+      columns: [COPY.mktColHowLive, inUnit(COPY.mktColShareOfPeople, "%")],
       rows: (lang) =>
         [
           [COPY.mktRowOwn, structure.owner],
@@ -847,7 +878,7 @@
       read: readStructure,
       source: overburdenSeries.sourceUrl,
       datasets: datasetsOf([overburdenSeries]),
-      columns: [PERIOD, COPY.mktColShare],
+      columns: [PERIOD, inUnit(COPY.mktColShareOfPeople, "%")],
       rows: () => periodRows(overburdenSeries),
     })
   );
@@ -863,9 +894,9 @@
       columns: [
         { bg: "NUTS 3", en: "NUTS 3" },
         COPY.salColRegion,
-        onJanFirst(people.year),
-        sinceCol(people.from),
-        COPY.mktColWorkingAge,
+        filled(COPY.mktCsvPeople, (lang) => ({ day: onJanFirst(people.year)[lang] })),
+        inUnit(sinceCol(people.from), "%"),
+        inUnit(COPY.mktColWorkingAge, "%"),
       ],
       rows: (lang) =>
         [
@@ -878,7 +909,7 @@
           round1(row.changePct),
           round1(row.workingAgePct),
         ]),
-      ours: [sinceCol(people.from), COPY.mktColWorkingAge],
+      ours: [inUnit(sinceCol(people.from), "%"), inUnit(COPY.mktColWorkingAge, "%")],
     })
   );
 

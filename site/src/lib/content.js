@@ -3166,6 +3166,17 @@ export const COPY = {
     en: "Without general price growth, {year} = 100",
   },
   mktColFlag: { bg: "Бележка", en: "Note" },
+  // Heads only a file has: on the page the caption over a chart says the unit.
+  mktCsvOwnAverage: { bg: "{who}, % от собственото средно", en: "{who}, % of its own average" },
+  mktCsvPeople: { bg: "Хора на {day}", en: "People on {day}" },
+  mktCsvCost: {
+    bg: "Цена на строежа, {year} г. = 100",
+    en: "Price of building work, {year} = 100",
+  },
+  mktCsvNewPrice: {
+    bg: "Цена на новите жилища, {year} г. = 100",
+    en: "Price of new homes, {year} = 100",
+  },
   // Eurostat mark their own numbers and the letters mean nothing to a reader
   // alone. Printed only for the letters a series actually carries — a key
   // naming a marker that is nowhere on the chart is a question nobody can

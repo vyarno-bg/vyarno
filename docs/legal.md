@@ -655,7 +655,9 @@ applied:
 
 - **Eurostat**, under "reuse … is authorised provided the source is
   acknowledged". The head of every file names Eurostat, the dataset codes, the
-  day the payload read them, the databrowser page and the copyright notice. A
+  day the payload read them, the databrowser page and the copyright notice. Their
+  marks (a break, an estimate, a figure that may still move) go in a column
+  beside the figures, and the head says what each letter means. A
   column of ours, such as the average deal or a change worked out from the
   index, is named in a «Променено» row and in the line the figure is cited by,
   and the «Отговорност» row under it is the non-responsibility disclaimer the

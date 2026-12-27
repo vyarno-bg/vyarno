@@ -15,6 +15,7 @@
  * origin for anything (`public/_headers`).
  */
 import { COPY, t } from "./content.js";
+import { dateLong } from "./format.js";
 import { listed } from "./words.js";
 
 /**
@@ -68,7 +69,40 @@ const HEAD = {
   cite: { bg: "Цитиране", en: "Attribution" },
   changed: { bg: "Променено", en: "Modified" },
   disclaimer: { bg: "Отговорност", en: "Disclaimer" },
+  marks: { bg: "Бележки", en: "Notes" },
 };
+
+/** Eurostat's letters, each with what it says, in the order the pages key them. */
+const MARKS = [COPY.mktFlagB, COPY.mktFlagE, COPY.mktFlagP, COPY.mktFlagD];
+
+/** A column's head with the unit its cells are in: «Безработица, %». */
+export const inUnit = (head, unit) => ({ bg: `${head.bg}, ${unit}`, en: `${head.en}, ${unit}` });
+
+/**
+ * Some per-period series as a file's columns and rows, a series to a column and
+ * Eurostat's marks on it in the column after. One of several names its series,
+ * because a break in one of them is not a break in the next.
+ *
+ * @param {{bg: string, en: string}} period  the first column's head
+ * @param {Array<[{bg: string, en: string},
+ *          {points: Array<{period: string, value: number|null}>, flags?: Record<string, string>}]>} lines
+ */
+export function periodTable(period, lines) {
+  const cols = lines.flatMap(([head, series]) => {
+    const values = new Map(series.points.map((p) => [p.period, p.value]));
+    const value = { head, cell: (at) => values.get(at) ?? null };
+    if (!Object.keys(series.flags ?? {}).length) return [value];
+    const note = {
+      bg: lines.length > 1 ? `${COPY.mktColFlag.bg} за „${head.bg}“` : COPY.mktColFlag.bg,
+      en: lines.length > 1 ? `${COPY.mktColFlag.en} on “${head.en}”` : COPY.mktColFlag.en,
+    };
+    return [value, { head: note, cell: (at) => series.flags[at] ?? null }];
+  });
+  return {
+    columns: [period, ...cols.map((c) => c.head)],
+    rows: () => lines[0][1].points.map((p) => [p.period, ...cols.map((c) => c.cell(p.period))]),
+  };
+}
 
 /**
  * What parts two fields, and a number's whole from its decimals. A spreadsheet
@@ -76,6 +110,10 @@ const HEAD = {
  * a chart then leaves out without saying so.
  */
 const SIGNS = { bg: { field: ";", decimal: "," }, en: { field: ",", decimal: "." } };
+
+/** A name as somebody types it: no mark that only keeps a line from breaking. */
+const typed = (value) =>
+  typeof value === "string" ? value.replaceAll("\u2060", "").replaceAll("\u00a0", " ") : value;
 
 /** One CSV field: quoted when it has to be, its quotes doubled (RFC 4180). */
 export function csvField(value, lang) {
@@ -110,7 +148,8 @@ export function mayOffer(publishers, modified) {
  *
  * The head rows come first and say whose figures these are, which dataset, the
  * day the payload read them and how to credit them; then, where a column is
- * ours, what was changed and Eurostat's clause. A blank line, then the table.
+ * ours, what was changed and Eurostat's clause, and what every letter in a
+ * column of notes means. A blank line, then the table.
  *
  * @param {{publisher: string, dataset: string|null, read: string|null,
  *          source: string|null, cite: string, changed?: {bg: string, en: string}|null,
@@ -133,8 +172,13 @@ export function csvText(doc, lang) {
     head.push([HEAD.changed[lang], doc.changed[lang]]);
     if (terms.disclaimer) head.push([HEAD.disclaimer[lang], terms.disclaimer[lang]]);
   }
+  const noted = doc.columns.flatMap((c, i) => (c.startsWith(COPY.mktColFlag[lang]) ? [i] : []));
+  const letters = doc.rows.flatMap((row) => noted.map((i) => row[i] ?? "")).join("");
+  const marks = MARKS.filter((mark) => letters.includes(mark[lang][0]));
+  if (marks.length) head.push([HEAD.marks[lang], marks.map((mark) => mark[lang]).join("; ")]);
   const line = (row) => row.map((value) => csvField(value, lang)).join(SIGNS[lang].field);
-  const lines = [...head.map(line), "", line(doc.columns), ...doc.rows.map(line)];
+  const table = [doc.columns, ...doc.rows].map((row) => line(row.map(typed)));
+  const lines = [...head.map(line), "", ...table];
   return `${lines.join("\r\n")}\r\n`;
 }
 
@@ -149,21 +193,24 @@ const WORKED_OUT = {
 const quote = (name, lang) => (lang === "en" ? `“${name}”` : `„${name}“`);
 
 /**
- * How to cite a figure: what it is, its period, the publisher and dataset, and
- * the section it was read on, as one line.
+ * How to cite a figure: what it is, its period, the publisher and dataset, the
+ * day they were read, and the section it was read on, as one line. The day is
+ * there because Eurostat revise a series and the page moves with them.
  *
  * It goes into an article without the page around it, so a column we worked out
  * is named: Eurostat's terms ask for the change to be stated, and a reader who
  * looks for our average in their dataset finds none.
  *
  * @param {{what: string, period: string, publisher: string, dataset?: string|null,
- *          ours?: string[], path: string, anchor: string}} c
+ *          read?: string|null, ours?: string[], path: string, anchor: string}} c
  * @param {"bg"|"en"} lang
  */
 export function citation(c, lang) {
   const via = lang === "en" ? "via Vyarno" : "цитирано по Вярно";
   const where = `${ORIGIN}${lang === "en" ? "/en" : ""}${c.path}#${c.anchor}`;
-  const by = c.dataset ? `${c.publisher} (${c.dataset})` : c.publisher;
+  const day = c.read ? dateLong(c.read, lang) : "";
+  const read = day && (lang === "en" ? `, read on ${day}` : `, прочетено на ${day}`);
+  const by = `${c.publisher}${c.dataset ? ` (${c.dataset})` : ""}${read}`;
   // A bare year heads a column; in a sentence, away from the page, it has its «г.».
   const period =
     lang === "bg" ? c.period.replace(/^(?:\d{4}\s?–\s?)?\d{4}$/, "$&\u00a0г.") : c.period;
@@ -199,7 +246,8 @@ export function eurostatFile(spec, path) {
         period: spec.period[lang],
         publisher: REUSE.eurostat.name[lang],
         dataset,
-        ours: ours.map((c) => c[lang]),
+        read: spec.read,
+        ours: ours.map((c) => typed(c[lang])),
         path,
         anchor: spec.anchor,
       },
@@ -207,7 +255,7 @@ export function eurostatFile(spec, path) {
     );
   const changed = (lang) =>
     t(COPY.mktCsvOurs, lang, {
-      cols: ours.map((c) => quote(c[lang], lang)).join(", "),
+      cols: ours.map((c) => quote(typed(c[lang]), lang)).join(", "),
     });
   const csv = (lang) =>
     csvText(
