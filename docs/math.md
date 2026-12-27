@@ -1074,8 +1074,11 @@ territory, foreigners' and institutions' included, out of the national accounts;
 the ИПЦ weights are the money spending of Bulgarian households, out of the
 household budget survey
 ([November 2026](https://www.nsi.bg/press-release/inflaciya-i-indeksi-na-potrebitelskite-ceni-noemvri-2026-godina-9252)).
-The gap moves: 5.9% against 6.0% in that
-release, and wider in months when what visitors buy moves apart from the rest.
+The gap moves, and mostly one way. From January 2021 to November 2026 the ИПЦ was
+the higher in 51 months of 71, the lower in 18 and level in 2, by at most 3.1
+points (September 2022, 18.7% against 15.6%); over the five years to November
+2026 НСИ print 40.0% against 35.3%. The explainer on `/` gives no such count,
+because no payload holds the ИПЦ to keep it true, and links НСИ's two tables.
 
 **We keep one headline number.** A second competing figure confuses; instead
 the in-app explainer says in plain language why НСИ's number can differ. We do
