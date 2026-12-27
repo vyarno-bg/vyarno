@@ -213,10 +213,11 @@
   </li>
 {/snippet}
 
-<!-- A heading on a phone broke «най-ниската» and «22-те» at their hyphens. -->
+<!-- A heading on a phone broke «най-ниската» and «22-те» at their hyphens. The
+     rest stays in one piece: printed a word at a time it is read aloud as one. -->
 {#snippet whole(text)}
-  {#each text.split(" ") as word, i (i)}
-    {i ? " " : ""}{#if word.includes("-")}<span class="nb">{word}</span>{:else}{word}{/if}
+  {#each text.split(/(\S*-\S*)/) as run, i (i)}
+    {#if i % 2}<span class="nb">{run}</span>{:else}{run}{/if}
   {/each}
 {/snippet}
 

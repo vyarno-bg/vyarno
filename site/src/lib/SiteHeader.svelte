@@ -714,6 +714,24 @@
       display: none;
     }
   }
+  /* Over a fifth of the window here too (1280px at 400% is 320 by 225): the
+     tabs stand under the bar and scroll away with it. A mouse, because a phone's
+     keyboard can leave as little and has put the tabs away already. */
+  @media screen and (max-width: 959.98px) and (max-height: 310px) and (pointer: fine) {
+    :global(:root) {
+      --tabbar-h: 0px;
+    }
+    .routes {
+      position: static;
+      flex: none;
+      order: 1;
+      width: calc(100% + 2 * var(--gutter));
+      margin-inline: calc(-1 * var(--gutter));
+      height: auto;
+      visibility: visible;
+      transform: none;
+    }
+  }
   /* With the text raised, five words at 13px meet on a 360px phone. */
   @media screen and (max-width: 374.98px) {
     .route {

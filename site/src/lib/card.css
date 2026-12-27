@@ -305,6 +305,13 @@
   color: var(--muted);
   font-size: var(--fs-small);
 }
+/* The space before it stands beside the other language's hidden half, and a
+   browser leaves it out of the field's name: «Срокдо 30 г.». Drawn as the space
+   it is, read as a pause where the second line is understood. */
+.field label .hint::before {
+  content: " ";
+  content: " " / ", ";
+}
 /* `--fs-lead` is 16px and that is a floor, not a preference: iOS Safari
    zooms the whole viewport when a focused text field is smaller, so a 15px
    salary box threw the layout sideways the moment someone tapped it.

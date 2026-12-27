@@ -2497,6 +2497,15 @@ test("the figures are drawn in the face the page chose, in both languages", { sk
   }
 });
 
+/** What a screen reader is told a heading, a table or a control is. */
+const NAMED = "heading table textbox spinbutton combobox checkbox radio slider button".split(" ");
+
+async function namesOf(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  return nodes.filter((n) => NAMED.includes(n.role?.value)).map((n) => n.name?.value ?? "");
+}
+
 test("no page prints a double stop or fuses two sentences", { skip }, async () => {
   // «г..» and "2022.Rates" are one seam showing through twice: a sentence a
   // template closes with its own «.» after a formatted period that already ends
@@ -2547,6 +2556,13 @@ test("no page prints a double stop or fuses two sentences", { skip }, async () =
           );
           return [document.body.innerText, ...said].join("\n");
         });
+        // «Срокдо 30 г.» is on no screen: a browser leaves the space beside a
+        // hidden half out of a name, and every space of a heading printed a word
+        // to a node. So each word of a name has to be one the page writes.
+        const written = new Set(text.split(/[\s,]+/));
+        const words = (await namesOf(page)).flatMap((name) => name.split(/[\s,]+/));
+        const run = words.filter((word) => word && !written.has(word));
+        assert.deepEqual(run, [], `${prefix}${path} is read aloud with words run together`);
         const doubled = text.match(/г\.\./g);
         assert.equal(
           doubled,
