@@ -252,6 +252,22 @@ test("each tool's figure is the plainest reading of its own field", () => {
   assert.equal(f.europe.value.en, "63.2%");
 });
 
+test("the Europe tile sets pay beside prices only for one year, and says whose sum it is", () => {
+  const NET = { ref_period: "2025", eu: 29953.62, values: { BG: 14449.94 } };
+  const tile = (net) =>
+    toolFigures({ euCompare: { ...EU_COMPARE, net_earnings: net } }, TODAY).europe;
+  const both = tile(NET);
+  assert.equal(both.what.bg, "са цените спрямо ЕС, а заплатите на ръка 48,2%");
+  assert.equal(both.what.en, "of the EU's prices, and 48.2% of its take-home pay");
+  assert.equal(both.source.bg, `Евростат, 2025${NBSP}г., делът на заплатите е наша сметка`);
+  assert.equal(both.source.en, "Eurostat, 2025, the pay share is our own calculation");
+  for (const net of [{ ...NET, ref_period: "2024" }, null]) {
+    const alone = tile(net);
+    assert.equal(alone.what, COPY.navFigEurope);
+    assert.equal(alone.source.en, "Eurostat, 2025");
+  }
+});
+
 test("the squares tile is a figure /kvadrati/ opens on", () => {
   const PAGE = { cityPrice: published("city_price"), regionSalary: published("region_salary") };
   const tile = toolFigures(PAGE, "").squares;
