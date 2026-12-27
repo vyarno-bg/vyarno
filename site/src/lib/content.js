@@ -488,6 +488,10 @@ export const COPY = {
   newPermitsWhat: { bg: "нови жилища с разрешение", en: "new homes permitted" },
   newGoods: { bg: "Какво поскъпна най-много", en: "What rose most" },
   newGoodsWhat: { bg: "{name}, за година", en: "{name}, over a year" },
+  newGoodsFloor: {
+    bg: "Само неща, за които отиват поне {w} от всеки 100 € разходи.",
+    en: "Only things that take at least {w} of every €100 people spend.",
+  },
   newEurope: { bg: "Инфлация в ЕС", en: "Inflation in the EU" },
   newEuropeWhat: { bg: "средно за година", en: "on average, over a year" },
   newCities: { bg: "Цени на жилищата по градове", en: "Home prices by city" },
@@ -5073,21 +5077,19 @@ export const COPY = {
     bg: "Тук пише с колко са се променили цените, а не колко струват нещата в магазина.",
     en: "This page shows how much prices have changed, not what things cost in the shops.",
   },
-  // Under the everyday rows, with the two rows as links after it. The line
-  // about small ones is what makes «най-голямо» true (`headlineMovers`).
-  prcExtremesEuro: {
-    bg: "Най-голямо поскъпване от еврото насам:",
-    en: "Went up most since the euro:",
-  },
+  // Over the list, with the two rows as links after it. The line about small
+  // ones is what makes «най-голямо» true (`headlineMovers`).
   prcExtremesY1: { bg: "Най-голямо поскъпване за 12 месеца:", en: "Went up most over 12 months:" },
-  prcExtremesLong: {
-    bg: "Най-голямо поскъпване от {from} насам:",
-    en: "Went up most since {from}:",
-  },
   prcExtremesFall: { bg: "Най-голямо поевтиняване:", en: "Went down most:" },
   prcExtremesLine: {
     bg: "Над списъка посочваме само неща, за които отиват поне {w} от всеки 100 € разходи.",
     en: "Above the list we name only things that take at least {w} of every €100 people spend.",
+  },
+  // In their place where a window starts in one month of the year and ends in
+  // another (`view/prices.js#crossesSeasons`).
+  prcSeason: {
+    bg: "Сравняваме различни месеци, затова в промяната влиза и сезонът, например при самолетните билети, плодовете и зеленчуците.",
+    en: "This compares different months of the year, so the season is in the change too, for plane tickets, fruit and vegetables for example.",
   },
   prcSearchLabel: { bg: "Търси", en: "Search" },
   // Only in the served page, whose buttons wait for the bundle: the first for a
@@ -5170,6 +5172,11 @@ export const COPY = {
   prcUnderCent: { bg: "под 1 цент", en: "less than 1 cent" },
   // Only on a name the list holds twice (`view/prices.js#priceRows`).
   prcRowIn: { bg: "в групата „{g}“", en: "in the group “{g}”" },
+  // Over the longest window only (`view/prices.js#yearOfChange`).
+  prcRowYear: {
+    bg: "почти цялата промяна е от {y}\u00a0г.",
+    en: "almost all of the change came in {y}",
+  },
   prcStartsLate: { bg: "от {m}", en: "from {m}" },
   prcNoRate: { bg: "още няма", en: "none yet" },
   // A row's change in money, under its name (`view/prices.js#priceStory`).

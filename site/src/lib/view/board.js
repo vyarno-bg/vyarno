@@ -24,7 +24,7 @@ import { forPeriod, unitText } from "./calendar.js";
 import { euGeo, euRanking } from "./europe.js";
 import { bankOf } from "./lending.js";
 import { marketHeadlinePrice, nsiHousingPreliminary } from "./market.js";
-import { priceList, sortedRows } from "./prices.js";
+import { MOVER_MIN_WEIGHT_PCT, ofHundred, priceList, sortedRows } from "./prices.js";
 import { payIsPreliminary, regionNames } from "./region.js";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
@@ -193,6 +193,10 @@ function goods({ hicpItems = null }) {
       period: hicpItems.ref_period,
       unit: UNITS.change,
       rows,
+      // Smaller things rise more and are left out, on `/ceni/` as here.
+      note: both((lang) =>
+        t(COPY.newGoodsFloor, lang, { w: ofHundred(MOVER_MIN_WEIGHT_PCT, lang) })
+      ),
       from: { who: COPY.navWhoEurostat, href: hicpItems.source_url },
     }),
   ];

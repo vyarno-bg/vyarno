@@ -101,6 +101,11 @@ test("what НСИ may still correct says so on its card, as it does on /market/"
   assert.equal(card("permits").since, SHIPPED.nsiHousing.building_permits.released_on);
 });
 
+test("the card of rises says how small a thing it leaves out", () => {
+  assert.match(card("goods").note.bg, /поне 10 цента от всеки 100/);
+  assert.match(card("goods").note.en, /at least 10 cents of every €100/);
+});
+
 test("a rate stands beside the reading before it, and a level that has seasons beside its year", () => {
   const quarters = Object.fromEntries(
     [2024, 2025, 2026].flatMap((y) => [1, 2, 3, 4].map((q) => [`${y}-Q${q}`, y * 10 + q]))

@@ -31,6 +31,8 @@
     WINDOWS,
     barLength,
     barScale,
+    crossesSeasons,
+    eurostatCode,
     groupQuery,
     headlineMovers,
     inGroup,
@@ -51,6 +53,7 @@
     sortedRows,
     startGroup,
     startSort,
+    yearOfChange,
   } from "./lib/view/prices.js";
   import {
     euro,
@@ -138,7 +141,9 @@
   const elsewhere = $derived(
     division && terms.length ? list.rows.filter((r) => rowMatches(r, terms)).length : 0
   );
-  const top = $derived(headlineMovers(list.rows, win));
+  // Named over twelve months alone: from a December the two ends are a season's
+  // or one year's (`view/prices.js#crossesSeasons`, `#yearOfChange`).
+  const top = $derived(win === "y1" ? headlineMovers(list.rows, win) : {});
   const scale = $derived(barScale(list.rows, win));
   const flags = $derived(statusLettersUsed(list.rows.map((r) => ({ f: r.flags.join("") }))));
   const law = $derived(httpUrl(list.law));
@@ -165,11 +170,6 @@
     movers: COPY.prcPartMovers,
     small: COPY.prcPartSmall,
     groups: COPY.prcPartGroups,
-  };
-  const EXTREMES = {
-    euro: COPY.prcExtremesEuro,
-    y1: COPY.prcExtremesY1,
-    long: COPY.prcExtremesLong,
   };
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
   const MONEY = { euro: COPY.prcMoneyEuro, long: COPY.prcMoneyLong };
@@ -255,9 +255,14 @@
       (sort === "weight" && row.weight < 100) || v === null
         ? t(COPY.prcShare, $lang, { w: share(row.weight) })
         : t(COPY.prcRowMoney, $lang, { base: euro(MONEY_BASE, $lang), v: euro(v, $lang, 2) });
-    return row.within?.[$lang]
-      ? `${said} · ${t(COPY.prcRowIn, $lang, { g: row.within[$lang] })}`
-      : said;
+    const y = win === "long" ? yearOfChange(row, list.windows) : null;
+    return [
+      said,
+      y && t(COPY.prcRowYear, $lang, { y }),
+      row.within?.[$lang] && t(COPY.prcRowIn, $lang, { g: row.within[$lang] }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   };
 
   /**
@@ -385,7 +390,7 @@
           .join(", "),
       });
     // The file carries the names of the language it is taken in.
-    const codes = l === "bg" ? rows.filter((r) => r.ours).map((r) => r.code) : [];
+    const codes = l === "bg" ? rows.filter((r) => r.ours).map((r) => eurostatCode(r.code)) : [];
     const changed = (to) =>
       [
         sheet.ours.length && sums(to),
@@ -674,10 +679,12 @@
         {/if}
       </div>
 
-      {#if everyday && (top.riser || top.faller)}
+      {#if crossesSeasons(list.windows[win])}
+        <p class="extremes">{t(COPY.prcSeason, $lang)}</p>
+      {:else if everyday && (top.riser || top.faller)}
         <p class="extremes">
           {#if top.riser}
-            {t(EXTREMES[win], $lang, span(win))}
+            {t(COPY.prcExtremesY1, $lang)}
             {@render mover(top.riser)}
           {/if}
           {#if top.faller}

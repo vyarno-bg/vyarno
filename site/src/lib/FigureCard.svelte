@@ -14,6 +14,9 @@
   const { card, lead = false, today = "" } = $props();
 
   const LANGS = ["bg", "en"];
+  // The small print under the period: the reading to set it beside, or what the
+  // ranking leaves out.
+  const small = $derived(card.was ?? card.note);
 </script>
 
 <li class="card" class:lead data-figure={card.id}>
@@ -79,7 +82,7 @@
     {#each LANGS as l (l)}
       <p class="l-{l}">
         <b>{card.when[l]}</b>{card.mark?.[l] ?? ""}
-        {#if card.was}<span class="was">{card.was[l]}</span>{/if}
+        {#if small}<span class="was">{small[l]}</span>{/if}
       </p>
       <a class="from l-{l}" href={card.from.href[l]} target="_blank" rel="noopener noreferrer">
         {card.from.who[l]}
