@@ -28,7 +28,7 @@
   </a>
 {/snippet}
 
-<li class="card" class:lead data-figure={card.id}>
+<li class={["card", card.of && `of-${card.of}`]} class:lead data-figure={card.id}>
   <p class="came">
     {#each LANGS as l (l)}
       <time class="l-{l}" datetime={card.since}>{dayWords(card.since, l)}</time>
@@ -243,14 +243,14 @@
     display: block;
     height: 100%;
     border-radius: 0 3px 3px 0;
-    background: var(--real);
+    background: var(--tone);
     opacity: 0.42;
   }
   .own .bar i {
     opacity: 1;
   }
   .average .bar i {
-    background: var(--muted);
+    background: var(--ink);
     opacity: 1;
   }
   .foot {

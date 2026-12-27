@@ -1134,8 +1134,8 @@
 {/snippet}
 
 <!--
-  A line chart: the first of `lines` is the one it is about, the others are
-  what it is read against, all on one scale.
+  A line chart: the solid one of `lines` is what it is about, a `second` or a
+  `third` what that is read against, all on one scale.
 
   EVERY MARK CARRIES A `<title>` for a pointer, the line over the plot says the
   same point to a finger and to the arrow keys, and the series is a table in the
@@ -1161,7 +1161,7 @@
 })}
   {@const main = lines[0].series}
   {@const broken = breaksIn(main.flags)}
-  {@const ours = lines.find((l) => l.series.carried)?.series.carried}
+  {@const ours = lines.find((l) => l.series.carried)}
   <figure class="chart" class:side>
     <p class="ctitle">{@render both(title)}</p>
     <Plot
@@ -1226,7 +1226,7 @@
     {#if broken.length || ours}
       <figcaption>
         {#if broken.length}<span class="key brk">{@render both(COPY.mktKeyBreak)}</span>{/if}
-        {@render carriedKey(ours, "dot")}
+        {@render carriedKey(ours?.series.carried, `dot ${ours?.cls ?? ""}`)}
       </figcaption>
     {/if}
   </figure>
@@ -1241,8 +1241,9 @@
   {/if}
 {/snippet}
 
-<!-- A column a period, from zero. `marked` tints the columns the newest one is
-     to be read against, and `key` says which those are.
+<!-- A column a period, from zero. `marked` picks the columns the newest one is
+     to be read against: they are drawn solid with it, the rest step back, and
+     `key` says which they are.
 
      `sofar` splits each column at how far the newest one has got, by period:
      that much of it is drawn solid and the rest tinted, so a year still running
@@ -1272,7 +1273,7 @@
         {@render furniture(series, axis, null, CH_H)}
         {#each series.points as p, i (p.period)}
           <rect
-            class="plot-bar {marked?.(p.period) || sofar ? 'season' : ''}"
+            class="plot-bar {sofar || (marked && !marked(p.period)) ? 'season' : ''}"
             class:carried={isCarried(series, p.period)}
             x={colX(i, n)}
             y={Math.min(yOf(p.value, axis), yOf(0, axis))}
@@ -1299,7 +1300,7 @@
     {#if key || keys.length || series.carried}
       <figcaption>
         {#each keys as k (k.cls)}<span class="key {k.cls}">{@render both(k.label)}</span>{/each}
-        {#if key}<span class="key season">{@render both(key)}</span>{/if}
+        {#if key}<span class="key part">{@render both(key)}</span>{/if}
         {@render carriedKey(series.carried, "box")}
       </figcaption>
     {/if}
@@ -2660,10 +2661,8 @@
           {@render lineChart({
             title: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
             lines: [
-              { series: rents, key: COPY.mktKeyRents },
-              ...(homes
-                ? [{ series: homes, key: COPY.mktKeyHomes, cls: "second", grid: homes.grid }]
-                : []),
+              { series: rents, key: COPY.mktKeyRents, cls: "second" },
+              ...(homes ? [{ series: homes, key: COPY.mktKeyHomes, grid: homes.grid }] : []),
             ],
             axis: niceTicks(0, Math.max(rents.max, homes?.max ?? 0), 4),
             show: per100,
@@ -2976,8 +2975,8 @@
           {@render lineChart({
             title: filled(COPY.mktTitlePer100, () => ({ year: cost.baseYear })),
             lines: [
-              { series: costLine, key: COPY.mktKeyCost },
-              { series: priceLine, key: COPY.mktKeyNewPrice, cls: "second" },
+              { series: costLine, key: COPY.mktKeyCost, cls: "second" },
+              { series: priceLine, key: COPY.mktKeyNewPrice },
             ],
             axis: niceTicks(0, cost.scale.max, 4),
             show: per100,
@@ -4218,7 +4217,7 @@
     vertical-align: -1px;
   }
   .rowbar-fill {
-    fill: var(--real);
+    fill: var(--tone);
   }
   .rowbar-zero {
     stroke: var(--ink);
@@ -4254,7 +4253,7 @@
   }
   .key.season::before,
   .key.part::before {
-    background: var(--real);
+    background: var(--mark);
     opacity: 0.42;
     height: 9px;
   }
@@ -4266,31 +4265,28 @@
     box-sizing: border-box;
     width: 9px;
     height: 9px;
-    border: 1.5px solid var(--real);
+    border: 1.5px solid var(--mark);
   }
   .key.carried.dot::before {
     border-radius: 50%;
   }
   .key.carried.box::before {
     width: 14px;
-    background: var(--real-soft);
+    background: var(--tone-soft);
     border-style: dashed;
   }
   .plot-bar,
   .plot-part {
-    fill: var(--real);
+    fill: var(--tone);
   }
-  .plot-bar:global(.is-read) + .plot-part {
-    fill: var(--real-ink);
-  }
-  /* The quarters that share the newest one's place in the year: the same hue at
-     less weight, because a second colour here means a second series. */
+  /* What is not being compared: the same hue at less weight, because a second
+     colour here means a second series. */
   .plot-bar.season {
     opacity: 0.42;
   }
   .plot-bar.carried {
-    fill: var(--real-soft);
-    stroke: var(--real);
+    fill: var(--tone-soft);
+    stroke: var(--tone);
     stroke-width: 1.5;
     stroke-dasharray: 3 2;
     vector-effect: non-scaling-stroke;
@@ -4348,13 +4344,12 @@
     overflow: hidden;
   }
   .stock-occupied {
-    fill: var(--real);
+    fill: var(--tone);
   }
-  /* The same hue at less weight and NOT `--erode`, which means "money leaving
-     you" everywhere on this site: which share is the bad news is the question
+  /* The same hue at less weight: which share is the bad news is the question
      this page does not answer. */
   .stock-unoccupied {
-    fill: var(--real);
+    fill: var(--tone);
     opacity: 0.42;
   }
   .stock-rest {
@@ -4377,7 +4372,7 @@
     width: 9px;
     height: 9px;
     margin-right: 6px;
-    background: var(--real);
+    background: var(--tone);
   }
   .stock .end.unoccupied::before {
     opacity: 0.42;

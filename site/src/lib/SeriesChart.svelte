@@ -6,6 +6,8 @@
   the extent they are drawn over, which holds zero (`view/board.js#series`). The
   caller owns the box, the count of years it has room for, and the words, a
   `title` over the plot among them where nothing beside it says what is drawn.
+  What it is a chart of is said once round it, by `.of-prices` or `.of-pay`
+  (`tokens.css`), and the marks take their colour from there.
 -->
 <script>
   import { columnW, columnX, hitW, hitX, pathOf, plotY, yearTicks } from "./plot.js";
@@ -100,13 +102,13 @@
   }
   /* The new reading is the solid one; the rest are what it is read against. */
   .plot-bar {
-    fill: var(--real);
+    fill: var(--tone);
   }
   .plot-bar.past {
     opacity: 0.42;
   }
   .under {
-    fill: var(--real-soft);
+    fill: var(--tone-soft);
   }
   /* Seven years on a phone stand shoulder to shoulder; every other one reads,
      counted from the newest. */

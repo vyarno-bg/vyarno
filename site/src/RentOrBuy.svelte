@@ -240,6 +240,9 @@
   const tableOf = (heading) => t(COPY.tableOf, $lang, { h: t(heading, $lang) });
   const span = (row) => `${row.from.slice(0, 4)}–${row.to.slice(0, 4)}`;
 
+  /** The home's line is the solid one in its own blue, as on `/market/#rent`. */
+  const DRAWN = { buy: "", rent: "second" };
+
   const WHY = {
     rent: COPY.rbWhyRent,
     home: COPY.rbWhyHome,
@@ -316,8 +319,8 @@
     return {
       when: i === 0 ? t(COPY.rbReadNow, $lang) : t(COPY.rbReadAt, $lang, { n: i }),
       values: [
-        line(COPY.rbLineRent, "rent", row.renterHas),
-        line(COPY.rbLineBuy, "buy", row.buyerHas),
+        line(COPY.rbLineRent, DRAWN.rent, row.renterHas),
+        line(COPY.rbLineBuy, DRAWN.buy, row.buyerHas),
       ],
     };
   };
@@ -691,8 +694,8 @@
                     />
                   {/if}
                   {#each chart.lines as line (line.key)}
-                    <path class="plot-line {line.key}" d={line.path} />
-                    <circle class="plot-last {line.key}" cx={W} cy={(line.end / 100) * H} />
+                    <path class="plot-line {DRAWN[line.key]}" d={line.path} />
+                    <circle class="plot-last {DRAWN[line.key]}" cx={W} cy={(line.end / 100) * H} />
                   {/each}
                   {#each chart.meet as at (at.x)}
                     <circle class="meet" cx={(at.x / 100) * W} cy={(at.y / 100) * H} r="11" />
@@ -1557,12 +1560,12 @@
     width: 28px;
     height: 0;
     margin: 0 0 6px auto;
-    border-top: 3px solid var(--ink);
+    border-top: 3px solid var(--tone);
   }
   .two-paths thead .rent::before {
     height: 3px;
     border: 0;
-    background: repeating-linear-gradient(90deg, var(--series-2) 0 5px, transparent 5px 8px);
+    background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 8px);
   }
   .two-paths .has td {
     padding-left: 18px;
@@ -1599,19 +1602,8 @@
   .meet {
     vector-effect: non-scaling-stroke;
   }
-  /* Neither line in a colour that judges: green is "good" on this site and red
-     "costs you", and the page takes no side. The dash and the name tell them
-     apart where the hue does not. */
   .plot-line {
     stroke-width: 2.5;
-  }
-  :global(:is(.plot-line, .plot-last, .dot, .stroke).buy) {
-    --mark: var(--ink);
-  }
-  :global(:is(.plot-line, .plot-last, .dot, .stroke).rent) {
-    --mark: var(--series-2);
-    --dash: 6 4;
-    --painted: repeating-linear-gradient(90deg, var(--mark) 0 5px, transparent 5px 8px);
   }
   .meet {
     fill: var(--surface);
@@ -1648,8 +1640,8 @@
   .name.over {
     transform: translateY(calc(-100% - 8px));
   }
-  .name.rent {
-    color: var(--series-2);
+  .name.buy {
+    color: var(--tone);
   }
   .name.even {
     right: auto;

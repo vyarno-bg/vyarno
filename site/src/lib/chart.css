@@ -227,24 +227,22 @@
 
 /* What a line is drawn in, wherever it is drawn: the line, the mark on its
    newest reading, the dot on the one being read and the stroke beside its name.
-   Set in one place, so none of the four can name a line that is not there. */
-:is(.plot-line, .plot-last, .dot, .stroke) {
-  --mark: var(--real);
+   Set in one place, so none of them can name a line that is not there. The
+   solid one is the line a chart is about, in its subject's own colour
+   (`tokens.css#--tone`). */
+:is(.plot-line, .plot-last, .dot, .stroke, .key) {
+  --mark: var(--tone);
 }
-/* The second series on a shared scale: the ink blue, dashed. Neither the real
-   accent nor the erode one, because both mean something here — «your number is
-   the good one» and «this costs you» — so a neutral measurement drawn in either
-   says which one is the bad news. `tokens.css#--series-2` carries the
-   measurements and why the neutral ink it replaces was not separable enough to
-   be the only cue. */
-:is(.plot-line, .plot-last, .dot, .stroke).second {
-  --mark: var(--series-2);
+/* What it is read against: the ink, dashed. It has no hue, so whatever the
+   subject's is the pair is told apart by a reader who does not see it. */
+:is(.plot-line, .plot-last, .dot, .stroke, .key).second {
+  --mark: var(--ink);
   --dash: 5 3;
   --painted: repeating-linear-gradient(90deg, var(--mark) 0 5px, transparent 5px 8px);
 }
 /* The third line is context for the two above it, so it takes the quiet ink and
    a dot pattern they do not use. */
-:is(.plot-line, .plot-last, .dot, .stroke).third {
+:is(.plot-line, .plot-last, .dot, .stroke, .key).third {
   --mark: var(--muted);
   --dash: 1.5 3.5;
   --painted: repeating-linear-gradient(90deg, var(--mark) 0 1.5px, transparent 1.5px 5px);
@@ -434,7 +432,7 @@
   display: none;
 }
 .chart .plot .plot-bar.is-read {
-  fill: var(--real-ink);
+  fill: var(--ink);
   opacity: 1;
 }
 .chart svg.pane:focus-visible {

@@ -311,6 +311,78 @@ test("every part of a pay is drawn in a colour that shows on its card, both them
   }
 });
 
+/** Every rule of the site's stylesheets, a component's own among them. */
+function* rulesOfTheSite() {
+  const src = join(HERE, "..", "src");
+  for (const file of readdirSync(src, { recursive: true }).filter((f) =>
+    /\.(svelte|css)$/.test(f)
+  )) {
+    const text = readFileSync(join(src, file), "utf-8");
+    const css = file.endsWith(".css") ? text : (text.match(/<style>([\s\S]*)<\/style>/)?.[1] ?? "");
+    for (const [, selector, body] of css
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      yield { file: file.replaceAll("\\", "/"), selector: selector.trim(), body };
+    }
+  }
+}
+
+/** What a chart is drawn with: a mark, its square in a key, its stroke in a line of words. */
+const MARK =
+  /\.(?:plot-[a-z]+|key|dot|stroke|rowbar-fill|stock-[a-z]+|barcell|rail|under|bgbar|withbar|end|split-pane|yr)(?![\w-])/;
+/** Marks that may be green or red by name, each with why. */
+const VERDICTS = [
+  ["How.svelte", /plot-bar/, "years of consumer prices, and a year they fell in is money kept"],
+  [
+    "Credit.svelte",
+    /\.split-pane \.p|\.principal/,
+    "the part of a payment that stays the reader's",
+  ],
+];
+
+test("a chart is coloured by its subject, and two subjects have a verdict", () => {
+  // `docs/design.md` §"One subject, one colour" is the list. A home, a rate, a
+  // job and a count are one reader's good news and another's bad, and the page
+  // that paints one green has taken a side nobody decided on.
+  const set = [...rulesOfTheSite()].filter(({ body }) => /--tone:/.test(body));
+  assert.deepEqual(
+    set.map(({ file, selector, body }) => [file, selector, body.match(/--tone:\s*([^;]+);/)[1]]),
+    [
+      ["lib/tokens.css", ":root", "var(--series-2)"],
+      ["lib/tokens.css", ".of-prices", "var(--erode)"],
+      ["lib/tokens.css", ".of-pay", "var(--real)"],
+    ]
+  );
+  for (const { body } of set) {
+    const [, tone, soft] = body.match(
+      /--tone:\s*var\(--([\w-]+)\);\s*--tone-soft:\s*var\(([^)]+)\)/
+    );
+    assert.equal(
+      soft,
+      `--${tone}-soft`,
+      "the area under a line is in another colour than the line"
+    );
+  }
+  const judged = [...rulesOfTheSite()]
+    .filter(({ selector }) => MARK.test(selector))
+    .filter(({ body }) =>
+      /(?:^|[\s;])(?:fill|stroke|background|border|--mark):[^;]*var\(--(?:real|erode)/.test(body)
+    );
+  const excused = ({ file, selector }) =>
+    VERDICTS.some(([where, what]) => file === where && what.test(selector));
+  assert.deepEqual(
+    judged.filter((rule) => !excused(rule)).map(({ file, selector }) => `${file}: ${selector}`),
+    [],
+    "drawn in green or red by name. Paint it `var(--tone)` or `var(--mark)`, and say what the " +
+      "chart is of with `.of-prices` or `.of-pay` round it"
+  );
+  for (const [where, what, why] of VERDICTS)
+    assert.ok(
+      judged.some(({ file, selector }) => file === where && what.test(selector)),
+      why
+    );
+});
+
 test("a map's figures are readable on every shade, and no two shades run together", () => {
   // The component paints `--ink` on the first three and `--paper` on the last
   // two, in both themes. The gaps are what a reader without colour is left with:

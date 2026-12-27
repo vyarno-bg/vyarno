@@ -181,6 +181,19 @@ test("pay names the years НСИ may still correct, for as long as they do", () 
   assert.equal(at([]), null);
 });
 
+test("a card is coloured by its subject, and only prices and pay have a colour that judges", () => {
+  // `docs/design.md` §"One subject, one colour". A home is dearer for whoever
+  // buys it and worth more to whoever has it, so its card says neither.
+  const of = Object.fromEntries(CARDS.filter(([, c]) => c.of).map(([, c]) => [c.id, c.of]));
+  assert.deepEqual(of, {
+    inflation: "prices",
+    goods: "prices",
+    europe: "prices",
+    pay: "pay",
+    regions: "pay",
+  });
+});
+
 test("a ranking is five rows, the longest full, and Bulgaria is one of them", () => {
   for (const [, c] of CARDS.filter(([, c]) => c.rows)) {
     assert.equal(c.rows.filter((r) => !r.average).length, 5, c.id);

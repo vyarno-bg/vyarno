@@ -1471,9 +1471,9 @@
           {@const months = productHistory.longest.points}
           {@const n = months.length}
           {@const lines = [
-            lineOf(card, COPY.crdKeyCard),
+            lineOf(card, COPY.crdKeyCard, "third"),
             lineOf(consumer, COPY.crdKeyConsumerLoan, "second"),
-            lineOf(mortgageLine, COPY.crdKeyMortgage, "floor"),
+            lineOf(mortgageLine, COPY.crdKeyMortgage),
           ]}
           {@const upTo = (line) =>
             pct2(line.latest.value) +
@@ -1528,17 +1528,12 @@
                       y2={CH_H}
                     />
                   {/each}
-                  <!-- The mortgage is the floor the other two are read against, and it
-                 is drawn at full weight rather than faded the way §6's debt total
-                 is. That total is context behind its own components; this line is
-                 the section's opening claim, and at 390px a 55%-opacity hairline
-                 lying on the zero rule is a claim a phone cannot check. -->
-                  <path class="plot-line floor" d={path(mortgageLine, axis, n)} />
+                  <path class="plot-line third" d={path(card, axis, n)} />
                   <path class="plot-line second" d={path(consumer, axis, n)} />
-                  <path class="plot-line" d={path(card, axis, n)} />
-                  {@render lastPoint(mortgageLine, axis, "floor", n)}
+                  <path class="plot-line" d={path(mortgageLine, axis, n)} />
+                  {@render lastPoint(card, axis, "third", n)}
                   {@render lastPoint(consumer, axis, "second", n)}
-                  {@render lastPoint(card, axis, "", n)}
+                  {@render lastPoint(mortgageLine, axis, "", n)}
                   <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
                   {#each months as p, i (p.period)}
                     <rect class="plot-hit" x={xOf(i, n) - 2} y="0" width="4" height={CH_H}>
@@ -1690,7 +1685,7 @@
               {#if stock.total?.points.length > 1}
                 {@const axis = niceTicks(0, stock.total.max, 4)}
                 {@const lines = [
-                  lineOf(stock.total, COPY.crdKeyTotal, "total"),
+                  lineOf(stock.total, COPY.crdKeyTotal, "third"),
                   lineOf(stock.housing, COPY.crdKeyHousing),
                   lineOf(stock.consumer, COPY.crdKeyConsumer, "second"),
                 ]}
@@ -1741,10 +1736,10 @@
                       <!-- The total is the quiet line and the two components are the
                    story: housing overtook consumer credit and kept going. Drawn
                    total-first so the components sit on top of it. -->
-                      <path class="plot-line total" d={path(stock.total, axis)} />
+                      <path class="plot-line third" d={path(stock.total, axis)} />
                       <path class="plot-line" d={path(stock.housing, axis)} />
                       <path class="plot-line second" d={path(stock.consumer, axis)} />
-                      {@render lastPoint(stock.total, axis, "total")}
+                      {@render lastPoint(stock.total, axis, "third")}
                       {@render lastPoint(stock.consumer, axis, "second")}
                       {@render lastPoint(stock.housing, axis)}
                       <line
@@ -2523,28 +2518,6 @@
     line-height: 1.3;
   }
 
-  /* The debt total is context for the two lines that cross over it, so it is
-     the quiet one — a third saturated stroke would make the picture a contest
-     between three series when the reading is housing against consumer, with
-     their sum behind it. */
-  :global(:is(.plot-line, .plot-last, .dot, .stroke).total) {
-    --mark: var(--ink-2);
-    opacity: 0.55;
-  }
-  :global(.plot-line.total) {
-    stroke-width: 1;
-  }
-  /* The third line on the price chart. The neutral ink at full strength and
-     undashed, so it is told from the dashed second line by pattern rather than
-     by weight — and `.total` may not serve, because it fades to 55% on the
-     argument that a sum behind two components is context. This line is one of
-     the three being compared. */
-  :global(:is(.plot-line, .plot-last, .dot, .stroke).floor) {
-    --mark: var(--ink-2);
-  }
-  :global(.plot-line.floor) {
-    stroke-width: 1.5;
-  }
   /* A part of a column is named by a block of it. */
   :global(.stroke:is(.interest, .principal)) {
     width: 10px;
@@ -2552,8 +2525,8 @@
     border-radius: 2px;
     vertical-align: -1px;
   }
-  :global(.stroke.interest) {
-    --mark: var(--series-2);
+  :global(.stroke.principal) {
+    --mark: var(--real);
   }
   /* The four rows and the sentence stand abreast, which a measure has no room for. */
   #fixation .read {
@@ -2775,11 +2748,11 @@
     white-space: normal;
   }
 
-  /* The amortisation picture: interest in the second series' blue, the
-     principal in `--real`, and the column the readout is on at full strength
-     while the rest step back. */
+  /* A payment's two parts: the interest in the loan's own colour, and what pays
+     the debt off in `--real`, since that part of it stays the reader's. The
+     column being read keeps its strength while the rest step back. */
   .split-pane .i {
-    fill: var(--series-2);
+    fill: var(--tone);
   }
   .split-pane .p {
     fill: var(--real);
