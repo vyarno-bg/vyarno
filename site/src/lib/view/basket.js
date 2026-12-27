@@ -117,6 +117,14 @@ export function verifyUrl(row, anchor) {
 }
 
 /**
+ * An extract at the one month a figure is for. Eurostat answer a window as
+ * numbered values and keep the months in another list, so beside one figure
+ * the whole window (`verifyUrl`) hides it among eighty.
+ */
+export const atMonth = (url, month) =>
+  month ? String(url ?? "").replace(/(?:since|last)TimePeriod=[^&]+/, `time=${month}`) : url;
+
+/**
  * The one extract that returns every rate Σ(w·r) is summed from.
  *
  * `verifyUrl` above answers "where do I check THIS row"; this answers "where

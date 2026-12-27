@@ -329,7 +329,7 @@ test("payLadder takes each provenance from the publisher that owns it", () => {
   const wage = read("sector_salary");
   if (!dist || !wage || !PAYROLL) return;
   const ladder = payLadder({ salaryDist: dist, sectorSalary: wage, payroll: PAYROLL });
-  assert.equal(ladder.anchorUrl, wage.source_url);
+  assert.deepEqual(ladder.anchorUrl, { bg: wage.source_url_bg, en: wage.source_url });
   assert.equal(ladder.anchorPeriod, wage.ref_period);
   assert.equal(ladder.anchorGross, nationalQuarter(wage).value);
   // The query that returns the figures: the table's own page opens on others.

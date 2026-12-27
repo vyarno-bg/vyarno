@@ -3315,12 +3315,12 @@ export const COPY = {
   howSrcDvIssue: { bg: "бр. {issue} от {date}", en: "issue {issue} of {date}" },
   howSrcDv: { bg: "Държавен вестник", en: "the State Gazette" },
   // The contribution rates, which no one issue of the gazette prints
-  // (docs/sources/legislative.md): the tile's name for them, and a caption's.
-  howSrcContrib: {
-    bg: "Кодекс за социално осигуряване, Закон за здравното осигуряване",
-    en: "Social Insurance Code, Health Insurance Act",
-  },
-  howSrcContribK: { bg: "КСО, ЗЗО", en: "Social Insurance Code, Health Insurance Act" },
+  // (docs/sources/legislative.md): a tile's name for the two acts, and a
+  // caption's.
+  howSrcKso: { bg: "Кодекс за социално осигуряване", en: "Social Insurance Code" },
+  howSrcZzo: { bg: "Закон за здравното осигуряване", en: "Health Insurance Act" },
+  howSrcKsoShort: { bg: "КСО", en: "Social Insurance Code" },
+  howSrcZzoShort: { bg: "ЗЗО", en: "Health Insurance Act" },
   // The Eurostat disclosure obligation, on the two surfaces that carry the
   // figures it applies to: the modelled ladder, the €/m² median across
   // имот.bg's districts for one city, and the change since that city's baseline

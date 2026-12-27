@@ -21,7 +21,7 @@
     safeText,
     yearText,
   } from "$lib/format.js";
-  import { fastestRisingDivision, divisionRateState } from "$lib/view/basket.js";
+  import { atMonth, fastestRisingDivision, divisionRateState } from "$lib/view/basket.js";
 
   // The card draws the highest of the thirteen rates, signed. Its label follows
   // that sign: in a broad price fall the maximum is still negative, and
@@ -84,7 +84,7 @@
         said in имот.bg's name — «имот.bg не публикува цени за Варна» is false,
         and it is what a single flag prints for every city a refresh missed. */
     cityCoverage = CITY_PRICED,
-    regionMeanGrossUrl = "",
+    regionMeanGrossUrl = { bg: "", en: "" },
     regionWagePeriod = "",
     /** НСИ star the year until they finalise it; the card has to say so. */
     regionWageIsPreliminary = false,
@@ -149,8 +149,12 @@
   // all-items, CP00 → TOTAL upstream) or on the dataset's default geo instead
   // of BG. The bare dataset links in the Sources footer stay as they are —
   // those cite whole datasets, not a single figure.
-  const estatHeadlineUrl =
-    "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12";
+  const estatHeadlineUrl = $derived(
+    atMonth(
+      "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12",
+      data.hicpHeadline?.ref_period
+    )
+  );
   const estatUnempUrl =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
 </script>
@@ -282,7 +286,7 @@
           <span class="l-en">{t(COPY.statRegionK, "en", { region: regionName("en") })}</span>
         </div>
         <div class="src">
-          <a href={regionMeanGrossUrl} target="_blank" rel="noopener">
+          <a href={regionMeanGrossUrl[$lang]} target="_blank" rel="noopener">
             <span class="l-bg">{t(COPY.statRegionSrc, "bg", regionSrcArgs("bg"))}</span>
             <span class="l-en">{t(COPY.statRegionSrc, "en", regionSrcArgs("en"))}</span>
           </a>

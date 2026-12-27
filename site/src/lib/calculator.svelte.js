@@ -48,7 +48,13 @@
  */
 import { HOME, PRESETS } from "./content.js";
 import { AMOUNT_MAX, parseAmount, parsePercent } from "./format.js";
-import { loadAll, mortgageDefaultRate, mortgageAprc, mortgageLendingLimits } from "./data.js";
+import {
+  loadAll,
+  mortgageDefaultRate,
+  mortgageAprc,
+  mortgageLendingLimits,
+  nsiPages,
+} from "./data.js";
 import { payloadsFor } from "./payloads.js";
 import {
   latestIndexYear,
@@ -847,7 +853,7 @@ export class Calculator {
   // ladder — so the guard is that the two ends agree by name.
   regionMeanGrossEur = $derived(this.regionQuarter?.value || 0);
   // The workbook the comparator's figure is in, off the payload it is read from.
-  regionMeanGrossUrl = $derived(this.data.regionSalary?.source_url ?? "");
+  regionMeanGrossUrl = $derived(nsiPages(this.data.regionSalary));
   // The quarter the figure describes ("2026-Q1"), not НСИ's latest single
   // month — the caption has to date the number actually shown.
   //
@@ -1282,7 +1288,7 @@ export class Calculator {
   // file and the level from the other sends a reader who clicks it to a
   // workbook the figure above the link is not in — the verify link's whole job
   // is that they can find the cell (P3).
-  salaryAnchorUrl = $derived(this.data.sectorSalary?.source_url ?? "");
+  salaryAnchorUrl = $derived(nsiPages(this.data.sectorSalary));
   salaryAnchorPeriod = $derived(this.payLadderRows.anchorPeriod);
   salaryAnchorIsPreliminary = $derived(this.payLadderRows.anchorIsPreliminary);
   // What the country's average takes home, for the one line that sets the

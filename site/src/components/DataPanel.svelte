@@ -180,7 +180,11 @@
             </td>
             <td data-k={t(COPY.dataPanelHeadSource, $lang)}>
               {#if httpUrl(row.sourceUrl)}
-                <a href={httpUrl(row.sourceUrl)} target="_blank" rel="noopener noreferrer">
+                <a
+                  href={httpUrl(($lang === "bg" && row.sourceUrlBg) || row.sourceUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   {sourceCopy(row.source)}
                 </a>
               {:else}

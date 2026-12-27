@@ -19,7 +19,9 @@
  */
 import { COPY, t } from "../content.js";
 import { PRICE_NAMES } from "../price-names.js";
-import { dateShort } from "../format.js";
+import { nsiPages } from "../data.js";
+import { dateShort, ecbPage } from "../format.js";
+import { atMonth } from "./basket.js";
 import { forPeriod, unitText } from "./calendar.js";
 import { euGeo, euRanking } from "./europe.js";
 import { bankOf } from "./lending.js";
@@ -173,7 +175,10 @@ const inflation = ({ hicpHeadline = null }) => [
     mark: hicpHeadline?.is_flash ? COPY.srcFlash : null,
     unit: UNITS.share,
     points: pointsOf(hicpHeadline?.rate_by_period),
-    from: { who: COPY.navWhoEurostat, href: hicpHeadline?.api_url },
+    from: {
+      who: COPY.navWhoEurostat,
+      href: atMonth(hicpHeadline?.api_url, hicpHeadline?.ref_period),
+    },
   }),
 ];
 
@@ -258,7 +263,7 @@ const loan = (id, name, href, block) =>
     href,
     unit: UNITS.rate,
     points: pointsOf(block?.series_by_period),
-    from: { who: bankOf(block?.source), href: block?.source_url },
+    from: { who: bankOf(block?.source), href: ecbPage(block?.source_url) },
   });
 
 const homeLoan = ({ mortgage = null }) => [
@@ -279,12 +284,6 @@ const jobless = ({ unemployment = null }) => [
     from: { who: COPY.navWhoEurostat, href: unemployment?.source_url },
   }),
 ];
-
-/** НСИ's own page in each language, since the table's words differ between them. */
-const nsiPages = (payload) => ({
-  bg: payload?.source_url_bg ?? payload?.source_url,
-  en: payload?.source_url,
-});
 
 function pay({ sectorSalary = null }) {
   const total = (sectorSalary?.sectors ?? []).find((row) => row.en_name === "Total");

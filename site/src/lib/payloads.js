@@ -227,6 +227,9 @@ export const PAYLOADS = Object.freeze(
         const year = newestSetYear(p);
         return year ? `${year}-12-31` : null;
       },
+      // The act behind the set the row is dated by. The file's own address is
+      // the gazette's front page, which prints no rate.
+      sourceUrl: (p) => (p?.next ?? p)?.max_insurable_income_source?.source_url,
       name: { bg: "Данъци и осигуровки", en: "Tax and contributions" },
       feeds: {
         bg: "колко от заплатата отива за осигуровки и данък",

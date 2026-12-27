@@ -242,6 +242,15 @@ test("dataAge rows carry what the panel renders, including the period", () => {
   const at = (file) => dataAge({ hicpHeadline: file }, [entry("hicpHeadline", 31)], NOW).rows[0];
   assert.equal(at({ source_url: "table", api_url: "extract" }).sourceUrl, "extract");
   assert.equal(at({ source_url: "table" }).sourceUrl, "table");
+  assert.equal(at({ source_url: "en", source_url_bg: "bg" }).sourceUrlBg, "bg");
+  // The payroll file is dated by its newest set of rates, so its row opens the
+  // act that set is in and not the gazette's front page.
+  const payroll = PAYLOADS.find((p) => p.key === "payroll");
+  const act = (url) => ({ max_insurable_income_source: { source_url: url } });
+  const law = (file) => dataAge({ payroll: { ...file, source_url: "front" } }, [payroll], NOW);
+  assert.equal(law({ ...act("now"), next: act("next") }).rows[0].sourceUrl, "next");
+  assert.equal(law({ ...act("now"), next: null }).rows[0].sourceUrl, "now");
+  assert.equal(law({}).rows[0].sourceUrl, "front");
 });
 
 test("every manifest payload resolves a reference period from what it publishes", () => {

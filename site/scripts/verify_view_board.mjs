@@ -101,6 +101,16 @@ test("what НСИ may still correct says so on its card, as it does on /market/"
   assert.equal(card("permits").since, SHIPPED.nsiHousing.building_permits.released_on);
 });
 
+test("a card's source opens on the figure, and on a page a person can read where one does", () => {
+  const { ref_period } = SHIPPED.hicpHeadline;
+  assert.ok(card("inflation").from.href.bg.endsWith(`&time=${ref_period}`));
+  for (const id of ["mortgage", "consumer"]) {
+    const { who, href } = card(id).from;
+    if (who === COPY.crdWhoseEcb)
+      assert.match(href.bg, /^https:\/\/data\.ecb\.europa\.eu\/data\//, id);
+  }
+});
+
 test("the card of rises says how small a thing it leaves out", () => {
   assert.match(card("goods").note.bg, /поне 10 цента от всеки 100/);
   assert.match(card("goods").note.en, /at least 10 cents of every €100/);

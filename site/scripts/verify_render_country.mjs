@@ -586,8 +586,12 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
   const payroll = payrollToday();
   assert.ok(payroll?.gazette_issue > 0, "payroll.json carries no ДВ issue for the caption to name");
   // No issue prints the contributions, so the payload names none and the caption
-  // names the two laws, with the gazette's front page for an address.
+  // links the two laws where the tax rules cite the same articles.
   assert.equal(payroll.employee_contrib_rates_source, undefined);
+  const codes = ["КСО чл. 4", "ЗЗО чл. 40"].map(
+    (act) =>
+      published("payroll_tax_rules").sources.find((s) => s.provision.startsWith(act)).source_url
+  );
   const acts = {
     howKContrib: null,
     howKTax: payroll.income_tax_rate_source,
@@ -614,9 +618,14 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
             })),
           }))
         );
-      const statute = (link, name, what) => {
-        assert.equal(link?.href, payroll.source_url, `${what} links another document`);
-        assert.equal(link.said.replace(/\s+/g, " "), `${name[lang]} · ${payroll.effective_year}`);
+      const statutes = (links, names, what) => {
+        const words = links.map((link) => link.said.replace(/\s+/g, " "));
+        assert.deepEqual(
+          links.map((link) => link.href),
+          codes,
+          `${what} links another document`
+        );
+        assert.deepEqual(words, [names[0][lang], `${names[1][lang]} · ${payroll.effective_year}`]);
       };
       const cites = (link, act, what) => {
         assert.equal(link?.href, act.source_url, `${what} links another document`);
@@ -642,10 +651,10 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
         assert.ok(tiles[i].label.startsWith(COPY[key][lang]), `«${tiles[i].label}» is not ${key}`);
       }
       for (const [i, act] of Object.values(acts).entries()) {
-        const [link, ...more] = tiles[i].links;
-        assert.equal(more.length, 0);
-        if (act) cites(link, act, `«${tiles[i].label}»`);
-        else statute(link, COPY.howSrcContrib, `«${tiles[i].label}»`);
+        const { links, label } = tiles[i];
+        assert.equal(links.length, act ? 1 : 2);
+        if (act) cites(links[0], act, `«${label}»`);
+        else statutes(links, [COPY.howSrcKso, COPY.howSrcZzo], `«${label}»`);
       }
       const [said] = await read("#ladder .least + .src");
       cites(said.links[0], acts.howKMinWage, "the minimum wage beside the average");
@@ -655,10 +664,12 @@ test("each payroll figure is cited to the act that prints it", { skip }, async (
       const caps = await read("#pay p.src");
       assert.equal(caps.length, 3, `the payroll section rendered ${caps.length} captions`);
       for (const { links } of caps.slice(0, 2)) {
-        assert.equal(links.length, 3);
-        statute(links[0], COPY.howSrcContribK, "a sum over the rates");
-        cites({ ...links[1], line: links[1].said }, ceiling, "a sum over the rates");
-        cites({ ...links[2], line: links[2].said }, tax, "a sum over the rates");
+        assert.equal(links.length, 4);
+        const [kso, zzo, ...issues] = links;
+        const short = [COPY.howSrcKsoShort, COPY.howSrcZzoShort];
+        statutes([kso, zzo], short, "a sum over the rates");
+        for (const [i, act] of [ceiling, tax].entries())
+          cites({ ...issues[i], line: issues[i].said }, act, "a sum over the rates");
       }
       cites(caps[2].links[0], payroll.work_accident, "the cost of the job");
       assert.ok(
@@ -775,7 +786,8 @@ test(
           [],
           `${path}: links told apart by a number, or by a dataset's code`
         );
-        for (const input of [sinceEuro.apiUrl, shapeUrl, anchorUrl]) {
+        const wages = anchorUrl[path.startsWith("/en/") ? "en" : "bg"];
+        for (const input of [sinceEuro.apiUrl, shapeUrl, wages]) {
           assert.ok(seen.ours.includes(input), `${path}: no link to ${input} by our figure`);
         }
         assert.equal(seen.barred, 0, `${path}: small print drawn as a warning`);
