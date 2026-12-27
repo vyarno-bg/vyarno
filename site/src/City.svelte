@@ -18,6 +18,7 @@
   import { lang, langHref } from "./lib/stores.js";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
+  import SeriesChart from "./lib/SeriesChart.svelte";
   import DataLate from "./components/DataLate.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
   import CityMove from "./lib/CityMove.svelte";
@@ -33,6 +34,7 @@
     cityHead,
     cityHref,
     cityPage,
+    cityQuarters,
     cityRoster,
     compareDefault,
   } from "./lib/view/city.js";
@@ -123,6 +125,7 @@
   /** Six cities: НСИ publish sales and prices paid for the ones over 120 000 people. */
   const sales = $derived(Number.isFinite(page?.nsi?.dealsPct) ? page.nsi : null);
   const paid = $derived(Number.isFinite(page?.nsi?.pricePct) ? page.nsi : null);
+  const past = $derived(cityQuarters(page?.nsi ?? null));
   /** The two rises beside each other, or НСИ's down in its own section. */
   const beside = $derived(Boolean(paid && history?.move?.yearApart));
   const series = $derived(history?.series ?? { points: [], min: 0, max: 0 });
@@ -187,6 +190,14 @@
 
   /** What a sentence says of a change, by the state the view decided. */
   const SAID = {
+    salesPast: {
+      bg: "Продадени жилища: промяна за една година, по тримесечия",
+      en: "Homes sold: change over a year, by quarter",
+    },
+    paidPast: {
+      bg: "Платени цени: промяна за една година, по тримесечия",
+      en: "Prices paid: change over a year, by quarter",
+    },
     move: {
       up: { bg: "с {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
       down: { bg: "с {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
@@ -318,7 +329,7 @@
         { href: "#history", label: t({ bg: "По години", en: "By year" }, $lang) },
         { href: "#compare", label: t({ bg: "Сравни", en: "Compare" }, $lang) },
         ...(page.pay ? [{ href: "#pay", label: t({ bg: "Заплати", en: "Pay" }, $lang) }] : []),
-        ...(sales || (paid && !beside)
+        ...(sales || paid
           ? [{ href: "#nsi", label: t({ bg: "Сделки", en: "Sales" }, $lang) }]
           : []),
       ]}
@@ -1106,9 +1117,9 @@
       </section>
     {/if}
 
-    {#if sales || (paid && !beside)}
+    {#if sales || paid}
       <section id="nsi">
-        <h2>{t({ bg: "Продажбите на жилища {w}", en: "Home sales {w}" }, $lang, { w: where })}</h2>
+        <h2>{t({ bg: "Сделките с жилища {w}", en: "Home sales {w}" }, $lang, { w: where })}</h2>
         {#if sales}
           <p class="lead">
             {tight(
@@ -1119,9 +1130,11 @@
               })
             )}
           </p>
-          <p class="src">
-            {@render src(sales.dealsUrl, nsiSaid(sales.dealsPreliminary, sales.dealsPeriod))}
-          </p>
+          {#if !past?.sales}
+            <p class="src">
+              {@render src(sales.dealsUrl, nsiSaid(sales.dealsPreliminary, sales.dealsPeriod))}
+            </p>
+          {/if}
         {/if}
         {#if paid && !beside}
           <p class="lead">
@@ -1133,9 +1146,21 @@
               })
             )}
           </p>
-          <p class="src">
-            {@render src(paid.priceUrl, nsiSaid(paid.pricePreliminary, paid.pricePeriod))}
-          </p>
+          {#if !past?.paid}
+            <p class="src">
+              {@render src(paid.priceUrl, nsiSaid(paid.pricePreliminary, paid.pricePeriod))}
+            </p>
+          {/if}
+        {/if}
+        {#if past}
+          <div class="pair">
+            {#if past.sales}
+              {@render quarters(past.sales, SAID.salesPast, sales.dealsUrl, sales.dealsPreliminary)}
+            {/if}
+            {#if past.paid}
+              {@render quarters(past.paid, SAID.paidPast, paid.priceUrl, paid.pricePreliminary)}
+            {/if}
+          </div>
         {/if}
       </section>
     {/if}
@@ -1151,6 +1176,27 @@
 
 <SiteFooter />
 
+<!-- One of НСИ's two series for the city, quarter by quarter. -->
+{#snippet quarters(series, title, url, preliminary)}
+  {@const span = [series.points[0], series.points.at(-1)].map((p) => at(p.period))}
+  <div>
+    <SeriesChart
+      {series}
+      title={t(title, $lang)}
+      w={540}
+      h={170}
+      years={5}
+      aria={t(COPY.newAria, $lang, {
+        name: t(title, $lang),
+        from: span[0],
+        to: span[1],
+        value: pct(series.points.at(-1).value),
+      })}
+    />
+    <p class="src">{@render src(url, nsiSaid(preliminary, series.points.at(-1).period))}</p>
+  </div>
+{/snippet}
+
 <style>
   main.city {
     scroll-margin-top: calc(var(--masthead-h, 0px) + var(--move-h, 0px) + 0.75rem);
@@ -1161,6 +1207,9 @@
   }
   section.now {
     margin-top: 20px;
+  }
+  #nsi .pair > div {
+    margin-top: 18px;
   }
   p:where(:not(.src)) {
     margin: 10px 0 0;

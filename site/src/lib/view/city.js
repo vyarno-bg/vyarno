@@ -310,6 +310,32 @@ export function cityNsi(nsiHousing, code) {
 }
 
 /**
+ * The quarters behind those two figures, each drawn as НСИ's own cells.
+ *
+ * Prices are cut to where the sales begin, because the two stand side by side
+ * and are read against each other: one column over another is one quarter.
+ *
+ * @param {ReturnType<typeof cityNsi>} nsi
+ */
+export function cityQuarters(nsi) {
+  const drawn = (points) =>
+    points.length < 5
+      ? null
+      : {
+          form: "columns",
+          unit: { kind: "change", digits: 1 },
+          points,
+          min: Math.min(0, ...points.map((p) => p.value)),
+          max: Math.max(0, ...points.map((p) => p.value)),
+        };
+  const deals = nsi?.dealsSeries.points ?? [];
+  const prices = nsi?.priceSeries.points ?? [];
+  const sales = drawn(deals);
+  const paid = drawn(sales ? prices.filter((p) => p.period >= deals[0].period) : prices);
+  return sales || paid ? { sales, paid } : null;
+}
+
+/**
  * Pay in the city's област, and the years of it a home costs.
  *
  * The years are `yearsOfPayPoints`, inside the window and at the quarter
