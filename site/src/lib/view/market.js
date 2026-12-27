@@ -1116,6 +1116,27 @@ export function marketRentSeries(hicpCategories, homes) {
   };
 }
 
+/**
+ * What 100 € of the base year became as rent and as a home, for the sentence
+ * that reads prices against incomes. `reversed` is when the two disagree: homes
+ * under their usual ratio to incomes and still ahead of rents, or the other way.
+ * No percentage of one against the other leaves here (`docs/math.md` §"House
+ * prices against income").
+ *
+ * @param {ReturnType<typeof marketRentSeries>} lines
+ * @param {number} offPct  `marketPriceToIncome().reading.offPct`
+ */
+export function homesAgainstRents(lines, offPct) {
+  if (!lines?.homes) return null;
+  const [rent, home] = [lines.rents.latest.value, lines.homes.latest.value];
+  return {
+    year: lines.baseYear,
+    rent,
+    home,
+    reversed: offPct * (Math.round(home) - Math.round(rent)) < 0,
+  };
+}
+
 /** Софийска област, whose offices sit in the capital: it has no city of its own. */
 const SOFIA_REGION_CODE = "sofia-oblast";
 
