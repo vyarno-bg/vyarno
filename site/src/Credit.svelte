@@ -457,7 +457,7 @@
       {/if}
       <a class="src" href={httpUrl(ecbPage(href))} rel="noopener">
         {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
-          ? periodLong(period, $lang)
+          ? periodMonths(period, $lang)
           : ""}
       </a>
     </div>
@@ -2262,8 +2262,8 @@
                       viewBox="0 0 {CH_W} {CH_H}"
                       role="img"
                       aria-label={t(COPY.crdChartArrears, $lang, {
-                        from: periodLong(arrears.series.households.from, $lang),
-                        to: periodLong(arrears.series.households.to, $lang),
+                        from: periodMonths(arrears.series.households.from, $lang),
+                        to: periodMonths(arrears.series.households.to, $lang),
                         hFrom: number(arrears.series.households.first?.value, 2, $lang),
                         hTo: number(arrears.series.households.latest?.value, 2, $lang),
                         cFrom: number(arrears.series.corporations.first?.value, 2, $lang),
@@ -2307,7 +2307,9 @@
                           width="8"
                           height={CH_H}
                         >
-                          <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
+                          <title>
+                            {periodMonths(p.period, $lang)}: {number(p.value, 2, $lang)}%
+                          </title>
                         </rect>
                       {/each}
                     </svg>

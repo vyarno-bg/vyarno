@@ -26,6 +26,7 @@ import {
   period,
   periodLong,
   periodMonths,
+  spanMonths,
   monthShort,
   label,
   spaced,
@@ -493,10 +494,20 @@ test("a quarter in a sentence is said by its months", () => {
   assert.equal(periodMonths("2026-Q3", "en"), "July–September 2026");
   assert.equal(periodMonths("2026-Q1", "bg"), "януари–март 2026\u00a0г.");
   assert.equal(periodMonths("2026-Q4", "en"), "October–December 2026");
+  // Down a table's side, where the long months push the figures off a phone.
+  assert.equal(periodMonths("2026-Q4", "bg", "short"), "окт–дек 2026\u00a0г.");
+  assert.equal(periodMonths("2026-Q1", "en", "short"), "Jan–Mar 2026");
   // Everything else is the long form, the refusal of a bad period included.
   for (const value of ["2026-06", "2026-S1", "2026", "2026-Q5", null]) {
     assert.equal(periodMonths(value, "bg"), periodLong(value, "bg"), String(value));
   }
+});
+
+test("a run of quarters is said by the month it opens on and the one it closes on", () => {
+  assert.equal(spanMonths("2005-Q1", "2026-Q2", "bg"), "януари 2005\u00a0г. – юни 2026\u00a0г.");
+  assert.equal(spanMonths("2005-Q4", "2026-Q3", "en"), "October 2005 – September 2026");
+  assert.equal(spanMonths("2015-02", "2026-11", "en"), "February 2015 – November 2026");
+  assert.equal(spanMonths("2012", "2025", "bg"), "2012 – 2025");
 });
 
 test("a month in a narrow control, and имот.bg's own date, read the language's way", () => {
