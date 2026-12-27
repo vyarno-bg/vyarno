@@ -224,11 +224,16 @@ test("a chart of several lines names each beside its own stroke", { skip }, asyn
     // What is compared in each: three prices of a loan, a home's rate against a
     // company's, the debt in two parts, savings against it, and who pays late.
     assert.deepEqual(drawn, { other: 3, owed: 3, savings: 2, business: 2, arrears: 2 });
-    // The home loan lies near the zero rule, where the faded stroke of a sum
-    // behind its parts would not be seen on a phone.
+    // The home loan is the one the other two are read against: the solid line, and
+    // at full strength, since it lies near the zero rule on a phone.
     const other = page.locator("main.credit #other .chart");
-    assert.equal(await other.locator(".plot-line.floor").count(), 1);
-    assert.equal(await other.locator(".plot-line.total").count(), 0);
+    const solid = other.locator(".plot-line:not(.second, .third)");
+    assert.equal(await solid.count(), 1);
+    assert.equal(await solid.evaluate((el) => getComputedStyle(el).opacity), "1");
+    assert.match(
+      await other.locator(".reads .val:has(.stroke:not(.second, .third))").textContent(),
+      /жилищ/
+    );
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });

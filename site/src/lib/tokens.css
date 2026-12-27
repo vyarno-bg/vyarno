@@ -280,18 +280,15 @@
      is the stale-data banner, which exists to be read on the day a payload
      stops refreshing. */
   --erode-ink: #9c2b21;
-  /* **The second measurement on a shared scale, and it is a THIRD hue because
-     the other two are spoken for.** `--real` means "your number is the good
-     one" and `--erode` means "this costs you", so drawing one of two equally
-     neutral series in either says which is the bad news — and the neutral ink
-     that was doing the job is not a hue at all: `--ink-2` against `--real` is
-     ΔE 8.8 in normal vision and 2.7 under protanopia, which is one line to
-     roughly one reader in twelve. An ink blue carries no gain/loss meaning in
-     this app and separates at ΔE 16.5 normal / 15.8 CVD-worst (measured in
-     OKLab ×100), so the dash pattern goes back to being a second cue instead of
-     the only one. */
+  /* **What a chart is drawn in where nobody can say whether it is good news.**
+     `--real` means "yours to keep" and `--erode` means "this costs you", so a
+     home's price or a loan's rate in either is a verdict. An ink blue carries no
+     gain or loss in this app, and it separates from `--real` at ΔE 16.5 normal /
+     15.8 CVD-worst (measured in OKLab ×100) where the two meet, on a chart of
+     pay beside one of prices. */
   --series-2: #2a5fb0;
-  /* The five shades of a map, least to most, in the supporting series' blue: a
+  --series-2-soft: rgba(42, 95, 176, 0.12);
+  /* The five shades of a map, least to most, in the same neutral blue: a
      price that is high in one city is neither the reader's good news nor their
      bad. Every step carries a printed figure, `--ink` on the first three and
      `--paper` on the last two, which verify_contrast.mjs holds. */
@@ -408,6 +405,22 @@
   --radius-pill: 999px;
   --radius-tile: 12px;
   --radius-card: 16px;
+
+  /* What a chart is drawn in, by its subject and the same on every page: the
+     neutral blue, unless `.of-prices` or `.of-pay` is round it. A dearer home, a
+     lower rate and a longer list of permits are one reader's good news and
+     another's bad, so none of them is ever green or red. */
+  --tone: var(--series-2);
+  --tone-soft: var(--series-2-soft);
+}
+/* Consumer prices going up cost everybody, and pay is everybody's own. */
+.of-prices {
+  --tone: var(--erode);
+  --tone-soft: var(--erode-soft);
+}
+.of-pay {
+  --tone: var(--real);
+  --tone-soft: var(--real-soft);
 }
 
 /**
@@ -450,10 +463,10 @@
     --erode-ink: #e58873;
     /* Same role and the same measurement as the light theme's, stepped for this
        ground rather than inverted from it: ΔE 16.1 normal / 14.6 CVD-worst
-       against `--real`, and picked from the passing candidates as the one closest
-       to the green in lightness, so the supporting series does not out-weigh the
-       one it supports the way a warm white did here. */
+       against `--real`, and as light as the green is, so neither out-weighs the
+       other. */
     --series-2: #62a2ee;
+    --series-2-soft: rgba(98, 162, 238, 0.17);
     /* Least to most away from the ground here too, so more is brighter. */
     --map-1: #1f2e44;
     --map-2: #2e4a71;

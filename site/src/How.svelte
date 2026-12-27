@@ -2512,8 +2512,7 @@
     }
   }
   /* A year prices rose in is money lost and one they fell in is money kept, as
-     in the table of groups under it. The pointer's column takes the darker of
-     its own hue. */
+     in the table of groups under it. */
   .plot-bar {
     fill: var(--erode);
   }
@@ -2532,12 +2531,6 @@
   .plot-bar.open.fell {
     fill: var(--real-soft);
     stroke: var(--real);
-  }
-  .chart .plot-bar:global(.is-read) {
-    fill: var(--erode-ink);
-  }
-  .chart .plot-bar.fell:global(.is-read) {
-    fill: var(--real-ink);
   }
   .stat {
     flex: 1 1 9.375rem;

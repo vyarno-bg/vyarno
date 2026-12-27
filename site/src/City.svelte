@@ -1450,7 +1450,7 @@
   }
 
   .plot-bar {
-    fill: var(--real);
+    fill: var(--tone);
     opacity: 0.55;
   }
   .plot-bar.newest {
@@ -1496,7 +1496,7 @@
     display: block;
     height: 12px;
     border-radius: 2px;
-    background: var(--real);
+    background: var(--tone);
     opacity: 0.55;
   }
   .years tbody tr:first-child .barcell span {

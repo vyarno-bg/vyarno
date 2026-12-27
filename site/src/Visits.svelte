@@ -381,15 +381,15 @@
     margin-top: 30px;
   }
   .plot-bar {
-    fill: var(--real);
+    fill: var(--tone);
   }
   .plot-bar.short,
   .key.short::before {
     opacity: 0.45;
   }
   .plot-bar.running {
-    fill: var(--real-soft);
-    stroke: var(--real);
+    fill: var(--tone-soft);
+    stroke: var(--tone);
     stroke-width: 1;
     stroke-dasharray: 3 2;
   }
@@ -407,11 +407,11 @@
     width: 9px;
     height: 9px;
     margin-right: 5px;
-    background: var(--real);
+    background: var(--tone);
   }
   .key.running::before {
-    background: var(--real-soft);
-    box-shadow: inset 0 0 0 1px var(--real);
+    background: var(--tone-soft);
+    box-shadow: inset 0 0 0 1px var(--tone);
   }
   .sums {
     display: grid;
@@ -480,7 +480,7 @@
   .track i {
     display: block;
     height: 100%;
-    background: var(--real);
+    background: var(--tone);
   }
   .days {
     margin-top: 22px;

@@ -28,7 +28,12 @@ import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered, linesNamed } from "./render-figures.mjs";
-import { marketRentSeries, marketSupply, newestHousing } from "../src/lib/view/market.js";
+import {
+  marketPriceIndexSeries,
+  marketRentSeries,
+  marketSupply,
+  newestHousing,
+} from "../src/lib/view/market.js";
 import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
 import { PAYLOADS, imotDay } from "../src/lib/payloads.js";
 
@@ -297,7 +302,11 @@ test(
 
     const mortgage = payload("mortgage");
     const supply = marketSupply(market, payload("nsi_housing"));
-    const costLine = supply.costAgainstPrice.lines.find((l) => l.key === "cost");
+    const { rents, homes } = marketRentSeries(
+      payload("hicp_categories"),
+      marketPriceIndexSeries(market)
+    );
+    const printed = (line) => ratioOf(line.points.map((p) => p.value));
 
     // **In the order the page draws them**, which is the order a reader asks in.
     const expected = [
@@ -311,18 +320,12 @@ test(
       // A line that moves by half a point in seven years: cropped, it is the
       // cliff this test is named for.
       ["loan rate", ratioOf(Object.values(mortgage.new_business.series_by_period))],
-      // The rents line; homes are a `.second` on its scale.
-      [
-        "rents",
-        ratioOf(
-          marketRentSeries(payload("hicp_categories"), null).rents.points.map((p) => p.value),
-          100
-        ),
-      ],
+      // The price of a home, and the rents it is read against on the same scale.
+      ["homes beside rents", printed(homes), printed(rents)],
       ["dwellings permitted", ratioOf(supply.permits.drawn.points.map((p) => p.value))],
-      // The cost line over the window both indices share, which the view cuts;
-      // the payload's cost series runs on past it and starts years before.
-      ["building cost", ratioOf(costLine.points.map((p) => p.value))],
+      // A new home's price and the building work, over the window both share, which
+      // the view cuts: the payload's cost series starts years before.
+      ["new homes beside building work", ...supply.costAgainstPrice.lines.map(printed).reverse()],
       // Bulgaria's line, in money, as the section opens: the neighbour and
       // the EU are drawn on the same scale as `.second` lines.
       ["Bulgaria against the EU", ratioOf(Object.values(market.price_index_eu.series_by_geo.BG))],
@@ -345,7 +348,7 @@ test(
         );
 
         for (let i = 0; i < n; i += 1) {
-          const [what, ratio] = expected[i];
+          const [what, ratio, against] = expected[i];
           const svg = charts.nth(i);
 
           const label = (await svg.getAttribute("aria-label")) ?? "";
@@ -374,22 +377,32 @@ test(
             const bars = [...el.querySelectorAll("rect.plot-bar")];
             if (bars.length) {
               const d = bars.map((b) => b.getBBox().height);
-              return { lo: Math.min(...d), hi: Math.max(...d) };
+              return { solid: Math.min(...d) / Math.max(...d) };
             }
-            // The FIRST series, never a second drawn on the same scale, whose
-            // path can come first in the DOM so the solid stroke is on top.
-            const box = el.querySelector("path.plot-line:not(.second)").getBBox();
-            const d = [Math.abs(zero - box.y), Math.abs(zero - (box.y + box.height))];
-            return { lo: Math.min(...d), hi: Math.max(...d) };
+            // The solid line and the dashed one by their class: the dashed path
+            // comes first in the DOM so the solid stroke is on top.
+            const ends = (path) => {
+              if (!path) return null;
+              const box = path.getBBox();
+              const d = [Math.abs(zero - box.y), Math.abs(zero - (box.y + box.height))];
+              return Math.min(...d) / Math.max(...d);
+            };
+            return {
+              solid: ends(el.querySelector("path.plot-line:not(.second)")),
+              dashed: ends(el.querySelector("path.plot-line.second")),
+            };
           });
-          const drawnRatio = drawn.lo / drawn.hi;
-          assert.ok(
-            Math.abs(drawnRatio - ratio) < 0.03,
-            `the ${what} chart draws its smallest reading at ${(drawnRatio * 100).toFixed(1)}% of ` +
-              `its largest, where the published figures are ${(ratio * 100).toFixed(1)}% apart. ` +
-              "The scale does not contain zero, and a truncated y-axis on a property chart is the " +
-              "one distortion this page cannot afford."
-          );
+          for (const [drawnRatio, published] of [
+            [drawn.solid, ratio],
+            ...(against === undefined ? [] : [[drawn.dashed, against]]),
+          ])
+            assert.ok(
+              Math.abs(drawnRatio - published) < 0.03,
+              `the ${what} chart draws its smallest reading at ${(drawnRatio * 100).toFixed(1)}% of ` +
+                `its largest, where the published figures are ${(published * 100).toFixed(1)}% apart. ` +
+                "The scale does not contain zero, and a truncated y-axis on a property chart is the " +
+                "one distortion this page cannot afford."
+            );
         }
         assert.deepEqual(errors, [], errors.join(" | "));
       },
@@ -1074,8 +1087,9 @@ test("the charts are legible on the phone, not only on the desk", { skip }, asyn
 
 test("the marked columns are the quarters the year-on-year figure compares", { skip }, async () => {
   // The sawtooth on the count chart is the loudest thing on the page and it is
-  // the calendar. The tint is what says so — and a tint on the wrong columns is
-  // worse than none, because it makes a claim: THESE are the comparable ones.
+  // the calendar. The solid columns are what say so, the rest standing back — and
+  // the wrong ones solid is worse than none, because it makes a claim: THESE are
+  // the comparable ones.
   //
   // The failure it guards is drawing every fourth column by position. That is
   // the same quarter each year only while nothing is missing, and it is exactly
@@ -1095,13 +1109,13 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
     async (page, errors) => {
       const marked = await page.evaluate(() =>
         [...document.querySelectorAll("main.market #volume figure.chart rect.plot-bar")]
-          .filter((r) => r.classList.contains("season"))
+          .filter((r) => getComputedStyle(r).opacity === "1")
           .map((r) => r.querySelector("title").textContent.split(":")[0])
       );
       assert.deepEqual(
         marked,
         named(want),
-        "the tinted columns are not the quarters that share the newest reading's place in the " +
+        "the solid columns are not the quarters that share the newest reading's place in the " +
           "year. A mark on a chart is a claim about which columns are comparable."
       );
       assert.ok(
@@ -1110,9 +1124,9 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
           "one of them names nothing."
       );
 
-      // …and the key names it. A tint nobody can look up is decoration.
+      // …and the key names them. A difference nobody can look up is decoration.
       const keys = await page
-        .locator("main.market #volume figure.chart figcaption .key.season")
+        .locator("main.market #volume figure.chart figcaption .key.part")
         .allInnerTexts();
       assert.equal(keys.length, 1, `the count chart draws ${keys.length} keys`);
       assert.ok(keys[0].trim().length > 8, `the key reads "${keys[0]}"`);
@@ -1135,13 +1149,13 @@ test("the marked columns are the quarters the year-on-year figure compares", { s
     async (page, errors) => {
       const marked = await page.evaluate(() =>
         [...document.querySelectorAll("main.market #volume figure.chart rect.plot-bar")]
-          .filter((r) => r.classList.contains("season"))
+          .filter((r) => getComputedStyle(r).opacity === "1")
           .map((r) => r.querySelector("title").textContent.split(":")[0])
       );
       assert.deepEqual(
         marked,
         named(want.filter((p) => p !== gapped)),
-        `with ${gapped} missing from the series, the tint no longer lands on the quarters that ` +
+        `with ${gapped} missing from the series, the solid columns are no longer the quarters that ` +
           "share the newest reading's place in the year — so it is counting columns rather than " +
           "reading their periods, which is the mistake the year-on-year arithmetic refuses to make."
       );
@@ -1277,6 +1291,30 @@ test("a chart of several lines names each beside its own stroke", { skip }, asyn
   await withApp(async (page, errors) => {
     const charts = await linesNamed(page, "main.market");
     assert.ok(charts.length >= 6, `${charts.length} charts of several lines`);
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/market/");
+});
+
+test("the ring in a key is the ring on its own line", { skip }, async () => {
+  await withApp(async (page, errors) => {
+    // A key one hue away from the point it explains explains another line. With two
+    // rings on a chart it is the main line's, which is painted last.
+    const rings = await page.locator("main.market figure.chart").evaluateAll((figures) =>
+      figures.flatMap((figure) => {
+        const key = figure.querySelector(".key.carried.dot");
+        const point = [...figure.querySelectorAll(".plot-last.carried")].at(-1);
+        if (!key && !point) return [];
+        return [
+          {
+            at: figure.closest("[id]").id,
+            key: key && getComputedStyle(key, "::before").borderTopColor,
+            point: point && getComputedStyle(point).stroke,
+          },
+        ];
+      })
+    );
+    assert.ok(rings.length, "no chart carries a point past its publisher");
+    for (const { at, key, point } of rings) assert.equal(key, point, `#${at}`);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/market/");
 });

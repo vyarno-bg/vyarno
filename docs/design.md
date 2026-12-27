@@ -60,22 +60,20 @@ look like. **Every mark is `.plot-*`, and the prefix is load-bearing**: these
 selectors are global wherever the file is loaded and the pages carry their own
 `.cap`, `.num`, `.scroll` and `.stat`, so a mark sharing one of those names would
 take its rule and draw a chart that renders, looks plausible and is not the data.
-Page-specific marks — `/market/`'s bars and break rules, `/credit/`'s quiet total
-line — stay in their own component, one specificity step above.
+Page-specific marks — `/market/`'s bars and break rules, `/credit/`'s columns of
+two parts — stay in their own component, one specificity step above.
 
 These are decisions rather than defaults.
 
-- **A second series is `--series-2`, an ink blue, and it is a third hue because
-  the other two mean something.** `--real` says «your number is the good one» and
-  `--erode` says «this costs you», so a neutral measurement drawn in either
-  announces which is the bad news. `--ink-2`, the body ink, is not a hue at all:
-  against `--real` it separates by ΔE 8.8 in normal vision and 2.7 under
-  protanopia (OKLab ×100), so for roughly one reader in twelve the two lines
-  would be one colour and the dash the only cue. The blue
-  measures 16.5 normal / 15.8 CVD-worst in the light theme and 16.1 / 14.6 in the
-  dark, and the dark step was picked as the passing candidate closest to the green
-  in lightness, so the supporting series stops out-weighing the one it supports.
-- **A map is five shades of that blue, `--map-1` to `--map-5`, and every figure is
+- **The line a chart is about is solid, in its subject's colour, and what it is
+  read against is the ink, dashed.** `.second` is that one and `.third`, muted
+  and dotted, is context for the two. The ink has no hue, so the pair is told
+  apart whatever the first line's is: against the blue it measures ΔE 24 or more
+  (OKLab ×100) in both themes, in normal vision and under each colour blindness.
+  In a row of columns the solid ones are the ones to compare and the rest are
+  pale: the newest on a card, the same quarter of every year on
+  `/market/#volume`, the same months of every year on `#supply`.
+- **A map is five shades of the neutral blue, `--map-1` to `--map-5`, and every figure is
   printed on it.** A dear city is good news to a seller and bad to a buyer, so the
   ramp may not borrow either meaning. It runs away from the ground in both themes
   and each step is 1.2:1 or more from the last, which is all a reader without
@@ -531,12 +529,34 @@ scanning a page goes by, and Bulgarian ones run long.
 
 ### Red costs, green is yours
 
-`--erode` is what a reader pays or loses, a rise in a price included, and
-`--real` is what they keep, gain or save. That holds in a bar, a map and a word,
-on every page. A series that is neither, a second city or the level a
-rate is compared with, is `--muted` or `--series-2`, or a reader takes it for a
-verdict. `--real` is also the colour of what can be pressed; a figure is never
-in it for emphasis, which is what weight is for.
+`--erode` is what a reader pays or loses and `--real` is what they keep, gain or
+save. That holds for their own money, in a bar and in a word. `--real` is also
+the colour of what can be pressed; a figure is never in it for emphasis, which is
+what weight is for.
+
+### One subject, one colour
+
+A chart of the country is coloured by what it is of, the same on every page:
+
+| Subject                                                        | Colour      | How                     |
+| -------------------------------------------------------------- | ----------- | ----------------------- |
+| Consumer prices going up: inflation, a good, a group of them   | red         | `.of-prices` round it   |
+| Pay, the average one and the minimum                           | green       | `.of-pay` round it      |
+| Homes: their price, how many were sold, how many are permitted | blue        | `--tone`, with no class |
+| Loans and deposits, and the rates on them                      | blue        | the same                |
+| Unemployment, GDP, how dear a country is, people, visits       | blue        | the same                |
+| Rent beside the price of a home                                | ink, dashed | `.second`               |
+
+A dearer home is good news for whoever has one and bad for whoever wants one, and
+so with a rate, a permit and a job. Drawn green or red, each would be this site's
+opinion of it, and it has none. Prices in shops go up for everybody and pay is
+everybody's own, so those two keep the colours above; a year in which prices fell
+is green on `/how/` and `/ceni/`.
+
+A mark is painted in `--tone`, or in the `--mark` that takes it, and never in
+`--real` or `--erode` by name. `verify_contrast.mjs` reads every stylesheet for
+one that is, with the two exceptions and their reasons beside it: `/how/`'s years
+of prices, and the part of a payment on `/credit/` that pays the debt off.
 
 **Where a pay goes is four parts with one paint each**: `.pay-net`, `.pay-ins`,
 `.pay-tax` and `.pay-boss` in `tokens.css`, on a `.pay-bar` and on the squares

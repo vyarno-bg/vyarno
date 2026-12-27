@@ -85,7 +85,8 @@
   /**
    * How each figure is named: `label` over its bars and in its chart's name,
    * `file` where a table that leaves the page needs a plainer one, `axis` for
-   * what a ranking's bars are, `col` for the table's unit.
+   * what a ranking's bars are, `col` for the table's unit, `of` for the class
+   * that colours what is drawn (`tokens.css#--tone`), where it is not neutral.
    */
   const FIG = {
     price_level: {
@@ -95,16 +96,19 @@
       col: { eur: COPY.euColShareEu },
     },
     net_earnings: {
+      of: "of-pay",
       label: COPY.euFigNetEarnings,
       axis: { eur: COPY.euAxisNetEarnings },
       col: { eur: COPY.euColEurYear },
     },
     minimum_wage: {
+      of: "of-pay",
       label: COPY.euFigMinimumWage,
       axis: { eur: COPY.euAxisMinimumWage, pps: COPY.euAxisMinimumPps },
       col: { eur: COPY.euColEurMonth, pps: COPY.euColPpsMonth },
     },
     inflation: {
+      of: "of-prices",
       label: COPY.euFigInflation,
       axis: { eur: COPY.euAxisInflation },
       col: { eur: COPY.euColRateYear },
@@ -221,7 +225,7 @@
 {#snippet ranking(r)}
   {@const top = r.rows[0]}
   {@const bottom = r.rows.at(-1)}
-  <figure class="chart rank">
+  <figure class={["chart rank", FIG[r.key].of]}>
     <p class="axis">
       <span class="l-bg">{FIG[r.key].axis[r.unit].bg}</span>
       <span class="l-en">{FIG[r.key].axis[r.unit].en}</span>
@@ -516,7 +520,7 @@
       </div>
       <figure class="hundred">
         {#each HUNDRED as [key, title] (key)}
-          <div>
+          <div class={key === "pay" ? "of-pay" : null}>
             <p class="axis">
               <span class="l-bg">{title.bg}</span>
               <span class="l-en">{title.en}</span>
@@ -623,7 +627,7 @@
       </div>
       <ul class="tiles">
         {#each besides as f (f.key)}
-          <li>
+          <li class={FIG[f.key].of}>
             <a class="tile" href="#{f.anchor}">
               <span class="l-bg">{FIG[f.key].label.bg}</span>
               <span class="l-en">{FIG[f.key].label.en}</span>
@@ -909,13 +913,13 @@
   .bar.bg .who,
   .bar.bg .said {
     font-weight: 600;
-    color: var(--real-ink);
+    color: var(--ink);
   }
   .bar.bg .rail i {
-    background: var(--real);
+    background: var(--tone);
   }
   .bar.other .rail i {
-    background: var(--series-2);
+    background: var(--ink);
   }
 
   /* The comparison. */
@@ -1078,10 +1082,7 @@
     text-align: right;
   }
   .names li.bgrow,
-  .vals li.bgrow {
-    font-weight: 600;
-    color: var(--real-ink);
-  }
+  .vals li.bgrow,
   .names li.withrow,
   .vals li.withrow {
     font-weight: 600;
@@ -1099,13 +1100,13 @@
     fill: var(--muted);
   }
   .bgbar {
-    fill: var(--real);
+    fill: var(--tone);
   }
   .withbar {
-    fill: var(--series-2);
+    fill: var(--ink);
   }
   .plot-band {
-    fill: var(--real-soft);
+    fill: var(--tone-soft);
   }
   .plot-zero,
   .plot-eu {

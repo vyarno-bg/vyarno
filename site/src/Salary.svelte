@@ -788,7 +788,7 @@
 {#snippet overTime()}
   {#if history}
     {@const { now, yearAgo, first } = history}
-    <section id="over-time" aria-labelledby="over-time-h">
+    <section id="over-time" class="of-pay" aria-labelledby="over-time-h">
       <h2 id="over-time-h">
         <span class="l-bg">{COPY.salHistoryK.bg}</span>
         <span class="l-en">{COPY.salHistoryK.en}</span>
