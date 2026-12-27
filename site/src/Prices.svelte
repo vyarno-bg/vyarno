@@ -24,7 +24,7 @@
   import { REUSE, citation, csvText, downloadCsv } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
-  import { statusLettersUsed } from "./lib/view/market.js";
+  import { statusLettersUsed } from "./lib/view/flags.js";
   import {
     EVERYDAY,
     MOVER_MIN_WEIGHT_PCT,

@@ -58,7 +58,6 @@
     homesAgainstRents,
     marketRentSeries,
     marketBorrowedShare,
-    statusLettersUsed,
     marketCityAffordability,
     marketFirstScreen,
     marketEuComparison,
@@ -74,6 +73,7 @@
     EU_HORIZONS,
     NSI_REGISTER_YEAR,
   } from "./lib/view/market.js";
+  import { statusLettersUsed } from "./lib/view/flags.js";
   import {
     bgIn,
     dateShort,

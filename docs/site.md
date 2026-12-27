@@ -163,6 +163,7 @@ site/
 │   ├── verify_view_home.mjs       # what a home costs the reader buying one
 │   ├── verify_view_country.mjs    # the figures /how/ renders with nobody in them
 │   ├── verify_view_market.mjs     # which published field feeds which market figure
+│   ├── verify_view_flags.mjs      # which of Eurostat's marks a page explains
 │   ├── verify_view_map.mjs        # whose figure a map paints on each област
 │   ├── verify_view_squares.mjs    # what a sum buys in each city, and its picture
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
@@ -296,6 +297,7 @@ site/
         │   ├── country.js    # the figures /how/ renders with nobody in them
         │   ├── share.js      # what leaves the page when a reader shares it
         │   ├── market.js     # which published field feeds which figure on /market/
+        │   ├── flags.js      # which of Eurostat's marks a page explains
         │   ├── city.js       # …on each /market/<city>/
         │   ├── map.js        # what a map paints, and whose figure it is
         │   ├── squares.js    # the square metres a sum buys in every city
@@ -878,6 +880,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `country.js`   | What does `/how/` render with nobody in it?                                                      | `verify_view_country.mjs`   |
 | `share.js`     | What leaves the page when a reader shares it?                                                    | `verify_view_share.mjs`     |
 | `market.js`    | Which published field feeds which figure on `/market/`?                                          | `verify_view_market.mjs`    |
+| `flags.js`     | Which of Eurostat's marks does a page have to explain?                                           | `verify_view_flags.mjs`     |
 | `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?                    | `verify_view_city.mjs`      |
 | `map.js`       | Which figure does a map paint on each област, and whose is it?                                   | `verify_view_map.mjs`       |
 | `squares.js`   | How many square metres does a sum buy in every city?                                             | `verify_view_squares.mjs`   |

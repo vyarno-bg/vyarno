@@ -862,36 +862,6 @@ function flagsFor(status, purchase) {
 }
 
 /**
- * What Eurostat's flag letters mean, as a key a page can print.
- *
- * `b` break in series, `e` estimated, `p` provisional, `d` definition differs.
- * A letter carries no meaning to a reader on its own, so a chart that marks a
- * point has to be able to say what the mark is — and a marker nobody can look
- * up is worse than none.
- */
-export const STATUS_LETTERS = Object.freeze(["b", "e", "p", "d"]);
-
-/**
- * Which flags a series actually carries, in a stable order.
- *
- * Read off the data rather than listed in the template, so a page that prints a
- * key prints the entries it needs and no others — a legend naming a marker that
- * is nowhere on the chart is a question a reader cannot answer.
- *
- * @param {Array<Record<string, string>>} flagMaps
- * @returns {string[]}
- */
-export function statusLettersUsed(flagMaps) {
-  const seen = new Set();
-  for (const map of flagMaps) {
-    for (const letter of Object.values(map ?? {})) {
-      for (const ch of String(letter)) seen.add(ch);
-    }
-  }
-  return STATUS_LETTERS.filter((letter) => seen.has(letter));
-}
-
-/**
  * What a dwelling changed hands for, quarter by quarter, split by purchase type.
  *
  * **Split rather than total, and that is what makes it drawable.** The average

@@ -17,7 +17,7 @@ import { COPY, t } from "../content.js";
 import { euro, number } from "../format.js";
 import { rateFor } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow, isAYear, verifyUrl } from "./basket.js";
-import { statusLettersUsed } from "./market.js";
+import { statusLettersUsed } from "./flags.js";
 
 /**
  * Below a tenth of a percent of the basket an item is ranked apart: it moves
