@@ -982,6 +982,9 @@ def test_no_block_publishes_a_series_that_runs_past_its_own_month() -> None:
             # One level of nesting as well as the flat case: `outstanding`
             # publishes its balances as `{block: {period: amount}}`.
             for field, value in block.items():
+                if field in publish.AHEAD:  # a second source's months, past the block's by design
+                    assert value is None or value["ref_period"] > ref, f"{path.name} {name}.{field}"
+                    continue
                 candidates = {field: value}
                 if isinstance(value, dict) and _monthly_keys(value) is None:
                     candidates = {f"{field}.{k}": v for k, v in value.items()}

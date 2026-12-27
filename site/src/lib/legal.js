@@ -48,8 +48,8 @@
  * Bump, always. The shortcut is only ever available before anything has been
  * served at all, and that moment has passed.
  */
-export const LEGAL_VERSION = "1.14";
-export const LEGAL_EFFECTIVE = { bg: "24 декември 2026 г.", en: "24 December 2026" };
+export const LEGAL_VERSION = "1.15";
+export const LEGAL_EFFECTIVE = { bg: "27 декември 2026 г.", en: "27 December 2026" };
 
 import { COPY } from "./content.js";
 import { CONTACT, LEGAL_NAV, REPO_ISSUES_URL, REPO_SLUG } from "./legal-nav.js";
@@ -454,8 +454,8 @@ export const UPSTREAMS = [
     id: "bnb",
     name: { bg: "Българска народна банка (БНБ)", en: "Bulgarian National Bank (БНБ)" },
     provides: {
-      bg: "Средната лихва по жилищните кредити, които вече се изплащат (независимото измерване, с което проверяваме числото на ЕЦБ), за колко време е фиксирана лихвата по новите, колко дължат домакинствата и границите, в които банките дават жилищен кредит: каква част от цената на имота, каква част от дохода и за колко години най-много.",
-      en: "The average rate on the home loans already being repaid (the independent series we check the ECB figure against), how long the rate on new ones is fixed for, how much households owe, and the limits on mortgages: how much of the property's price, how much of the borrower's income and for how many years at most.",
+      bg: "Средната лихва по жилищните кредити, които вече се изплащат (независимото измерване, с което проверяваме числото на ЕЦБ), за колко време е фиксирана лихвата по новите, колко дължат домакинствата и границите, в които банките дават жилищен кредит: каква част от цената на имота, каква част от дохода и за колко години най-много. Лихвата по новите договори за жилищни кредити и по новите потребителски кредити в дните, в които ЕЦБ още не са публикували последния месец.",
+      en: "The average rate on the home loans already being repaid (the independent series we check the ECB figure against), how long the rate on new ones is fixed for, how much households owe, and the limits on mortgages: how much of the property's price, how much of the borrower's income and for how many years at most. The rate on new home-loan agreements and on new consumer loans, on the days when the ECB have yet to publish the newest month.",
     },
     requires: {
       bg: "Изрично разрешава разпространяване и възпроизвеждане на данни при условие, че се посочва източникът и материалът не се променя или изопачава.",
