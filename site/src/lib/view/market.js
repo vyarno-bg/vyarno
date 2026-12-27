@@ -687,9 +687,12 @@ function sourcedSeries(entries, block, opts = {}) {
 const inMillions = (entries) =>
   Object.fromEntries(Object.entries(entries ?? {}).map(([key, value]) => [key, value / 1e6]));
 
+/** One of a quarter's three months, from 0: the last of 2026-Q3 is 2026-09. */
+const monthOf = (quarter, i) =>
+  `${quarter.slice(0, 4)}-${String(3 * Number(quarter.slice(-1)) - 2 + i).padStart(2, "0")}`;
+
 /** The month a quarter ends with: 2026-Q3 closes with 2026-09. */
-export const closingMonth = (quarter) =>
-  `${quarter.slice(0, 4)}-${String(3 * Number(quarter.slice(-1))).padStart(2, "0")}`;
+export const closingMonth = (quarter) => monthOf(quarter, 2);
 
 /** The month a year closing with `month` opens with: 2025-10 for 2026-09. */
 const openingMonth = (month) => {
@@ -1051,6 +1054,51 @@ export function marketRent(hicpCategories) {
     ...sourced(row.annual_rate_pct, null, { refPeriod: row.ref_period ?? null }),
     sourceUrl: hicpCategories?.source_url ?? null,
     apiUrl: row.api_url ?? null,
+  };
+}
+
+/**
+ * Rents by month from the year both indices are set to 100 in, with home prices
+ * beside them: Eurostat's own levels, so either line reads as what a hundred
+ * euro of that year has become.
+ *
+ * Prices are a quarter's and rents a month's, on one scale of months. `grid`
+ * puts a quarter at the middle one of its three, and `byMonth` answers for each
+ * of the three, so a finger on August reads the quarter August is in. The two
+ * end where their publishers do: rents are out months ahead.
+ *
+ * @param {object|null} hicpCategories
+ * @param {ReturnType<typeof marketPriceIndexSeries>} homes
+ */
+export function marketRentSeries(hicpCategories, homes) {
+  const block = hicpCategories?.rents ?? null;
+  const base = block?.index_base_year ?? null;
+  const since = (entries) => entries.filter(([period]) => period >= String(base));
+  const rents = plotSeries(Object.fromEntries(since(Object.entries(block?.index_by_period ?? {}))));
+  if (!Number.isInteger(base) || !rents.points.length) return null;
+  const quarters = since((homes?.points ?? []).map((p) => [p.period, p.value])).filter(
+    ([quarter]) => monthOf(quarter, 1) <= rents.to
+  );
+  const beside = homes?.baseYear === base && quarters.length > 1;
+  const first = rents.points.findIndex((p) => beside && p.period === monthOf(quarters[0][0], 1));
+  return {
+    baseYear: base,
+    rents: {
+      ...rents,
+      sourceUrl: hicpCategories.source_url ?? null,
+      apiUrl: block.api_url_index ?? null,
+    },
+    homes:
+      first < 0
+        ? null
+        : {
+            ...homes,
+            ...plotSeries(Object.fromEntries(quarters)),
+            grid: { n: (rents.points.length + 2) / 3, offset: first / 3 },
+            byMonth: quarters.flatMap(([quarter, value]) =>
+              [0, 1, 2].map((i) => ({ period: monthOf(quarter, i), value }))
+            ),
+          },
   };
 }
 

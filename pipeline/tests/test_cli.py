@@ -251,6 +251,43 @@ def test_refresh_hicp_carries_the_headline_index_back_to_2000(tmp_path: Path, cu
 
 
 @respx.mock
+def test_rents_are_published_for_every_month_since_2010(tmp_path: Path, cubes):
+    """What `/market/` draws, ending on the reading its own row carries."""
+    _mock(cubes)
+
+    assert _run(tmp_path, "--skip-link-check").exit_code == 0
+    payload = json.loads((tmp_path / "hicp_categories.json").read_text(encoding="utf-8"))
+    rents = payload["rents"]
+    months = rents["index_by_period"]
+    row = next(
+        g for c in payload["categories"] for g in c["groups"] if g["cp_code"] == rents["cp_code"]
+    )
+    assert (rents["cp_code"], rents["index_base_year"]) == ("CP041", row["index_base_year"])
+    assert (min(months), max(months), len(months)) == ("2010-01", "2026-06", 198)
+    assert months["2026-06"] == row["latest_index"]["value"]
+    assert months["2024-12"] == row["index_by_year"]["2024"]
+    assert rents["api_url_index"] == row["api_url_index"]
+
+
+@respx.mock
+def test_rents_with_a_month_missing_are_not_published(tmp_path: Path, cubes, monkeypatch):
+    _mock(cubes)
+    real = cli.fetch_hicp_index_bg
+
+    def fetch(**kwargs):
+        cube = real(**kwargs)
+        gone = ("CP041", "2015-07")
+        return cube._replace(rows=[r for r in cube.rows if (r["coicop"], r["time"]) != gone])
+
+    monkeypatch.setattr(cli, "fetch_hicp_index_bg", fetch)
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert "rents: 2010-01..2026-06 is off by ['2015-07']" in result.output
+    assert not (tmp_path / "hicp_categories.json").exists()
+
+
+@respx.mock
 def test_the_headline_carries_its_rate_for_every_month_since_2020(tmp_path: Path, cubes):
     """What a new month is drawn against. September 2022, the peak, typed out."""
     _mock(cubes)

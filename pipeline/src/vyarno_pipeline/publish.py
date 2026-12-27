@@ -25,8 +25,9 @@ from vyarno_pipeline.sources.eurostat import (
     INDEX_SINCE_YEAR,
     IW_DATASET,
     MINR_DATASET,
+    RENTS_CODE,
 )
-from vyarno_pipeline.transform import headline_api_urls
+from vyarno_pipeline.transform import headline_api_urls, index_api_url
 
 # Site reads these exact filenames. If you rename, grep for these in site/.
 HICP_CATEGORIES_FILE: str = "hicp_categories.json"
@@ -198,6 +199,7 @@ def write_hicp_categories(
     filename: str = HICP_CATEGORIES_FILE,
     weights_year: str = "",
     ref_period: str = "",
+    rents: dict[str, float] | None = None,
 ) -> Path:
     """Write the ECOICOP ver.2 divisions, each with its groups nested.
 
@@ -217,6 +219,10 @@ def write_hicp_categories(
     division count, and BOTH source datasets with the weights vintage. If a
     future reader wonders whether the weights and rates are on the same
     classification, this block answers it without reading the pipeline.
+
+    Schema 1.1 adds `rents`: `RENTS_CODE`'s index for every month since
+    `RENTS_SINCE_YEAR`, where its row under CP04 keeps the Decembers and the
+    newest. `/market/` draws it and `/naem-ili-pokupka/` reads a pace off it.
     """
     n_groups = sum(len(c.groups) for c in categories.values())
     payload = _envelope(
@@ -231,6 +237,7 @@ def write_hicp_categories(
             f"(validated at publish time). {INDEX_DERIVATION_NOTE}"
         ),
     )
+    payload["schema_version"] = "1.1"
     if ref_period:
         payload["ref_period"] = ref_period
     payload["classification"] = {
@@ -249,6 +256,13 @@ def write_hicp_categories(
             "meaning for CP12 — never join it with these."
         ),
     }
+    if rents:
+        payload["rents"] = {
+            "cp_code": RENTS_CODE,
+            "index_base_year": INDEX_BASE_YEAR,
+            "index_by_period": dict(sorted(rents.items())),
+            "api_url_index": index_api_url(RENTS_CODE),
+        }
     payload["categories"] = [_to_jsonable(c) for c in categories.values()]
     return write_payload(payload, target_dir, filename)
 

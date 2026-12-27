@@ -406,6 +406,14 @@ def hicp_categories(p: dict[str, Any], book: Book) -> None:
     book.ours("classification.weights_ref_year", int(weights), int(p["ref_period"][:4]))
     book.ours("classification.division_count", kind["division_count"], 13)
     book.ours("classification.group_count", kind["group_count"], len(groups))
+    rents = p["rents"]
+    book.ours("rents.index_base_year", rents["index_base_year"], 2015)
+    book.series(
+        "rents.index_by_period",
+        rents["index_by_period"],
+        lambda month: HICP_INDEX.at(month, coicop18=rents["cp_code"]),
+        newest="index",
+    )
     for division in p["categories"]:
         path = f"categories.{division['cp_code']}"
         _basket_row(book, path, division, division["cp_code"], weights)

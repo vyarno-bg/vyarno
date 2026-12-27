@@ -192,7 +192,8 @@ flash too: that file is written then, and its index half is unchanged.
 every month from January of `RATE_SINCE_YEAR` to the headline's own, with the
 headline's figure at that month. The months are a call of their own, so a
 release landing between the two would draw a chart one month short of the figure
-printed over it.
+printed over it. `validate_every_month` is its first half, and holds the rents by
+month to the same from `RENTS_SINCE_YEAR`; a flash writes no rents.
 
 **When it trips:** Eurostat publishes a partial series; `since_year` is earlier
 than the available data; a code new to BG's basket has a short history; the

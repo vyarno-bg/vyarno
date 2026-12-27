@@ -28,7 +28,7 @@ import { dirname, join } from "node:path";
 
 import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
-import { marketSupply, newestHousing } from "../src/lib/view/market.js";
+import { marketRentSeries, marketSupply, newestHousing } from "../src/lib/view/market.js";
 import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
 import { PAYLOADS, imotDay } from "../src/lib/payloads.js";
 
@@ -311,6 +311,14 @@ test(
       // A line that moves by half a point in seven years: cropped, it is the
       // cliff this test is named for.
       ["loan rate", ratioOf(Object.values(mortgage.new_business.series_by_period))],
+      // The rents line; homes are a `.second` on its scale.
+      [
+        "rents",
+        ratioOf(
+          marketRentSeries(payload("hicp_categories"), null).rents.points.map((p) => p.value),
+          100
+        ),
+      ],
       ["dwellings permitted", ratioOf(supply.permits.drawn.points.map((p) => p.value))],
       // The cost line over the window both indices share, which the view cuts;
       // the payload's cost series runs on past it and starts years before.

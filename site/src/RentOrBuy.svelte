@@ -1169,7 +1169,7 @@
                 цените на жилищата
               </a>
               сравняваме за едно и също тримесечие на двете години{#if past.rents.length}, а
-                <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> от декември до декември. Наемите
+                <a href={httpUrl(past.rentsUrl)} rel="noopener">наемите</a> за един и същ месец. Наемите
                 са тези, които хората плащат, а не тези в обявите{/if}.
             </span>
             <span class="l-en">
@@ -1180,8 +1180,8 @@
                 home prices
               </a>
               are compared for the same quarter of the two years{#if past.rents.length}, and
-                <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> from December to December. The
-                rents are the ones people pay, not the ones in adverts{/if}.
+                <a href={httpUrl(past.rentsUrl)} rel="noopener">rents</a> for the same month. The rents
+                are the ones people pay, not the ones in adverts{/if}.
             </span>
           </p>
         </div>

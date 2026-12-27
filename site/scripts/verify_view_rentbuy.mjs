@@ -246,20 +246,22 @@ test("the past is read off both ends it names", () => {
       `prices over ${row.years}`
     );
   }
-  const rent = hicp.categories.flatMap((c) => c.groups ?? []).find((g) => g.cp_code === "CP041");
+  const rent = hicp.rents.index_by_period;
   // The address beside each is the query for that very series and unit.
   assert.match(past.rentsUrl, /prc_hicp_minr\?.*coicop18=CP041&unit=I/);
   assert.match(past.pricesUrl, /\/data\/prc_hpi_q\?/);
   assert.equal(past.rents.length, PAST_YEARS.length);
-  assert.equal(past.rents[0].to, Object.keys(rent.index_by_year).sort().at(-1), "not the newest");
+  assert.equal(past.rents[0].to, hicp.ref_period, "not the newest month of rents");
   assert.equal(past.prices[0].to, houseMarket.price_index.rate_ref_period, "not the newest");
-  for (const row of past.rents)
+  for (const row of past.rents) {
+    assert.equal(row.to.slice(4), row.from.slice(4), "a month against another month");
     same(
-      rent.index_by_year[row.from] * (1 + row.pct / 100) ** row.years,
-      rent.index_by_year[row.to],
+      rent[row.from] * (1 + row.pct / 100) ** row.years,
+      rent[row.to],
       1e-6,
       `rents over ${row.years}`
     );
+  }
 });
 
 test("the fall beside the rises is the deepest the series holds", () => {

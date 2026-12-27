@@ -43,6 +43,10 @@ Every request carries `sources.USER_AGENT`
   Bread on its own (`CP01113`) starts 2012-12, so the row is the class bread is
   in and the page names it as that. Both are indices. No Eurostat cube gives a
   price in money for either, so none may be printed.
+- **`rents` is `CP041` for every month since `RENTS_SINCE_YEAR`**, 2010, off the
+  index call above. `/market/` draws it beside the home price index, and
+  `/naem-ili-pokupka/` compares its newest month with the same month 5, 10 and
+  15 years back, which is what sets the year. Read 2026-12-27: no month missing.
 - Rate and index come from the same cube at the same publication, so
   `annual_rate_pct`, `latest_index` and the headline share the latest month.
   `hicp_headline.json` cites its two extracts as `api_url` and `api_url_index`,

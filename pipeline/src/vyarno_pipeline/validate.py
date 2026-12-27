@@ -478,6 +478,22 @@ def validate_headline_coverage(
             )
 
 
+def validate_every_month(
+    series: dict[str, float], since_year: int, ref_period: str, what: str
+) -> None:
+    """Every month from January of `since_year` to `ref_period` and no other.
+
+    A chart draws a hole as a straight line nobody measured, and a pace worked
+    out from a month that is not there falls back to the one before it.
+    """
+    year, month = divmod(int(ref_period[:4]) * 12 + int(ref_period[5:]) - 1, 12)
+    count = (year - since_year) * 12 + month + 1
+    months = [f"{since_year + i // 12}-{i % 12 + 1:02d}" for i in range(count)]
+    if sorted(series) != months:
+        odd = sorted(set(months) ^ set(series))
+        raise ValidationError(f"{what}: {months[0]}..{ref_period} is off by {odd}")
+
+
 def validate_rate_history(
     history: dict[str, float], since_year: int, ref_period: str, rate: float
 ) -> None:
@@ -485,14 +501,9 @@ def validate_rate_history(
 
     The months come from a call of their own, so they can be read before a
     release the headline is read after: the chart would then stop a month short
-    of the figure printed over it. A hole would be drawn as a straight line.
+    of the figure printed over it.
     """
-    year, month = divmod(int(ref_period[:4]) * 12 + int(ref_period[5:]) - 1, 12)
-    count = (year - since_year) * 12 + month + 1
-    months = [f"{since_year + i // 12}-{i % 12 + 1:02d}" for i in range(count)]
-    if sorted(history) != months:
-        odd = sorted(set(months) ^ set(history))
-        raise ValidationError(f"rate history: {months[0]}..{ref_period} is off by {odd}")
+    validate_every_month(history, since_year, ref_period, "rate history")
     if history[ref_period] != rate:
         raise ValidationError(
             f"rate history: {history[ref_period]}% at {ref_period} and the headline {rate}%, "

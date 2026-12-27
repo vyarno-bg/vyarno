@@ -123,7 +123,7 @@ and `null` everywhere else.
 
 | File | Carries |
 |---|---|
-| `hicp_categories.json` | 13 ECOICOP ver.2 divisions and the groups Bulgaria's basket weights; per code `weight_pct`, `annual_rate_pct`, `index_by_year` (year-end, back to `INDEX_SINCE_YEAR`), `latest_index`, BG/EN labels, two verify URLs |
+| `hicp_categories.json` | 13 ECOICOP ver.2 divisions and the groups Bulgaria's basket weights; per code `weight_pct`, `annual_rate_pct`, `index_by_year` (year-end, back to `INDEX_SINCE_YEAR`), `latest_index`, BG/EN labels, two verify URLs; rents (`CP041`) by month since 2010 (`rents`) |
 | `hicp_headline.json` | Eurostat's all-items 12-month rate, verbatim, with its reference month and every month since 2020 (`rate_by_period`); the all-items index at each December since 2000 and at its newest month, and the same for two rows of `/inflacia/` (`everyday`) |
 | `hicp_items.json` | Every ECOICOP ver.2 code the basket weights, at every depth, plus the all-items row and Eurostat's goods/services, energy and administered-prices pairs; per code the same fields as the categories file from 2020 on, and its Bulgarian name from the regulation that defines the classification. Read by `/ceni/` |
 | `salary_dist.json` | An 11-point gross ladder P1…P99 inside a `shape` block carrying Eurostat SES's own provenance. The НСИ level the ladder is re-set to is **not** copied in here — the SPA reads it from `sector_salary.json`'s all-activities row, so no payload carries a second publisher's figures |

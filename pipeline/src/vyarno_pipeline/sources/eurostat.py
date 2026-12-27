@@ -125,6 +125,12 @@ HEADLINE_SINCE_YEAR: int = 2000
 # series open on, so two charts beside each other start together.
 RATE_SINCE_YEAR: int = 2020
 
+# The rents people pay, and the first year their index is published by month.
+# A year of rents is compared month with the same month, so fifteen years back
+# from any month of a year that opens in 2025 or later needs January 2010.
+RENTS_CODE: str = "CP041"
+RENTS_SINCE_YEAR: int = 2010
+
 # What people remember paying for, each with a December reading since 2000:
 # cereals and cereal products (bread, flour, rice, pasta) and fuel for the car.
 # Bread alone (`CP01113`) starts in December 2012, so it answers half the years.
