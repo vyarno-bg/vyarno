@@ -372,6 +372,17 @@ test(
         "somebody is marked on the country page's wedge curve — that marker is a " +
           "reader's own gross, and this page has no reader in it (P2)"
       );
+      // A rate holds until the next begins, so the wash is all level and upright
+      // edges: joined point to point, the fall at the ceiling began before it.
+      const wash = (await chart.locator("path.wedge-marginal").getAttribute("d")) ?? "";
+      assert.match(
+        wash,
+        /^M[\d.]+,[\d.]+(?: [HV][\d.]+)+ Z$/,
+        "the marginal rate is drawn sloping"
+      );
+      const cap = Number(await chart.locator("line.wedge-cap").getAttribute("x1")).toFixed(1);
+      const [, before, after] = new RegExp(`V([\\d.]+) H${cap} V([\\d.]+)`).exec(wash) ?? [];
+      assert.ok(Number(after) > Number(before), `the rate does not fall at the ceiling: ${wash}`);
       // The key names both series and the threshold, so the picture is readable
       // without the description a pointer never hears.
       assert.equal(await page.locator("#pay .wedge-key .wk").count(), 3);
