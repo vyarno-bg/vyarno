@@ -267,10 +267,10 @@ const loan = (id, name, href, block) =>
   });
 
 const homeLoan = ({ mortgage = null }) => [
-  loan("mortgage", COPY.newMortgage, "/credit/", mortgage?.new_business),
+  loan("mortgage", COPY.newMortgage, "/credit/#glance", mortgage?.new_business),
 ];
 const otherLoan = ({ credit = null }) => [
-  loan("consumer", COPY.newConsumer, "/credit/", credit?.consumer),
+  loan("consumer", COPY.newConsumer, "/credit/#other", credit?.consumer),
 ];
 
 const jobless = ({ unemployment = null }) => [
