@@ -688,7 +688,7 @@
             </details>
 
             <p class="src">
-              <a href={httpUrl(r.apiUrl)} target="_blank" rel="noopener">
+              <a href={httpUrl(r.pageUrl)} target="_blank" rel="noopener">
                 <span class="l-bg">{source(r.period, "bg")}</span>
                 <span class="l-en">{source(r.period, "en")}</span>
               </a>

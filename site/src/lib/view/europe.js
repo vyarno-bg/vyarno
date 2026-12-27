@@ -43,6 +43,13 @@ export const EU_FIGURES = Object.freeze(
   ].map(Object.freeze)
 );
 
+/**
+ * The figures Eurostat's own page for the dataset opens on, as read in a
+ * browser on 2026-12-27. For the other two it opens on another measure under
+ * the same name: pay at half the average, prices as an index.
+ */
+const TABLE_OPENS_ON = ["gdp_per_head", "minimum_wage", "price_level", "unemployment"];
+
 const figure = (key) => EU_FIGURES.find((f) => f.key === key) ?? null;
 
 /**
@@ -146,6 +153,7 @@ export function euRanking(euCompare, key, unit = "eur") {
     dataset: block.dataset ?? null,
     sourceUrl: block.source_url ?? null,
     apiUrl: block.api_url ?? null,
+    pageUrl: (TABLE_OPENS_ON.includes(key) && !pps && block.source_url) || (block.api_url ?? null),
     rows,
     of: rows.length,
     bg,
