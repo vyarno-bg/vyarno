@@ -216,6 +216,7 @@ from vyarno_pipeline.sources.nsi import (
     SECTOR_SOURCE_URL_BG,
     SECTOR_SOURCE_URL_EN,
     fetch_housing_workbook,
+    fetch_permits_workbook,
     fetch_region_salaries_eu,
     fetch_sector_salary_eu,
 )
@@ -265,10 +266,12 @@ from vyarno_pipeline.validate import (
     validate_nsi_housing,
     validate_pay_history,
     validate_payroll,
+    validate_permits_across_publishers,
     validate_rates_from_index,
     validate_reconciliation,
     validate_reference_month,
     validate_region_salary,
+    validate_sales_across_publishers,
     validate_sector_salary,
     validate_tax_rules,
     validate_unemployment,
@@ -3025,11 +3028,13 @@ def _refresh_nsi_housing(out: Path, as_of: date) -> None:
     try:
         click.echo("→ discovering НСИ's housing workbooks on their portal...")
         workbooks = {stem: fetch_housing_workbook(stem) for stem in HOUSING_WORKBOOKS}
+        permits = fetch_permits_workbook()
         for stem, wb in workbooks.items():
             geos = len(wb["data"])
             click.echo(
                 f"  {stem}.xlsx — {wb['role']}, {geos} geograph{'y' if geos == 1 else 'ies'}"
             )
+        click.echo(f"  {permits['stem']}.xlsx — {permits['role']}, to {max(permits['data'])}")
     except httpx.HTTPError as e:
         click.echo(f"ERROR: network failure: {e}", err=True)
         sys.exit(4)
@@ -3038,7 +3043,7 @@ def _refresh_nsi_housing(out: Path, as_of: date) -> None:
         sys.exit(2)
 
     try:
-        payload = build_nsi_housing_payload(workbooks, as_of)
+        payload = build_nsi_housing_payload(workbooks, permits, as_of)
     except ValueError as e:
         click.echo(f"ERROR: transform failed: {e}", err=True)
         sys.exit(2)
@@ -3048,8 +3053,13 @@ def _refresh_nsi_housing(out: Path, as_of: date) -> None:
         click.echo("  gate: every published figure is a cell НСИ published")
         estat_path = out / HOUSE_MARKET_FILE
         if estat_path.exists():
-            validate_hpi_across_publishers(payload, json.loads(estat_path.read_text("utf-8")))
+            eurostat = json.loads(estat_path.read_text("utf-8"))
+            validate_hpi_across_publishers(payload, eurostat)
             click.echo("  gate: НСИ's house price index change reconciles with Eurostat's")
+            validate_sales_across_publishers(payload, eurostat)
+            click.echo("  gate: НСИ's changes in sales are those of Eurostat's counts and sums")
+            validate_permits_across_publishers(payload, eurostat)
+            click.echo("  gate: НСИ's quarters of permits add up to Eurostat's years")
         else:
             click.echo(
                 f"  gate SKIPPED: {HOUSE_MARKET_FILE} is not in {out}, so the "

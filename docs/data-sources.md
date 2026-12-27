@@ -63,6 +63,8 @@ what comes back.
 | **€/m² by city** — `imot.bg/sredni-ceni` | VERIFIED | `city_price.json`. 27 cities, each with its own district count and its own year window. |
 | **Unemployment rate** — `une_rt_m` | VERIFIED | `unemployment.json → value_pct`. **Monthly**, seasonally adjusted, from the cube's first month. |
 | **НСИ house price index, national** — `HPI_1.3.xlsx` | VERIFIED | `nsi_housing.json`. Change on the same quarter a year earlier. **The cross-publisher reconciliation reads this** against Eurostat's `RCH_A`. |
+| **НСИ sales, national** — `HSI_2.3.2.xlsx`, `HSI_2.1.2.xlsx` | VERIFIED | `nsi_housing.json → national_deals_yoy`, `national_value_yoy`. The change in how many homes were sold and in what was paid for them, y/y, nine or ten days before Eurostat's levels. |
+| **НСИ building permits** — `Construction_1_2.xlsx` | VERIFIED | `nsi_housing.json → building_permits`. Dwellings given a permit, by quarter, the last three years. |
 | **НСИ house price index, six cities** — `HPI_2.6.xlsx` | VERIFIED | `nsi_housing.json`. The cities НСИ publish one for, y/y. A percentage, never a level. |
 | **НСИ sales count, six cities** — `HSI_2.4.5.xlsx` | VERIFIED | `nsi_housing.json`. The change in the NUMBER of sales in those cities, y/y. |
 | **Dwellings sold** — `prc_hpi_hsnq` (unit=NR) | VERIFIED | `house_market.json → deals`. Quarterly, split `TOTAL` / `DW_NEW` / `DW_EXST`. Purchases by households at **market** prices — gifts, inheritances, discounted family sales and self-build are outside it. |
@@ -274,11 +276,16 @@ here.
 |---|---|---|
 | Eurostat | `updated` in the ND-cube response | 11:00 Brussels for a news release, 23:00 for the nightly batch, 09:0x for the morning one. Of 1,225 updates in `statistics-update.rss` on 2026-08-19: 758 at 11:00, 288 at 23:00 |
 | ЕЦБ | `Last-Modified` on the SDMX series | 10:00 Frankfurt, to the second — MIR, BSI and CBD2 alike |
-| НСИ | `Last-Modified` on the workbook | 10:08 and 10:54 Sofia (wage, 2026-08-11), 12:05 (housing, 2026-06-23) — the file appears before the announcement |
+| НСИ | `Last-Modified` on the workbook | 10:08 and 10:54 Sofia (wage, 2026-08-11), 12:05 and 15:42 (housing, 2026-06-23 and 2026-12-22), 12:29 (permits, 2026-10-30) |
 | БНБ | `Last-Modified` on the workbook | 11:36–11:41 Sofia (2026-07-27) |
 | имот.bg | none | Not watched and not schedulable: a datacenter IP gets a 403 on every path |
 
-Two things follow that are worth knowing before touching either file:
+**A stamp is not always news of Bulgaria.** `sts_cobp_q`, `sts_cobp_a` and
+`sts_copi_q` hold every member in one cube and are re-loaded as each reports, so
+those rows name the period we already publish (`Release.ours`) and count only
+once Bulgaria's own cell is past it (`watch.py#brings_a_period`).
+
+What follows from the table, before touching either file:
 
 - **The window is a publisher's local time, not UTC.** A band written in UTC
   drifts an hour against the release twice a year. `utc_hours()` computes the

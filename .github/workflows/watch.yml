@@ -38,7 +38,7 @@ on:
     # can occupy, then the hours between. Whichever GitHub deliver does
     # everything due since the last, so neither line means "windows only".
     # `release_calendar.WATCH_CRON` and `SWEEP_CRON` are these two strings.
-    - cron: "5-55/20 6-10,20-22 * * *"
+    - cron: "5-55/20 6-14,20-22 * * *"
     - cron: "40 1,5,9,13,17,21 * * *"
   workflow_dispatch:
 

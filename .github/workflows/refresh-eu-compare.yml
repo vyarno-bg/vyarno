@@ -12,7 +12,7 @@ name: refresh-eu-compare
 
 on:
   schedule:
-    - cron: "10 12 21 * *"
+    - cron: "10 16 21 * *"
   workflow_dispatch:
     inputs:
       detected:

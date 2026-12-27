@@ -20,7 +20,7 @@ name: refresh-sector-salary
 
 on:
   schedule:
-    - cron: "50 12 21 2,5,8,11 *"
+    - cron: "50 16 21 2,5,8,11 *"
   workflow_dispatch:
     inputs:
       detected:

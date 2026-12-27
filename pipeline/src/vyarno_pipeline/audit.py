@@ -132,8 +132,11 @@ def read_nsi(sheets: dict[str, list[list[Any]]]) -> dict[tuple[str, str], float]
     """An НСИ workbook as `{(row labels, quarter): cell}`, wages and housing both.
 
     A housing sheet runs every year along one heading; a wage workbook has a
-    sheet a year, whose monthly block is headed I to XII and is skipped.
+    sheet a year, whose monthly block is headed I to XII and is skipped. The
+    permits put three years in one sheet, the country under «Тримесечия на …».
     """
+    if permits := next(filter(None, map(_nsi_quarters_of_years, sheets.values())), None):
+        return permits
     out: dict[tuple[str, str], float] = {}
     housing = [n for n in sheets if n.strip().startswith("съответно тримесечие")]
     yearly = [n for n in sheets if re.match(r"\s*\d{4}(?!\s*-)", n)]
@@ -167,6 +170,25 @@ def read_nsi(sheets: dict[str, list[list[Any]]]) -> dict[tuple[str, str], float]
                 cell = row[i] if i < len(row) else None
                 if label and isinstance(cell, (int, float)):
                     out.setdefault((label, quarter), float(cell))
+    return out
+
+
+def _nsi_quarters_of_years(rows: list[list[Any]]) -> dict[tuple[str, str], float]:
+    """The block under one heading a year, or nothing: a wage sheet has a single year's."""
+    out: dict[tuple[str, str], float] = {}
+    columns: dict[int, str] = {}
+    years: list[str] = []
+    for row in rows:
+        named = re.findall(r"Тримесечия на (\d{4})", " ".join(str(c) for c in row))
+        if len(named) > 1:
+            years = named
+        elif years and not columns:
+            quarters = [(i, q) for i, c in enumerate(row) if (q := _quarter(c))]
+            columns = {i: f"{years[at // 4]}-Q{q}" for at, (i, q) in enumerate(quarters)}
+        else:
+            for i, quarter in columns.items():
+                if i < len(row) and isinstance(row[i], (int, float)):
+                    out[(_heading(row[0]), quarter)] = float(row[i])
     return out
 
 

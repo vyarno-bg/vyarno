@@ -1650,7 +1650,7 @@ def build_house_market_structure_payload(
     }
 
 
-def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
+def build_nsi_housing_payload(workbooks: dict[str, dict], permits: dict, as_of: date) -> dict:
     """Shape НСИ's housing workbooks into `nsi_housing.json`.
 
     **Every figure here is a cell НСИ published, selected and never computed.**
@@ -1672,6 +1672,10 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
     their own лв./кв.м survey ended in 2014. So `/market/` compares change
     against change and says out loud that no publisher gives a transaction price
     per square metre for a Bulgarian city.
+
+    **The country's sales carry a percentage and no level either**, and Eurostat
+    have the level of every quarter but the newest. The page puts the two
+    together in the reader's tab (`mirror.js#carriedForward`), never here.
     """
     by_code = {r.code: r for r in REGIONS}
 
@@ -1734,16 +1738,20 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
         return out
 
     national = block("HPI_1.3", geography_keyed=False)
+    permitted = permits["data"]
+    newest = max(permitted)
     return {
         "schema_version": "1.0",
         "as_of": as_of.isoformat(),
         "source": "nsi",
         "source_url": workbooks["HPI_1.3"]["url"],
         "notes": (
-            "НСИ's housing price and sales statistics, as published. The "
-            "national house price index change on the same quarter a year "
-            "earlier, and the same figure for each city НСИ name, listed below, "
-            "beside the change in the NUMBER of sales there. "
+            "НСИ's housing price and sales statistics, as published. For the "
+            "country, the change on the same quarter a year earlier in the house "
+            "price index, in the number of sales and in what was paid for them; "
+            "for each city НСИ name, listed below, the change in prices and in "
+            "the NUMBER of sales; and the dwellings given a building permit each "
+            "quarter, a count dated by its own ref_period. "
             "Nothing in this file is computed by us — no gap, no ratio, no rank, "
             "and no level: every НСИ city series is an index or a percentage, "
             "and their лв./кв.м survey ran to 2014-Q2 and was discontinued, so "
@@ -1753,13 +1761,31 @@ def build_nsi_housing_payload(workbooks: dict[str, dict], as_of: date) -> dict:
         "payload_name": "nsi_housing",
         "ref_period": national["ref_period"],
         "national_price_index_yoy": national,
+        "national_deals_yoy": block("HSI_2.3.2", geography_keyed=False),
+        "national_value_yoy": block("HSI_2.1.2", geography_keyed=False),
         "city_price_index_yoy": block("HPI_2.6", geography_keyed=True),
         "city_deals_yoy": block("HSI_2.4.5", geography_keyed=True),
+        "building_permits": {
+            "dataset": f"{permits['stem']}.xlsx",
+            "source_url": permits["url"],
+            "sheet": permits["sheet"],
+            "unit": "dwellings",
+            "note": (
+                "Dwellings in new residential buildings given a building permit in "
+                "the quarter, for the whole country, as НСИ print them. Their "
+                "newest quarters may be corrected. No year's sum is here: that "
+                "would be a figure НСИ did not publish."
+            ),
+            "ref_period": newest,
+            "value": permitted[newest],
+            "series_by_period": dict(sorted(permitted.items())),
+        },
         "disclaimer": (
             "Transaction prices for dwellings bought by households, and the "
             "number of those transactions. A percentage change, never a level: "
             "these say how much prices and volumes moved, not what anything "
-            "costs. The asking prices per square metre elsewhere on this site "
+            "costs. The one count here is of building permits, which are plans "
+            "and not homes built. The asking prices per square metre elsewhere on this site "
             "are имот.bg's listings and a different measurement."
         ),
     }

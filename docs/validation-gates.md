@@ -679,7 +679,20 @@ not what it is taken for.
 Measured 2026-12-23 they agree exactly at all 46 shared quarters, total, new and
 existing. **If it fails, the bug is ours. Do not soften it into a band.**
 
-The gate is skipped, loudly, when `house_market.json` is not in the output
+**Two more cross the same pair, because the page joins them.** It multiplies
+Eurostat's quarter a year ago by НСИ's change, and draws НСИ's quarters of
+permits on the end of Eurostat's years:
+
+- `validate_sales_across_publishers` — НСИ's change in the number of sales and in
+  what was paid is the change between Eurostat's own counts and sums, total, new
+  and existing, over every quarter both carry;
+- `validate_permits_across_publishers` — НСИ's four quarters add up to the year
+  Eurostat print, in thousands at the decimal they print. A count of buildings
+  read for one of dwellings would stand on the chart as a collapse. The newest
+  shared year may differ once НСИ are into the next one, because they correct a
+  year Eurostat have already printed and the next print is a year away.
+
+All three are skipped, loudly, when `house_market.json` is not in the output
 directory — a checkout that has never run `--source house-market`.
 
 ## The month a cross-publisher gate runs at
@@ -867,7 +880,7 @@ admits every cell in the workbook.
 | `payroll` | the six payroll gates (above) over the assembled payload and the benefits and tax-rules gates over the other two, plus `sources/dv.py`'s five refusals on the fetched appendix and its refusal of a decree that does not print the words a scheduled row quotes. `payroll.py` still raises on an entry setting both or neither currency side, and on half a ДВ citation or one dated after the entry is in force | One network call per act: ЗБДОО's ТЗПБ appendix for the set in force, the same for `next` when there is one, each decree a scheduled row cites, the ЗБДОО passage the benefit amounts are in and each act behind a child relief or a fee. None is best-effort: no `work_accident` block, no publish. `test_payroll.py` reads `mirror.js` and rebuilds the shipped payload from a committed ДВ fixture |
 | `unemployment` | gate 9 (above) and no curve skipping a month, over the assembled payload, plus the transform's own refusal on a shape mismatch | The three pinned dimensions have no fallback: each neighbour is a different statistic |
 | `eu-compare` | gate 10 (above) over the six blocks and the pay history, then Bulgaria's inflation and unemployment against the two payloads on disk, then gate 6 over the eight published `api_url`s unless `--skip-link-check` | The connector refuses a relabelled code and a period without Bulgaria and the EU before anything is built |
-| `nsi-housing` | every published figure is a cell НСИ published, and the national price index change reconciles with Eurostat's at the newest shared quarter | The reconciliation reads `house_market.json` off disk and says so when it is absent rather than passing quietly |
+| `nsi-housing` | every published figure is a cell НСИ published, and the national changes in prices, sales and sums and the yearly permits reconcile with Eurostat's wherever both have the period | The reconciliations read `house_market.json` off disk and says so when it is absent rather than passing quietly |
 | `house-market` | the two blocks above: the derivation reproduces, the purchase codes are not swapped, the average is inside €10k–€500k, both indices average 100 across the base year they name, the EU comparison carries every member on that base with Bulgaria's row its own, permits and construction cost agree with their own rates, annual count and base and are no more than a year old, every member's price-to-income ratio averages 100 over its own years with Bulgaria's fixed-base index the same series, Bulgaria's overcrowding and parental-household shares lie between their two halves with every member present, every област's age groups add to its population and the 28 to Bulgaria's, every published flag is one of Eurostat's own letters at a quarter the series carries, and the tenure and census identities hold. Gate 6 over every published `api_url` unless `--skip-link-check` | One arm, two payloads — the stems both start `house_market` because a refresh matches them against the `--source` name, and a payload no arm owns publishes nothing while the run reports success |
 
 ## A good HICP run

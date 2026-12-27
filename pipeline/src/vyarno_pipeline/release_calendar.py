@@ -76,6 +76,10 @@ ECB_BANDS = ((time(9, 45), time(10, 45)),)
 # 11:36–11:41 for БНБ's rate sheets on 2026-07-27. The band brackets all five.
 SOFIA_BANDS = ((time(9, 0), time(13, 0)),)
 
+# НСИ's housing workbooks can follow the announcement by hours: 2026-Q3's six
+# went up at 15:42 Sofia. A tick waits to the end of the working day for them.
+NSI_HOUSING_BANDS = ((time(9, 0), time(17, 0)),)
+
 # How far back `Release.due_between` walks. Every window in the table recurs
 # within a year, so a longer walk answers nothing a year's does not.
 LOOKBACK = timedelta(days=366)
@@ -99,6 +103,10 @@ class Release:
     days: tuple[int, ...]
     bands: tuple[tuple[time, time], ...]
     observed: str
+    # Where the payload keeps the newest period we publish of this cube, for one
+    # re-loaded on every member's report: its stamp counts only once Bulgaria's
+    # own cell is past that period (`watch.py#brings_a_period`).
+    ours: tuple[str, ...] = ()
 
     def due(self, now: datetime) -> bool:
         """Is `now` inside this release's own window?"""
@@ -373,11 +381,42 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # revision and nowhere else.
             observed="2025-05-21 23:00 Brussels",
         ),
-        # sts_cobp_q, sts_cobp_a and sts_copi_q are read and not watched. Each
-        # is one cube for every country, re-loaded as any of them reports: its
-        # `updated` moved on 15, 16, 17 and 18 December 2026, and every sweep
-        # would start this arm for another country's figures. Bulgaria's quarter
-        # rides on the next run the cubes above start, at most a quarter late.
+        # One cube each for every country, re-loaded as any of them reports: the
+        # stamp moved on 15, 16, 17, 18 and 23 December 2026 with nothing new
+        # for Bulgaria. Hence `ours`, or every sweep would start this arm.
+        Release(
+            label="sts_cobp_q — building permits, Bulgaria's quarter",
+            url=_estat("sts_cobp_q"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(2, 5, 8, 11),
+            days=tuple(range(8, 26)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-23 11:00 Brussels — a re-load, carrying Bulgaria's 2026-Q3",
+            ours=("house_market.json", "building_permits", "ref_period"),
+        ),
+        Release(
+            label="sts_cobp_a — building permits, Bulgaria's year",
+            url=_estat("sts_cobp_a"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(2, 3),
+            days=tuple(range(8, 26)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-23 11:00 Brussels — a re-load, carrying Bulgaria's 2025",
+            ours=("house_market.json", "building_permits", "annual", "ref_period"),
+        ),
+        Release(
+            label="sts_copi_q — what building costs, Bulgaria's quarter",
+            url=_estat("sts_copi_q"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            months=(2, 5, 8, 11),
+            days=tuple(range(8, 26)),
+            bands=ESTAT_BANDS,
+            observed="2026-12-23 11:00 Brussels — a re-load, carrying Bulgaria's 2026-Q3",
+            ours=("house_market.json", "construction_cost", "ref_period"),
+        ),
     ),
     "salary-dist": (
         Release(
@@ -617,18 +656,18 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=SOFIA_BANDS,
+            bands=NSI_HOUSING_BANDS,
             # About a week ahead of Eurostat disseminating the same statistic,
             # which is what the cross-publisher gate reconciles against at the
             # newest quarter both carry.
             #
-            # The three housing URLs are built here where the connector
+            # The housing URLs are built here where the connector
             # discovers its own off НСИ's topic pages, and the asymmetry is
             # safe in this direction only: a probe that 404s reports a failed
             # probe and a red tick, which is the signal to go and look. A
             # CONNECTOR that guessed could resolve to a different vintage and
             # publish it, which is why it does not guess.
-            observed="2026-06-23 12:05 Sofia — 2026-Q1",
+            observed="2026-12-22 15:42 Sofia — 2026-Q3",
         ),
         Release(
             label="НСИ HPI_2.6.xlsx — six-city price index",
@@ -637,8 +676,8 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=SOFIA_BANDS,
-            observed="2026-06-23 12:05 Sofia — 2026-Q1",
+            bands=NSI_HOUSING_BANDS,
+            observed="2026-12-22 15:43 Sofia — 2026-Q3",
         ),
         Release(
             label="НСИ HSI_2.4.5.xlsx — six-city sales count",
@@ -647,8 +686,40 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=SOFIA_BANDS,
-            observed="2026-06-23 12:05 Sofia — 2026-Q1",
+            bands=NSI_HOUSING_BANDS,
+            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+        ),
+        Release(
+            label="НСИ HSI_2.3.2.xlsx — how many homes were sold",
+            url=f"{NSI_TIMESERIES}/HSI_2.3.2.xlsx",
+            marker=HTTP_LAST_MODIFIED,
+            tz=EET,
+            months=(3, 6, 9, 12),
+            days=tuple(range(18, 29)),
+            bands=NSI_HOUSING_BANDS,
+            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+        ),
+        Release(
+            label="НСИ HSI_2.1.2.xlsx — what was paid for them",
+            url=f"{NSI_TIMESERIES}/HSI_2.1.2.xlsx",
+            marker=HTTP_LAST_MODIFIED,
+            tz=EET,
+            months=(3, 6, 9, 12),
+            days=tuple(range(18, 29)),
+            bands=NSI_HOUSING_BANDS,
+            observed="2026-12-22 15:43 Sofia — 2026-Q3",
+        ),
+        Release(
+            label="НСИ Construction_1_2.xlsx — homes given a building permit",
+            url=f"{NSI_TIMESERIES}/Construction_1_2.xlsx",
+            marker=HTTP_LAST_MODIFIED,
+            tz=EET,
+            # On a clock of its own, a month after the quarter and two before
+            # its sales. One upload seen, so the window runs into the next month.
+            months=(1, 2, 4, 5, 7, 8, 10, 11),
+            days=(*range(24, 32), *range(1, 11)),
+            bands=NSI_HOUSING_BANDS,
+            observed="2026-10-30 12:29 Sofia — 2026-Q3",
         ),
     ),
 }
@@ -707,21 +778,22 @@ def hand_reads_due(today: date) -> list[str]:
 LOCAL_SOURCES = ("city-price", "payroll", "nsi-housing", "region-salary", "sector-salary")
 
 # The cron each `refresh-<source>.yml` carries: what runs if the watcher is
-# broken, asked for on a day after the arm's window has closed. 12:xx UTC is
+# broken, asked for on a day after the arm's window has closed. 16:xx UTC is
 # outside both watch lines, but GitHub start a backstop 5 to 15 hours late,
 # so what keeps two runs off one arm is `refresh.yml`'s concurrency group.
 BACKSTOP: dict[str, tuple[str, ...]] = {
     # Two windows, two backstops: the flash the papers run, then the full cube.
-    "hicp": ("20 12 8 * *", "20 12 21 * *"),
-    "unemployment": ("30 12 21 * *",),
-    "house-market": ("40 12 15 1,4,7,10 *",),
-    "salary-dist": ("50 12 1 6 *",),
-    "mortgage": ("20 12 9 * *",),
-    "credit": ("30 12 9 * *",),
-    "region-salary": ("40 12 21 2,5,8,11 *",),
-    "sector-salary": ("50 12 21 2,5,8,11 *",),
-    "nsi-housing": ("20 12 29 3,6,9,12 *",),
-    "eu-compare": ("10 12 21 * *",),
+    "hicp": ("20 16 8 * *", "20 16 21 * *"),
+    "unemployment": ("30 16 21 * *",),
+    "house-market": ("40 16 15 1,4,7,10 *",),
+    "salary-dist": ("50 16 1 6 *",),
+    "mortgage": ("20 16 9 * *",),
+    "credit": ("30 16 9 * *",),
+    "region-salary": ("40 16 21 2,5,8,11 *",),
+    "sector-salary": ("50 16 21 2,5,8,11 *",),
+    # Two calendars, two backstops: the sales and prices, then the permits.
+    "nsi-housing": ("20 16 29 3,6,9,12 *", "20 16 12 2,5,8,11 *"),
+    "eu-compare": ("10 16 21 * *",),
     # Not a backstop — the whole schedule. `clock.py` stamps `as_of` in Sofia,
     # so 22:05 UTC on the last day of a month is 00:05 on the 1st there and the
     # run picks up the entry that came into force five minutes earlier. Firing
@@ -739,7 +811,7 @@ BACKSTOP: dict[str, tuple[str, ...]] = {
 # not a rate, and never when a tick runs**: GitHub delivered 70 of the 574
 # ticks asked for on 1-20 December 2026, hours late, so `watch.py#sweep` goes
 # by the last tick that ran (docs/architecture.md §"What starts a refresh").
-WATCH_CRON = "5-55/20 6-10,20-22 * * *"
+WATCH_CRON = "5-55/20 6-14,20-22 * * *"
 
 # Every upstream, window or not, at these UTC instants: a correction lands on
 # no calendar, and five releases in autumn 2026 landed outside their window.

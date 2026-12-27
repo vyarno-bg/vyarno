@@ -1021,27 +1021,56 @@ def _wages(
 
 
 def nsi_housing(p: dict[str, Any], book: Book) -> None:
-    national = p["national_price_index_yoy"]
-    for kind, line in (
-        ("total", "Общ ИЦЖ"),
-        ("new", "Нови жилища"),
-        ("existing", "Съществуващи жилища"),
+    for block, table, newest, lines in (
+        (
+            "national_price_index_yoy",
+            HOMES,
+            "homes",
+            ("Общ ИЦЖ", "Нови жилища", "Съществуващи жилища"),
+        ),
+        (
+            "national_deals_yoy",
+            HOMES_SOLD,
+            "sales",
+            ("Общ ППЖ", "Нови жилища", "Съществуващи жилища"),
+        ),
+        (
+            "national_value_yoy",
+            HOMES_PAID,
+            "paid",
+            ("Общ ППЖ", "Нови жилища", "Съществуващи жилища"),
+        ),
     ):
-        path = "national_price_index_yoy.series_by_period"
-        values = {t: row[kind] for t, row in national["series_by_period"].items() if kind in row}
-        book.series(
-            f"{path}.*.{kind}",
-            values,
-            lambda t, line=line: HOMES.at(t, line=line),
-            _one,
-            newest="homes",
-            leaf=lambda t, kind=kind, path=path: f"{path}.{t}.{kind}",
-        )
-        book.ours(
-            f"national_price_index_yoy.value_pct.{kind}",
-            national["value_pct"][kind],
-            values[national["ref_period"]],
-        )
+        national = p[block]
+        for kind, line in zip(("total", "new", "existing"), lines, strict=True):
+            path = f"{block}.series_by_period"
+            values = {t: r[kind] for t, r in national["series_by_period"].items() if kind in r}
+            book.series(
+                f"{path}.*.{kind}",
+                values,
+                lambda t, table=table, line=line: table.at(t, line=line),
+                _one,
+                newest=newest,
+                leaf=lambda t, kind=kind, path=path: f"{path}.{t}.{kind}",
+            )
+            book.ours(
+                f"{block}.value_pct.{kind}",
+                national["value_pct"][kind],
+                values[national["ref_period"]],
+            )
+    permits = p["building_permits"]
+    book.series(
+        "building_permits.series_by_period",
+        permits["series_by_period"],
+        lambda t: QUARTER_PERMITS.at(t, line="Жилищни сгради - брой жилища"),
+        int,
+        newest="permits",
+    )
+    book.ours(
+        "building_permits.value",
+        permits["value"],
+        permits["series_by_period"][permits["ref_period"]],
+    )
     for name, table, line in (
         ("city_price_index_yoy", CITY_HOMES, "Общ ИЦЖ"),
         ("city_deals_yoy", CITY_SALES, "Общ ППЖ"),
@@ -1178,6 +1207,9 @@ NEW_LOANS = Table(f"{BNB_FILES}s_ir_loan_nbf_hh_bg.xlsx", ())
 REGION_WAGES = Table(f"{_NSI_FILES}Labour_1.1.2.2_EUR.xlsx", ())
 SECTOR_WAGES = Table(f"{_NSI_FILES}Labour_1.1.2.1_EUR.xlsx", ())
 HOMES = Table(f"{_NSI_FILES}HPI_1.3.xlsx", ())
+HOMES_SOLD = Table(f"{_NSI_FILES}HSI_2.3.2.xlsx", ())
+HOMES_PAID = Table(f"{_NSI_FILES}HSI_2.1.2.xlsx", ())
+QUARTER_PERMITS = Table(f"{_NSI_FILES}Construction_1_2.xlsx", ())
 CITY_HOMES = Table(f"{_NSI_FILES}HPI_2.6.xlsx", ())
 CITY_SALES = Table(f"{_NSI_FILES}HSI_2.4.5.xlsx", ())
 

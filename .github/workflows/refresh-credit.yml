@@ -22,7 +22,7 @@ name: refresh-credit
 
 on:
   schedule:
-    - cron: "30 12 9 * *"
+    - cron: "30 16 9 * *"
   workflow_dispatch:
     inputs:
       detected:

@@ -14,7 +14,7 @@ name: refresh-unemployment
 
 on:
   schedule:
-    - cron: "30 12 21 * *"
+    - cron: "30 16 21 * *"
   workflow_dispatch:
     inputs:
       detected:
