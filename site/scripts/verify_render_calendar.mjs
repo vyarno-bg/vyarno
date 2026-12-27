@@ -5,6 +5,7 @@
  * What only a built page can show: that the figure a row leads with is on
  * the page the row links to, which is the promise its link makes; that the
  * late mark comes from the reader's clock and never from the build's; that a
+ * first screen says when the newest figure is for and whose it is; that a
  * phone at 200% text reads the lists without scrolling sideways; that the
  * feed the build wrote is Atom by a browser's own XML parser; and that the
  * lines elsewhere that date the figures link here.
@@ -102,9 +103,10 @@ test("the served page dates every row and leaves the clock to the reader", { ski
       words(a)
     );
     const cards = html.split('<li class="card').slice(1);
-    for (const { since, id, value, when } of board(ROWS)) {
+    for (const { since, id, value, when, draws, told } of board(ROWS)) {
       const card = cards.find((c) => c.includes(`data-figure="${id}"`)) ?? "";
-      for (const said of [`>${dayWords(since, lang)}<`, value[lang], `>${when[lang]}<`])
+      const lines = [draws, ...(told ? [told] : [])].map((line) => `>${line[lang]}<`);
+      for (const said of [`>${dayWords(since, lang)}<`, value[lang], `>${when[lang]}<`, ...lines])
         assert.ok(card.includes(plain(said)), `${lang}: the card «${id}» does not say «${said}»`);
     }
     for (const row of beside(ROWS)) {
@@ -275,6 +277,52 @@ test(
       AHEAD.filter((entry) => releaseIsLate(entry, after)).map((entry) => entry.key),
       `on ${after} the page marks a different set of entries late than the view decides`
     );
+  }
+);
+
+test(
+  "a first screen says the newest figure, when it is for and whose, and no row is left open",
+  { skip },
+  async () => {
+    const [newest] = board(ROWS);
+    // A short laptop's window under its browser's bars, a tablet, and a phone.
+    for (const [width, height] of [
+      [1366, 640],
+      [768, 900],
+      [390, 664],
+    ]) {
+      await withApp(
+        async (page, errors) => {
+          const out = await page.evaluate(() => {
+            const board = document.querySelector(".board");
+            const { left, right } = board.getBoundingClientRect();
+            const rows = new Map();
+            for (const card of board.children) {
+              const box = card.getBoundingClientRect();
+              const row = Math.round(box.top);
+              rows.set(row, [...(rows.get(row) ?? []), box]);
+            }
+            const lead = board.querySelector(".lead .figure");
+            return {
+              said: lead.innerText,
+              foot: lead.getBoundingClientRect().bottom,
+              open: [...rows.values()]
+                .filter((row) => row[0].left > left + 1 || row.at(-1).right < right - 1)
+                .map((row) => row.length),
+            };
+          });
+          const said = plain(out.said).replace(/\s+/g, " ");
+          for (const part of [newest.value, newest.when, newest.from.who]) {
+            assert.ok(said.includes(plain(part.bg)), `${width}px: «${said}» has no «${part.bg}»`);
+          }
+          assert.ok(out.foot <= height, `${width}px: the figure ends ${out.foot}px down`);
+          assert.deepEqual(out.open, [], `${width}px: a row of cards stops short of the edge`);
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/kalendar/",
+        { viewport: { width, height } }
+      );
+    }
   }
 );
 

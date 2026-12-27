@@ -1,6 +1,10 @@
 <!--
   One new figure on `/kalendar/`: the day it came, the number, and the run of
-  readings or the ranking it is read in.
+  readings or the ranking it is read in, under a line saying what is drawn.
+
+  The newest one, the `lead`, has its period and its publisher beside the
+  number, so a laptop's first screen says when it is for and whose it is; the
+  others have them in the line over the plot and at the foot of the card.
 
   The card is `view/board.js`'s, built with the page. All this adds is the
   picture and, once the reader's clock is in, whether the figure is still news.
@@ -14,10 +18,15 @@
   const { card, lead = false, today = "" } = $props();
 
   const LANGS = ["bg", "en"];
-  // The small print under the period: the reading to set it beside, or what the
-  // ranking leaves out.
-  const small = $derived(card.was ?? card.note);
+  // Under the picture: how the figure moved, or what to know before reading it.
+  const under = $derived(card.told ?? card.note);
 </script>
+
+{#snippet source(l)}
+  <a class="from l-{l}" href={card.from.href[l]} target="_blank" rel="noopener noreferrer">
+    {card.from.who[l]}
+  </a>
+{/snippet}
 
 <li class="card" class:lead data-figure={card.id}>
   <p class="came">
@@ -40,55 +49,69 @@
 
   <p class="figure">
     {#each LANGS as l (l)}
-      <span class="l-{l}"><b>{card.value[l]}</b> <span class="what">{card.what[l]}</span></span>
+      <span class="l-{l}">
+        <b>{card.value[l]}</b> <span class="what">{card.what[l]}</span>
+        {#if lead}
+          <span class="dated">
+            <span class="on">{card.when[l]}</span> · {@render source(l)}{card.mark?.[l] ?? ""}
+          </span>
+        {/if}
+      </span>
     {/each}
   </p>
 
-  {#if card.form === "ranks"}
-    <ol class="order">
-      {#each card.rows as row (row.name.bg)}
-        <li class:own={row.own}>
-          <span class="who">
-            <span class="l-bg">{row.name.bg}</span>
-            <span class="l-en">{row.name.en}</span>
-          </span>
-          <span class="much">
-            <span class="l-bg">{row.text.bg}</span>
-            <span class="l-en">{row.text.en}</span>
-          </span>
-          <span class="bar" aria-hidden="true"><i style="width:{row.width}%"></i></span>
-        </li>
-      {/each}
-    </ol>
-  {:else}
-    <div class="picture">
+  <div class="picture">
+    <p class="draws">
+      {#each LANGS as l (l)}<span class="l-{l}">{card.draws[l]}</span>{/each}
+    </p>
+    {#if card.form === "ranks"}
+      <ol class="order">
+        {#each card.rows as row (row.name.bg)}
+          <li class:own={row.own} class:average={row.average}>
+            <span class="who">
+              <span class="l-bg">{row.name.bg}</span>
+              <span class="l-en">{row.name.en}</span>
+            </span>
+            <span class="much">
+              <span class="l-bg">{row.text.bg}</span>
+              <span class="l-en">{row.text.en}</span>
+            </span>
+            <span class="bar" aria-hidden="true"><i style="width:{row.width}%"></i></span>
+          </li>
+        {/each}
+      </ol>
+    {:else}
       <SeriesChart
         series={card}
         w={lead ? 640 : 300}
-        h={lead ? 400 : 150}
+        h={lead ? 280 : 150}
         years={lead ? 7 : 4}
         thin={lead}
         aria={t(COPY.newAria, $lang, {
-          name: card.name[$lang],
+          name: card.draws[$lang],
           from: forPeriod(card.points[0].period, $lang),
           to: card.when[$lang],
           value: card.value[$lang],
         })}
       />
-    </div>
-  {/if}
-
-  <div class="foot">
-    {#each LANGS as l (l)}
-      <p class="l-{l}">
-        <b>{card.when[l]}</b>{card.mark?.[l] ?? ""}
-        {#if small}<span class="was">{small[l]}</span>{/if}
-      </p>
-      <a class="from l-{l}" href={card.from.href[l]} target="_blank" rel="noopener noreferrer">
-        {card.from.who[l]}
-      </a>
-    {/each}
+    {/if}
   </div>
+
+  {#if under}
+    <p class="told">
+      {#each LANGS as l (l)}<span class="l-{l}">{under[l]}</span>{/each}
+    </p>
+  {/if}
+  {#if !lead}
+    <p class="foot">
+      {#each LANGS as l (l)}
+        <span class="l-{l}">
+          {#if card.form === "ranks"}<span class="on">{card.when[l]}</span> ·{/if}
+          {@render source(l)}{card.mark?.[l] ?? ""}
+        </span>
+      {/each}
+    </p>
+  {/if}
 </li>
 
 <style>
@@ -151,16 +174,47 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .picture,
-  .order {
-    /* Cards in one row end level: the picture stands on the foot of its card
-       and what is left over goes above it. */
-    margin-top: auto;
-    padding-top: 16px;
+  /* Whole on the figure's own line, or whole under it. */
+  .dated {
+    display: inline-block;
+    font-size: var(--fs-small);
+    color: var(--ink-2);
+  }
+  .on {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* Cards in one row end level: a chart stands on the foot of its card and what
+     is left over goes above it; a ranking spreads its rows over the same room. */
+  .picture {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: flex-end;
+    padding-top: 14px;
+  }
+  .draws,
+  .told {
+    margin: 0;
+    font-size: var(--fs-small);
+    line-height: 1.4;
+    color: var(--ink-2);
+  }
+  .draws {
+    margin-bottom: 8px;
+  }
+  .told {
+    margin-top: 10px;
+    color: var(--ink);
   }
   .order {
-    margin-bottom: 0;
-    padding-left: 0;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    justify-content: space-between;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
   .order li {
@@ -171,9 +225,6 @@
     font-size: var(--fs-small);
     line-height: 1.3;
     color: var(--ink-2);
-  }
-  .order li + li {
-    margin-top: 7px;
   }
   .much {
     font-variant-numeric: tabular-nums;
@@ -198,29 +249,17 @@
   .own .bar i {
     opacity: 1;
   }
+  .average .bar i {
+    background: var(--muted);
+    opacity: 1;
+  }
   .foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 4px 16px;
-    margin-top: 12px;
+    margin: 10px 0 0;
     font-size: var(--fs-small);
     line-height: 1.4;
     color: var(--ink-2);
   }
-  .foot p {
-    margin: 0;
-  }
-  .foot b {
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .was {
-    display: block;
-  }
   .from {
-    flex: none;
     color: var(--real-ink);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
@@ -239,15 +278,13 @@
     font-size: var(--fs-hero);
   }
   .lead .what {
+    margin-right: 0.5rem;
     font-size: var(--fs-lead);
   }
   /* On paper the source is its whole address, which takes a line of its own. */
   @media print {
     .card {
       break-inside: avoid;
-    }
-    .foot {
-      display: block;
     }
   }
 </style>
