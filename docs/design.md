@@ -416,6 +416,8 @@ typeface.
 swap after paint re-wraps a balanced title and moves the page under it. The
 cost of `optional` is that a cold, slow first view keeps the fallback for that
 one view; the file is cached for the next. Every other face stays `swap`.
+The preload is `fetchpriority="low"`: ahead of the scripts, its 82 kB kept a
+slow phone about half a second longer from a page that answers.
 It is also the one weight the serif is set in: another for one sentence is a
 file as large as a page's own code.
 
