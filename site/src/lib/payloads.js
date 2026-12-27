@@ -405,7 +405,7 @@ export const PAYLOADS = Object.freeze(
       // a week, so a refresh that waits for the slower of the two is not
       // reported as a skipped one.
       cadenceDays: 99,
-      name: { bg: "Сделки с жилища", en: "Home sales" },
+      name: { bg: "Брой и стойност на сделките с жилища", en: "Number and value of home sales" },
       feeds: {
         bg: "колко жилища се купуват, колко се плаща за тях, средната сделка, цените спрямо ЕС и колко се строи",
         en: "how many dwellings are bought, what is paid, the average deal, prices against the EU, and how much is being built",

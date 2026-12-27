@@ -35,6 +35,7 @@
   // See lib/SiteHeader.svelte.
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataBanner from "./components/DataBanner.svelte";
+  import NewStrip from "./components/NewStrip.svelte";
   import NationalStrip from "./components/NationalStrip.svelte";
   import ExplainerBand from "./components/ExplainerBand.svelte";
   import PayField from "./components/PayField.svelte";
@@ -213,13 +214,14 @@
 
 <SiteHeader page="/" tagline={COPY.brandSmall} />
 
-<!-- One strip in one of two places: over the calculator where the page is wide,
+<!-- What is new and what dates the page, in one of two places: over the calculator where the page is wide,
      and on a phone under the answer, so that nothing stands between a stranger
      and the page's one question. Not beside the answer on a wide page: that
      column is stuck to the window, and the open panel is taller than one. The
      served page cannot know which, so a phone hides the one it was sent until
      the scripts have put it in its place. -->
 {#snippet dated()}
+  <NewStrip />
   <DataBanner
     dataReady={calc.dataReady}
     asOfDisplay={calc.asOfDisplay}

@@ -30,7 +30,7 @@ import { withApp, shutdown, skip } from "./render-harness.mjs";
 import { chartsRead, filesOffered } from "./render-figures.mjs";
 import { marketSupply, newestHousing } from "../src/lib/view/market.js";
 import { dateShort, percentSigned, periodMonths } from "../src/lib/format.js";
-import { imotDay } from "../src/lib/payloads.js";
+import { PAYLOADS, imotDay } from "../src/lib/payloads.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = join(HERE, "..", "..", "data", "published");
@@ -862,7 +862,7 @@ test(
         const text = (await note.innerText()).trim();
         // The manifest's own name for it, so a row renamed there renames this.
         assert.ok(
-          text.includes("Сделки с жилища"),
+          text.includes(PAYLOADS.find(({ key }) => key === "houseMarket").name.bg),
           `the warning does not name the late payload: "${text}"`
         );
         assert.match(text, /\d+/, `the warning does not say how late it is: "${text}"`);

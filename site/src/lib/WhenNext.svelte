@@ -16,7 +16,7 @@
 </script>
 
 {#each langs as l (l)}
-  <a class="when-next {lang ? '' : `l-${l}`}" href={langHref("/kalendar/", l)}>
+  <a class="when-next {lang ? '' : `l-${l}`}" href={langHref("/kalendar/#cal-next", l)}>
     {COPY.whenNext[l]} →
   </a>
 {/each}

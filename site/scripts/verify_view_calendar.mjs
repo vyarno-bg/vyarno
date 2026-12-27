@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * What `/kalendar/` does with its rows in the reader's tab: the days under
- * «Последно обновени», the entries of «Какво предстои» and the months they stand
- * under, which is late or expected now, and an entry's days in words.
+ * What `/kalendar/` does with its rows in the reader's tab: the order of its
+ * cards, which are news and what their axes say, the entries of «Какво
+ * предстои» and the months they stand under, which is late or expected now, and
+ * an entry's days in words.
  *
  * The words are pinned whole for each shape a stretch of days takes, so a
  * change to how one is joined is read here as the line a reader gets. Which
@@ -16,12 +17,17 @@ import assert from "node:assert/strict";
 
 import {
   aheadByMonth,
+  axisOf,
+  beside,
+  board,
   comingUp,
   daysWords,
   figurePeriod,
   forPeriod,
+  isNews,
   latestByDay,
   latestFirst,
+  newestOf,
   officialCalendars,
   releaseIsLate,
   releaseIsNear,
@@ -39,12 +45,12 @@ const next = (over = {}) => ({
   ...over,
 });
 
-test("«Последно обновени» is newest first, and the manifest's order between two read on one day", () => {
+test("what is new is newest first, and the manifest's order between two that came on one day", () => {
   const rows = [
-    { key: "a", asOf: "2026-12-03" },
-    { key: "b", asOf: "2026-12-20" },
-    { key: "c", asOf: null },
-    { key: "d", asOf: "2026-12-20" },
+    { key: "a", since: "2026-12-03" },
+    { key: "b", since: "2026-12-20" },
+    { key: "c", since: null },
+    { key: "d", since: "2026-12-20" },
   ];
   assert.deepEqual(
     latestFirst(rows).map((r) => r.key),
@@ -58,6 +64,82 @@ test("«Последно обновени» is newest first, and the manifest's 
       [null, ["c"]],
     ]
   );
+});
+
+test("the board is each row's cards in that order, and the rest are listed beside it", () => {
+  const rows = [
+    { key: "a", since: "2026-12-03", figures: [{ id: "a1" }] },
+    { key: "law", since: "2026-12-22", figures: [] },
+    { key: "homes", since: "2026-12-20", figures: [{ id: "h1" }, { id: "h2" }] },
+  ];
+  assert.deepEqual(
+    board(rows).map((c) => [c.id, c.since]),
+    [
+      ["h1", "2026-12-20"],
+      ["h2", "2026-12-20"],
+      ["a1", "2026-12-03"],
+    ]
+  );
+  assert.deepEqual(
+    beside(rows).map((r) => r.key),
+    ["law"]
+  );
+});
+
+test("the calculator names one figure of each of the newest releases, never its own", () => {
+  const row = (key, since, ...ids) => ({ key, since, figures: ids.map((id) => ({ id })) });
+  const rows = [
+    row("hicpHeadline", "2026-12-23", "inflation"),
+    row("old", "2026-10-01", "o1"),
+    row("homes", "2026-12-20", "h1", "h2"),
+    row("law", "2026-12-22"),
+    row("b", "2026-12-04", "b1"),
+    row("c", "2026-12-03", "c1"),
+  ];
+  assert.deepEqual(
+    newestOf(rows).map((c) => c.id),
+    ["h1", "b1", "c1"]
+  );
+});
+
+test("a figure is news for a week by the reader's day, and never at build", () => {
+  for (const [today, news] of [
+    ["", false],
+    ["2026-12-22", false],
+    ["2026-12-23", true],
+    ["2026-12-30", true],
+    ["2026-12-31", false],
+  ])
+    assert.equal(isNews("2026-12-23", today), news, today || "at build");
+  assert.equal(isNews(null, "2026-12-23"), false);
+});
+
+test("a card's axis is round, holds zero and every reading, and speaks the figure's unit", () => {
+  const plain = (s) => s.replaceAll("\u00a0", " ");
+  const read = (unit, min, max, lang = "bg") =>
+    axisOf({ min, max, unit }, lang).ticks.map((tick) => plain(tick.label));
+  assert.deepEqual(read({ kind: "share", digits: 2 }, 0, 2.98), ["0%", "1%", "2%", "3%"]);
+  assert.deepEqual(read({ kind: "change", digits: 1 }, -28.4, 65.7), [
+    "−50%",
+    "−25%",
+    "0%",
+    "+25%",
+    "+50%",
+    "+75%",
+  ]);
+  assert.deepEqual(read({ kind: "thousands", digits: 1 }, 0, 15630), [
+    "0",
+    "5000",
+    "10 000",
+    "15 000",
+    "20 000",
+  ]);
+  assert.deepEqual(read({ kind: "euro", digits: 0 }, 0, 1444, "en").at(-1), "€1,500");
+  // A step of two and a half is one no whole number can label.
+  assert.ok(read({ kind: "share", digits: 1 }, 0, 9.9).includes("2,5%"));
+  const axis = axisOf({ min: -0.3, max: 15.6, unit: { kind: "share", digits: 1 } }, "bg");
+  assert.ok(axis.min <= -0.3 && axis.max >= 15.6);
+  assert.equal(axis.ticks[0].at, 100, "the lowest tick is the foot of the plot");
 });
 
 test("rows that would print the same entry share one, as late as the earliest", () => {

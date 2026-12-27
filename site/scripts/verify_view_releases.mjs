@@ -427,6 +427,13 @@ test("no figure's words carry a year, because its period stands right after them
   }
 });
 
+test("a row is as new as its figures, and not as our last read of them", () => {
+  const { first_read, ...undated } = { ...SHIPPED.mortgage, as_of: "2026-12-27" };
+  const since = (mortgage) => row("mortgage", { ...SHIPPED, mortgage }).since;
+  assert.equal(since({ ...undated, first_read }), first_read);
+  assert.equal(since(undated), "2026-12-27", "a file that does not say is dated by its read");
+});
+
 test("a payload that is not there is a row with nothing dated, not a throw", () => {
   const rows = releaseRows({}, WINDOWS);
   assert.equal(rows.length, PAYLOADS.length);

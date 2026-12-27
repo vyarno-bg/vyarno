@@ -142,6 +142,7 @@ export default defineConfig({
     // `/kalendar/`'s rows, the home `/credit/`'s worked example buys, and the
     // towns `/salary/`'s map may link to.
     builtData("release-rows", "release-rows.mjs", "rows", "buildReleaseRows"),
+    builtData("newest", "newest.mjs", "newest", "buildNewest"),
     builtData("loan-example", "loan-example.mjs", "home", "buildExampleHome"),
     builtData("priced-towns", "priced-towns.mjs", "towns", "buildPricedTowns"),
   ],

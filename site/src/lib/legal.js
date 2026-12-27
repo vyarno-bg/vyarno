@@ -957,8 +957,8 @@ const DOC_BODIES = [
             // The last sentence points at the page that dates each payload, not
             // at one date: a date across all of them can only describe one.
             html: true,
-            bg: 'Докато смяташ, браузърът ти не тегли нищо от Евростат и другите източници. Ние изтегляме данните предварително, проверяваме ги и ги публикуваме като файлове заедно със сайта, така че страницата да е бърза и числата да са едни и същи за всички. Кое число за кой период е и в кой ден сме го изтеглили, пише в <a href="/kalendar/">календара</a>.',
-            en: 'While you calculate, your browser fetches nothing from Eurostat or the other sources. We download the data beforehand, check it and publish it as files alongside the site, so the page is fast and everyone sees the same figures. The <a href="/en/kalendar/">calendar</a> says which period each figure is for and the day we fetched it.',
+            bg: 'Докато смяташ, браузърът ти не тегли нищо от Евростат и другите източници. Ние изтегляме данните предварително, проверяваме ги и ги публикуваме като файлове заедно със сайта, така че страницата да е бърза и числата да са едни и същи за всички. Кои са най-новите числа, за кой период са и в кой ден се появиха тук, пише на страницата <a href="/kalendar/">„Нови данни“</a>.',
+            en: 'While you calculate, your browser fetches nothing from Eurostat or the other sources. We download the data beforehand, check it and publish it as files alongside the site, so the page is fast and everyone sees the same figures. The <a href="/en/kalendar/">New figures</a> page says which are the newest, the period each is for and the day it appeared here.',
           },
         ],
         render: "upstreams",

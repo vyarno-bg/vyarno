@@ -29,7 +29,7 @@ is the list to read this off — a count written here is a count nothing checks)
 | `legal/index.html` → `src/legal-main.js` → `Legal.svelte`                                                                                                                                                                                                                                                                                      | `/legal/`            | terms, privacy, ЗЕТ чл. 4 identity, sources                                                       |
 | `support/index.html` → `src/support-main.js` → `Support.svelte`                                                                                                                                                                                                                                                                                | `/support/`          | how the project is paid for                                                                       |
 | `vsichko/index.html` → `src/directory-main.js` → `Directory.svelte`                                                                                                                                                                                                                                                                            | `/vsichko/`          | every answer under the menu's five words, each with its live figure, and each city with its price |
-| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                                                                                                                                                             | `/kalendar/`         | the days the next of each figure is due, by month, beside what was refreshed last                 |
+| `kalendar/index.html` → `src/calendar-main.js` → `Calendar.svelte`                                                                                                                                                                                                                                                                             | `/kalendar/`         | the newest figures, each with its chart, and the days the next of each is due                     |
 | `posetiteli/index.html` → `src/visits-main.js` → `Visits.svelte`                                                                                                                                                                                                                                                                               | `/posetiteli/`       | how many people use the site, off our own counter (`visits.md`)                                   |
 | `en/index.html`, `en/how/…`, `en/market/…`, `en/market/_city/…`, `en/credit/…`, `en/salary/…`, `en/obezshteteniya/…`, `en/honorar/…`, `en/za-decata/…`, `en/sdelka/…`, `en/kvadrati/…`, `en/naem-ili-pokupka/…`, `en/ceni/…`, `en/evropa/…`, `en/inflacia/…`, `en/legal/…`, `en/support/…`, `en/vsichko/…`, `en/kalendar/…`, `en/posetiteli/…` | `/en/…`              | every one of those again, declaring `en`                                                          |
 | `404.html` → `src/notfound-main.js` → `NotFound.svelte`                                                                                                                                                                                                                                                                                        | `/404.html`          | served for any unmatched path by name                                                             |
@@ -122,7 +122,7 @@ site/
 │   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
 │   ├── gen-jsonld.mjs         # post-build: the dateModified and payroll-year slots
 │   ├── gen-llms.mjs           # post-build: llms.txt's figures, dated and sourced
-│   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s «Последно обновени» as Atom
+│   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s newest figures as Atom
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
 │   ├── gen-worker.mjs         # dist/_worker.js: the visit counter, bundled for the host
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
@@ -132,6 +132,7 @@ site/
 │   ├── payload-cadence.mjs    # the manifest's cadenceDays as JSON, and the weekly alert's line
 │   ├── read-payloads.mjs      # the payloads as a build reads them, with its day on each
 │   ├── release-rows.mjs       # /kalendar/'s rows from the committed data, at build
+│   ├── newest.mjs             # the three newest, for the line over the calculator, at build
 │   ├── loan-example.mjs       # the home /credit/'s worked example buys, at build
 │   ├── priced-towns.mjs       # the towns /salary/'s map links to a row of, at build
 │   ├── copy-per-module.mjs    # each module's own COPY names, at build
@@ -176,7 +177,8 @@ site/
 │   ├── verify_view_europe.mjs     # Bulgaria's place among the 27, and the site's own figures
 │   ├── verify_view_oldmoney.mjs   # which readings answer for which year, and what is sent
 │   ├── verify_view_releases.mjs   # each payload's page, figure, next period and window
-│   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks late and says
+│   ├── verify_view_board.mjs      # /kalendar/'s cards: the publisher's cells, ending on the newest
+│   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks new or late and says
 │   ├── verify_view_visits.mjs     # what /posetiteli/ may say of a day, and of a missing one
 │   ├── verify_view_feed.mjs       # the feed: dated by payloads, stable ids, absolute links
 │   ├── verify_render_credit.mjs   # /credit/ in a browser: the loan answers, the figures arrive
@@ -303,7 +305,8 @@ site/
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── oldmoney.js   # …and on /inflacia/, a sum from an earlier year
         │   ├── nav.js        # which live figure a menu entry may quote
-        │   ├── releases.js   # /kalendar/'s rows: page, figure, next period, its days
+        │   ├── board.js      # /kalendar/'s cards: a new figure and the picture it is read in
+        │   ├── releases.js   # …and its rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
         │   ├── visits.js     # what the counter's answer may be printed as
         │   └── feed.js       # …and what a feed reader is told about each release
@@ -355,6 +358,7 @@ site/
         │                      # links alone on /market/ and /how/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
+        ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
         ├── AskLinks.svelte    # pages as the questions they answer, a line each
@@ -533,8 +537,10 @@ city template, because in dev nothing has copied it per city yet
 `builtData` makes a module out of the committed data whenever a page is
 compiled, for a page that states a figure from a payload it does not fetch.
 `virtual:release-rows` is `/kalendar/`'s rows (`scripts/release-rows.mjs`): a
-date and a figure from every payload, which would cost a reader about 150 KB
-gzipped for one number each. `virtual:loan-example` is the average home sold
+date, a figure and a chart from every payload, which would cost a reader about 150 KB
+gzipped for one number each. `virtual:newest` is three of the same cards' figures
+(`scripts/newest.mjs`), for the line over the calculator that leads there.
+`virtual:loan-example` is the average home sold
 (`scripts/loan-example.mjs`), one price out of the 23 KB of
 `house_market.json`, for the worked example `/credit/` opens on.
 `virtual:priced-towns` is the towns with a row on `/market/`
@@ -845,8 +851,9 @@ holds the pairing in both directions, so neither half can be added alone.
 | `europe.js`    | Where does Bulgaria stand among the 27, and does it agree with the site's own?                   | `verify_view_europe.mjs`    |
 | `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                           | `verify_view_oldmoney.mjs`  |
 | `nav.js`       | Which live figure may a menu entry quote, and from which publisher and period?                   | `verify_view_nav.mjs`       |
+| `board.js`     | Which new figures get a card on `/kalendar/`, and what is each read against?                     | `verify_view_board.mjs`     |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?          | `verify_view_releases.mjs`  |
-| `calendar.js`  | Which release comes next on `/kalendar/`, is it expected now or late, and how are its days said? | `verify_view_calendar.mjs`  |
+| `calendar.js`  | What is newest on `/kalendar/`, what comes next, and how is each said on the reader's day?       | `verify_view_calendar.mjs`  |
 | `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim?     | `verify_view_visits.mjs`    |
 | `feed.js`      | What does a feed reader get told about each payload's latest release?                            | `verify_view_feed.mjs`      |
 
@@ -869,9 +876,10 @@ Imports between the modules run one way — `country.js` reads `region.js` and
 `payroll.js`, `spend.js` reads `results.js`, `deal.js`, `credit.js` and `loan.js`
 read `home.js` for the БНБ limits a loan is bound by, `rentbuy.js` reads those
 three and `market.js` for the loan, the costs and the past, `nav.js` reads the
-subjects whose figure it quotes, `releases.js` reads those and `nav.js`, and
-nothing reads `releases.js`. `calendar.js` reads none of them, because it is the
-one `/kalendar/` ships and they are what it leaves at build time. `feed.js`
+subjects whose figure it quotes, `board.js` reads the subjects whose figure it
+draws, `releases.js` reads those, `board.js` and `nav.js`, and nothing reads
+`releases.js`. `calendar.js` reads none of them, because it is the one
+`/kalendar/` ships and they are what it leaves at build time. `feed.js`
 reads `calendar.js` and `share.js`, and only the build reads it. **A
 cycle appearing here is the split telling you two subjects are one**, and the
 fix is to move the shared thing into whichever subject the tests already treat
