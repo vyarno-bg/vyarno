@@ -14,7 +14,7 @@ import { render } from "svelte/server";
 import { CITY_LOADS, CITY_SOURCE, PRERENDERED, dropOtherLanguages } from "./prerender.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
 import { atomFeed } from "../src/lib/view/feed.js";
-import { marketAverageDeal } from "../src/lib/view/market.js";
+import { marketAverageDeal, newestHousing } from "../src/lib/view/market.js";
 import { releaseRows } from "../src/lib/view/releases.js";
 import { figuresBlock } from "./gen-llms.mjs";
 import { WINDOWS } from "./release-rows.mjs";
@@ -154,7 +154,9 @@ export async function pageText({ name, payloads, lang, day = null, props = {}, t
   compiled ??= compile();
   const { stores, ...pages } = await compiled;
   pages.setRows(payloads.hicpHeadline ? releaseRows(payloads, windows) : []);
-  const { avg, period } = marketAverageDeal(payloads.houseMarket ?? null);
+  const { avg, period } = marketAverageDeal(
+    newestHousing(payloads.houseMarket ?? null, payloads.nsiHousing ?? null)
+  );
   pages.setHome({ price: avg?.value ?? null, period });
   const { now } = Date;
   const had = ["location", "sessionStorage"].map((key) => [key, globalThis[key]]);

@@ -271,6 +271,20 @@
 .plot-last.second {
   fill: var(--series-2);
 }
+/* A reading of ours past the publisher's last one: the stretch to it dotted and
+   its point hollow, so nobody takes it for a figure Eurostat have printed. */
+.plot-line.carried {
+  stroke-dasharray: 2 2.5;
+}
+.plot-last.carried {
+  fill: var(--paper);
+  stroke: var(--real);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.plot-last.second.carried {
+  stroke: var(--series-2);
+}
 
 /* The hit target over each point of a line. It carries the `<title>` a pointer
    needs and paints nothing — a line has no mark to hang one on, and a reader

@@ -330,10 +330,18 @@
   const years = $derived(inflationByYear(calc.data.hicpHeadline));
   /** A basket group's own list on `/ceni/`, as that page's menu addresses it. */
   const ceniGroup = (code) => langHref(`/ceni/${groupQuery(code)}`, $lang);
-  /** The year the newest month is in, while it has no December to be drawn by. */
+  /** The last column in words, while its year has no December to be drawn by. */
   const openYear = $derived.by(() => {
-    const now = String(calc.headlineRefPeriod ?? "").slice(0, 4);
-    return years && now > years.to ? now : "";
+    const open = years?.open;
+    if (!open) return null;
+    return both((l) =>
+      t(COPY.howYearOpen, l, {
+        y: open.period,
+        pct: percentSigned(open.value, 1, l),
+        from: periodLong(open.from, l),
+        to: periodLong(open.month, l),
+      })
+    );
   });
   const yearOn = $derived(hundredAYearOn(calc.data.hicpHeadline));
   const ten = $derived(tenPeople({ ladder: calc.payLadderRows, payroll: calc.payrollNow }));
@@ -351,8 +359,9 @@
   /** What `lib/readout.js` says at mark `i`: the period and figure its `<title>` has. */
   const reads = (n, text, kind) => ({ n, text, kind, hint: t(COPY.readoutHint, $lang) });
   const yearAt = (i) => {
-    const p = years?.points[i];
-    return p ? `${p.period} · ${percentSigned(p.value, 1, $lang)}` : "";
+    const p = years?.drawn.points[i];
+    if (!p) return "";
+    return `${p.month ? periodLong(p.month, $lang) : p.period} · ${percentSigned(p.value, 1, $lang)}`;
   };
   const monthAt = (i) => {
     const p = unemployment?.points[i];
@@ -767,16 +776,14 @@
 
     <div class="show">
       {#if years}
-        {@const axis = niceTicks(years.min, years.max, 4)}
-        {@const n = years.points.length}
-        {@const peakAt = placeOf(years, years.peak.period)}
+        {@const drawn = years.drawn}
+        {@const axis = niceTicks(drawn.min, drawn.max, 4)}
+        {@const n = drawn.points.length}
+        {@const newest = drawn.points[n - 1]}
+        {@const peakAt = placeOf(drawn, years.peak.period)}
         {@const said = (p) => `${p.period}: ${percentSigned(p.value, 1, $lang)}`}
         {@render axisLine(
-          both(
-            (l) =>
-              t(COPY.howAxisYears, l) +
-              (openYear ? ` ${t(COPY.howYearOpen, l, { y: openYear })}` : "")
-          )
+          both((l) => t(COPY.howAxisYears, l) + (openYear ? ` ${openYear[l]}` : ""))
         )}
         <figure class="chart">
           <div class="plot written" use:readout={reads(n, yearAt, "column")}>
@@ -787,7 +794,7 @@
               class="pane"
               viewBox="0 0 {CH_W} {CH_H}"
               role="img"
-              aria-label={t(COPY.howChartYears, $lang, {
+              aria-label={`${t(COPY.howChartYears, $lang, {
                 from: years.from,
                 to: years.to,
                 peakPct: percentSigned(years.peak.value, 1, $lang),
@@ -795,15 +802,16 @@
                 troughPct: percentSigned(years.trough.value, 1, $lang),
                 troughAt: years.trough.period,
                 toPct: percentSigned(years.latest.value, 1, $lang),
-              })}
+              })}${openYear ? ` ${openYear[$lang]}` : ""}`}
             >
               {#each axis.values as v (v)}
                 <line class="plot-grid" x1="0" y1={yOf(v, axis)} x2={CH_W} y2={yOf(v, axis)} />
               {/each}
-              {#each years.points as p, i (p.period)}
+              {#each drawn.points as p, i (p.period)}
                 <rect
                   class="plot-bar"
                   class:fell={p.value < 0}
+                  class:open={p === years.open}
                   x={colX(i, n)}
                   y={colTop(p.value, axis)}
                   width={colW(n)}
@@ -822,23 +830,23 @@
                 rose: years.peak.value > 0,
                 text: said(years.peak),
               },
-              ...(years.latest.period !== years.peak.period
+              ...(newest.period !== years.peak.period
                 ? [
                     {
-                      at: overColumn(placeOf(years, years.latest.period), n),
-                      ...(years.latest.value <= 0 || clearUnder(years, axis)
+                      at: overColumn(n - 1, n),
+                      ...(newest.value <= 0 || clearUnder(drawn, axis)
                         ? {
-                            top: tickAt(Math.min(0, years.latest.value), axis),
+                            top: tickAt(Math.min(0, newest.value), axis),
                             side: "dated under",
                           }
-                        : { top: tickAt(years.latest.value, axis), side: "dated" }),
-                      rose: years.latest.value > 0,
-                      text: said(years.latest),
+                        : { top: tickAt(newest.value, axis), side: "dated" }),
+                      rose: newest.value > 0,
+                      text: said(newest),
                     },
                   ]
                 : []),
             ])}
-            {@render xYears(xTicks(years))}
+            {@render xYears(xTicks(drawn))}
           </div>
         </figure>
         <p class="src">
@@ -847,6 +855,13 @@
             years.apiUrl || ESTAT_HEADLINE_URL,
             asIs(`${years.from}–${years.to}`)
           )}
+          {#if years.open}
+            · {@render cited(
+              COPY.srcEurostat,
+              years.open.apiUrl || ESTAT_HEADLINE_URL,
+              when(years.open.month)
+            )}
+          {/if}
         </p>
       {/if}
     </div>
@@ -2469,6 +2484,19 @@
   }
   .plot-bar.fell {
     fill: var(--real);
+  }
+  /* The year still running: outlined, because its twelve months are not the
+     calendar year's. */
+  .plot-bar.open {
+    fill: var(--erode-soft);
+    stroke: var(--erode);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .plot-bar.open.fell {
+    fill: var(--real-soft);
+    stroke: var(--real);
   }
   .chart .plot-bar:global(.is-read) {
     fill: var(--erode-ink);

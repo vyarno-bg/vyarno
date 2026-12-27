@@ -1394,17 +1394,66 @@ households, self-employed ones included. The ratio is still one both publishers
 support; the disclosure under the card names the population rather than letting
 «средна заплата» stand for everyone earning.
 
+### The quarter НСИ have announced
+
+```
+carried[q]  = eurostat[q − 4] × (1 + nsi_change[q] / 100)      rounded to a step
+average[q]  = carried value / carried count                    from the unrounded two
+```
+
+НСИ announce a quarter's prices, number of sales and sum paid nine or ten days
+before Eurostat load the counts and a week more before the sums, and the news
+quotes them that day.
+`view/market.js#newestHousing` puts that quarter on the end of Eurostat's series
+in the reader's tab, for the count, the sum, the average deal and the index, and
+every part of the page that reads those reads it there. Eurostat's own cell takes
+its place on the refresh that brings it.
+
+- **The base is Eurostat's own quarter a year earlier**, never a quarter carried
+  before it, so no error is carried into the next one.
+- **The steps are what the change can support** (`CARRIED_STEPS`): 100 homes, a
+  million euro, 100 € on the average deal and a whole point of the index. НСИ
+  print the change to a tenth, which on 27 000 sales is 27 of them. Checked
+  against every quarter both publish, the figure at the step is Eurostat's own or
+  the one beside it.
+- **Every year-on-year change printed is НСИ's cell**, never one divided back out
+  of a rounded figure.
+- **It is said on the page**: a hollow point on a dotted line, «наша сметка» in
+  the source line, and a line under the chart naming the quarter. The files a
+  reader can take read Eurostat's payload and never this one (`docs/legal.md`
+  §НСИ).
+
+### Building permits this year
+
+```
+sofar[y] = Σ nsi_permits[y-Qi]             for i = 1..k, the k quarters НСИ have
+sofar[y] = annual[y] × Σ index[y-Qi] / Σ index[y-Qj]      i = 1..k, j = 1..4
+rate     = sofar[newest] / sofar[newest − 1] − 1
+```
+
+The chart is Eurostat's count for each whole year with the running year on the
+end, from НСИ's own counts (`view/market.js#permitsByYear`). Every column is
+split at the same quarter, by НСИ's counts for the years their sheet covers and
+by Eurostat's quarterly index of the same permits, the second line above, for
+the years before. **Never the running year against a whole one**: nine months of
+2026 beside twelve of 2025 is a collapse nobody measured. The rate in the
+sentence is НСИ's counts over НСИ's counts. A quarter's own change is Eurostat's
+until НСИ are a quarter ahead of it, and then it is divided from two of НСИ's
+counts and says it is ours.
+
 ### How much of a purchase is borrowed
 
 ```
-paid[y]      = Σ value[q].total          over the four quarters of y
-net[y]       = book[y-12] − book[(y−1)-12]
-borrowed[y]  = Σ lending[m] × (1 − renegotiated[m] / 100)   over the twelve months of y
+paid[q]      = Σ value.total             over the four quarters that end with q
+net[q]       = book[last month of q] − book[twelve months before]
+borrowed[q]  = Σ lending[m] × (1 − renegotiated[m] / 100)   over those twelve months
 ```
 
-Two shares of `paid[y]`, `net[y] / paid[y]` and `borrowed[y] / paid[y]`, printed
-as one range at the newest year both have (`marketBorrowedShare#between`), in
-euro of every 100 € paid.
+Two shares of `paid[q]`, `net[q] / paid[q]` and `borrowed[q] / paid[q]`, printed
+as one range at the newest quarter all three have
+(`marketBorrowedShare#between`), in euro of every 100 € paid. **Twelve months
+ending with a quarter, never a calendar year**, which would hold the third
+quarter's figure back until the following April.
 
 **Nobody publishes this and both sides of it are published**, which is P11's
 case rather than a gap: Eurostat carry what households paid for dwellings,
@@ -1414,8 +1463,8 @@ happens in the reader's tab for the reason the years-of-pay figure does, and
 
 **Two ways of counting, and the page captions neither as the true one.** The net
 share is a difference of stocks, so everything repaid and written off during the
-year is already out of it and it reaches back to the first year the value cube
-covers whole. The gross share counts every euro handed over, less the part ЕЦБ
+year is already out of it and it reaches back to the first twelve months the
+value cube covers whole. The gross share counts every euro handed over, less the part ЕЦБ
 mark as a household repricing a loan it already had, and starts where the split
 series starts. The two bracket the answer, so the sentence and the bar are the
 range and the years are the numbers table. Drawn as two lines, one of them dips
@@ -1442,8 +1491,8 @@ Three seams, each of them a wrong number rather than a wrong picture:
   `currency` is `EUR`, so a payload that does not say it is euro throughout
   draws no line.
 - **Part years.** Eurostat publish a quarter at a time and ЕЦБ a month at a
-  time, so the newest year is short in one of them almost always.
-  `completeYearTotals` refuses a year that is not whole: three quarters of
+  time, so the newest twelve months are short in one of them almost always.
+  `trailingYearTotals` refuses a year that is not whole: three quarters of
   spending under twelve months of lending is a share wrong by exactly the
   missing quarter, with every digit in it published.
 
@@ -1601,7 +1650,7 @@ or feed the staleness banner, and are not listed per block below.
 |---|---|
 | `deals.series_by_period.total` | the volume chart and its numbers table |
 | `deals.series_by_period.{new,existing}` | the sales column of §prices' table, as a change on a year earlier, and the new homes in §volume's sentence, at `ref_period` |
-| `value.series_by_period.total` | the average-deal table's «Платено общо» at `ref_period`, and the denominator of both borrowed shares, summed over each whole year |
+| `value.series_by_period.total` | the average-deal table's «Платено общо» at `ref_period`, and the denominator of both borrowed shares, summed over the twelve months each quarter ends |
 | `value.series_by_period.{new,existing}` | the average-deal table's other two «Платено общо» cells, at `ref_period` |
 | `price_index.series_by_period.total` | the index chart and its numbers table, the published level read as euro per 100 € of the base year |
 | `price_index.annual_rate_pct.{total,new,existing}` | the total, in §prices' disclosure, as the check on НСИ's copy; the split is НСИ's in the table |
@@ -1619,7 +1668,8 @@ or feed the staleness banner, and are not listed per block below.
 | `price_index_eu.not_published`, `price_index_real_eu.not_published` | the note's sentence naming the members with no index, beside the members a span has no figure for |
 | `price_index_eu.base_year` | the «от {year} г.» switch, the chart's 100 and its text alternative |
 | `building_permits.annual_rate_pct`, `ref_period` | the quarter's change in §supply's sentence |
-| `building_permits.annual.dwellings_thousands_by_year` | §supply's permits chart, its numbers table and the sentence above it |
+| `building_permits.annual.dwellings_thousands_by_year` | §supply's permits chart up to its last whole year, its numbers table and the sentence above it |
+| `building_permits.series_by_period` | where each earlier year's column is split, never drawn as the index it is (§"Building permits this year") |
 | `construction_cost.series_by_period`, `base_year` | §cost's line from the base year's first quarter, its numbers table, and the sentence above it |
 | `construction_cost.status_by_period` | the cost numbers table's note column and its key |
 | `price_index.series_by_period.new` | rebased to `construction_cost.base_year`, §cost's new-dwelling line, which is ours and says so |
@@ -1628,9 +1678,9 @@ Not drawn, and why. **`price_index.annual_rate_pct` as a series**: its columns
 are the index chart's own movement told a second time, a year apart, and the
 page draws each quarter once. **`value`'s forty-five quarters of total turnover,
 as a line of its own**: it is the count times the average and both of those are
-already plotted, so a third chart would restate two the page has. Its annual
-sums are the denominator §borrowed divides into. **The index and the rate split
-by purchase type as SERIES**: `tipsho30` has no purchase dimension, so a split
+already plotted, so a third chart would restate two the page has. Its
+twelve-month sums are the denominator §borrowed divides into. **The index and the
+rate split by purchase type as SERIES**: `tipsho30` has no purchase dimension, so a split
 nominal line would have no deflated twin beside it and the pair is the point of
 that chart; the split is on the page as the tables' three rows. **`avg_deal_eur`
 as a total LINE**: a mean over whatever sold that quarter moves with the mix,
@@ -1640,9 +1690,7 @@ which is the one the payload dates. **`price_index_eu.status_by_geo`,
 `.rate_status` and their deflated twin**: the ranking has no flag column,
 because the newest quarter is provisional for most members at once and thirty
 rows would carry one letter that says so; the query under the table returns
-them. **`building_permits.series_by_period`**: a quarterly index on a base year
-of its own, where the chart is the annual count in homes.
-**`building_permits.annual.index_by_year`**: the level the annual count is
+them. **`building_permits.annual.index_by_year`**: the level the annual count is
 checked against. **`construction_cost.annual_rate_pct`**: the newest quarter on
 a year earlier, which the view reads; the section compares the two lines since
 the base year, and a third change beside them would be a second window on one of
@@ -1681,13 +1729,15 @@ Eurostat's code for each област, which the query under the table carries.
 | Field | Where it goes |
 |---|---|
 | `national_price_index_yoy.value_pct.{total,new,existing}` | the price column of §prices' table; the total also as the opening sentence and the market tool's tile, all through `view/market.js#marketHeadlinePrice` |
+| `national_price_index_yoy.series_by_period.total`, `national_deals_yoy`, `national_value_yoy`, each past Eurostat's newest quarter | the carried quarter of the index, the count, the sum and the average deal (§"The quarter НСИ have announced"), on this page, in `/naem-ili-pokupka/`'s example and in `/credit/`'s |
+| `building_permits.series_by_period` | the running year's column in §supply, the same quarters of the year before it, and the sentence over the chart |
 | `national_price_index_yoy.ref_period`, `city_price_index_yoy.ref_period`, `city_deals_yoy.ref_period` | the newest quarter of each workbook, which НСИ's footnotes call preliminary and the source lines do too |
 | `city_price_index_yoy.cities[].{value_pct, ref_period}` | the same column, a row per city, a cell carrying its own quarter where that is not the table's |
 | `city_price_index_yoy.cities[].series_by_period` | the city price numbers table in §prices' disclosure |
 | `city_deals_yoy.cities[].{value_pct, ref_period}` | the sales column beside it |
 | `city_deals_yoy.cities[].series_by_period` | the city sales numbers table in the same disclosure |
 
-Not drawn: **`national_price_index_yoy.series_by_period`**. It is the same
+Not drawn: **`national_price_index_yoy.series_by_period` as a series**. It is the same
 statistic as Eurostat's `annual_rate_pct`, from the body that compiles it rather
 than the body that disseminates it, and the pipeline gates the two against each
 other; neither is drawn as a series, for the reason under `house_market.json`.
@@ -1698,8 +1748,8 @@ The two histories are **two numbers tables rather than one**: `HSI_2.4.5` starts
 years after the price workbook, so one table would invite a comparison across
 two windows, and each has room to state where it begins.
 
-**`credit.json`** — `outstanding.volume_by_period.housing`, at its December
-readings, for the net borrowed share, and `outstanding.source_url` to cite it.
+**`credit.json`** — `outstanding.volume_by_period.housing`, at the last month of
+each quarter, for the net borrowed share, and `outstanding.source_url` to cite it.
 Everything else in that file belongs to `/credit/`.
 
 **`mortgage.json`** — `new_business.value_pct`, `series_by_period` and `splice`

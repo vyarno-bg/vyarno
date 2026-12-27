@@ -117,6 +117,14 @@ These are decisions rather than defaults.
   `.chart.named` writes each line's name at its end as well, and the key goes.
   Two lines that end close together have their labels moved apart
   (`plot.js#spreadLabels`).
+- **A dashed outline or a hollow point is the newest period, drawn before its
+  usual source has it**: a quarter carried forward from НСИ's change on
+  `/market/`, the year still running on `/how/`. A chart that waited for the
+  finished figure would end a quarter or a year behind the news; one drawn like
+  the others would pass it off as counted. A line's last stretch is dotted into
+  the point (`plot.js#pathParts`), and words under or over the plot name the
+  period. The permits' running year is solid as far as it has got, and every
+  earlier column is solid for the same months and tinted for the rest.
 - **`.ctitle` says what the axis is in, over the plot.** «В евро, за всеки 100 €
   от 2015 г.» in a line of its own: an axis of bare numbers says neither the unit
   nor what is counted. `.side` is the same chart in a desk's 20rem column of

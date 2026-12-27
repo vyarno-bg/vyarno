@@ -39,7 +39,7 @@ const pct = (digits) => (v) => `${number(v, digits, "en")}%`;
  * @param {Record<string, any>} payloads
  */
 export function latestFigures(payloads) {
-  const { hicpHeadline, unemployment, sectorSalary, mortgage, credit, houseMarket, euCompare } =
+  const { hicpHeadline, unemployment, sectorSalary, mortgage, credit, nsiHousing, euCompare } =
     payloads;
   // The set the pages open on, each of its figures under its own act and with
   // the day it starts: an agent quoting it has no page round the number.
@@ -177,18 +177,19 @@ export function latestFigures(payloads) {
       });
     }
   }
-  const hpi = houseMarket?.price_index;
-  add(
-    "House price index, change on a year earlier",
-    hpi?.annual_rate_pct?.[hpi?.rate_ref_period ?? ""]?.total,
-    pct(1),
-    {
-      period: hpi?.rate_ref_period,
-      url: hpi?.source_url,
-      asOf: houseMarket?.as_of,
-      page: "/market/#prices",
-    }
-  );
+  // НСИ's own cells and not Eurostat's: the same statistics, out sooner.
+  for (const [key, label, anchor] of [
+    ["national_price_index_yoy", "House price index, change on a year earlier", "prices"],
+    ["national_deals_yoy", "Homes sold in the quarter, change on a year earlier", "volume"],
+  ]) {
+    const block = nsiHousing?.[key];
+    add(label, block?.value_pct?.total, pct(1), {
+      period: block?.ref_period,
+      url: block?.source_url,
+      asOf: nsiHousing?.as_of,
+      page: `/market/#${anchor}`,
+    });
+  }
   // Eurostat's own index against the EU's 100, so no arithmetic of ours.
   for (const [key, label, anchor] of [
     ["price_level", "Price level of household consumption, EU27 = 100", "prices"],

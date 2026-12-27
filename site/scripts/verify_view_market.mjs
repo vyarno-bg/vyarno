@@ -52,6 +52,8 @@ import {
   POPULATION_CHANGE_DECIMALS,
   marketFirstScreen,
   marketHeadlinePrice,
+  newestHousing,
+  isCarried,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
@@ -118,6 +120,159 @@ const HOUSE_MARKET = Object.freeze({
       "2026-Q1": { total: 82786.01, new: 109138.42, existing: 70425.72 },
     },
   },
+});
+
+/** Eurostat to 2026-Q2, a year of it, and НСИ a quarter ahead. */
+const kinds = (total, fresh, existing) => ({ total, new: fresh, existing });
+const EUROSTAT = Object.freeze({
+  ref_period: "2026-Q2",
+  deals: {
+    source_url: "https://example.invalid/hsnq",
+    api_url: "https://example.invalid/api/hsnq",
+    series_by_period: {
+      "2025-Q3": kinds(27205, 7628, 19577),
+      "2026-Q2": kinds(20593, 6390, 14203),
+    },
+  },
+  value: {
+    source_url: "https://example.invalid/hsvq",
+    api_url: "https://example.invalid/api/hsvq",
+    series_by_period: {
+      "2025-Q3": kinds(1875.9e6, 700e6, 1175.9e6),
+      "2026-Q2": kinds(1732.6e6, 704.9e6, 1027.7e6),
+    },
+  },
+  price_index: {
+    source_url: "https://example.invalid/hpi",
+    api_url: "https://example.invalid/api/hpi",
+    base_year: 2015,
+    rate_ref_period: "2026-Q2",
+    series_by_period: {
+      "2025-Q3": kinds(256.01, 240, 260),
+      "2026-Q2": kinds(284.8, 259.7, 296.4),
+    },
+  },
+  avg_deal_eur: {
+    derived_from_api_urls: ["https://example.invalid/api/hsvq", "https://example.invalid/api/hsnq"],
+    series_by_period: {
+      "2025-Q3": kinds(68954.24, 91767.17, 60065.38),
+      "2026-Q2": kinds(84135.39, 110312.99, 72357.95),
+    },
+  },
+});
+const announcing = (rows, file) => ({
+  source_url: `https://example.invalid/${file}.xlsx`,
+  ref_period: Object.keys(rows).sort().at(-1),
+  series_by_period: rows,
+});
+const NSI = Object.freeze({
+  national_deals_yoy: announcing(
+    { "2026-Q2": kinds(-18.1, -15.4, -19.2), "2026-Q3": kinds(-23.9, -22.2, -24.5) },
+    "sold"
+  ),
+  national_value_yoy: announcing({ "2026-Q3": kinds(-12.3, -7.9, -14.8) }, "paid"),
+  national_price_index_yoy: announcing({ "2026-Q3": kinds(11.8, 13.3, 10.9) }, "prices"),
+});
+
+test("a quarter НСИ have announced reaches the page before Eurostat's count of it", () => {
+  // It is the quarter in the news. The count is Eurostat's own a year earlier,
+  // moved by НСИ's change; the quarter next to it, or the change of another
+  // measure, gives a count just as plausible and never published by anybody.
+  const newest = newestHousing(EUROSTAT, NSI);
+  const v = marketVolume(newest);
+  assert.equal(v.period, "2026-Q3");
+  assert.equal(v.deals.value, 20700, "27 205 homes less 23,9%, to the hundred");
+  assert.deepEqual([v.newBuild, v.existing], [5900, 14800]);
+  assert.equal(marketAverageDeal(newest).avg.value, 79500, "1,645 billion € over 20 703 homes");
+  assert.equal(marketPriceIndexSeries(newest).latest.value, 286);
+
+  // The change is НСИ's as printed. Worked out again from two rounded counts the
+  // new homes would read −22,7%.
+  assert.deepEqual([v.changePct.value, v.changeNewPct, v.changeExistingPct], [-23.9, -22.2, -24.5]);
+  assert.equal(v.changePct.sourceUrl, "https://example.invalid/sold.xlsx");
+  assert.equal(v.changePct.method, null, "НСИ's own figure captioned as ours");
+
+  // Marked on every series that carries it, at that quarter and at no other.
+  for (const series of [
+    marketVolumeSeries(newest),
+    marketPriceIndexSeries(newest),
+    marketAverageDealSeries(newest, "new"),
+  ]) {
+    assert.deepEqual(
+      series.points.map((p) => isCarried(series, p.period)),
+      [false, false, true]
+    );
+    assert.equal(series.carried.from, "2025-Q3");
+    assert.match(series.carried.url, /xlsx$/, "the carried quarter names no НСИ file");
+  }
+  const { avg, carried } = marketAverageDeal(newest);
+  assert.equal(carried.to, "2026-Q3");
+  assert.equal(avg.derivedFrom.length, 4, "both publishers' halves of both sides of the division");
+
+  // The file a reader takes away is Eurostat's, so the payload is left alone.
+  assert.equal(EUROSTAT.deals.series_by_period["2026-Q3"], undefined);
+  assert.equal(marketVolumeSeries(EUROSTAT).carried, null);
+  assert.deepEqual(newestHousing(newest, NSI), newest, "carried twice is another figure");
+});
+
+test("Eurostat's own figure takes the place of ours, each cube the week it lands", () => {
+  // The counts come out about a week before the sums. In that week the count is
+  // theirs and the average still ours, and the page may not step back a quarter.
+  const counted = structuredClone(EUROSTAT);
+  counted.deals.series_by_period["2026-Q3"] = kinds(20711, 5938, 14773);
+  const between = newestHousing(counted, NSI);
+  assert.equal(between.ref_period, "2026-Q3");
+  assert.equal(marketVolume(between).deals.value, 20711);
+  assert.equal(marketVolume(between).carried, null);
+  assert.equal(marketAverageDeal(between).avg.value, 79400);
+  assert.ok(marketAverageDeal(between).carried);
+
+  const whole = structuredClone(counted);
+  whole.ref_period = "2026-Q3";
+  whole.value.series_by_period["2026-Q3"] = kinds(1645e6, 644.7e6, 1000.3e6);
+  whole.avg_deal_eur.series_by_period["2026-Q3"] = kinds(79426.39, 108571.91, 67711.37);
+  whole.price_index.series_by_period["2026-Q3"] = kinds(286.24, 271.93, 288.31);
+  const settled = newestHousing(whole, NSI);
+  assert.equal(marketAverageDeal(settled).avg.value, 79426.39);
+  assert.equal(marketPriceIndexSeries(settled).latest.value, 286.24);
+  for (const block of [settled.deals, settled.value, settled.avg_deal_eur, settled.price_index]) {
+    assert.equal(block.carried, undefined, "Eurostat's own quarter is marked as ours");
+  }
+});
+
+test("nothing is carried off half an announcement, or without one", () => {
+  // A count with no sum beside it would date the sales and the average apart.
+  const { national_value_yoy: _, ...noSums } = NSI;
+  assert.equal(newestHousing(EUROSTAT, noSums).ref_period, "2026-Q2");
+  assert.equal(marketVolumeSeries(newestHousing(EUROSTAT, noSums)).to, "2026-Q2");
+  // One purchase type short, and the split the chart draws would lose a line.
+  const short = structuredClone(NSI);
+  delete short.national_deals_yoy.series_by_period["2026-Q3"].new;
+  assert.equal(newestHousing(EUROSTAT, short).ref_period, "2026-Q2");
+  // No quarter a year earlier to move.
+  const noBase = structuredClone(EUROSTAT);
+  delete noBase.deals.series_by_period["2025-Q3"];
+  assert.equal(newestHousing(noBase, NSI).ref_period, "2026-Q2");
+  assert.equal(newestHousing(EUROSTAT, null), EUROSTAT);
+  assert.equal(newestHousing(null, NSI), null);
+});
+
+test("the page's newest quarter is the newest either publisher has out", () => {
+  // Off the committed files: the reader follows the news, and the news is НСИ's.
+  const market = read("house_market");
+  const nsi = read("nsi_housing");
+  if (!market || !nsi) return; // no refresh in this checkout
+  const newest = newestHousing(market, nsi);
+  const announced = nsi.national_deals_yoy.ref_period;
+  const latest = announced > market.ref_period ? announced : market.ref_period;
+  for (const series of [
+    marketVolumeSeries(newest),
+    marketPriceIndexSeries(newest),
+    marketAverageDealSeries(newest, "new"),
+    marketAverageDealSeries(newest, "existing"),
+  ]) {
+    assert.equal(series.to, latest, `a chart stops at ${series.to} with ${latest} announced`);
+  }
 });
 
 test("marketVolume reports the quarter the payload names, not the last key it holds", () => {
@@ -1146,6 +1301,7 @@ test("every market series a chart is drawn from contains zero in its scale", () 
     dealExisting: marketAverageDealSeries(market, "existing"),
     overburden: marketOverburdenSeries(structure),
     permitsAnnual: marketSupply(market).permits.annual,
+    permitsDrawn: marketSupply(market, read("nsi_housing")).permits.drawn,
     costLine: marketSupply(market).costAgainstPrice.lines[0],
     newBuildLine: marketSupply(market).costAgainstPrice.lines[1],
     priceToIncomeEu: marketPriceToIncome(structure).lines[0],
@@ -1265,13 +1421,13 @@ test("each city's history ends on the figure in that city's own column", () => {
   }
 });
 
-test("the borrowed share joins two publishers in one currency, over whole years", () => {
+test("the borrowed share joins two publishers in one currency, over the same twelve months", () => {
   // The one figure on the page built from three payloads, and every seam in it
   // is a wrong NUMBER rather than a wrong picture: Eurostat's value cube is in
   // euro and both lenders are in millions of them, ЕЦБ publish the lending
-  // before the changeover in leva so the payload converts it and says so, and a
-  // year either publisher has not finished is a share short by the months it
-  // lacks.
+  // before the changeover in leva so the payload converts it and says so, and
+  // twelve months of lending over three quarters of sales is a share wrong by
+  // the fourth.
   //
   // Recomputed here from the raw cubes rather than through the same helpers, so
   // a wrong argument in the wiring cannot agree with itself.
@@ -1281,15 +1437,24 @@ test("the borrowed share joins two publishers in one currency, over whole years"
   if (!market || !credit || !mortgage) return; // no refresh in this checkout
 
   const borrowed = marketBorrowedShare(market, credit, mortgage);
-  const paidEurM = (year) =>
-    ["Q1", "Q2", "Q3", "Q4"].reduce(
-      (sum, q) => sum + market.value.series_by_period[`${year}-${q}`].total,
-      0
-    ) / 1e6;
+  /** The twelve months a quarter closes, newest first, and its four quarters. */
+  const monthsTo = (quarter) => {
+    const last = Number(quarter.slice(0, 4)) * 12 + 3 * Number(quarter.at(-1)) - 1;
+    return Array.from({ length: 13 }, (_, i) => {
+      const at = last - i;
+      return `${Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, "0")}`;
+    });
+  };
+  const paidEurM = (quarter) =>
+    [0, 3, 6, 9].reduce((sum, i) => {
+      const [year, month] = monthsTo(quarter)[i].split("-");
+      return sum + market.value.series_by_period[`${year}-Q${Number(month) / 3}`].total;
+    }, 0) / 1e6;
 
   const housing = credit.outstanding.volume_by_period.housing;
   for (const point of borrowed.net.points) {
-    const grew = housing[`${point.period}-12`] - housing[`${Number(point.period) - 1}-12`];
+    const months = monthsTo(point.period);
+    const grew = housing[months[0]] - housing[months[12]];
     assert.ok(
       near(point.value, (grew / paidEurM(point.period)) * 100, 1e-9),
       `${point.period}: ${point.value} is not БНБ's year over Eurostat's`
@@ -1299,32 +1464,38 @@ test("the borrowed share joins two publishers in one currency, over whole years"
   const block = mortgage.new_business.monthly_volume;
   const volume = block.series_by_period;
   const split = mortgage.new_business_split.renegotiated_share_by_period;
-  const months = (year) =>
-    Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
-  const lent = (year) =>
-    months(year).reduce((sum, period) => sum + volume[period] * (1 - split[period] / 100), 0);
+  const lent = (quarter) =>
+    monthsTo(quarter)
+      .slice(0, 12)
+      .reduce((sum, period) => sum + volume[period] * (1 - split[period] / 100), 0);
 
   assert.ok(borrowed.gross.points.length > 0, "no gross line from a euro payload");
-  for (const point of borrowed.gross.points) {
-    const year = point.period;
+  for (const { period, value } of borrowed.gross.points) {
     assert.ok(
-      near(point.value, (lent(year) / paidEurM(year)) * 100, 1e-9),
-      `${year}: ${point.value} is not what ЕЦБ lent, in euro, against Eurostat's turnover`
+      near(value, (lent(period) / paidEurM(period)) * 100, 1e-9),
+      `${period}: ${value} is not what ЕЦБ lent, in euro, against Eurostat's turnover`
     );
   }
   assert.equal(borrowed.convertedBefore, block.converted_before);
 
   // The sentence's «между» is the two counts of ONE year, the lower one first,
-  // and the newest year both have.
+  // and the newest year both have, named by the month it ends with.
   const shared = borrowed.gross.points
     .map((p) => p.period)
-    .filter((year) => borrowed.net.points.some((p) => p.period === year));
-  const year = shared.at(-1);
+    .filter((period) => borrowed.net.points.some((p) => p.period === period));
+  const period = shared.at(-1);
+  assert.equal(
+    period,
+    market.ref_period,
+    "the sales are out for a quarter the share stops short of"
+  );
   const ends = [borrowed.net, borrowed.gross].map(
-    (line) => line.points.find((p) => p.period === year).value
+    (line) => line.points.find((p) => p.period === period).value
   );
   assert.deepEqual(borrowed.between, {
-    period: year,
+    period,
+    opens: monthsTo(period)[11],
+    closes: monthsTo(period)[0],
     low: Math.min(...ends),
     high: Math.max(...ends),
   });
@@ -1717,6 +1888,77 @@ test("the permit count is the annual cube's, dated by its own year", () => {
   market.building_permits.annual.dwellings_thousands_by_year["2023"] = 64.2;
   assert.equal(marketSupply(market).permits.annual.latestIsMost, false);
   assert.equal(marketSupply(null).permits.annual.latestIsMost, false);
+});
+
+/** НСИ's quarterly permits: 2025 whole, and 2026 as far as `quarters` have got. */
+const permitCounts = (quarters) => ({
+  building_permits: {
+    source_url: "https://example.invalid/permits.xlsx",
+    ref_period: `2026-Q${quarters}`,
+    series_by_period: Object.fromEntries(
+      Object.entries({
+        "2024-Q4": 9861,
+        "2025-Q1": 10576,
+        "2025-Q2": 10089,
+        "2025-Q3": 13541,
+        "2025-Q4": 15642,
+        "2026-Q1": 13567,
+        "2026-Q2": 11499,
+        "2026-Q3": 8624,
+        "2026-Q4": 12000,
+      }).filter(([period]) => period <= `2026-Q${quarters}`)
+    ),
+  },
+});
+
+test("the year still running is on the permits chart, against the same months of the others", () => {
+  // Eurostat count a year once it is over. Left there, the chart ends a year
+  // behind the news; with nine months drawn as a whole column beside twelve,
+  // 2026 reads as a collapse in a year that has barely moved.
+  const market = supplyMarket();
+  const quarterly = market.building_permits.series_by_period;
+  Object.assign(quarterly, { "2023-Q1": 10, "2023-Q2": 20, "2023-Q3": 30, "2023-Q4": 40 });
+  const { running, annual, drawn, count } = marketSupply(market, permitCounts(3)).permits;
+  assert.equal(running.year, "2026");
+  assert.equal(running.quarters, 3);
+  assert.ok(near(running.value, 33.69, 1e-9), "not the three quarters НСИ have counted");
+  assert.ok(near(running.yearAgo, 34.206, 1e-9), "set against another stretch of 2025");
+  assert.ok(near(running.changePct, -1.5085, 1e-3));
+  // 2023 is not on НСИ's sheet, so Eurostat's own quarters split its 47,3.
+  assert.ok(near(running.byYear["2023"], 47.3 * 0.6, 1e-9));
+  assert.equal(running.byYear["2024"], undefined, "a year with neither split was given one");
+  assert.deepEqual(
+    drawn.points.map((p) => p.period),
+    ["2023", "2024", "2025", "2026"]
+  );
+  assert.equal(annual.to, "2025", "nine months were read as the newest whole year");
+  assert.equal(annual.latestIsMost, true);
+  assert.equal(count.value, 8624);
+  assert.equal(count.refPeriod, "2026-Q3");
+  assert.equal(running.derivedFrom.length, 3);
+});
+
+test("the fourth quarter closes the permits' year, months before Eurostat count it", () => {
+  const { running, annual, drawn, counted } = marketSupply(supplyMarket(), permitCounts(4)).permits;
+  assert.equal(running, null, "a whole year is still split");
+  assert.equal(annual.to, "2026");
+  assert.ok(near(annual.latest.value, 45.69, 1e-9));
+  assert.deepEqual(counted.years, ["2026"], "a year of НСИ's is under Eurostat's name alone");
+  assert.equal(drawn.points.length, annual.points.length);
+  // The quarter's change waits for nobody either, and says whose it is.
+  const { changePct, period, count } = marketSupply(supplyMarket(), permitCounts(4)).permits;
+  assert.equal(period, "2026-Q4");
+  assert.equal(count.value, 12000);
+  assert.ok(near(changePct.value, (12000 / 15642 - 1) * 100, 1e-9));
+  assert.ok(changePct.method, "a change of ours is captioned as a publisher's");
+  assert.equal(changePct.sourceUrl, "https://example.invalid/permits.xlsx");
+  // Where Eurostat have the year too, the figure is theirs.
+  assert.equal(annual.points.find((p) => p.period === "2025").value, 49.8);
+  // No НСИ file, no running year: the chart is Eurostat's as published.
+  const alone = marketSupply(supplyMarket()).permits;
+  assert.equal(alone.running, null);
+  assert.equal(alone.drawn.to, "2025");
+  assert.equal(alone.count.value, null);
 });
 
 test("cost and new-build prices share the cost index's base, over the quarters both carry", () => {
@@ -2190,7 +2432,7 @@ test("each tile quotes the figure its own section reads, at that section's perio
   const headline = marketHeadlinePrice(p.nsiHousing);
   assert.equal(first.prices.value, headline.value);
   assert.equal(first.prices.period, headline.period);
-  const deal = marketAverageDeal(p.houseMarket);
+  const deal = marketAverageDeal(newestHousing(p.houseMarket, p.nsiHousing));
   assert.equal(first.deal.value, deal.avg.value);
   assert.ok(deal.newBuild > 0 && deal.existing > 0, "no split to quote");
   assert.equal(first.deal.newBuild, deal.newBuild);

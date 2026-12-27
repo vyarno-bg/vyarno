@@ -20,6 +20,7 @@ import {
   rentBuyPast,
 } from "../src/lib/view/rentbuy.js";
 import { loanRate } from "../src/lib/view/loan.js";
+import { newestHousing } from "../src/lib/view/market.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { COPY, HOME, t } from "../src/lib/content.js";
 import { euro, percentSigned } from "../src/lib/format.js";
@@ -75,7 +76,7 @@ for (const lang of ["bg", "en"]) {
       for (const id of ["rbRent", "rbPrice", "rbOwn", "rbUpkeep", "rbSave", "rbBroker"]) {
         assert.equal(await page.inputValue(`#${id}`), "", `#${id} opens with a figure in it`);
       }
-      const example = rentBuyExample(published("house_market"), basis);
+      const example = rentBuyExample(housing(), basis);
       const panel = rentBuyPanel(asked(example));
       const said = clean(await page.locator(".eg").innerText());
       assert.match(said, lang === "bg" ? /^Пример/ : /^Example/);
@@ -173,7 +174,7 @@ test(
 
 test("what really happened is offered beside each slider and puts it there", { skip }, async () => {
   await withApp(async (page) => {
-    const past = rentBuyPast(published("house_market"), published("hicp_categories"));
+    const past = rentBuyPast(housing(), published("hicp_categories"));
     const chips = page.locator(".assume").first().locator(".chip b");
     const rows = [...past.prices, past.fall];
     assert.deepEqual(
@@ -305,5 +306,8 @@ test("a filled page scrolls sideways on no phone and no narrow desk", { skip }, 
     );
   }
 });
+
+/** The market the page reads its example and its past from, НСИ's newest quarter in it. */
+const housing = () => newestHousing(published("house_market"), published("nsi_housing"));
 
 test.after(shutdown);

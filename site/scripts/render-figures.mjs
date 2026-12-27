@@ -135,7 +135,9 @@ export async function filesOffered(page, { main, route, lang }) {
             : (line
                 .closest("section, details.fold")
                 ?.querySelector("details.method details.numbers table") ?? null);
-        return { hosts, anchor, rows: table?.querySelectorAll("tbody tr").length ?? null };
+        // A row past the publisher's newest is НСИ's or ours, and in no file.
+        const rows = table?.querySelectorAll("tbody tr:not(.ahead)").length ?? null;
+        return { hosts, anchor, rows, only: el.querySelector(".only")?.textContent ?? "" };
       }),
     main
   );
@@ -153,9 +155,14 @@ export async function filesOffered(page, { main, route, lang }) {
   });
   for (const [i, at] of where.entries()) {
     const take = takes.nth(i);
+    // A line may cite НСИ too, for the quarter past Eurostat's newest. The file
+    // has none of it, and beside such a line it has to say so.
+    const others = at.hosts.filter((h) => h !== "ec.europa.eu");
     assert.ok(
-      at.hosts.length && at.hosts.every((h) => h === "ec.europa.eu"),
-      `#${at.anchor} offers a file beside a line citing ${at.hosts.join(", ")}`
+      at.hosts.length > others.length &&
+        others.every((h) => h === "www.nsi.bg") &&
+        others.length > 0 === at.only.includes(REUSE.eurostat.name[lang]),
+      `#${at.anchor} offers a file saying «${at.only}» beside a line citing ${at.hosts.join(", ")}`
     );
     await take.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const saved = i === 0 ? page.waitForEvent("download") : null;

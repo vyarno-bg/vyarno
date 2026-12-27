@@ -47,6 +47,7 @@ import {
   yearTicks,
   spreadLabels,
   pathOf,
+  pathParts,
   naturalCuts,
   shadeOf,
 } from "../src/lib/plot.js";
@@ -541,6 +542,23 @@ test("a shorter line placed on a longer one's axis lands on its own years", () =
   // Left alone it is the single-series case, which is what every other chart
   // on the site calls and must not have moved.
   assert.equal(pathOf(late, 600, 240), "M0.00 240.00 L300.00 120.00 L600.00 0.00");
+});
+
+test("a carried quarter is a path of its own, joined to the last one printed", () => {
+  // Dotted along its whole length the line would say every quarter is ours, and
+  // begun at its own point it would leave a hole the width of a quarter.
+  const series = { ...quarterly([0, 50, 100, 80]), min: 0, max: 100 };
+  const [, , last, newest] = series.points.map((p) => p.period);
+  const parts = pathParts({ ...series, carried: { after: last } }, 600, 240);
+  assert.equal(parts.printed, "M0.00 240.00 L200.00 120.00 L400.00 0.00");
+  assert.equal(parts.carried, "M400.00 0.00 L600.00 48.00");
+  // All printed, the line is one path and there is nothing to dot.
+  for (const carried of [null, { after: newest }]) {
+    assert.deepEqual(pathParts({ ...series, carried }, 600, 240), {
+      printed: pathOf(series, 600, 240),
+      carried: null,
+    });
+  }
 });
 
 // ---------------------------------------------------------------------------

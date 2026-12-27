@@ -199,18 +199,17 @@ export function junitHollow(text, modules) {
 
 /** THE ONLY TEST COUNTS IN THE REPOSITORY. Read the header before changing one. */
 export const FLOORS = {
-  // Raised with the gates that hold each figure to its own index, to under what
+  // Raised with the gates that hold НСИ's quarter to Eurostat's, to under what
   // Windows runs: it skips the ones that need bash.
   pytest: {
-    floor: 1305,
+    floor: 1322,
     report: join(ROOT, ".report-pytest.xml"),
     count: junitAsserted,
     hollow: (text) => junitHollow(text, pytestModules()),
   },
-  // Raised with the pages read from figures that are not today's, in
-  // `verify_worlds.mjs`.
+  // Raised with the quarter drawn ahead of Eurostat, in `verify_view_market.mjs`.
   node: {
-    floor: 1265,
+    floor: 1280,
     report: join(SITE, ".report-node.tap"),
     count: tapPassed,
     hollow: (text) => tapHollow(text, namedBy("verify:math")),

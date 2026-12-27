@@ -31,6 +31,7 @@
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead } from "./lib/view/home.js";
   import { loanRate, rateIsUsable } from "./lib/view/loan.js";
+  import { newestHousing } from "./lib/view/market.js";
   import {
     YEARS_DEFAULT,
     YEARS_MAX,
@@ -163,10 +164,10 @@
     day: today,
   });
   const mine = $derived(rentBuyPanel(asked));
+  /** The sales and prices `/market/` quotes, on to НСИ's newest quarter. */
+  const housing = $derived(newestHousing(data.houseMarket ?? null, data.nsiHousing ?? null));
   const example = $derived(
-    mine.missing.length
-      ? rentBuyExample(data.houseMarket ?? null, basis, rateOwn ? rate : null, term)
-      : null
+    mine.missing.length ? rentBuyExample(housing, basis, rateOwn ? rate : null, term) : null
   );
   const shown = $derived(
     example
@@ -181,7 +182,7 @@
   const touched = $derived(Boolean(rentText.trim() || priceText.trim() || ownText.trim()));
   const least = $derived(rentBuyLeast(price, asked.own, basis));
 
-  const past = $derived(rentBuyPast(data.houseMarket ?? null, data.hicpCategories ?? null));
+  const past = $derived(rentBuyPast(housing, data.hicpCategories ?? null));
   const priceRange = $derived(changeRange([...past.prices, past.fall], -10, 15));
   const rentRange = $derived(changeRange(past.rents, -5, 10));
 
@@ -1161,7 +1162,10 @@
         <div class="more-say more">
           <p class="note">
             <span class="l-bg">
-              Наша сметка по данни на Евростат: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+              Наша сметка по данни на Евростат и НСИ: <a
+                href={httpUrl(past.pricesUrl)}
+                rel="noopener"
+              >
                 цените на жилищата
               </a>
               сравняваме за едно и също тримесечие на двете години{#if past.rents.length}, а
@@ -1169,7 +1173,10 @@
                 са тези, които хората плащат, а не тези в обявите{/if}.
             </span>
             <span class="l-en">
-              Our calculation from Eurostat data: <a href={httpUrl(past.pricesUrl)} rel="noopener">
+              Our calculation from Eurostat and NSI data: <a
+                href={httpUrl(past.pricesUrl)}
+                rel="noopener"
+              >
                 home prices
               </a>
               are compared for the same quarter of the two years{#if past.rents.length}, and

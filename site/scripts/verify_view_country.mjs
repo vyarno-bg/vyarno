@@ -958,8 +958,35 @@ test("inflation by year divides each December by the one before it, and bridges 
     years.points.map((p) => p.december),
     [110, 99]
   );
+  assert.equal(years.open, null);
+  assert.equal(years.drawn.points.length, 2);
   assert.equal(inflationByYear({ index_by_year: { 2003: 100, 2004: 110 } }), null);
   assert.equal(inflationByYear(null), null);
+});
+
+test("the year still running is drawn by its newest month, and no year's figure moves for it", () => {
+  // The chart ending with last year's column is a page a year behind the news. A
+  // rate since December would be eleven months under a heading of twelve.
+  const index_by_year = { 2023: 100, 2024: 102, 2025: 105 };
+  const payload = { index_by_year, ref_period: "2026-11", headline_rate_pct: 6, api_url: "x" };
+  const years = inflationByYear(payload);
+  assert.deepEqual(years.open, {
+    period: "2026",
+    value: 6,
+    month: "2026-11",
+    from: "2025-11",
+    apiUrl: "x",
+  });
+  assert.equal(years.drawn.points.at(-1), years.open);
+  assert.equal(years.drawn.max, 6, "the newest column runs off the top of the chart");
+  // The years themselves, their record and their file stay December on December.
+  assert.equal(years.to, "2025");
+  assert.equal(years.points.length, 2);
+  assert.ok(near(years.peak.value, 100 * (105 / 102 - 1), 1e-9));
+  // Once December's index is out the year is a year like the others.
+  const closed = { ...payload, index_by_year: { ...index_by_year, 2026: 111 } };
+  assert.equal(inflationByYear({ ...closed, ref_period: "2026-12" }).open, null);
+  assert.equal(inflationByYear({ ...payload, headline_rate_pct: null }).open, null);
 });
 
 test("inflation by year runs over the shipped index to its newest December", () => {

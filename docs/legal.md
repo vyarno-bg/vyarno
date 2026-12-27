@@ -435,7 +435,11 @@ average wages (`/salary/`, `/how/`), the ladder of pay set on the national
 average (`/`, `/how/`), and the years of average pay a home takes
 (`view/market.js#marketCityAffordability` on `/market/`, `view/city.js#cityPay`
 on each city's page). The wage in each is selected at one quarter and never
-averaged. Whether §2.1.1 reaches these is not settled in this file.
+averaged. So are the newest quarter of the housing market until Eurostat count
+it (`view/market.js#newestHousing`: sales, the sum paid, the average deal and
+the index, on `/market/` and in the examples of `/naem-ili-pokupka/` and
+`/credit/`), and the permits of the year so far, added up from НСИ's quarters
+(`#marketSupply`). Whether §2.1.1 reaches these is not settled in this file.
 
 The line matters because the two halves have different answers. A derived
 figure written into `data/published/` is a dataset we distribute — squarely what
@@ -642,7 +646,9 @@ terms this section quotes can be replaced at any time.
 under three (the yearly inflation rates, the basket and unemployment),
 `/evropa/` under each of its six rankings, with the place as the column of ours,
 and `/ceni/` a CSV of its list as the reader has narrowed and ordered it. Every
-one of them is Eurostat's. The file is built in the reader's tab from the payload already
+one of them is Eurostat's, and a quarter `/market/` carries forward from НСИ's
+change is left out of its file, whose button then says «Само данните на Евростат» and
+up to when. The file is built in the reader's tab from the payload already
 loaded; `site/src/lib/reuse.js#REUSE` is the table of which
 publishers a file may carry, and `mayOffer` is where the terms above are
 applied:

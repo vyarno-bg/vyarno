@@ -577,8 +577,9 @@ export function datasetIds(...names) {
  * where it is disclosed (docs/legal.md §Eurostat). A year whose previous
  * December is missing gets no column rather than a rate over two years.
  *
- * The current year is not a column: its December has not come, and the months
- * so far are `pricesSinceEuro`, a different window under a different name.
+ * The year still running has no December, so `open` is Eurostat's own rate for
+ * its newest month: twelve months like every other column, and the figure in the
+ * news. `drawn` is the chart, that column on the end of the years.
  *
  * @param {{index_by_year?: Record<string, number>, api_url_index?: string,
  *          source_url?: string}|null} payload  data.hicpHeadline
@@ -589,6 +590,9 @@ export function datasetIds(...names) {
  *            min: number, max: number, peak: object, trough: object,
  *            latest: object, from: string, to: string,
  *            index: Array<{period: string, value: number}>, apiUrl: string|null,
+ *            open: {period: string, value: number, month: string, from: string,
+ *                   apiUrl: string|null}|null,
+ *            drawn: {points: Array<object>, min: number, max: number},
  *            sourceUrl: string|null, datasets: string, base: number|null}|null}
  *            null below two years; `base` is the year the index is 100 in
  */
@@ -605,8 +609,26 @@ export function inflationByYear(payload) {
   });
   if (points.length < 2) return null;
   const values = points.map((p) => p.value);
+  const month = String(payload?.ref_period ?? "");
+  const rate = payload?.headline_rate_pct;
+  const open =
+    month.slice(0, 4) > points[points.length - 1].period && Number.isFinite(rate)
+      ? {
+          period: month.slice(0, 4),
+          value: rate,
+          month,
+          from: yearBefore(month),
+          apiUrl: payload?.api_url ?? null,
+        }
+      : null;
   return {
     points,
+    open,
+    drawn: {
+      points: open ? [...points, open] : points,
+      min: Math.min(0, ...values, open?.value ?? 0),
+      max: Math.max(0, ...values, open?.value ?? 0),
+    },
     min: Math.min(0, ...values),
     max: Math.max(0, ...values),
     peak: points.reduce((best, p) => (best.value >= p.value ? best : p)),
