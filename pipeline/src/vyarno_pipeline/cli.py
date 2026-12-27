@@ -1245,6 +1245,9 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             validate_link_status(urls, _is_real_estat_cube)
         else:
             click.echo("→ gate: link status SKIPPED (--skip-link-check)")
+    except httpx.HTTPError as e:
+        click.echo(f"ERROR: a published link did not open: {e}", err=True)
+        sys.exit(4)
     except ValidationError as e:
         click.echo(f"GATE FAILED: {e}", err=True)
         sys.exit(3)
@@ -3080,6 +3083,9 @@ def _refresh_house_market(out: Path, geo: str, skip_link_check: bool, as_of: dat
             ]
             validate_link_status(urls, _is_real_estat_cube)
             click.echo(f"  gate: all {len(urls)} published api_urls return a real cube")
+    except httpx.HTTPError as e:
+        click.echo(f"ERROR: a published link did not open: {e}", err=True)
+        sys.exit(4)
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)
@@ -3233,6 +3239,9 @@ def _refresh_eu_compare(out: Path, skip_link_check: bool, as_of: date) -> None:
             urls += [span["api_url"] for span in payload["pay_history"]["spans"]]
             validate_link_status(urls, _is_real_estat_cube)
             click.echo(f"  gate: all {len(urls)} published api_urls return a real cube")
+    except httpx.HTTPError as e:
+        click.echo(f"ERROR: a published link did not open: {e}", err=True)
+        sys.exit(4)
     except ValidationError as e:
         click.echo(f"ERROR: validation failed: {e}", err=True)
         sys.exit(3)
