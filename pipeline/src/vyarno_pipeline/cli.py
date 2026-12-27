@@ -32,7 +32,7 @@ import click
 import httpx
 
 from vyarno_pipeline import audit as figures
-from vyarno_pipeline import clock, tax_rules
+from vyarno_pipeline import clock, stamps, tax_rules
 from vyarno_pipeline.benefits import build_benefits_payload, cited_acts
 from vyarno_pipeline.citations import (
     BROKEN,
@@ -621,6 +621,23 @@ def _publisher_silent(err: BaseException | None) -> bool:
     return isinstance(err, httpx.HTTPError) and "CERTIFICATE_VERIFY_FAILED" not in str(err)
 
 
+def _saying_what_it_read(arm: Callable[[], None]) -> Callable[[], None]:
+    """`arm`, ending on the line `watch.py` compares the next release with.
+
+    However it ends: a run a gate stopped read its files too, and which version
+    of them it died on is what tells a corrected file from the same one.
+    """
+
+    def run() -> None:
+        stamps.start()
+        try:
+            arm()
+        finally:
+            click.echo(stamps.line())
+
+    return run
+
+
 def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
     """Run `arm`, again after each wait while it exits 4 and `retry` is set.
 
@@ -628,6 +645,7 @@ def _retrying_network(arm: Callable[[], None], retry: bool) -> None:
     later, so they are raised at once. The last attempt's exit is the run's,
     as `UNANSWERED` where the publisher is what failed it.
     """
+    arm = _saying_what_it_read(arm)
     for wait in NETWORK_RETRY_WAITS if retry else ():
         try:
             arm()

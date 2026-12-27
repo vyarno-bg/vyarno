@@ -269,3 +269,6 @@ reason: a response that describes the wrong series is a changed upstream rather
 than a fault, and the arm exits 2 on it. Retrying would also mean the caller
 eventually sees a transport error where the real fault was structural, which is
 the wrong exit code and the wrong diagnosis.
+
+A series that answers leaves its `Last-Modified` with `stamps.note`, which is
+what the watcher compares the next one with.

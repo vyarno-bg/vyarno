@@ -350,8 +350,8 @@ def test_the_watcher_imports_nothing_the_runner_would_have_to_install() -> None:
     it — turns every tick into a full install, and the failure is not an error
     message but a schedule quietly becoming too expensive to keep.
     """
-    allowed = {"vyarno_pipeline.release_calendar", "vyarno_pipeline"}
-    for module in ("watch.py", "release_calendar.py"):
+    allowed = {"vyarno_pipeline.release_calendar", "vyarno_pipeline.stamps", "vyarno_pipeline"}
+    for module in ("watch.py", "release_calendar.py", "stamps.py"):
         tree = ast.parse((PACKAGE / module).read_text("utf-8"))
         for node in ast.walk(tree):
             names = []

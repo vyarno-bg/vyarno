@@ -55,6 +55,7 @@ from typing import Any, NamedTuple
 
 import httpx
 
+from vyarno_pipeline import stamps
 from vyarno_pipeline.regions import NUTS3_BY_REGION
 from vyarno_pipeline.sources import HEADERS
 
@@ -221,7 +222,9 @@ def _get(url: str, params: dict[str, Any], timeout: float = 30.0) -> dict[str, A
     with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
         r = client.get(url, params=params)
         r.raise_for_status()
-        return r.json()
+        cube = r.json()
+        stamps.note(url, cube.get("updated"))
+        return cube
 
 
 def _assert_ver2_dim(payload: dict[str, Any], dataset: str) -> None:

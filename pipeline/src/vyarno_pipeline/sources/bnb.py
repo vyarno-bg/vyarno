@@ -75,6 +75,7 @@ from typing import Any
 import httpx
 import openpyxl
 
+from vyarno_pipeline import stamps
 from vyarno_pipeline.sources import HEADERS
 
 # БНБ's firewall answers a share of identical requests with a ~740-byte page and
@@ -99,6 +100,7 @@ def _download(url: str) -> bytes:
             r = client.get(url)
             r.raise_for_status()
         if not is_firewall_page(r.content):
+            stamps.note(url, r.headers.get("Last-Modified"))
             return r.content
         if attempt + 1 < RETRIES:
             time.sleep(RETRY_WAIT)

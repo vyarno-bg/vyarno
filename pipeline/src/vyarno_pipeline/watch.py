@@ -1,10 +1,10 @@
 """Ask every upstream that could have published since the last tick whether it has.
 
 Run by `.github/workflows/watch.yml` whenever GitHub deliver one of its ticks.
-It answers one question per upstream — *has this publisher moved since the arm
-reading it last ran?* — and prints the arms that need dispatching. That is the
-whole reason this exists: the refresh itself takes three minutes and a runner
-install, and a poll that paid that cost could not run on this cadence at all.
+It answers one question per upstream — *is what this publisher serves now what
+the arm reading it read last?* — and prints the arms that need dispatching. That
+is the whole reason this exists: the refresh itself takes three minutes and a
+runner install, and a poll that paid that cost could not run on this cadence.
 
 **A tick covers the time since the tick before it, never the instant it runs
 at.** GitHub deliver about one scheduled tick in eight, hours late, so a tick
@@ -54,6 +54,7 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
+from vyarno_pipeline import stamps
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
     EUROSTAT_UPDATED,
@@ -171,13 +172,13 @@ def _fetch_marker(release: Release) -> datetime:
         updated = json.loads(body).get("updated")
         if not updated:
             raise ProbeError(f"{release.label}: the response carries no `updated` field")
-        return datetime.fromisoformat(updated).astimezone(UTC)
+        return stamps.instant(updated)
     if release.marker == HTTP_LAST_MODIFIED:
         headers, _ = _request(release.url, "HEAD")
         stamp = headers.get("Last-Modified")
         if not stamp:
             raise ProbeError(f"{release.label}: the response carries no Last-Modified header")
-        return parsedate_to_datetime(stamp).astimezone(UTC)
+        return stamps.instant(stamp)
     raise ProbeError(f"{release.label}: unknown marker {release.marker!r}")
 
 
@@ -316,22 +317,58 @@ def silent_since(runs: list[dict[str, Any]]) -> datetime | None:
     return first
 
 
-def clock_of(runs: list[dict[str, Any]]) -> str | None:
-    """Which of an arm's runs counts as the last time it read its upstream.
+def readings(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The runs of an arm that read its upstream, from the one that counts back.
 
-    `runs` is newest first, as `watch.yml` reads them off the API. Returns that
-    run's `created_at`, or None where nothing has read this upstream yet.
+    `runs` is newest first, as `watch.yml` reads them off the API. Empty where
+    nothing has read this upstream yet.
     """
     read = [run for run in runs if _read(run)]
-    if not read:
-        return None
     # No conclusion yet: queued or running, so it is reading the upstream now.
-    # Holding the clock behind it dispatches the arm again on top of itself.
-    if read[0].get("conclusion") is None:
-        return read[0].get("created_at")
+    if not read or read[0].get("conclusion") is None:
+        return read
     reds = next((i for i, run in enumerate(read) if run.get("conclusion") == "success"), -1)
-    holding = 0 < reds <= FAILED_RUN_RETRIES
-    return (read[reds] if holding else read[0]).get("created_at")
+    return read[reds:] if 0 < reds <= FAILED_RUN_RETRIES else read
+
+
+def clock_of(runs: list[dict[str, Any]]) -> str | None:
+    """When the run that counts as this arm's last reading started."""
+    return next((run.get("created_at") for run in readings(runs)), None)
+
+
+# How long a run found under way is left to finish: `refresh.yml` stops one at
+# twenty minutes. Past that it has read, and its own stamps are the next tick's
+# to see, so the runs before it answer here and the worst is one run too many.
+RUNNING_FOR = timedelta(minutes=25)
+
+NEW, SAME, UNSURE = "NEW", "unchanged", "not known"
+
+
+def verdict(
+    release: Release, marker: datetime, runs: list[dict[str, Any]], now: datetime
+) -> tuple[str, datetime]:
+    """Is what the publisher serves now what this arm read last, and what was that?
+
+    By the stamp the run itself read (`stamps.py`). The hour it ran at only
+    helps where it left none: a file stamped after it is new, and about any
+    other the answer is `UNSURE`, which costs one run and never a release. So
+    is a file older than the one read: a withdrawn upload, or a second server.
+    """
+    counted = readings(runs)
+    if not counted:
+        return NEW, EPOCH
+    last, clock = counted[0], _instant(counted[0]["created_at"])
+    if last.get("conclusion") is None and "read" not in last:
+        if now - clock < RUNNING_FOR:
+            return SAME, clock
+        return verdict(release, marker, runs[runs.index(last) + 1 :], now)
+    broken = last.get("conclusion") == "failure"
+    kept = [last] if broken else [last, *(r for r in counted if r.get("conclusion") == "success")]
+    for run in kept:
+        held = stamps.parse(run.get("read")).get(release.names)
+        if held:
+            return (SAME if marker == held else NEW if marker > held else UNSURE), held
+    return (NEW if marker > clock else UNSURE), clock
 
 
 # An arm the watcher starts runs as github-actions[bot], and GitHub mail a
@@ -490,50 +527,23 @@ def last_attempt(last_runs: dict[str, list[dict[str, Any]]], source: str) -> dat
     return EPOCH
 
 
-def last_read(
-    repo: Path, source: str, last_runs: dict[str, list[dict[str, Any]]] | None
-) -> datetime:
-    """When this arm last fetched its upstream — which is what a marker beats.
+def last_commit(repo: Path, source: str) -> datetime:
+    """When this arm's payloads were last committed: a hand run's only history.
 
-    **The question is when we last LOOKED, not when we last published.** A
-    commit date answers the wrong one: `unemployment.json` was touched on
-    2026-08-17 by a run that read a cube Eurostat had already updated on
-    2026-08-12 and found nothing new to publish, so against a commit date the
-    July rate we are missing looks like a release we already have. The `as_of`
-    date is wrong in the other direction — it is a day rather than an instant,
-    so any marker later in that same day reads as new for ever and the arm is
-    dispatched on every tick.
-
-    So the clock is the arm's own last workflow run, which advances exactly
-    when we read the upstream and makes a dispatched refresh its own
-    acknowledgement. Which run that is, when the newest are red, is `clock_of`:
-    a failure read the upstream and published nothing, and both answers to that
-    are a way to miss a release.
-
-    **`last_runs` is the whole answer whenever `watch.yml` supplies one**, so
-    an arm missing from it, or carrying no run that read anything, has never
-    read this upstream and its clock is the epoch.
-    Falling back to git there read the tip commit instead: `git log -- <path>`
-    on the watcher's `fetch-depth: 1` clone dates every payload to that one
-    commit, so the clock was "the last push to main" and a release landing
-    before an unrelated push was never seen. Credit, house-market and
-    nsi-housing sat on it. The fallback below is for a hand run off a full
-    checkout, where there is no run history to be had.
+    Never the watcher's, which always supplies one: `watch.yml` checks out at
+    `fetch-depth: 1`, where `git log -- <path>` dates every payload to the tip
+    commit, and a release older than the last push to main is never seen.
     """
-    if last_runs is not None:
-        recorded = clock_of(last_runs.get(source) or [])
-        return _instant(recorded) if recorded else EPOCH
-
     published = repo / "data" / "published"
     stems = sorted(path.stem for path in published.glob("*.json"))
     files = [f"data/published/{stem}.json" for stem in payload_stems(source, stems)]
-    stamps = []
+    committed = []
     for ref in ("HEAD", f"origin/data/{source}"):
         for path in files:
             iso = _git(repo, "log", "-1", "--format=%cI", ref, "--", path)
             if iso:
-                stamps.append(datetime.fromisoformat(iso).astimezone(UTC))
-    return max(stamps) if stamps else EPOCH
+                committed.append(datetime.fromisoformat(iso).astimezone(UTC))
+    return max(committed) if committed else EPOCH
 
 
 # A tick that ran to a verdict looked, red or green: what it could not read is
@@ -605,9 +615,12 @@ def sweep(
     probed = 0
 
     for source, releases in sorted(watching.items()):
-        ours = last_read(repo, source, last_runs)
+        runs = (last_runs or {}).get(source) or []
+        committed = last_commit(repo, source) if last_runs is None else None
         newest: tuple[datetime, Release] | None = None
+        doubted: Release | None = None
         unseen: list[Release] = []
+        served: dict[str, datetime] = {}
         answered = 0
         for release in releases:
             host = _host(release.url)
@@ -620,9 +633,13 @@ def sweep(
                         transient=True,
                     )
                 probed += 1
-                marker = marker_of(release)
-                if marker > ours and not brings_a_period(repo, release):
-                    marker = EPOCH
+                marker = served[release.names] = marker_of(release)
+                if committed is None:
+                    found, ours = verdict(release, marker, runs, now)
+                else:
+                    found, ours = NEW if marker > committed else SAME, committed
+                if found != SAME and not brings_a_period(repo, release):
+                    found, marker = SAME, EPOCH
             except ProbeError as err:
                 if err.transient:
                     refusals[host] = refusals.get(host, 0) + 1
@@ -637,14 +654,15 @@ def sweep(
             refusals[host] = 0
             markers[release.label] = marker.isoformat()
             answered += 1
-            ahead = marker > ours
             print(
                 f"  {source}: {release.label} — upstream {marker.isoformat()}, "
-                f"ours {ours.isoformat()} — {'NEW' if ahead else 'unchanged'}",
+                f"ours {ours.isoformat()} — {found}",
                 file=sys.stderr,
             )
-            if ahead and (newest is None or marker > newest[0]):
+            if found == NEW and (newest is None or marker > newest[0]):
                 newest = (marker, release)
+            elif found == UNSURE:
+                doubted = doubted or release
         attempt = last_attempt(last_runs or {}, source)
         all_answered = answered == len(releases)
         if source in owed and now - attempt < OWED_EVERY:
@@ -656,6 +674,7 @@ def sweep(
                 {
                     "source": source,
                     "detected": f"{newest[1].label} published {newest[0].isoformat()}",
+                    "read": stamps.line(served),
                 }
             )
         elif source in owed and all_answered:
@@ -664,6 +683,15 @@ def sweep(
                     "source": source,
                     "detected": f"{releases[0].label}: the publisher answers again, and did "
                     f"not at {attempt.isoformat()}",
+                    "read": stamps.line(served),
+                }
+            )
+        elif doubted and now - attempt >= BLIND_EVERY:
+            refresh.append(
+                {
+                    "source": source,
+                    "detected": f"{doubted.label}: nothing says which version of it was read last",
+                    "read": stamps.line(served),
                 }
             )
         elif unseen and last_runs is not None:
@@ -728,6 +756,9 @@ def start_arms(
 ) -> list[str]:
     """Start each arm and record the run. Returns those GitHub would not start.
 
+    The run stands as having read what the probe was served, so a tick that
+    waits starts the arm again when another file of it comes, and not before.
+
     One refused call must not take the arms after it down: their releases would
     wait for the next tick GitHub deliver, which has been hours. An arm started
     unseen is taken to have been refused as the probe was, so a publisher that
@@ -743,6 +774,8 @@ def start_arms(
             continue
         print(f"::notice::started refresh-{entry['source']}: {entry['detected']}", file=sys.stderr)
         run: dict[str, Any] = {"conclusion": None, "created_at": now.isoformat()}
+        if entry.get("read"):
+            run["read"] = entry["read"]
         if entry.get("unseen"):
             run |= {"conclusion": "success", "unanswered": True}
         last_runs[entry["source"]] = [run, *(last_runs.get(entry["source"]) or [])]
@@ -836,8 +869,8 @@ def main(
     parser.add_argument(
         "--last-run",
         help=(
-            "JSON of {source: [{conclusion, created_at}, ...]} newest first — "
-            "each arm's own run history. See `last_read` and `clock_of`."
+            "JSON of {source: [{conclusion, created_at, read}, ...]} newest first — "
+            "each arm's own run history, with the stamps a run read. See `verdict`."
         ),
     )
     parser.add_argument(

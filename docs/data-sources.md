@@ -261,7 +261,8 @@ upstream that has not moved and publishes nothing until the next period.
 So `watch.yml` polls a cheap marker — one HTTP request per cube or file, a
 timestamp rather than data — inside a window recorded per upstream in
 `pipeline/src/vyarno_pipeline/release_calendar.py`, and dispatches the arm when
-that marker passes the arm's last run. **That table is the schedule**; the
+that marker is not the one the arm's last run read
+([`architecture.md`](./architecture.md) §"What starts a refresh"). **That table is the schedule**; the
 crons in `refresh-<source>.yml` are backstops for the watcher being broken, and
 `test_release_calendar.py` holds every workflow to it.
 

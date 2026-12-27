@@ -67,6 +67,7 @@ from typing import Any
 
 import httpx
 
+from vyarno_pipeline import stamps
 from vyarno_pipeline.sources import HEADERS
 
 BASE = "https://data-api.ecb.europa.eu/service/data"
@@ -252,6 +253,7 @@ def _fetch_with_retry(
             with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
                 r = client.get(url)
                 r.raise_for_status()
+                stamps.note(url, r.headers.get("Last-Modified"))
                 return parse(r.json())
         except httpx.HTTPStatusError as e:
             # 5xx: retry. 4xx: re-raise immediately — a dead or wrong key must
