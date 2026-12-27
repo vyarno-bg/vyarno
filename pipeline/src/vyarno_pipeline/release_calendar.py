@@ -71,15 +71,13 @@ ESTAT_NIGHT_BAND = ((time(22, 45), time(23, 45)),)
 # answered `08:00:00 GMT` on their last publication when read in August 2026.
 ECB_BANDS = ((time(9, 45), time(10, 45)),)
 
-# НСИ and БНБ publish to a calendar that names the day but not the hour, and
-# the file appears before the announcement does: 10:08 and 10:54 Sofia for the
-# two wage workbooks on 2026-08-11, 12:05 for the housing three on 2026-06-23,
-# 11:36–11:41 for БНБ's rate sheets on 2026-07-27. The band brackets all five.
-SOFIA_BANDS = ((time(9, 0), time(13, 0)),)
+# БНБ's own calendar puts every interest rate release at 14:00 Sofia. An hour
+# and a half after it, because the four workbooks are not served together.
+BNB_BANDS = ((time(9, 0), time(15, 30)),)
 
-# НСИ's housing workbooks can follow the announcement by hours: 2026-Q3's six
-# went up at 15:42 Sofia. A tick waits to the end of the working day for them.
-NSI_HOUSING_BANDS = ((time(9, 0), time(17, 0)),)
+# НСИ's own puts theirs at 11:00 Sofia, but for the wages of 12 August 2027,
+# which it puts at 15:00. A tick waits to the end of the working day for them.
+NSI_BANDS = ((time(9, 0), time(17, 0)),)
 
 # How far back `Release.due_between` walks. Every window in the table recurs
 # within a year, so a longer walk answers nothing a year's does not.
@@ -545,7 +543,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
-            bands=SOFIA_BANDS,
+            bands=BNB_BANDS,
             observed="2026-07-27 11:40 Sofia",
         ),
         Release(
@@ -555,7 +553,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
-            bands=SOFIA_BANDS,
+            bands=BNB_BANDS,
             observed="2026-07-27 11:36 Sofia",
         ),
     ),
@@ -603,7 +601,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
-            bands=SOFIA_BANDS,
+            bands=BNB_BANDS,
             observed="2026-07-27 11:41 Sofia",
         ),
         Release(
@@ -613,7 +611,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
-            bands=SOFIA_BANDS,
+            bands=BNB_BANDS,
             observed="2026-11-24 13:57 Sofia — October, nine days ahead of MIR",
         ),
         Release(
@@ -623,7 +621,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(),
             days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
-            bands=SOFIA_BANDS,
+            bands=BNB_BANDS,
             observed="2026-07-27 11:40 Sofia",
         ),
     ),
@@ -635,7 +633,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
-            bands=SOFIA_BANDS,
+            bands=NSI_BANDS,
             # About six weeks after the quarter closes, on a day НСИ's own
             # calendar moves: the 11th for 2026-Q2, the 15th historically.
             observed="2026-08-11 10:54 Sofia — 2026-Q2",
@@ -647,7 +645,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
-            bands=SOFIA_BANDS,
+            bands=NSI_BANDS,
             # Both editions are read and they are uploaded 45 minutes apart, so
             # the arm is watched on whichever moves first and the run reads the
             # pair the connector already reconciles.
@@ -662,7 +660,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
-            bands=SOFIA_BANDS,
+            bands=NSI_BANDS,
             observed="2026-08-11 10:54 Sofia — 2026-Q2",
         ),
         Release(
@@ -672,7 +670,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(2, 5, 8, 11),
             days=tuple(range(5, 21)),
-            bands=SOFIA_BANDS,
+            bands=NSI_BANDS,
             observed="2026-08-11 10:08 Sofia — 2026-Q2",
         ),
     ),
@@ -684,7 +682,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             # About a week ahead of Eurostat disseminating the same statistic,
             # which is what the cross-publisher gate reconciles against at the
             # newest quarter both carry.
@@ -704,7 +702,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             observed="2026-12-22 15:43 Sofia — 2026-Q3",
         ),
         Release(
@@ -714,7 +712,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             observed="2026-12-22 15:43 Sofia — 2026-Q3",
         ),
         Release(
@@ -724,7 +722,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             observed="2026-12-22 15:43 Sofia — 2026-Q3",
         ),
         Release(
@@ -734,7 +732,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             tz=EET,
             months=(3, 6, 9, 12),
             days=tuple(range(18, 29)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             observed="2026-12-22 15:43 Sofia — 2026-Q3",
         ),
         Release(
@@ -746,7 +744,7 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             # its sales. One upload seen, so the window runs into the next month.
             months=(1, 2, 4, 5, 7, 8, 10, 11),
             days=(*range(24, 32), *range(1, 11)),
-            bands=NSI_HOUSING_BANDS,
+            bands=NSI_BANDS,
             observed="2026-10-30 12:29 Sofia — 2026-Q3",
         ),
     ),
