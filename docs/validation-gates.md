@@ -231,7 +231,10 @@ Eurostat returns **200 OK with an error JSON payload** on rate-limit and invalid
 params, so `cli.py#_is_real_estat_cube` requires `dimension` **and** `value`
 **and** a non-empty value map. A 200 with `value: {}` is a failure, not a pass.
 A 5xx, a 429 or no answer is asked again, three times in all, because one 500
-among 95 links says nothing about the link.
+among 95 links says nothing about the link. A server that fails all three has
+not failed the gate either: nothing is published, the arm exits 4 as it does for
+any publisher that is down, and an unattended run ends as an outage the watcher
+comes back to within the hour.
 
 **`--skip-link-check` is for a sandbox with no outbound HTTP, never a production
 refresh.** It is the only gate that catches a dead link in the published JSON,

@@ -653,7 +653,7 @@ def test_link_status_fails_on_non_2xx():
 
 @respx.mock
 def test_a_server_that_failed_once_does_not_cost_the_release(monkeypatch):
-    """Eurostat answered one of the 95 links with a 500, and the release waited a day."""
+    """Eurostat answered one of the 95 links with a 500, and the arm stayed red for 64 hours."""
     waits: list[float] = []
     monkeypatch.setattr(validate.time, "sleep", waits.append)
     url = "https://example.com/cp01"
@@ -663,10 +663,12 @@ def test_a_server_that_failed_once_does_not_cost_the_release(monkeypatch):
     validate_link_status([url], lambda payload: "dimension" in payload, timeout=5)
     assert len(waits) == 2
 
-    # Failing every time it is still a link nobody could open.
-    route.side_effect = [httpx.Response(500)] * validate.LINK_ATTEMPTS
-    with pytest.raises(ValidationError, match="500"):
-        validate_link_status([url], lambda payload: True, timeout=5)
+    # Failing every time is the server's own error, which an arm exits 4 on, and
+    # never a verdict on the link: nothing is published and the arm comes back.
+    for down in (httpx.Response(500), httpx.Response(429), httpx.ConnectTimeout("slow")):
+        route.side_effect = [down] * validate.LINK_ATTEMPTS
+        with pytest.raises(httpx.HTTPError):
+            validate_link_status([url], lambda payload: True, timeout=5)
     # A 404 is the answer, and asking again is asking the same thing.
     waits.clear()
     route.side_effect = [httpx.Response(404), cube]

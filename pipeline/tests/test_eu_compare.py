@@ -437,6 +437,31 @@ def test_the_arm_writes_nothing_when_bulgaria_disagrees_with_the_site(
 
 
 @respx.mock
+@pytest.mark.parametrize(
+    ("met", "code"),
+    [
+        (httpx.ConnectTimeout("Eurostat timed out"), 5),
+        (ValidationError("link: … → HTTP 404"), 3),
+    ],
+)
+def test_a_link_check_tells_a_server_that_is_down_from_a_link_that_is_wrong(
+    tmp_path: Path, monkeypatch, met: Exception, code: int
+) -> None:
+    """The payload was right and every gate on it had passed: nothing here to mend."""
+
+    def refuses(*_args, **_kwargs):
+        raise met
+
+    _serve(_live_responses())
+    monkeypatch.setattr(cli, "validate_link_status", refuses)
+    monkeypatch.setattr(cli.time, "sleep", lambda _seconds: None)
+    args = ["refresh", "--source", "eu-compare", "--out", str(tmp_path), "--retry-network"]
+    result = CliRunner().invoke(cli.main, args)
+    assert result.exit_code == code, result.output
+    assert not (tmp_path / "eu_compare.json").exists()
+
+
+@respx.mock
 def test_the_arm_writes_the_file_and_says_what_it_could_not_check(tmp_path: Path) -> None:
     _serve(_live_responses())
     result = CliRunner().invoke(

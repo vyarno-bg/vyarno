@@ -331,12 +331,12 @@ def _gate_errors() -> dict[str, str]:
     }
 
 
-def _exits_3_on(handler: ast.ExceptHandler, error: str) -> bool:
-    caught = {n.id for n in ast.walk(handler.type) if isinstance(n, ast.Name)}
+def _exits_on(handler: ast.ExceptHandler, error: str, code: int) -> bool:
+    caught = set(ast.unparse(handler.type).strip("()").split(", "))
     return error in caught and any(
         isinstance(n, ast.Call)
         and ast.unparse(n.func) == "sys.exit"
-        and [ast.literal_eval(a) for a in n.args] == [3]
+        and [ast.literal_eval(a) for a in n.args] == [code]
         for n in ast.walk(handler)
     )
 
@@ -358,7 +358,7 @@ def test_a_refusing_gate_exits_3_before_the_arm_writes_anything(source: str) -> 
         for statement in block.body
         for call in _calls(statement, GATE_PREFIXES)
         for handler in block.handlers
-        if _exits_3_on(handler, errors[call.func.id])
+        if _exits_on(handler, errors[call.func.id], 3)
     }
     first_write = min(call.lineno for call in _calls(arm, ("write_",)))
 
@@ -371,6 +371,23 @@ def test_a_refusing_gate_exits_3_before_the_arm_writes_anything(source: str) -> 
         assert call.lineno < first_write, (
             f"`--source {source}` calls {name} after it has started writing."
         )
+
+
+def test_a_link_no_server_would_open_ends_the_arm_as_an_outage() -> None:
+    """Gate 6 fetches, so in every arm that calls it the server's own failure is an exit 4.
+
+    Beside its exit 3 and never inside it: `watch.py` comes back to an outage
+    within the hour and to a refused figure once a day.
+    """
+    calling = [source for source in ARMS if "validate_link_status" in ARM_GATES[source]]
+    assert calling
+    for source in calling:
+        [block] = [
+            block
+            for block in ast.walk(_arm_bodies()[source])
+            if isinstance(block, ast.Try) and _calls(block, ("validate_link_status",))
+        ]
+        assert any(_exits_on(h, "httpx.HTTPError", 4) for h in block.handlers), source
 
 
 def test_a_failed_arm_names_what_all_already_wrote_and_keeps_its_exit_code(
