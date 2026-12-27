@@ -21,6 +21,7 @@
 
 import { direction } from "../words.js";
 import { lendingLimitsAhead, lendingLimitsOn } from "./home.js";
+import { rateBanks } from "./lending.js";
 
 /**
  * A figure with everything the page has to print beside it.
@@ -687,32 +688,45 @@ export function creditGlance(mortgage, credit) {
  * dearest.
  *
  * **The mortgage rate comes off `mortgage.json` and the other two off
- * `credit.json`**, so this takes both payloads. They are one publisher's
- * figures — ЕЦБ MIR, the same table — which is what lets them share an axis at
- * all. The two files are read on different days, so for some of them one is a
- * month ahead: the chart stops at the last month all three have.
+ * `credit.json`**, so this takes both payloads. They are one table, the ЕЦБ's
+ * MIR, which is what lets them share an axis at all.
+ *
+ * **They start together and each ends on its own newest month.** The two files
+ * are read on different days, and БНБ print the two loans' month before the ЕЦБ
+ * have any of the three. `longest` is the line that got furthest: it is the
+ * axis, so the others stop short of the edge and are not stretched to it.
  *
  * @param {object|null} credit
  * @param {object|null} mortgage
  */
 export function creditProductHistory(credit, mortgage) {
-  const lines = [credit?.card, credit?.consumer, mortgage?.new_business].map(
-    (line) => line?.series_by_period ?? {}
-  );
-  const drawn = lines.map((line) =>
-    plotLevels(
-      Object.fromEntries(
-        Object.entries(line).filter(([month]) => lines.every((other) => month in other))
-      )
-    )
-  );
-  const [card, consumer, mortgageRate] = drawn;
-  if (drawn.some((series) => series.points.length < 2)) return null;
+  const blocks = Object.entries({
+    card: credit?.card,
+    consumer: credit?.consumer,
+    mortgage: mortgage?.new_business,
+  });
+  const lines = blocks.map(([, block]) => block?.series_by_period ?? {});
+  const months = [...new Set(lines.flatMap(Object.keys))].sort();
+  const shared = months.filter((month) => lines.every((line) => month in line));
+  if (shared.length < 2) return null;
+  const later = months.filter((month) => month > shared.at(-1));
+  const drawn = lines.map((line) => {
+    const missing = later.findIndex((month) => !(month in line));
+    const own = [...shared, ...later.slice(0, missing < 0 ? later.length : missing)];
+    return plotLevels(Object.fromEntries(own.map((month) => [month, line[month]])));
+  });
+  const longest = drawn.reduce((a, b) => (b.points.length > a.points.length ? b : a));
+  const table = blocks.map(([, block], i) => block.before?.ref_period ?? drawn[i].to);
   return {
-    series: { card, consumer, mortgage: mortgageRate },
+    series: Object.fromEntries(blocks.map(([key], i) => [key, drawn[i]])),
+    longest,
     scaleMax: Math.max(...drawn.map((series) => series.max)),
-    sourceUrl: credit?.card?.source_url ?? null,
-    from: card.from,
-    to: card.to,
+    sourceUrl: credit.card.source_url ?? null,
+    from: longest.from,
+    // The ЕЦБ's own newest, and whose month carries a loan's line past it.
+    to: table.sort().at(-1),
+    ahead: blocks
+      .filter(([, block]) => block.before)
+      .map(([key, block]) => ({ key, ...rateBanks(block).at(-1) })),
   };
 }

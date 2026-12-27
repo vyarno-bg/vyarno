@@ -316,7 +316,8 @@
   // the inverse it goes back through — the same `plotX` and the same width, so
   // the rule lands on the column it labels rather than a last bit away.
   const yearX = (at) => (at / 100) * CH_W;
-  const path = (series, axis, h = CH_H) => pathOf({ ...series, ...axis }, CH_W, h);
+  const path = (series, axis, h = CH_H, n = series.points.length) =>
+    pathOf({ ...series, ...axis }, CH_W, h, { n });
   const xTicks = (series) => yearTicks(series, CH_W);
   // Billions on the axis and in the headline, millions in the payload. €30,863 m
   // is not a figure anybody reads, and the table under the chart carries the
@@ -1153,8 +1154,9 @@
               </div>
             </figure>
             <p class="src">
-              <a href={stockHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseBnb, $lang)}</a>
-              · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)}
+              <a href={stockHistory.sourceUrl} rel="noopener">
+                {t(COPY.crdWhoseBnb, $lang)}
+              </a>&nbsp;· {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)}
             </p>
           </div>
         {/if}
@@ -1377,8 +1379,9 @@
                 {/if}
               </figure>
               <p class="src">
-                <a href={fixationHistory.sourceUrl} rel="noopener">{t(COPY.crdOursBnb, $lang)}</a>
-                · {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
+                <a href={fixationHistory.sourceUrl} rel="noopener">
+                  {t(COPY.crdOursBnb, $lang)}
+                </a>&nbsp;· {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)} ·
                 <span class="l-bg">дял от сумите, а не от броя на договорите</span>
                 <span class="l-en">
                   a share of the amounts lent, not of the number of agreements
@@ -1542,7 +1545,7 @@
                 </span>
               {/if}
               <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
-                {t(bankOf(product.rate.source), $lang)} · {periodLong(
+                {t(bankOf(product.rate.source), $lang)}&nbsp;· {periodLong(
                   product.rate.refPeriod,
                   $lang
                 )}
@@ -1555,6 +1558,11 @@
           {@const card = productHistory.series.card}
           {@const consumer = productHistory.series.consumer}
           {@const mortgageLine = productHistory.series.mortgage}
+          {@const months = productHistory.longest.points}
+          {@const n = months.length}
+          {@const upTo = (line) =>
+            pct2(line.latest.value) +
+            (line.to === productHistory.longest.to ? "" : ` (${periodLong(line.to, $lang)})`)}
           <div>
             <p class="point">
               <span class="l-bg">Лихвата по нов договор, месец по месец</span>
@@ -1563,8 +1571,8 @@
             <figure class="chart">
               <div
                 class="plot"
-                use:readout={readAt(card.points, [
-                  [COPY.crdKeyCard, null, pct2],
+                use:readout={readAt(months, [
+                  [COPY.crdKeyCard, card, pct2],
                   [COPY.crdKeyConsumerLoan, consumer, pct2],
                   [COPY.crdKeyMortgage, mortgageLine, pct2],
                 ])}
@@ -1584,15 +1592,15 @@
                     $lang,
                     {
                       from: periodLong(productHistory.from, $lang),
-                      to: periodLong(productHistory.to, $lang),
+                      to: periodLong(productHistory.longest.to, $lang),
                       cardFrom: number(card.first.value, 2, $lang),
-                      cardTo: number(card.latest.value, 2, $lang),
+                      cardTo: upTo(card),
                       consFrom: number(consumer.first.value, 2, $lang),
-                      consTo: number(consumer.latest.value, 2, $lang),
+                      consTo: upTo(consumer),
                       consPeak: number(consumer.peak.value, 2, $lang),
                       consPeakAt: periodLong(consumer.peak.period, $lang),
                       mortFrom: number(mortgageLine.first.value, 2, $lang),
-                      mortTo: number(mortgageLine.latest.value, 2, $lang),
+                      mortTo: upTo(mortgageLine),
                     }
                   )}
                 >
@@ -1605,7 +1613,7 @@
                       y2={yOf(v, axis, CH_TALL)}
                     />
                   {/each}
-                  {#each xTicks(card) as tick (tick.year)}
+                  {#each xTicks(productHistory.longest) as tick (tick.year)}
                     <line
                       class="plot-year"
                       x1={yearX(tick.at)}
@@ -1619,12 +1627,12 @@
                  is. That total is context behind its own components; this line is
                  the section's opening claim, and at 390px a 55%-opacity hairline
                  lying on the zero rule is a claim a phone cannot check. -->
-                  <path class="plot-line floor" d={path(mortgageLine, axis, CH_TALL)} />
-                  <path class="plot-line second" d={path(consumer, axis, CH_TALL)} />
-                  <path class="plot-line" d={path(card, axis, CH_TALL)} />
-                  {@render lastPoint(mortgageLine, axis, CH_TALL, "floor")}
-                  {@render lastPoint(consumer, axis, CH_TALL, "second")}
-                  {@render lastPoint(card, axis, CH_TALL)}
+                  <path class="plot-line floor" d={path(mortgageLine, axis, CH_TALL, n)} />
+                  <path class="plot-line second" d={path(consumer, axis, CH_TALL, n)} />
+                  <path class="plot-line" d={path(card, axis, CH_TALL, n)} />
+                  {@render lastPoint(mortgageLine, axis, CH_TALL, "floor", n)}
+                  {@render lastPoint(consumer, axis, CH_TALL, "second", n)}
+                  {@render lastPoint(card, axis, CH_TALL, "", n)}
                   <line
                     class="plot-axis"
                     x1="0"
@@ -1632,23 +1640,18 @@
                     x2={CH_W}
                     y2={yOf(0, axis, CH_TALL)}
                   />
-                  {#each card.points as p, i (p.period)}
-                    <rect
-                      class="plot-hit"
-                      x={xOf(i, card.points.length) - 2}
-                      y="0"
-                      width="4"
-                      height={CH_TALL}
-                    >
+                  {#each months as p, i (p.period)}
+                    <rect class="plot-hit" x={xOf(i, n) - 2} y="0" width="4" height={CH_TALL}>
                       <title>
-                        {periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}% ·
-                        {number(consumer.points[i]?.value, 2, $lang)}% ·
-                        {number(mortgageLine.points[i]?.value, 2, $lang)}%
+                        {periodLong(p.period, $lang)}: {[card, consumer, mortgageLine]
+                          .filter((line) => line.points[i])
+                          .map((line) => pct2(line.points[i].value))
+                          .join(" · ")}
                       </title>
                     </rect>
                   {/each}
                 </svg>
-                {@render xYears(xTicks(card))}
+                {@render xYears(xTicks(productHistory.longest))}
               </div>
               <figcaption>
                 <span class="key">{t(COPY.crdKeyCard, $lang)}</span>
@@ -1657,8 +1660,21 @@
               </figcaption>
             </figure>
             <p class="src">
-              <a href={productHistory.sourceUrl} rel="noopener">{t(COPY.crdWhoseEcb, $lang)}</a>
-              · {periodLong(productHistory.from, $lang)} – {periodLong(productHistory.to, $lang)} ·
+              <a href={productHistory.sourceUrl} rel="noopener">
+                {t(COPY.crdWhoseEcb, $lang)}
+              </a>&nbsp;· {periodLong(productHistory.from, $lang)} – {periodLong(
+                productHistory.to,
+                $lang
+              )} ·
+              {#each productHistory.ahead as line (line.key)}
+                <a href={line.sourceUrl} rel="noopener">
+                  {t(bankOf(line.source), $lang)}, {t(
+                    line.key === "mortgage" ? COPY.crdKeyMortgage : COPY.crdKeyConsumerLoan,
+                    $lang
+                  )}
+                </a>
+                {` · ${periodLong(line.to, $lang)} · `}
+              {/each}
               <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
               <span class="l-en">loans in leva until 2026, in euro since</span>
             </p>
@@ -1693,7 +1709,7 @@
                   })}
                 </span>
                 <a class="src" href={httpUrl(product.stockSourceUrl)} rel="noopener">
-                  {t(product.key === "card" ? COPY.crdWhoseBnb : COPY.crdOursBnb, $lang)} · {periodLong(
+                  {t(product.key === "card" ? COPY.crdWhoseBnb : COPY.crdOursBnb, $lang)}&nbsp;· {periodLong(
                     product.stockRefPeriod,
                     $lang
                   )}
@@ -1957,10 +1973,8 @@
                   наша сметка: <a href={httpUrl(ecbPage(savings.depositsSourceUrl))} rel="noopener">
                     парите
                   </a>, разделени на
-                  <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">дълга</a>, ЕЦБ · {periodLong(
-                    savings.refPeriod,
-                    "bg"
-                  )}
+                  <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">дълга</a>,
+                  ЕЦБ&nbsp;· {periodLong(savings.refPeriod, "bg")}
                 </span>
                 <span class="l-en">
                   our arithmetic: <a
@@ -1971,7 +1985,7 @@
                   </a>
                   divided by
                   <a href={httpUrl(ecbPage(savings.loansSourceUrl))} rel="noopener">the debt</a>,
-                  ECB · {periodLong(savings.refPeriod, "en")}
+                  ECB&nbsp;· {periodLong(savings.refPeriod, "en")}
                 </span>
               </span>
             </div>
@@ -2455,10 +2469,15 @@
   the one the paragraph above just quoted. `chart.css#.plot-last` paints the
   ground around it so it reads as a point rather than as the line thickening.
 -->
-{#snippet lastPoint(series, axis, h = CH_H, cls = "")}
+{#snippet lastPoint(series, axis, h = CH_H, cls = "", n = series?.points?.length)}
   {@const p = series?.points?.[series.points.length - 1]}
   {#if p}
-    <circle class="plot-last {cls}" cx={CH_W} cy={yOf(p.value, axis, h)} aria-hidden="true" />
+    <circle
+      class="plot-last {cls}"
+      cx={xOf(series.points.length - 1, n)}
+      cy={yOf(p.value, axis, h)}
+      aria-hidden="true"
+    />
   {/if}
 {/snippet}
 

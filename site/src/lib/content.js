@@ -3947,12 +3947,12 @@ export const COPY = {
     en: "Share of new home lending at a rate that can change within the first year, from {from} to {to}: its lowest reading is {troughPct}% in {troughAt}, and the latest is {toPct}%.",
   },
   crdChartPrices: {
-    bg: "Три лихви от {from} до {to}: по кредитна карта от {cardFrom}% до {cardTo}%, по потребителски кредит от {consFrom}% до {consTo}% с връх {consPeak}% през {consPeakAt}, по нов жилищен кредит от {mortFrom}% до {mortTo}%.",
-    en: "Three rates from {from} to {to}: on a credit card from {cardFrom}% to {cardTo}%, on a consumer loan from {consFrom}% to {consTo}% peaking at {consPeak}% in {consPeakAt}, on a new home loan from {mortFrom}% to {mortTo}%.",
+    bg: "Три лихви от {from} до {to}: по кредитна карта от {cardFrom}% до {cardTo}, по потребителски кредит от {consFrom}% до {consTo} с връх {consPeak}% през {consPeakAt}, по нов жилищен кредит от {mortFrom}% до {mortTo}.",
+    en: "Three rates from {from} to {to}: on a credit card from {cardFrom}% to {cardTo}, on a consumer loan from {consFrom}% to {consTo} peaking at {consPeak}% in {consPeakAt}, on a new home loan from {mortFrom}% to {mortTo}.",
   },
   crdChartPricesNoPeak: {
-    bg: "Три лихви от {from} до {to}: по кредитна карта от {cardFrom}% до {cardTo}%, по потребителски кредит от {consFrom}% до {consTo}%, с най-висока стойност {consPeak}% през {consPeakAt}, по нов жилищен кредит от {mortFrom}% до {mortTo}%.",
-    en: "Three rates from {from} to {to}: on a credit card from {cardFrom}% to {cardTo}%, on a consumer loan from {consFrom}% to {consTo}%, its highest reading {consPeak}% in {consPeakAt}, on a new home loan from {mortFrom}% to {mortTo}%.",
+    bg: "Три лихви от {from} до {to}: по кредитна карта от {cardFrom}% до {cardTo}, по потребителски кредит от {consFrom}% до {consTo}, с най-висока стойност {consPeak}% през {consPeakAt}, по нов жилищен кредит от {mortFrom}% до {mortTo}.",
+    en: "Three rates from {from} to {to}: on a credit card from {cardFrom}% to {cardTo}, on a consumer loan from {consFrom}% to {consTo}, its highest reading {consPeak}% in {consPeakAt}, on a new home loan from {mortFrom}% to {mortTo}.",
   },
   crdKeyCard: { bg: "карта", en: "card" },
   crdKeyConsumerLoan: { bg: "потребителски", en: "consumer loan" },
