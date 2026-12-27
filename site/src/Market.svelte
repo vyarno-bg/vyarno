@@ -972,7 +972,7 @@
         file={spec.file}
         csv={spec.csv}
         cite={spec.cite}
-        only={alone ? null : filled(COPY.mktFileOnly, (lang) => ({ p: spec.period[lang] }))}
+        only={alone ? null : COPY.mktFileOnly}
       />
     {/if}
   </p>
@@ -1520,14 +1520,12 @@
           През {monthsOf(first.prices.period)} жилищата в страната се продаваха {#if price === "flat"}на
             същите цени като{:else}{bgWith(abs1(first.prices.value))}
             <b>{abs1(first.prices.value)}%</b>
-            {price === "up" ? "по-скъпо" : "по-евтино"}, отколкото{/if} година по-рано. Виж какви цени
-          искат в твоя град.
+            {price === "up" ? "по-скъпо" : "по-евтино"}, отколкото{/if} година по-рано.
         </span>
         <span class="l-en">
           In {periodMonths(first.prices.period, "en")} homes across the country sold for {#if price === "flat"}the
             same as{:else}<b>{abs1(first.prices.value)}%</b>
-            {price === "up" ? "more" : "less"} than{/if} a year earlier. See what sellers ask in your
-          city.
+            {price === "up" ? "more" : "less"} than{/if} a year earlier.
         </span>
       </p>
       {@render src([
@@ -1697,8 +1695,8 @@
           <span class="l-en">Home prices by city</span>
         </h2>
         <p class="answer">
-          <span class="l-bg">Натисни града си, за да видиш всичко за него.</span>
-          <span class="l-en">Press your city to see everything about it.</span>
+          <span class="l-bg">Натисни града си.</span>
+          <span class="l-en">Press your city.</span>
         </p>
       </div>
       <div class="show">
@@ -1973,11 +1971,10 @@
         ])}
         <p class="cap">
           <span class="l-bg">
-            В таблицата с градовете цените са от обявите. Тук са от сделките, затова промяната е
-            друга.
+            Тук цените са от сделките, а в таблицата с градовете са от обявите.
           </span>
           <span class="l-en">
-            The table of cities uses asking prices. These come from sales, so the change differs.
+            Prices here are from sales; the table of cities uses asking prices.
           </span>
         </p>
       {/if}
@@ -3070,7 +3067,7 @@
               средно за ЕС {percentSigned(euRank.eu.value, 1, "bg")}{/if}. Това е {ordinalDay(
               euRank.bg.rank,
               "bg"
-            )} място по поскъпване от {euRank.of} държави.
+            )} място по поскъпване, а не по цена, от {euRank.of} държави.
           </span>
           <span class="l-en">
             {#if euSpan === "year"}Over a year,{:else if euSpan === "five"}Over five years,{:else}From
@@ -3081,20 +3078,13 @@
                 euRank.eu.value,
                 1,
                 "en"
-              )}{/if}. That is {ordinalDay(euRank.bg.rank, "en")} of {euRank.of} countries, biggest rise
-            first.
+              )}{/if}. That is {ordinalDay(euRank.bg.rank, "en")} of {euRank.of} countries by how much
+            prices rose, not by price.
           </span>
         </p>
         <!-- What the rank is NOT: a place near the top under a heading about
              prices is quoted as one of the dearest countries. -->
-        <p>
-          <span class="l-bg">
-            Тук се сравнява колко са поскъпнали жилищата, а не къде са най-скъпи.
-          </span>
-          <span class="l-en">
-            This compares how much home prices have risen, not where homes cost the most.
-          </span>
-        </p>
+
         <div class="switches">
           <div class="seg" role="group" aria-label={t(COPY.mktEuGroupSpan, $lang)}>
             {#each EU_HORIZONS as key (key)}

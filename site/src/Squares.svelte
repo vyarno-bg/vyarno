@@ -206,7 +206,7 @@
         )}
         hint={t(
           {
-            bg: "Числата са квадратни метри в областния град. Натисни своя.",
+            bg: "Квадратни метри в областния град. Натисни своя.",
             en: "Square metres in each regional capital. Press yours.",
           },
           $lang
@@ -251,14 +251,6 @@
               <b>{size(row.value)}</b>
               {inOf(row)}.
               {t(standing(more, less), $lang, { more, less })}
-            {:else}
-              {t(
-                {
-                  bg: "Ще видиш за колко квадрата стигат парите там и къде стигат за повече.",
-                  en: "See how many you get there, and where you get more.",
-                },
-                $lang
-              )}
             {/if}
           </p>
         </div>
@@ -347,8 +339,8 @@
           <p>
             {t(
               {
-                bg: "Картинката е за {e} и е еднаква за всички. Твоята сума не се вижда на нея.",
-                en: "The picture is for {e} and is the same for everybody. Your own sum is not on it.",
+                bg: "Картинката е за {e}. Твоята сума не е на нея.",
+                en: "The picture is for {e}. Your own sum is not on it.",
               },
               $lang,
               { e: eur(picture.amount) }

@@ -138,7 +138,7 @@
     <div class="rr-t">
       <span class="l-bg">
         {payTyped ? "" : COPY.payIsExample.bg}
-        {@html t(COPY.homeReach, "bg", {
+        {@html t(payTyped ? COPY.homeReachTyped : COPY.homeReach, "bg", {
           s: fmt0(householdNet),
           c: fmt0(mortCapEur),
           p: fmt0(maxAffordPrice),
@@ -150,7 +150,7 @@
       </span>
       <span class="l-en">
         {payTyped ? "" : COPY.payIsExample.en}
-        {@html t(COPY.homeReach, "en", {
+        {@html t(payTyped ? COPY.homeReachTyped : COPY.homeReach, "en", {
           s: fmt0(householdNet),
           c: fmt0(mortCapEur),
           p: fmt0(maxAffordPrice),

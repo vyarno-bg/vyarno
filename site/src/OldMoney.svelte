@@ -202,8 +202,8 @@
     </span>
   </h1>
   <p class="lede">
-    <span class="l-bg">Напиши сума и година и виж на колко се равнява днес.</span>
-    <span class="l-en">Type a sum and a year and see what the same costs today.</span>
+    <span class="l-bg">Напиши сума и избери година.</span>
+    <span class="l-en">Type a sum and pick a year.</span>
     <!-- The other question the menu's word may have meant. -->
     <span class="onward"><a href={langHref("/", $lang)}>{t(COPY.omMine, $lang)}</a></span>
   </p>

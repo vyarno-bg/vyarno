@@ -297,10 +297,10 @@ test(
       0,
       () => 0,
       async ({ tiles, page }) => {
-        assert.match(tiles, /^0,0% инфлация за година/, `the headline has no tile: ${tiles}`);
+        assert.match(tiles, /^0,0% годишна инфлация/, `the headline has no tile: ${tiles}`);
         assert.match(tiles, /0,0% за година при „[^“]+“: нито една от 13-те групи не е поскъпнала/);
         const body = (await page.locator("body").innerText()).replace(/\s+/g, " ");
-        assert.match(body, /Инфлация[^.]{0,40}0,0%/, "the banner drops a rate of zero");
+        assert.match(body, /Годишна инфлация[^.]{0,40}0,0%/, "the banner drops a rate of zero");
         assert.ok(body.includes(COPY.pocketNoNeed.bg), "the page asks for a raise of 0,0%");
       }
     );
@@ -308,7 +308,7 @@ test(
       -0.3,
       (i) => -0.2 - i / 10,
       async ({ tiles, page, text }) => {
-        assert.match(tiles, /^\u22120,3% инфлация за година/, `a fall has no tile: ${tiles}`);
+        assert.match(tiles, /^\u22120,3% годишна инфлация/, `a fall has no tile: ${tiles}`);
         assert.match(tiles, /\u22120,2% за година при „[^“]+“, най-малко поевтиняване/);
         assert.match(await text(".r-big"), /^\u2212\d,\d%$/, "the answer loses its minus");
         const fig = page.locator(".strip .stat", { hasText: "поевтиняване" }).locator(".sv");
@@ -517,7 +517,7 @@ test("Eurostat's estimate is marked as one, on both surfaces", { skip }, async (
     await page.selectOption("#region-select", "sofiya");
     const banner = await page.locator(".data-strip-inner .off-fig").innerText();
     const card = await page
-      .locator(".strip .stat", { hasText: /инфлация за година|annual inflation/ })
+      .locator(".strip .stat", { hasText: /годишна инфлация|annual inflation/ })
       .first()
       .locator(".src")
       .innerText();

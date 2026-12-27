@@ -110,12 +110,12 @@
     inflation: {
       of: "of-prices",
       label: COPY.euFigInflation,
-      axis: { eur: COPY.euAxisInflation },
+      axis: { eur: COPY.euColRateYear },
       col: { eur: COPY.euColRateYear },
     },
     unemployment: {
       label: COPY.euFigUnemployment,
-      axis: { eur: COPY.euAxisUnemployment },
+      axis: { eur: COPY.euColLabour },
       col: { eur: COPY.euColLabour },
     },
     gdp_per_head: {
@@ -330,7 +330,7 @@
         {/if}
       {:else if r.key === "net_earnings"}
         В България човек със средна заплата и без деца взима <b>{v("bg")}</b> на ръка за цяла
-        година. Средно в ЕС са {eu("bg")}. Държавната администрация, училищата и болниците не са
+        година. Средно за ЕС са {eu("bg")}. Държавната администрация, училищата и болниците не са
         включени.
       {:else if r.key === "minimum_wage" && r.unit === "pps"}
         С минималната заплата в България се купува толкова, колкото {bgWith(euro(r.bg.value, "bg"))}
@@ -349,10 +349,10 @@
           {bgWith(fig(r, Math.abs(r.bg.value), "bg"))}
           <b>{fig(r, Math.abs(r.bg.value), "bg")}</b>.
         {/if}
-        Средно в ЕС: {eu("bg")}.
+        Средно за ЕС: {eu("bg")}.
       {:else if r.key === "unemployment"}
         През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората, които работят или търсят
-        работа. Средно в ЕС: {eu("bg")}.
+        работа. Средно за ЕС: {eu("bg")}.
       {:else}
         БВП на човек показва колко произвежда страната за година, разделено на всички хора в нея, а
         не колко взима всеки. С поправка за цените България има <b>{v("bg")}</b> от средното за ЕС.

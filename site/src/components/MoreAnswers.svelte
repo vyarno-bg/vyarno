@@ -187,10 +187,6 @@
       <span class="l-bg">{COPY.moreAnswersHead.bg}</span>
       <span class="l-en">{COPY.moreAnswersHead.en}</span>
     </h2>
-    <p>
-      <span class="l-bg">{COPY.moreAnswersLead.bg}</span>
-      <span class="l-en">{COPY.moreAnswersLead.en}</span>
-    </p>
   </div>
 
   <div class="m-more">

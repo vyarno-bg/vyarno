@@ -281,7 +281,7 @@ function europe({ euCompare = null }) {
       id: "europe",
       name: COPY.newEurope,
       value: both((lang) => unitText(ranking.eu.value, UNITS.share, lang)),
-      what: COPY.newEuropeWhat,
+      what: COPY.calFigYear,
       draws: COPY.newEuropeDraws,
       of: "prices",
       href: "/evropa/",

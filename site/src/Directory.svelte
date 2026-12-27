@@ -59,10 +59,6 @@
     <span class="l-bg">{COPY.dirH1.bg}</span>
     <span class="l-en">{COPY.dirH1.en}</span>
   </h1>
-  <p class="lede">
-    <span class="l-bg">{COPY.dirLede.bg}</span>
-    <span class="l-en">{COPY.dirLede.en}</span>
-  </p>
 
   {#each TABS as tab (tab.id)}
     <section aria-labelledby="g-{tab.id}">
@@ -140,7 +136,7 @@
   section {
     margin-top: 40px;
   }
-  .lede + section {
+  h1 + section {
     margin-top: 24px;
   }
   h2 {

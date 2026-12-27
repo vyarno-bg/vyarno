@@ -131,14 +131,13 @@
   </p>
 {:else if cost}
   {@const args = (l) => ({
-    s: fmt0(calc.householdNet),
-    p:
-      periodMonths(calc.salaryAnchorPeriod, l) +
-      (calc.salaryAnchorIsPreliminary ? t(COPY.srcPrelim, l) : ""),
+    gross: fmt0(calc.payLadderRows.anchorGross),
+    period: periodMonths(calc.salaryAnchorPeriod, l),
+    prelim: calc.salaryAnchorIsPreliminary ? t(COPY.srcPrelim, l) : "",
   })}
   <p class="src example">
-    <span class="l-bg">{t(COPY.costExample, "bg", args("bg"))}</span>
-    <span class="l-en">{t(COPY.costExample, "en", args("en"))}</span>
+    <span class="l-bg">{t(COPY.averageSrc, "bg", args("bg"))}</span>
+    <span class="l-en">{t(COPY.averageSrc, "en", args("en"))}</span>
   </p>
 {:else if calc.earnersDirty && calc.payBasis === "gross" && !calc.payroll}
   <p class="r-pay">

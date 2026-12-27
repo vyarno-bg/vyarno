@@ -353,7 +353,6 @@
     if (!open) return null;
     return both((l) =>
       t(COPY.howYearOpen, l, {
-        y: open.period,
         pct: percentSigned(open.value, 1, l),
         from: periodLong(open.from, l),
         to: periodLong(open.month, l),
@@ -788,21 +787,6 @@
           <WhenNext lang={$lang} />
         </p>
       {/if}
-      {#if years && years.peak.value >= 0.05}
-        <p>
-          <span class="l-bg">
-            От {years.from} г. насам цените скочиха най-много през {years.peak.period} г.: {bgWith(
-              abs1(years.peak.value)
-            )}
-            {abs1(years.peak.value)}%.
-          </span>
-          <span class="l-en">
-            The biggest jump in prices since {years.from} was in {years.peak.period}: {abs1(
-              years.peak.value
-            )}%.
-          </span>
-        </p>
-      {/if}
     </div>
 
     <div class="show">
@@ -1207,14 +1191,12 @@
       {#if ten}
         <p class="answer">
           <span class="l-bg">
-            Средната заплата е <b>{money(ten.average.gross)}</b> на месец преди данъци и осигуровки,
-            или
+            Средната заплата е <b>{money(ten.average.gross)}</b> бруто на месец, или
             {money(ten.average.net)} на ръка. Около половината хора взимат на ръка под
             <b>{money(ten.middleNet)}</b>.
           </span>
           <span class="l-en">
-            The average wage is <b>{money(ten.average.gross)}</b> a month before tax and
-            contributions, or
+            The average wage is <b>{money(ten.average.gross)}</b> gross a month, or
             {money(ten.average.net)} take-home. About half of people take home less than
             <b>{money(ten.middleNet)}</b>.
           </span>
@@ -1224,10 +1206,10 @@
              where one of those files did not arrive. -->
         <p class="answer">
           <span class="l-bg">
-            Средната заплата е <b>{money(first.wage.value)}</b> на месец преди данъци и осигуровки.
+            Средната заплата е <b>{money(first.wage.value)}</b> бруто на месец.
           </span>
           <span class="l-en">
-            The average wage is <b>{money(first.wage.value)}</b> a month before tax and contributions.
+            The average wage is <b>{money(first.wage.value)}</b> gross a month.
           </span>
         </p>
         <p class="src">
@@ -1241,14 +1223,14 @@
       {#if first.wage?.yearAgo}
         <p>
           <span class="l-bg">
-            Преди година средната беше {money(first.wage.yearAgo.value)} преди данъци и осигуровки{first
-              .wage.yearAgo.isPreliminary
+            Преди година беше {money(first.wage.yearAgo.value)} бруто{first.wage.yearAgo
+              .isPreliminary
               ? COPY.srcPrelim.bg
               : ""}.
           </span>
           <span class="l-en">
-            A year earlier the average was {money(first.wage.yearAgo.value)} before tax and contributions{first
-              .wage.yearAgo.isPreliminary
+            A year earlier it was {money(first.wage.yearAgo.value)} gross{first.wage.yearAgo
+              .isPreliminary
               ? COPY.srcPrelim.en
               : ""}.
           </span>
@@ -1573,12 +1555,10 @@
         </p>
         <p>
           <span class="l-bg">
-            Така е за заплати до {money(split.upTo)} бруто на месец. От парите над тази сума се взима
-            само данък.
+            Така е до {money(split.upTo)} бруто на месец. Над тях се взима само данък.
           </span>
           <span class="l-en">
-            That holds for pay up to {money(split.upTo)} gross a month. Only income tax comes out of the
-            money above it.
+            That holds up to {money(split.upTo)} gross a month. Above it only income tax is taken.
           </span>
         </p>
       {/if}
