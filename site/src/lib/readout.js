@@ -2,21 +2,22 @@
  * A chart that answers when touched: `use:readout` on a `.plot`.
  *
  * A `<title>` per mark is the browser's tooltip and nothing else, unreachable
- * by touch and by keyboard. This puts the point under the pointer, the finger
- * or the arrow keys into one line over the plot (period, value, unit) and
- * announces it, so the same figure reaches all three.
+ * by touch and by keyboard. This finds the point under the pointer, the finger
+ * or the arrow keys, so the same figure reaches all three.
  *
- * **Nothing here is in the served HTML, and nothing has to be.** The box is
- * made at mount and drawn over the plot rather than in the flow, so the page
- * does not move when it arrives (`verify_render_layout.mjs` §"moves under the reader");
- * every figure it can show is already text in the numbers table under the
- * chart, which is what a crawler and a reader without script get.
+ * **Where it is said is one of two places.** A series says it in the line over
+ * its plot, which `Plot.svelte` draws in the page and hands `show`. A ranking
+ * and the two pay curves on `/how/` hand `text`, and get a box over the plot:
+ * a line that stands far from the row a finger is on is not read with it.
  *
- * The text comes from the caller as `text(i)`, which is where the period is
- * written the way the page writes it and the value in its own unit. The index
- * is `pick()` below, the same arithmetic `plot.js` places the marks with, or
- * `nearest()` over the places a chart with its own scale passes, so a readout
- * cannot name a point the pointer is not over.
+ * The box is made at mount and drawn over the plot rather than in the flow, so
+ * the page does not move when it arrives (`verify_render_layout.mjs` §"moves
+ * under the reader"); every figure it can show is already text in the numbers
+ * table under the chart.
+ *
+ * The index is `pick()` below, the same arithmetic `plot.js` places the marks
+ * with, or `nearest()` over the places a chart with its own scale passes, so a
+ * readout cannot name a point the pointer is not over.
  */
 
 /**
@@ -90,33 +91,72 @@ export function bandsOf(places) {
 let made = 0;
 
 /**
+ * The box over the plot, for a chart with no line of its own: under the row a
+ * ranking is read at, and on the point's own rule elsewhere.
+ */
+function boxOver(node, pane) {
+  const box = document.createElement("p");
+  box.className = "readout";
+  box.setAttribute("aria-live", "polite");
+  const rule = document.createElement("span");
+  rule.className = "readout-rule";
+  rule.setAttribute("aria-hidden", "true");
+  box.hidden = rule.hidden = true;
+  node.append(rule, box);
+  return {
+    put(text, at, n, frac, kind) {
+      box.textContent = text;
+      box.hidden = false;
+      rule.hidden = kind === "row";
+      // Placed in the plot's own box, measured now: the gutter is `auto`, so the
+      // pane's left edge moves with the widest tick.
+      const p = pane.getBoundingClientRect();
+      const o = node.getBoundingClientRect();
+      const w = box.offsetWidth;
+      // Clamped inside the plot, so a point at either edge does not push the
+      // box off a phone's screen.
+      const inside = (x) => `${Math.min(Math.max(0, x), Math.max(0, o.width - w))}px`;
+      if (kind === "row") {
+        box.style.top = `${p.top - o.top + (at + 1) * (p.height / n) + 2}px`;
+        box.style.left = inside(p.left - o.left);
+        return;
+      }
+      const x = p.left - o.left + frac * p.width;
+      rule.style.left = `${x}px`;
+      rule.style.top = `${p.top - o.top}px`;
+      rule.style.height = `${p.height}px`;
+      box.style.left = inside(x - w / 2);
+    },
+    clear() {
+      box.hidden = rule.hidden = true;
+    },
+    remove() {
+      box.remove();
+      rule.remove();
+    },
+  };
+}
+
+/**
  * The action.
  *
- * A ranking's rows are read down the box, the box sits under the row, and
- * focus opens on `start`, the row the page is about, where a series opens on
- * its newest point.
+ * `start` is the point the arrows step from, the newest one unless it is given:
+ * on a ranking the row the page is about, which focus opens the box on.
  *
  * @param {HTMLElement} node  the `.plot`; its `svg.pane` is what is touched
- * @param {{n: number, text: (i: number) => string, kind?: "line"|"column"|"row",
- *          hint?: string, start?: number, places?: number[]}} params
- *   `places`, for a series placed by its own scale: see `nearest`.
+ * @param {{n: number, show?: (i: number) => void, text?: (i: number) => string,
+ *          kind?: "line"|"column"|"row", hint?: string, start?: number,
+ *          places?: number[]}} params
+ *   `show` takes the point read, and -1 when the reader lets go; `text` says it
+ *   in a box instead. `places`, for a chart with its own scale: see `nearest`.
  */
 export function readout(node, params) {
-  let { n, text, kind = "line", hint = "", start = -1, places = null } = params ?? {};
+  let { n, show: tell, text, kind = "line", hint = "", start = -1, places = null } = params ?? {};
   const indexAt = (frac) => (places ? nearest(frac, places) : pick(frac, n, kind));
   const placeAt = (i) => (places ? places[i] : placeOf(i, n, kind));
   const pane = node.querySelector("svg.pane");
   if (!pane) return {};
-
-  const box = document.createElement("p");
-  box.className = "readout";
-  box.setAttribute("aria-live", "polite");
-  box.hidden = true;
-  const rule = document.createElement("span");
-  rule.className = "readout-rule";
-  rule.setAttribute("aria-hidden", "true");
-  rule.hidden = true;
-  node.append(rule, box);
+  const box = tell ? null : boxOver(node, pane);
 
   // The pane is the stop, because its name already describes the whole chart;
   // the hint, read after the name, says the arrows read it point by point.
@@ -133,6 +173,8 @@ export function readout(node, params) {
 
   let at = -1;
   let pinned = false;
+  /** What was read before the finger now on the glass came down. */
+  let before = { at: -1, pinned: false };
 
   const marks = () => pane.querySelectorAll(kind === "line" ? ".plot-hit" : ".plot-bar");
   const opening = () => (start >= 0 && start < n ? start : n - 1);
@@ -140,37 +182,15 @@ export function readout(node, params) {
   function show(i) {
     if (!(n > 0)) return hide();
     at = Math.min(n - 1, Math.max(0, i));
-    box.textContent = text(at);
-    box.hidden = false;
-    rule.hidden = false;
-    // Placed in the plot's own box, measured now: the gutter is `auto`, so the
-    // pane's left edge moves with the widest tick.
-    const p = pane.getBoundingClientRect();
-    const o = node.getBoundingClientRect();
-    const w = box.offsetWidth;
-    if (kind === "row") {
-      // Under the row, from the box's left edge; the bar itself is the mark,
-      // so no rule is drawn through it.
-      const slot = p.height / n;
-      rule.hidden = true;
-      box.style.top = `${p.top - o.top + (at + 1) * slot + 2}px`;
-      box.style.left = `${Math.min(Math.max(0, p.left - o.left), Math.max(0, o.width - w))}px`;
-    } else {
-      const x = p.left - o.left + placeAt(at) * p.width;
-      rule.style.left = `${x}px`;
-      rule.style.top = `${p.top - o.top}px`;
-      rule.style.height = `${p.height}px`;
-      // Clamped inside the plot, so a point at either edge does not push the
-      // box off a phone's screen.
-      box.style.left = `${Math.min(Math.max(0, x - w / 2), Math.max(0, o.width - w))}px`;
-    }
+    if (box) box.put(text(at), at, n, placeAt(at), kind);
+    else tell(at);
     marks().forEach((m, j) => m.classList.toggle("is-read", j === at));
   }
 
   function hide() {
     at = -1;
-    box.hidden = true;
-    rule.hidden = true;
+    if (box) box.clear();
+    else tell(-1);
     marks().forEach((m) => m.classList.remove("is-read"));
   }
 
@@ -185,8 +205,17 @@ export function readout(node, params) {
   };
   // A tap pins the point, so a finger lifting off the glass leaves it read.
   const onDown = (e) => {
+    before = { at, pinned };
     pinned = true;
     show(indexAt(fracOf(e)));
+  };
+  // The browser took the finger to scroll the page, so the reader was passing
+  // over the chart and asked it nothing: the line says what it said before.
+  const onCancel = () => {
+    if (box) return;
+    pinned = before.pinned;
+    if (before.at < 0) hide();
+    else show(before.at);
   };
   const onLeave = (e) => {
     if (e.pointerType === "mouse" && document.activeElement !== pane) hide();
@@ -205,9 +234,9 @@ export function readout(node, params) {
     else return;
     e.preventDefault();
   };
-  // Focus opens on the newest point, which is the one every page quotes.
+  // The box opens on focus; a line is already saying the point it rests on.
   const onFocus = () => {
-    if (at < 0) show(opening());
+    if (box && at < 0) show(opening());
   };
   const onBlur = () => {
     pinned = false;
@@ -221,30 +250,28 @@ export function readout(node, params) {
     }
   };
 
-  pane.addEventListener("pointermove", onMove);
-  pane.addEventListener("pointerdown", onDown);
-  pane.addEventListener("pointerleave", onLeave);
-  pane.addEventListener("keydown", onKey);
-  pane.addEventListener("focus", onFocus);
-  pane.addEventListener("blur", onBlur);
+  const heard = {
+    pointermove: onMove,
+    pointerdown: onDown,
+    pointercancel: onCancel,
+    pointerleave: onLeave,
+    keydown: onKey,
+    focus: onFocus,
+    blur: onBlur,
+  };
+  for (const [name, on] of Object.entries(heard)) pane.addEventListener(name, on);
   document.addEventListener("pointerdown", onOutside);
 
   return {
     update(next) {
-      ({ n, text, kind = "line", hint = "", start = -1, places = null } = next ?? {});
+      ({ n, show: tell, text, kind = "line", hint = "", start = -1, places = null } = next ?? {});
       said.textContent = hint;
       if (at >= 0) show(Math.min(at, n - 1));
     },
     destroy() {
-      pane.removeEventListener("pointermove", onMove);
-      pane.removeEventListener("pointerdown", onDown);
-      pane.removeEventListener("pointerleave", onLeave);
-      pane.removeEventListener("keydown", onKey);
-      pane.removeEventListener("focus", onFocus);
-      pane.removeEventListener("blur", onBlur);
+      for (const [name, on] of Object.entries(heard)) pane.removeEventListener(name, on);
       document.removeEventListener("pointerdown", onOutside);
-      box.remove();
-      rule.remove();
+      box?.remove();
       said.remove();
     },
   };

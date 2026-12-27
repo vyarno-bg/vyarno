@@ -48,6 +48,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import LimitsNote from "./lib/LimitsNote.svelte";
+  import Plot from "./lib/Plot.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead, lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
@@ -69,6 +70,7 @@
     creditRenegotiation,
     creditSavings,
   } from "./lib/view/credit.js";
+  import { readingAt, restsAt } from "./lib/view/reading.js";
   import {
     bgWith,
     dateLong,
@@ -98,7 +100,6 @@
     tickAt,
     yearTicks,
   } from "./lib/plot.js";
-  import { readout } from "./lib/readout.js";
   import { typing } from "./lib/typing.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
@@ -326,30 +327,33 @@
   // millions so nothing is lost by rounding the label a reader scans.
   const bn = (m, digits = 1) => number(m / 1000, digits, $lang);
 
-  /**
-   * What `use:readout` says at point `i` of a chart: the month, then each line
-   * named and its figure at that month, matched by period rather than by
-   * position, so a series that starts later is never read a month out.
-   * `series: null` is the points' own value.
-   */
-  const readAt = (points, lines, kind = "line") => ({
-    n: points.length,
-    kind,
-    hint: t(COPY.readoutHint, $lang),
-    text: (i) => {
-      const p = points[i];
-      if (!p) return "";
-      const figures = lines.map(([key, series, fmtv]) => {
-        const v =
-          series === null ? p.value : series?.points.find((q) => q.period === p.period)?.value;
-        const figure = Number.isFinite(v) ? fmtv(v) : "—";
-        return key ? `${t(key, $lang)} ${figure}` : figure;
-      });
-      return [periodLong(p.period, $lang), ...figures].join(" · ");
-    },
+  /** A line of a chart as the line over it reads it: its points, name and stroke. */
+  const lineOf = (series, key = null, cls = "") => ({
+    points: series?.points ?? [],
+    name: key ? t(key, $lang) : "",
+    cls,
   });
+  const readAt =
+    (lines, axis, show, more = {}) =>
+    (i) =>
+      readingAt(i, { lines, axis, show, lang: $lang, ...more });
   const pct2 = (v) => `${number(v, 2, $lang)}%`;
-  const eurM = (v) => `${integer(v, $lang)} ${t(COPY.crdStockUnit, $lang)}`;
+  /** The company rate less the home one, in the month a reader is on. */
+  const gapAt = (period) => {
+    const gap = spread?.gap.points.find((p) => p.period === period)?.value;
+    return Number.isFinite(gap)
+      ? t(COPY.crdGapRead, $lang, { v: number(Math.abs(gap), 2, $lang) })
+      : null;
+  };
+  const inBn = (v) => t(COPY.crdBn, $lang, { x: bn(v) });
+  /** One year of the loan's payments, as the line over their chart says it. */
+  const splitRead = (y) => ({
+    when: t(COPY.crdYearN, $lang, { y: y.year }),
+    values: [
+      { name: t(COPY.crdKeyInterest, $lang), cls: "interest", text: euro(y.interest, $lang, 0) },
+      { name: t(COPY.crdKeyPrincipal, $lang), cls: "principal", text: euro(y.principal, $lang, 0) },
+    ],
+  });
 
   const PRODUCT_LABEL = {
     card: COPY.crdPCard,
@@ -908,15 +912,7 @@
                 <span class="l-en">How much of each year's payments goes on interest</span>
               </h3>
               <figure class="chart split-fig">
-                <div
-                  class="plot"
-                  use:readout={{
-                    n,
-                    kind: "column",
-                    hint: t(COPY.readoutHint, $lang),
-                    text: (i) => splitYear(loan.years[i]),
-                  }}
-                >
+                <Plot {n} kind="column" start={0} read={(i) => splitRead(loan.years[i])}>
                   {@render yAxis(
                     yearAxis.values.map((v) => ({
                       at: tickAt(v, yearAxis),
@@ -982,11 +978,7 @@
                       </span>
                     {/each}
                   </div>
-                </div>
-                <figcaption>
-                  <span class="key i">{t(COPY.crdKeyInterest, $lang)}</span>
-                  <span class="key p">{t(COPY.crdKeyPrincipal, $lang)}</span>
-                </figcaption>
+                </Plot>
               </figure>
             </div>
           </div>
@@ -1100,7 +1092,7 @@
               })}
             </p>
             <figure class="chart">
-              <div class="plot" use:readout={readAt(line.points, [[null, null, pct2]])}>
+              <Plot n={line.points.length} read={readAt([lineOf(line)], axis, pct2)}>
                 {@render yAxis(
                   axis.values.map((v) => ({
                     at: tickAt(v, axis),
@@ -1154,7 +1146,7 @@
                   {/each}
                 </svg>
                 {@render xYears(xTicks(line))}
-              </div>
+              </Plot>
             </figure>
             <p class="src">
               <a href={stockHistory.sourceUrl} rel="noopener">
@@ -1487,6 +1479,11 @@
           {@const mortgageLine = productHistory.series.mortgage}
           {@const months = productHistory.longest.points}
           {@const n = months.length}
+          {@const lines = [
+            lineOf(card, COPY.crdKeyCard),
+            lineOf(consumer, COPY.crdKeyConsumerLoan, "second"),
+            lineOf(mortgageLine, COPY.crdKeyMortgage, "floor"),
+          ]}
           {@const upTo = (line) =>
             pct2(line.latest.value) +
             (line.to === productHistory.longest.to ? "" : ` (${periodLong(line.to, $lang)})`)}
@@ -1496,13 +1493,10 @@
               <span class="l-en">The rate on a new agreement, month by month</span>
             </p>
             <figure class="chart">
-              <div
-                class="plot"
-                use:readout={readAt(months, [
-                  [COPY.crdKeyCard, card, pct2],
-                  [COPY.crdKeyConsumerLoan, consumer, pct2],
-                  [COPY.crdKeyMortgage, mortgageLine, pct2],
-                ])}
+              <Plot
+                {n}
+                start={restsAt(lines, months)}
+                read={readAt(lines, axis, pct2, { over: months })}
               >
                 {@render yAxis(
                   axis.values.map((v) => ({
@@ -1579,12 +1573,7 @@
                   {/each}
                 </svg>
                 {@render xYears(xTicks(productHistory.longest))}
-              </div>
-              <figcaption>
-                <span class="key">{t(COPY.crdKeyCard, $lang)}</span>
-                <span class="key consumer">{t(COPY.crdKeyConsumerLoan, $lang)}</span>
-                <span class="key floor">{t(COPY.crdKeyMortgage, $lang)}</span>
-              </figcaption>
+              </Plot>
             </figure>
             <p class="src">
               <a href={productHistory.sourceUrl} rel="noopener">
@@ -1721,14 +1710,17 @@
               {@render foldHead(CHART_AND)}
               {#if stock.total?.points.length > 1}
                 {@const axis = niceTicks(0, stock.total.max, 4)}
+                {@const lines = [
+                  lineOf(stock.total, COPY.crdKeyTotal, "total"),
+                  lineOf(stock.housing, COPY.crdKeyHousing),
+                  lineOf(stock.consumer, COPY.crdKeyConsumer, "second"),
+                ]}
                 <figure class="chart">
-                  <div
-                    class="plot"
-                    use:readout={readAt(stock.total.points, [
-                      [COPY.crdKeyTotal, null, eurM],
-                      [COPY.crdKeyHousing, stock.housing, eurM],
-                      [COPY.crdKeyConsumer, stock.consumer, eurM],
-                    ])}
+                  <p class="ctitle">{t(COPY.crdTitleOwed, $lang)}</p>
+                  <Plot
+                    n={stock.total.points.length}
+                    start={restsAt(lines)}
+                    read={readAt(lines, axis, inBn)}
                   >
                     {@render yAxis(
                       axis.values.map((v) => ({
@@ -1792,20 +1784,13 @@
                           height={CH_TALL}
                         >
                           <title>
-                            {periodLong(p.period, $lang)}: {integer(p.value, $lang)}
-                            {t(COPY.crdStockUnit, $lang)}
+                            {periodLong(p.period, $lang)}: {inBn(p.value)}
                           </title>
                         </rect>
                       {/each}
                     </svg>
                     {@render xYears(xTicks(stock.total))}
-                  </div>
-                  <figcaption>
-                    <span class="key total">{t(COPY.crdKeyTotal, $lang)}</span>
-                    <span class="key housing">{t(COPY.crdKeyHousing, $lang)}</span>
-                    <span class="key consumer">{t(COPY.crdKeyConsumer, $lang)}</span>
-                    <span>{t(COPY.crdAxisBn, $lang)}</span>
-                  </figcaption>
+                  </Plot>
                 </figure>
               {/if}
 
@@ -1940,13 +1925,16 @@
               </div>
               {#if held.deposits?.points.length > 1 && held.loans?.points.length > 1}
                 {@const axis = niceTicks(0, savings.scaleMax, 4)}
+                {@const lines = [
+                  lineOf(held.deposits, COPY.crdKeyHeld),
+                  lineOf(held.loans, COPY.crdKeyOwedBsi, "second"),
+                ]}
                 <figure class="chart">
-                  <div
-                    class="plot"
-                    use:readout={readAt(held.deposits.points, [
-                      [COPY.crdKeyHeld, null, eurM],
-                      [COPY.crdKeyOwedBsi, held.loans, eurM],
-                    ])}
+                  <p class="ctitle">{t(COPY.crdTitleHeld, $lang)}</p>
+                  <Plot
+                    n={held.deposits.points.length}
+                    start={restsAt(lines)}
+                    read={readAt(lines, axis, inBn)}
                   >
                     {@render yAxis(
                       axis.values.map((v) => ({
@@ -2010,22 +1998,16 @@
                           height={CH_H}
                         >
                           <title>
-                            {periodLong(p.period, $lang)}: {integer(p.value, $lang)} / {integer(
-                              held.loans.points[i]?.value,
-                              $lang
-                            )}
-                            {t(COPY.crdStockUnit, $lang)}
+                            {periodLong(p.period, $lang)}: {[p, held.loans.points[i]]
+                              .filter(Boolean)
+                              .map((point) => inBn(point.value))
+                              .join(" / ")}
                           </title>
                         </rect>
                       {/each}
                     </svg>
                     {@render xYears(xTicks(held.deposits))}
-                  </div>
-                  <figcaption>
-                    <span class="key">{t(COPY.crdKeyHeld, $lang)}</span>
-                    <span class="key consumer">{t(COPY.crdKeyOwedBsi, $lang)}</span>
-                    <span>{t(COPY.crdAxisBn, $lang)}</span>
-                  </figcaption>
+                  </Plot>
                 </figure>
               {/if}
               <div class="read-body">
@@ -2120,13 +2102,17 @@
                 spread.home.sourceUrl
               )}
               <figure class="chart">
-                <div
-                  class="plot"
-                  use:readout={readAt(spread.gap.points, [
-                    [COPY.crdKeyBusiness, business, pct2],
-                    [COPY.crdKeyHomeBuyer, home, pct2],
-                    [null, null, (v) => `${signed(v, 2, $lang)} ${t(COPY.rankPp, $lang)}`],
-                  ])}
+                <Plot
+                  n={spread.gap.points.length}
+                  read={readAt(
+                    [
+                      lineOf(home, COPY.crdKeyHomeBuyer),
+                      lineOf(business, COPY.crdKeyBusiness, "second"),
+                    ],
+                    axis,
+                    pct2,
+                    { over: spread.gap.points, aside: gapAt }
+                  )}
                 >
                   {@render yAxis(
                     axis.values.map((v) => ({
@@ -2195,11 +2181,7 @@
                     {/each}
                   </svg>
                   {@render xYears(xTicks(home))}
-                </div>
-                <figcaption>
-                  <span class="key">{t(COPY.crdKeyHomeBuyer, $lang)}</span>
-                  <span class="key consumer">{t(COPY.crdKeyBusiness, $lang)}</span>
-                </figcaption>
+                </Plot>
               </figure>
               <div class="read-body">
                 <!-- WHY they can come apart, never which is dearer today: the
@@ -2286,13 +2268,15 @@
                   Math.max(arrears.series.corporations.max, arrears.series.households.max),
                   4
                 )}
+                {@const lines = [
+                  lineOf(arrears.series.households, COPY.crdKeyHouseholds),
+                  lineOf(arrears.series.corporations, COPY.crdKeyFirms, "second"),
+                ]}
                 <figure class="chart">
-                  <div
-                    class="plot"
-                    use:readout={readAt(arrears.series.households.points, [
-                      [COPY.crdKeyHouseholds, null, pct2],
-                      [COPY.crdKeyFirms, arrears.series.corporations, pct2],
-                    ])}
+                  <Plot
+                    n={arrears.series.households.points.length}
+                    start={restsAt(lines)}
+                    read={readAt(lines, axis, pct2)}
                   >
                     {@render yAxis(
                       axis.values.map((v) => ({
@@ -2355,11 +2339,7 @@
                       {/each}
                     </svg>
                     {@render xYears(xTicks(arrears.series.households))}
-                  </div>
-                  <figcaption>
-                    <span class="key housing">{t(COPY.crdKeyHouseholds, $lang)}</span>
-                    <span class="key consumer">{t(COPY.crdKeyFirms, $lang)}</span>
-                  </figcaption>
+                  </Plot>
                 </figure>
               {/if}
               <div class="read-body">
@@ -2568,55 +2548,33 @@
      the quiet one — a third saturated stroke would make the picture a contest
      between three series when the reading is housing against consumer, with
      their sum behind it. */
-  :global(.plot-line.total) {
-    stroke: var(--ink-2);
-    stroke-width: 1;
-    stroke-dasharray: none;
+  :global(:is(.plot-line, .plot-last, .dot, .stroke).total) {
+    --mark: var(--ink-2);
     opacity: 0.55;
+  }
+  :global(.plot-line.total) {
+    stroke-width: 1;
   }
   /* The third line on the price chart. The neutral ink at full strength and
      undashed, so it is told from the dashed second line by pattern rather than
      by weight — and `.total` may not serve, because it fades to 55% on the
      argument that a sum behind two components is context. This line is one of
      the three being compared. */
+  :global(:is(.plot-line, .plot-last, .dot, .stroke).floor) {
+    --mark: var(--ink-2);
+  }
   :global(.plot-line.floor) {
-    stroke: var(--ink-2);
     stroke-width: 1.5;
   }
-  /* The end markers for the two lines that are not `--real` or `--series-2`.
-     Each takes the stroke of its own line, or the mark at the end of a series
-     names a colour the series is not drawn in. */
-  :global(.plot-last.total) {
-    fill: var(--ink-2);
-    opacity: 0.55;
+  /* A part of a column is named by a block of it. */
+  :global(.stroke:is(.interest, .principal)) {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    vertical-align: -1px;
   }
-  :global(.plot-last.floor) {
-    fill: var(--ink-2);
-  }
-  /* The legend. Each key carries the stroke of the line it names, drawn as a
-     short rule before the word rather than a swatch, so the mark in the caption
-     is the same mark as in the plot. */
-  .chart figcaption .key::before {
-    content: "";
-    display: inline-block;
-    width: 14px;
-    height: 0;
-    margin-right: 5px;
-    vertical-align: 0.22em;
-    border-top: 2px solid var(--real);
-  }
-  .chart figcaption .key.consumer::before {
-    height: 2px;
-    border-top: 0;
-    background: var(--key-second);
-  }
-  .chart figcaption .key.total::before {
-    border-top-width: 1px;
-    border-top-color: var(--ink-2);
-    opacity: 0.55;
-  }
-  .chart figcaption .key.floor::before {
-    border-top-color: var(--ink-2);
+  :global(.stroke.interest) {
+    --mark: var(--series-2);
   }
   /* The four rows and the sentence stand abreast, which a measure has no room for. */
   #fixation .read {
@@ -2878,21 +2836,6 @@
   }
   .split-fig {
     margin-top: 14px;
-  }
-  .chart.split-fig figcaption .key::before {
-    width: 10px;
-    height: 10px;
-    border-top: 0;
-    border-radius: 2px;
-    vertical-align: -1px;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
-  }
-  .chart.split-fig figcaption .key.i::before {
-    background: var(--series-2);
-  }
-  .chart.split-fig figcaption .key.p::before {
-    background: var(--real);
   }
 
   /* The share of pay on one scale with both lines on it: this site's above the

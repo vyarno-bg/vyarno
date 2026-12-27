@@ -224,12 +224,15 @@ export function newestHousing(houseMarket, nsiHousing) {
               ...[soldChange?.source_url, paidChange?.source_url].filter(Boolean),
             ],
           },
-    price_index: withCarried(
-      index,
-      carriedPast(index, priceChange),
-      CARRIED_STEPS.index,
-      priceChange?.source_url
-    ),
+    price_index: index && {
+      ...withCarried(
+        index,
+        carriedPast(index, priceChange),
+        CARRIED_STEPS.index,
+        priceChange?.source_url
+      ),
+      announced: priceChange,
+    },
   };
 }
 
@@ -730,13 +733,16 @@ function field(series, name) {
  * and a percentage — the shape that number sits in is the argument, and thirty-
  * seven quarters of it are already in the payload. What comes back is the data;
  * the geometry is the component's, the way `systemWedgeLadder` feeds the tax
- * wedge.
+ * wedge. `moves` is the change over a year НСИ print for each quarter.
  *
  * @param {object|null} houseMarket
  */
 export function marketVolumeSeries(houseMarket) {
   const block = houseMarket?.deals ?? null;
-  return sourcedSeries(field(block?.series_by_period, "total"), block);
+  return {
+    ...sourcedSeries(field(block?.series_by_period, "total"), block),
+    moves: field(block?.announced?.series_by_period, "total"),
+  };
 }
 
 /**
@@ -768,6 +774,12 @@ export function marketPriceIndexSeries(houseMarket, purchase = "total") {
     }),
     // Eurostat's own letters on their own points, for the quarters they flagged.
     flags: flagsFor(block?.status_by_period, purchase),
+    // The change over a year as its publisher prints it, Eurostat's as far as
+    // they have got: 286 € over 256 € is a tenth off the +11,8% НСИ announce.
+    moves: {
+      ...field(block?.announced?.series_by_period, purchase),
+      ...field(block?.annual_rate_pct, purchase),
+    },
     // **The base year travels with the series, and it is never written down.**
     // Every sentence that makes the index readable names it — «×1 = колкото
     // през 2015 г.» — and Eurostat rebase: `I25_Q` is the same measurement
@@ -1078,8 +1090,9 @@ export function marketRent(hicpCategories) {
  *
  * Prices are a quarter's and rents a month's, on one scale of months. `grid`
  * puts a quarter at the middle one of its three, and `byMonth` answers for each
- * of the three, so a finger on August reads the quarter August is in. The two
- * end where their publishers do: rents are out months ahead.
+ * of the three, so a finger on August reads the quarter August is in, its dot
+ * on the line at `drawn`. The two end where their publishers do: rents are out
+ * months ahead.
  *
  * @param {object|null} hicpCategories
  * @param {ReturnType<typeof marketPriceIndexSeries>} homes
@@ -1109,8 +1122,15 @@ export function marketRentSeries(hicpCategories, homes) {
             ...homes,
             ...plotSeries(Object.fromEntries(quarters)),
             grid: { n: (rents.points.length + 2) / 3, offset: first / 3 },
-            byMonth: quarters.flatMap(([quarter, value]) =>
-              [0, 1, 2].map((i) => ({ period: monthOf(quarter, i), value }))
+            byMonth: quarters.flatMap(([quarter, value], q) =>
+              [0, 1, 2].map((i) => {
+                const toward = i === 1 ? value : quarters[q + i - 1]?.[1];
+                return {
+                  period: monthOf(quarter, i),
+                  value,
+                  drawn: toward === undefined ? null : value + (toward - value) / 3,
+                };
+              })
             ),
           },
   };

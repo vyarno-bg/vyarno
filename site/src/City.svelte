@@ -58,7 +58,8 @@
     periodMonths,
   } from "./lib/format.js";
   import { columnW, columnX, niceTicks, plotY, tickAt, yearTicks } from "./lib/plot.js";
-  import { readout } from "./lib/readout.js";
+  import Plot from "./lib/Plot.svelte";
+  import { readingAt } from "./lib/view/reading.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
 
@@ -152,10 +153,9 @@
       };
     })
   );
-  const readYear = (i) => {
-    const p = series.points[i];
-    return p ? `${p.period} · ${eur(p.value)}` : "";
-  };
+  /** A year's price alone: a change is said only where `history.move` may be. */
+  const readYear = (i) =>
+    readingAt(i, { lines: [series], axis, show: eur, lang: $lang, aside: null });
   /** The asking price against last year's, in euro and in words. */
   const moved = $derived(
     history?.move
@@ -679,14 +679,14 @@
                 { n: s.count }
               )}
             </figcaption>
-            <div
-              class="plot"
-              use:readout={{
-                n: s.rows.length,
-                text: (i) => (s.rows[i] ? `${nameOf(s.rows[i])} · ${eur(s.rows[i].eurPerM2)}` : ""),
-                kind: "column",
-                hint: t(COPY.readoutHint, $lang),
-              }}
+            <Plot
+              n={s.rows.length}
+              kind="column"
+              start={s.rows.findIndex((row) => row.code === code)}
+              read={(i) => ({
+                when: nameOf(s.rows[i]),
+                values: [{ text: eur(s.rows[i].eurPerM2) }],
+              })}
             >
               <svg
                 class="pane"
@@ -712,7 +712,7 @@
                   />
                 {/each}
               </svg>
-            </div>
+            </Plot>
             <p class="ends">
               <span>{nameOf(s.dearest)}</span><span>{nameOf(s.cheapest)}</span>
             </p>
@@ -828,15 +828,7 @@
                 { w: where }
               )}
             </figcaption>
-            <div
-              class="plot"
-              use:readout={{
-                n: series.points.length,
-                text: readYear,
-                kind: "column",
-                hint: t(COPY.readoutHint, $lang),
-              }}
-            >
+            <Plot n={series.points.length} kind="column" read={readYear}>
               <div class="yaxis" aria-hidden="true">
                 {#each axis.values as v (v)}
                   <span class="plot-tick" style="top:{tickAt(v, axis).toFixed(2)}%">
@@ -895,7 +887,7 @@
                   </span>
                 {/each}
               </div>
-            </div>
+            </Plot>
           </figure>
         {:else}
           {@render yearsTable()}
@@ -1468,7 +1460,7 @@
   .rank {
     margin-top: 18px;
   }
-  .rank .plot {
+  .rank :global(.plot) {
     grid-template-columns: 0 minmax(0, 1fr);
     column-gap: 0;
   }

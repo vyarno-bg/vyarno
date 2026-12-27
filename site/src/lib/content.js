@@ -1306,8 +1306,6 @@ export const COPY = {
     bg: "С толкова се е променила месечната ти сметка за всяка група. Събрани, правят сумата горе, с евро-две разлика от закръглянето.",
     en: "This is how much your monthly bill for each group has changed. Added up, they make the sum above, give or take a euro or two of rounding.",
   },
-  // `/credit/`'s chart readout: two rates apart, and never a per cent of one.
-  rankPp: { bg: "пункта разлика", en: "points apart" },
   rankUnit: { bg: "€ на месец", en: "€ a month" },
   // The row's working, on one line of a phone. {s} less {b} is the figure beside
   // the name, and {r} arrives with its sign and its per cent.
@@ -2617,6 +2615,9 @@ export const COPY = {
   // Read after a chart's own name, to a keyboard that has just landed on it
   // (`readout.js`). The name says what the chart shows; this says how to read
   // one point of it.
+  // Over a plot (`lib/Plot.svelte`), after the period and the figure.
+  readYearAgo: { bg: "година по-рано {v}", en: "a year earlier {v}" },
+  readYearMove: { bg: "{p} за година", en: "{p} in a year" },
   readoutHint: {
     bg: "Със стрелките наляво и надясно минаваш по точките на графиката.",
     en: "The left and right arrow keys read the chart point by point.",
@@ -3915,9 +3916,15 @@ export const COPY = {
   crdKeyHousing: { bg: "жилищни", en: "home loans" },
   crdKeyConsumer: { bg: "потребителски", en: "consumer" },
   crdKeyTotal: { bg: "общо", en: "all of it" },
-  crdStockUnit: { bg: "млн. евро", en: "million euro" },
-  // The unit of a chart whose axis is in billions and says only «10, 20».
-  crdAxisBn: { bg: "в млрд. €", en: "in billions of euros" },
+  // Over the two charts whose axis is in billions and says only «10, 20».
+  crdTitleOwed: {
+    bg: "Кредитите на домакинствата, в млрд. €",
+    en: "Household loans, in billions of euros",
+  },
+  crdTitleHeld: {
+    bg: "Парите на домакинствата в банките и кредитите им, в млрд. €",
+    en: "Households' money in the bank and their loans, in billions of euros",
+  },
   // What is owed at the rate beside it, a second publisher's figure. For a card
   // it is only what interest runs on; the overdraft is less the cards БНБ
   // report inside it, because the ЕЦБ's rate does not cover them.
@@ -4040,6 +4047,11 @@ export const COPY = {
   },
   crdKeyBusiness: { bg: "фирма", en: "company" },
   crdKeyHomeBuyer: { bg: "жилище", en: "home" },
+  /** Beside the two rates in the line over their chart. */
+  crdGapRead: {
+    bg: "разлика {v} процентни пункта",
+    en: "{v} percentage points apart",
+  },
 
   // THE SALARY PAGE, `/salary/` (`src/Salary.svelte`)
   // The entries carry `__PAYROLL_YEAR__` where this carries {year}: the build

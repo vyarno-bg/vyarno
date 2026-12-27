@@ -13,11 +13,12 @@
   import { COPY, t } from "./lib/content.js";
   import { integer } from "./lib/format.js";
   import { columnW, columnX, plotY, tickAt } from "./lib/plot.js";
-  import { placeOf, readout } from "./lib/readout.js";
+  import Plot from "./lib/Plot.svelte";
+  import { placeOf } from "./lib/readout.js";
   import { lang, langHref, notCounted, setNotCounted } from "./lib/stores.js";
   import {
     clockInSofia,
-    columnSays,
+    columnRead,
     dayInFigures,
     dayInWords,
     outOf100,
@@ -125,14 +126,12 @@
         <div class="show">
           <h2 id="days">{@render say(COPY.visitsChartH)}</h2>
           <figure class="chart">
-            <div
-              class="plot"
-              use:readout={{
-                n: view.drawn.length,
-                kind: "column",
-                text: (i) => columnSays(view.drawn[i], $lang),
-                hint: t(COPY.readoutHint, $lang),
-              }}
+            <!-- It rests on the last whole day: today's column is still growing. -->
+            <Plot
+              n={view.drawn.length}
+              kind="column"
+              start={view.drawn.findIndex((day) => day.day === view.last.day)}
+              read={(i) => columnRead(view.drawn[i], $lang)}
             >
               <div class="yaxis" aria-hidden="true">
                 {#each view.axis.values as v (v)}
@@ -180,7 +179,7 @@
                   </span>
                 {/each}
               </div>
-            </div>
+            </Plot>
             <figcaption>
               <span class="key running">{@render say(COPY.visitsKeyToday)}</span>
               {#if view.hasShort}

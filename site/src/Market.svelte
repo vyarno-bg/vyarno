@@ -38,6 +38,8 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import { bankOf } from "./lib/view/lending.js";
+  import { forPeriod } from "./lib/view/calendar.js";
+  import { breaksIn, readingAt, restsAt, yearMove } from "./lib/view/reading.js";
   import {
     marketVolume,
     marketAverageDeal,
@@ -101,7 +103,7 @@
     pathParts,
     spreadLabels,
   } from "./lib/plot.js";
-  import { readout } from "./lib/readout.js";
+  import Plot from "./lib/Plot.svelte";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
@@ -162,7 +164,7 @@
    * The same period for a slot that is NOT a bilingual pair — a chart's
    * accessible name, a readout, which are one language each.
    */
-  const at = (p) => periodLong(p, $lang);
+  const at = (p) => periodMonths(p, $lang);
 
   /** A signed percentage, from the one implementation the whole site shares. */
   const pct = (x) => percentSigned(x, 1, $lang);
@@ -565,33 +567,30 @@
   };
 
   /**
-   * What the readout says over a chart (`readout.js`): the period the way this
-   * page writes it, then each line's figure at that period, named by the key
-   * under the chart when there is more than one. Matched on the period, for the
-   * reason `rowsOf` gives.
+   * What the line over a chart says at one of its points (`lib/Plot.svelte`).
+   * A series whose publisher prints its change over a year says theirs, and a
+   * quarter of ours is marked hollow, as the end of its line is.
    */
-  const readAt =
-    (series, extra, fmtv, keys = null) =>
-    (i) => {
-      const p = series.points[i];
-      if (!p) return "";
-      const values = [
-        p.value,
-        ...extra.map((e) => e.points.find((q) => q.period === p.period)?.value),
-      ];
-      const figures = values.map((v, j) => {
-        const figure = Number.isFinite(v) ? fmtv(v) : "—";
-        return keys ? `${t(keys[j], $lang)} ${figure}` : figure;
-      });
-      return [at(p.period), ...figures].join(" · ");
-    };
-  /** The action's parameters for one chart; `kind` is how its marks are placed. */
-  const reads = (series, text, kind = "line") => ({
-    n: series.points.length,
-    text,
-    kind,
-    hint: t(COPY.readoutHint, $lang),
-  });
+  const readable = (lines) =>
+    lines.map(({ series, key, cls }) => ({
+      points: series.byMonth ?? series.points,
+      name: lines.length > 1 ? t(key, $lang) : "",
+      cls,
+      breaks: breaksIn(series.flags),
+      hollow: (period) => isCarried(series, period),
+    }));
+  const readAt = (lines, axis, show) => (i) =>
+    readingAt(i, {
+      lines: readable(lines),
+      axis,
+      show,
+      lang: $lang,
+      aside: lines[0].series.moves
+        ? (period) => yearMove(lines[0].series.moves[period], $lang)
+        : undefined,
+    });
+  /** The same figures in a mark's own `<title>`, which a pointer rests on. */
+  const titleOf = ({ values }) => values.map((v) => `${v.name ?? ""} ${v.text}`.trim()).join(", ");
 
   /**
    * The sections, as the row of links under the sentence, in the page's order.
@@ -1139,16 +1138,15 @@
   A line chart: the first of `lines` is the one it is about, the others are
   what it is read against, all on one scale.
 
-  EVERY MARK CARRIES A `<title>` for a pointer, `use:readout` gives the same
-  point to a finger and to the arrow keys, and the series is a table in the
+  EVERY MARK CARRIES A `<title>` for a pointer, the line over the plot says the
+  same point to a finger and to the arrow keys, and the series is a table in the
   section's disclosure, which is the WCAG text alternative. The scale comes from
   `plotSeries`, which clamps its own minimum at or below zero: nothing here can
   crop an axis because nothing here is handed a floor.
 
   `title` says what is measured and in what, over the plot, because an axis of
   bare numbers says neither. `named` writes each line's name where it ends, and
-  `side` draws for a desk's column of words, with fewer years marked. Where the
-  ends have no room, the key under the plot names the lines with their figures.
+  `side` draws for a desk's column of words, with fewer years marked.
 -->
 {#snippet lineChart({
   title,
@@ -1163,32 +1161,27 @@
   side = false,
 })}
   {@const main = lines[0].series}
-  {@const others = lines.slice(1)}
-  <figure class="chart" class:named class:side>
+  {@const broken = breaksIn(main.flags)}
+  {@const ours = lines.find((l) => l.series.carried)?.series.carried}
+  <figure class="chart" class:side>
     <p class="ctitle">{@render both(title)}</p>
-    <div
-      class="plot labelled"
-      use:readout={reads(
-        main,
-        readAt(
-          main,
-          others.map((l) => ({ points: l.series.byMonth ?? l.series.points })),
-          show,
-          lines.map((l) => l.key)
-        )
-      )}
+    <Plot
+      n={main.points.length}
+      start={restsAt(readable(lines))}
+      read={readAt(lines, axis, show)}
+      class="labelled"
     >
       {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: v ? tick(v) : "0" })))}
       <svg class="pane" viewBox="0 0 {CH_W} {h}" role="img" aria-label={aria}>
         {@render furniture(main, axis, base, h, side ? 4 : undefined)}
         <!-- A quarter the publisher marked as a break in their own series: the
              line either side of it is not one continuous measurement. -->
-        {#each Object.entries(main.flags ?? {}).filter( ([, f]) => f.includes("b") ) as [period] (period)}
+        {#each broken as period (period)}
           {@const i = main.points.findIndex((p) => p.period === period)}
           {#if i >= 0}
             {@const x = lineX(i, main.points.length)}
             <line class="plot-break" x1={x} y1="0" x2={x} y2={h}>
-              <title>{period}: {t(COPY.mktFlagB, $lang)}</title>
+              <title>{at(period)}: {t(COPY.mktFlagB, $lang)}</title>
             </line>
           {/if}
         {/each}
@@ -1216,7 +1209,7 @@
         {#each main.points as p, i (p.period)}
           {@const n = main.points.length}
           <rect class="plot-hit" x={hitX(i, n, CH_W)} y="0" width={hitW(n, CH_W)} height={h}>
-            <title>{p.period}: {show(p.value)}</title>
+            <title>{at(p.period)}: {show(p.value)}</title>
           </rect>
         {/each}
         <line class="plot-axis" x1="0" y1={yOf(0, axis, h)} x2={CH_W} y2={yOf(0, axis, h)} />
@@ -1230,19 +1223,13 @@
         {/each}
       </div>
       {@render xYears(xTicks(main, side ? 4 : undefined))}
-    </div>
-    <figcaption>
-      {#each lines.length > 1 ? lines : [] as l, i (i)}
-        <span class="key line {['one', 'two', 'three'][l.cls?.includes('third') ? 2 : i]}">
-          {@render both(l.key)}
-          <b class="now">{tick(l.series.points.at(-1).value)}</b>
-        </span>
-      {/each}
-      {#if Object.values(main.flags ?? {}).some((f) => f.includes("b"))}
-        <span class="key brk">{@render both(COPY.mktKeyBreak)}</span>
-      {/if}
-      {@render carriedKey(lines.find((l) => l.series.carried)?.series.carried, "dot")}
-    </figcaption>
+    </Plot>
+    {#if broken.length || ours}
+      <figcaption>
+        {#if broken.length}<span class="key brk">{@render both(COPY.mktKeyBreak)}</span>{/if}
+        {@render carriedKey(ours, "dot")}
+      </figcaption>
+    {/if}
   </figure>
 {/snippet}
 
@@ -1260,8 +1247,9 @@
 
      `sofar` splits each column at how far the newest one has got, by period:
      that much of it is drawn solid and the rest tinted, so a year still running
-     stands beside the same months of the others. `said` reads both out. The
-     solid part is no `.plot-bar`: `readout.js` counts those, one a period. -->
+     stands beside the same months of the others. `said` is a reading of its
+     own, which says both. The solid part is no `.plot-bar`: `readout.js` counts
+     those, one a period. -->
 {#snippet barChart({
   title,
   series,
@@ -1272,13 +1260,14 @@
   key = null,
   sofar = null,
   keys = [],
-  said = readAt(series, [], show),
+  said = null,
 })}
   {@const axis = niceTicks(series.min, series.max, 4)}
   {@const n = series.points.length}
+  {@const read = said ?? readAt([{ series }], axis, show)}
   <figure class="chart">
     <p class="ctitle">{@render both(title)}</p>
-    <div class="plot" use:readout={reads(series, said, "column")}>
+    <Plot {n} kind="column" {read}>
       {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: v ? tick(v) : "0" })))}
       <svg class="pane" viewBox="0 0 {CH_W} {CH_H}" role="img" aria-label={aria}>
         {@render furniture(series, axis, null, CH_H)}
@@ -1291,7 +1280,7 @@
             width={colW(n)}
             height={Math.max(0.8, Math.abs(yOf(p.value, axis) - yOf(0, axis)))}
           >
-            <title>{sofar ? said(i).replace(" · ", ": ") : `${p.period}: ${show(p.value)}`}</title>
+            <title>{at(p.period)}: {titleOf(read(i))}</title>
           </rect>
           {#if sofar?.[p.period] > 0}
             <rect
@@ -1307,7 +1296,7 @@
         <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
       </svg>
       {@render xYears(xTicks(series))}
-    </div>
+    </Plot>
     {#if key || keys.length || series.carried}
       <figcaption>
         {#each keys as k (k.cls)}<span class="key {k.cls}">{@render both(k.label)}</span>{/each}
@@ -2834,18 +2823,19 @@
             said: running
               ? (i) => {
                   const { period, value } = drawn.points[i];
-                  const whole = period === running.year ? null : value;
-                  return [
-                    at(period),
-                    ...(whole === null
-                      ? []
-                      : [`${t(COPY.mktWholeYear, $lang)} ${permitsK(whole)}`]),
-                    ...(running.byYear[period] == null
-                      ? []
-                      : [`${t(part, $lang)} ${permitsK(running.byYear[period])}`]),
-                  ].join(" · ");
+                  const sofar = running.byYear[period];
+                  return {
+                    when: forPeriod(period, $lang),
+                    values: [
+                      {
+                        name: t(COPY.mktWholeYear, $lang),
+                        v: period === running.year ? null : value,
+                      },
+                      { name: t(part, $lang), v: sofar },
+                    ].flatMap(({ name, v }) => (v == null ? [] : [{ name, text: permitsK(v) }])),
+                  };
                 }
-              : undefined,
+              : null,
             keys: running
               ? [
                   { cls: "part", label: part },
@@ -4238,7 +4228,6 @@
     vector-effect: non-scaling-stroke;
   }
 
-  /* A key's swatch is painted as its line is drawn: colour and dash both. */
   .key::before {
     content: "";
     display: inline-block;
@@ -4246,26 +4235,6 @@
     height: 3px;
     margin-right: 5px;
     vertical-align: middle;
-  }
-  .key.one::before {
-    background: var(--real);
-  }
-  .key.two::before {
-    background: var(--key-second);
-  }
-  /* The third line is context for the two above it, so it and its key take the
-     quiet ink and a dot pattern they do not use. */
-  .key.three::before {
-    background: repeating-linear-gradient(90deg, var(--muted) 0 1.5px, transparent 1.5px 5px);
-  }
-  /* The width it was drawn at whatever the box scaled to: in a phone's plot, or a
-     desk's column of words, two units would be a hairline. */
-  .plot-line {
-    vector-effect: non-scaling-stroke;
-  }
-  .plot-line.third {
-    stroke: var(--muted);
-    stroke-dasharray: 1.5 3.5;
   }
   /* The box is drawn at half its size on a phone and in a desk's column of
      words, and a dot has to be a dot in both. */

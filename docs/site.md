@@ -181,6 +181,7 @@ site/
 │   ├── verify_view_oldmoney.mjs   # which readings answer for which year, and what is sent
 │   ├── verify_view_releases.mjs   # each payload's page, figure, next period and window
 │   ├── verify_view_board.mjs      # /kalendar/'s cards: the publisher's cells, ending on the newest
+│   ├── verify_view_reading.mjs    # the line over a chart: the period, the year before, across no break
 │   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks new or late and says
 │   ├── verify_view_visits.mjs     # what /posetiteli/ may say of a day, and of a missing one
 │   ├── verify_view_feed.mjs       # the feed: dated by payloads, stable ids, absolute links
@@ -275,8 +276,8 @@ site/
         ├── bulgaria.js   # the 28 области as SVG paths, generated
         ├── map.js        # …the towns and labels over them, and the way an
         │                 # arrow key goes from one to the next
-        ├── readout.js    # a chart's point under the pointer, a finger or
-        │                 # the arrow keys, in one line over the plot
+        ├── readout.js    # which point of a chart the pointer, a finger or
+        │                 # an arrow key is on
         ├── sort.js       # the order a table's rows are shown in, under a
         │                 # column-head button
         ├── reuse.js      # a figure as a CSV and a citation, and whose
@@ -312,6 +313,7 @@ site/
         │   ├── board.js      # /kalendar/'s cards: a new figure and the picture it is read in
         │   ├── releases.js   # …and its rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
+        │   ├── reading.js    # what the line over a chart says at one of its points
         │   ├── visits.js     # what the counter's answer may be printed as
         │   └── feed.js       # …and what a feed reader is told about each release
         ├── city-path.js  # which addresses are a city's page
@@ -363,6 +365,7 @@ site/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
+        ├── Plot.svelte        # a plot and the line over it that reads one point
         ├── SeriesChart.svelte  # one figure's run of readings: those cards, and pay on /salary/
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
@@ -789,18 +792,37 @@ wages or inflation, which is the line between the two files.
 helpers that cannot produce a wrong number on their own; axis labels are digits
 a reader reads and `niceTicks` decides them. Tested by `verify_plot.mjs`.
 
-**A chart reads out the point under the pointer.** `readout.js` is a Svelte
-action on a `.plot`: a pointer, a tap or the arrow keys on the focused plot put
-that point's period and figure in one line over it. It picks the point with the
-same arithmetic this module places the marks with (`pick`, `placeOf`, held to it
-by `verify_plot.mjs`), and nothing it draws is in the served HTML: every figure
-it can show is already a row of the numbers table under the chart. A `row`
-chart, `/evropa/`'s rankings, is read down rather than across, and focus opens
-on the row the page is about (`start`) rather than the newest. A chart on its
-own scale, the two pay curves sampled in euros, passes each point's place
-(`places`) and is read by `nearest`, with hit bands from `bandsOf`; on `/how/`
-those two take a `read` hint and a numbers table, and the calculator, which
-prints no table under them, passes none.
+**A chart answers a pointer, a finger and the arrow keys.** `readout.js` is a
+Svelte action on a `.plot` that finds the point being asked for, with the same
+arithmetic this module places the marks with (`pick`, `placeOf`, held to it by
+`verify_plot.mjs`). A finger drawn across a plot walks along its points and one
+drawn up or down it scrolls the page (`chart.css`'s `touch-action`).
+
+- **A series is read in the line over its plot.** `Plot.svelte` draws it between
+  the title and the plot, in the served page too, so it says the newest point to
+  a reader with no script: the period, the value, the year before. A page gives
+  it `n`, `read(i)` and the plot's parts as children:
+
+  ```svelte
+  <Plot n={points.length} read={(i) => readingAt(i, { lines, axis, show, lang: $lang })}>
+    …the axis, the svg.pane, the years…
+  </Plot>
+  ```
+
+  `view/reading.js#readingAt` writes the reading, with a name and a stroke for
+  each of several lines, which is the only key they have. Every part keeps room
+  for its longest text, so the line never changes height
+  (`verify_render_layout.mjs` §"reading a chart moves nothing"), and a screen
+  reader hears it only when the reader moves it.
+
+- **A ranking is read in a box over it**, under the row the finger is on, since a
+  line at the top of 27 rows is not read with the tenth. `/evropa/`'s rows are
+  read down rather than across, focus opens on the row the page is about
+  (`start`), and nothing of the box is in the served HTML: every figure in it is a
+  row of the table under the chart. The two pay curves sampled in euros keep the
+  box too, pass each point's place (`places`) and are read by `nearest`, with hit
+  bands from `bandsOf`; on `/how/` those two take a `read` hint and a numbers
+  table, and the calculator, which prints no table under them, passes none.
 
 **Every function takes its box**, because `/market/` draws plots of three
 heights: the long comparisons tall, a rate that barely moves low. `Market.svelte`
@@ -862,6 +884,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `board.js`     | Which new figures get a card on `/kalendar/`, and what is each read against?                     | `verify_view_board.mjs`     |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?          | `verify_view_releases.mjs`  |
 | `calendar.js`  | What is newest on `/kalendar/`, what comes next, and how is each said on the reader's day?       | `verify_view_calendar.mjs`  |
+| `reading.js`   | What does the line over a chart say at a point, and what was it a year before?                   | `verify_view_reading.mjs`   |
 | `visits.js`    | Which day is the big number, which days are drawn, and what may an incomplete one not claim?     | `verify_view_visits.mjs`    |
 | `feed.js`      | What does a feed reader get told about each payload's latest release?                            | `verify_view_feed.mjs`      |
 
@@ -889,7 +912,9 @@ draws, `releases.js` reads those, `board.js` and `nav.js`, and nothing reads
 `releases.js`. `lending.js` reads none and is read where the payloads are
 (`data.js`, `read-payloads.mjs`), so every module is handed the same newest
 month of a loan's rate. `calendar.js` reads none of them, because it is the one
-`/kalendar/` ships and they are what it leaves at build time. `feed.js`
+`/kalendar/` ships and they are what it leaves at build time. `reading.js` reads
+it for how a period is written, and `country.js` and `board.js` read `reading.js`
+for the year before and the breaks. `feed.js`
 reads `calendar.js` and `share.js`, and only the build reads it. **A
 cycle appearing here is the split telling you two subjects are one**, and the
 fix is to move the shared thing into whichever subject the tests already treat

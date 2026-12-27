@@ -27,6 +27,7 @@ import { euGeo, euRanking } from "./europe.js";
 import { bankOf } from "./lending.js";
 import { marketHeadlinePrice, nsiHousingPreliminary } from "./market.js";
 import { MOVER_MIN_WEIGHT_PCT, ofHundred, priceList, sortedRows } from "./prices.js";
+import { breaksIn } from "./reading.js";
 import { payIsPreliminary, regionNames } from "./region.js";
 
 const both = (fill) => ({ bg: fill("bg"), en: fill("en") });
@@ -263,6 +264,9 @@ const loan = (id, name, href, block) =>
     href,
     unit: UNITS.rate,
     points: pointsOf(block?.series_by_period),
+    // Lev loans to the last month before the euro and euro ones since, so a year
+    // across that month is no comparison.
+    breaks: block?.splice ? [block.splice.first_month_after] : [],
     from: { who: bankOf(block?.source), href: ecbPage(block?.source_url) },
   });
 
@@ -281,6 +285,7 @@ const jobless = ({ unemployment = null }) => [
     href: "/how/#work",
     unit: UNITS.share,
     points: pointsOf(unemployment?.series_by_period),
+    breaks: breaksIn(unemployment?.status_by_period),
     from: { who: COPY.navWhoEurostat, href: unemployment?.source_url },
   }),
 ];

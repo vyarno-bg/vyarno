@@ -112,11 +112,15 @@ These are decisions rather than defaults.
   column of HTML rather than a `<text>` at the line's end, for the reason the
   tick labels do: inside an SVG scaled to the viewport an 11px label reaches a
   phone at 6.2px. The column is opt-in (`.plot.labelled`) so a single-series
-  plot gives up no width to it, and it closes below 760px, where the key under
-  the figure names the lines and prints their newest figures (`.key .now`).
-  `.chart.named` writes each line's name at its end as well, and the key goes.
-  Two lines that end close together have their labels moved apart
-  (`plot.js#spreadLabels`).
+  plot gives up no width to it, and it closes below 760px, where the line over
+  the plot has the names and the figures. Two lines that end close together have
+  their labels moved apart (`plot.js#spreadLabels`).
+- **The line over a plot is its key.** `.reads` names every line of a chart beside
+  a `.stroke` of its own colour and dash, with its figure at the point being read,
+  so a key under the plot is left only for what is not a line: a break, the year
+  still running, the columns a tint marks. A line's colour and dash are set once,
+  on its class (`--mark`, `--dash`), for the line, the mark on its newest point,
+  the dot on the point being read and the stroke beside its name.
 - **A dashed outline or a hollow point is the newest period, drawn before its
   usual source has it**: a quarter carried forward from НСИ's change on
   `/market/`, the year still running on `/how/`. A chart that waited for the

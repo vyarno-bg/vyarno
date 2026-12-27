@@ -1368,9 +1368,9 @@ same shape and comparing rows is the only reason to put a chart in a column.
 Every chart is also published as a table inside a `<details>`. That is the WCAG
 text alternative, the only way to read one quarter off a line running back two
 decades, and what makes the page quotable. A pointer, a finger or the arrow keys
-read one point off the plot itself (`readout.js`), but a screen reader is served
-by the table. A `<details>` is a disclosure and not an input, so the rule that
-this page takes nothing from the reader is untouched.
+put one point in the line over the plot (`Plot.svelte`), and a screen reader goes
+through every row by the table. A `<details>` is a disclosure and not an input,
+so the rule that this page takes nothing from the reader is untouched.
 
 ### The unoccupied share of the dwelling stock
 

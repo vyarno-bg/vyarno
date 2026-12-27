@@ -1239,6 +1239,12 @@ test("rents and homes share a scale of months, from the year both are 100 in", (
     const said = beside.byMonth.filter((p) => p.value === value).map((p) => p.period);
     assert.ok(months.slice(at - 1, at + 2).every((month) => said.includes(month)));
   }
+  // Between two quarters the dot of a month walks the straight line drawn there,
+  // and past either end there is no line for it to stand on.
+  const dots = beside.byMonth.map((p) => p.drawn);
+  assert.deepEqual([dots.at(0), dots.at(-1)], [null, null]);
+  const steps = dots.slice(1, 5).map((dot, i) => dots[i + 2] - dot);
+  assert.ok(near(steps[0], steps[1], 1e-9) && near(steps[1], steps[2], 1e-9), `${steps}`);
 });
 
 test("the homes line is left out where it would not share the rents' scale", () => {
