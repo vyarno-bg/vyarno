@@ -83,7 +83,7 @@ landing page, whose `rowspan`/`colspan` headers roll forward every quarter.
 
 `region_salary.json` carries the envelope, both `source_url`s, `dataset`,
 `ref_period` (the latest quarter EVERY област carries), `unit` `eur_per_month`,
-`is_preliminary`, `disclaimer`, and per област: `code`, `en_name`, `bg_name`,
+`is_preliminary`, `preliminary_years`, `disclaimer`, and per област: `code`, `en_name`, `bg_name`,
 `value_eur` and `series_by_period` back to 2020-Q1.
 
 - **`code` is имот.bg's slug wherever there is one**, so 27 of the 28 are a name
@@ -92,12 +92,15 @@ landing page, whose `rowspan`/`colspan` headers roll forward every quarter.
 - **An област is not a city, and the `disclaimer` says so**: the €/m² beside this
   wage on the page IS a city's, and София-столица is the one place the two
   coincide.
-- **`is_preliminary` is the star on the sheet title**, and it is a field rather
-  than a sentence in `notes`. НСИ mark a whole year provisional until they
-  finalise it, so their newest quarter carries it for about a year. It has to
-  move together with `sector_salary.json`'s: the two are one publisher's two cuts
-  of one release, and marking one without the other leaves a reader unable to
-  tell the two claims are the same claim.
+- **`preliminary_years` is every year whose sheet title НСИ star**, and
+  `is_preliminary` says whether the newest quarter's year is one of them. НСИ
+  leave a year open for longer than it lasts: read 2026-12-27, both workbooks in
+  both languages star 2024, 2025 and 2026 («*предварителни данни») and nothing
+  before. So a page that prints pay a year earlier marks it by its own year
+  (`view/region.js#payIsPreliminary`). A star in one edition alone counts, and
+  `validate.py#validate_preliminary_years` refuses a list that is not the last
+  years of the file. `sector_salary.json` carries the same two fields off its own
+  titles.
 
 ## `Labour_1.1.2.1_EUR_EN.xlsx` + `_EUR.xlsx` — gross wage by economic activity
 
@@ -132,7 +135,7 @@ value count.
 
 `sector_salary.json` carries the envelope, `dataset`, `source_url_bg` beside
 `source_url` so a verify link lands on the edition the label came from,
-`ref_period`, `unit`, `is_preliminary`, and per activity `en_name`, `bg_name`,
+`ref_period`, `unit`, `is_preliminary`, `preliminary_years`, and per activity `en_name`, `bg_name`,
 `value_eur` and `series_by_period`. Gate 8 in `validate.py` fails the publish if
 a headline stops being the published cell.
 

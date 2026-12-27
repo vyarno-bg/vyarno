@@ -304,6 +304,23 @@ def _latest_published_quarter(quarters: dict[str, float]) -> str | None:
     return max(quarters) if quarters else None
 
 
+def _preliminary_years(*editions: dict[str, Any]) -> list[str]:
+    """The years НСИ still star, in either edition, oldest first.
+
+    Every one of them and not the newest quarter's alone: in December 2026 the
+    star stood on 2024 and 2025 too, and a figure of theirs shown without it
+    reads as one НСИ have finished with.
+    """
+    return sorted(
+        {
+            period[:4]
+            for edition in editions
+            for period, starred in edition["prelim_by_period"].items()
+            if starred
+        }
+    )
+
+
 def _get_xlsx(url: str, timeout: float = 30.0) -> bytes:
     """Single GET with sane defaults. Raises on non-2xx."""
     with httpx.Client(timeout=timeout, follow_redirects=True, headers=HEADERS) as client:
@@ -397,7 +414,8 @@ def fetch_region_salaries_eu(
     Returns:
         {
             "ref_period": "YYYY-Qn",        # latest quarter EVERY област carries
-            "is_preliminary": bool,
+            "is_preliminary": bool,         # whether НСИ star that quarter's year
+            "preliminary_years": ["YYYY"],  # every year they star
             "regions": [
                 {"code": str, "en_name": str, "bg_name": str,
                  "value_eur": float, "series_by_period": {"YYYY-Qn": float, ...}},
@@ -467,9 +485,11 @@ def fetch_region_salaries_eu(
             f"rows were read against the wrong labels."
         )
 
+    preliminary_years = _preliminary_years(en, bg)
     return {
         "ref_period": ref_period,
-        "is_preliminary": en["prelim_by_period"].get(ref_period, False),
+        "is_preliminary": ref_period[:4] in preliminary_years,
+        "preliminary_years": preliminary_years,
         "regions": regions,
     }
 
@@ -625,7 +645,8 @@ def fetch_sector_salary_eu(
     Returns:
         {
             "ref_period": "YYYY-Qn",        # latest quarter EVERY sector carries
-            "is_preliminary": bool,
+            "is_preliminary": bool,         # whether НСИ star that quarter's year
+            "preliminary_years": ["YYYY"],  # every year they star
             "sectors": [
                 {"en_name": str, "bg_name": str, "value_eur": float,
                  "series_by_period": {"YYYY-Qn": float, ...}},
@@ -707,9 +728,11 @@ def fetch_sector_salary_eu(
             f"the wrong rows."
         )
 
+    preliminary_years = _preliminary_years(en, bg)
     return {
         "ref_period": ref_period,
-        "is_preliminary": en["prelim_by_period"].get(ref_period, False),
+        "is_preliminary": ref_period[:4] in preliminary_years,
+        "preliminary_years": preliminary_years,
         "sectors": sectors,
     }
 

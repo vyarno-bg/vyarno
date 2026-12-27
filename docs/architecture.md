@@ -119,7 +119,8 @@ payload carries most of the frame; a composite one carries it one level down.
 `is_preliminary` is the newest of these and the one to copy from: it is `null`
 where a publisher draws no such distinction, which is a different claim from
 `false`. Only НСИ mark a release provisional, so it is a boolean only on theirs
-and `null` everywhere else.
+and `null` everywhere else. It answers for `ref_period` alone; the two wage files
+carry `preliminary_years` beside it, for the older quarters a page prints.
 
 | File | Carries |
 |---|---|

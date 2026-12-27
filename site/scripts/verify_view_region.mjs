@@ -19,6 +19,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  openPayYears,
+  payIsPreliminary,
   regionQuarter,
   regionOptions,
   regionDisplayName,
@@ -54,6 +56,19 @@ function oneRegion(series, { headline = null, isPreliminary = undefined } = {}) 
     regions: [{ ...row, series_by_period: series }],
   };
 }
+
+test("pay is marked by the year it is in, and only the years asked about are named", () => {
+  const payload = { preliminary_years: ["2024", "2025", "2026"] };
+  assert.equal(payIsPreliminary(payload, "2025-Q3"), true);
+  assert.equal(payIsPreliminary(payload, 2024), true);
+  assert.equal(payIsPreliminary(payload, "2023-Q3"), false);
+  assert.equal(payIsPreliminary({ preliminary_years: [] }, "2026-Q3"), false);
+  assert.equal(payIsPreliminary(null, "2026-Q3"), false);
+  assert.deepEqual(openPayYears(payload, ["2026-Q1", "2025-Q4", "2025-Q3", "2020-Q1"]), [
+    "2025",
+    "2026",
+  ]);
+});
 
 test("the picker offers every област, sorted in the reader's own language", () => {
   // The one new control on the page, and nothing else decides what is in it.

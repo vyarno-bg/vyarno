@@ -434,6 +434,12 @@ nothing here rounds.
 names. Do not widen the band — every failure it is written for puts the parse on
 a column that is not a wage.
 
+`validate_preliminary_years` stands beside it, and beside the regional gate: the
+years НСИ star have to be the last years of the file, and `is_preliminary` has to
+be the newest one's. A missed star prints a figure НСИ may still correct as a
+settled one, with every figure in the file right. The weekly audit reads the
+stars again off the Bulgarian workbook (`audit.py#nsi_open_years`).
+
 ## Gate 9 — unemployment (`--source unemployment`)
 
 `validate.py#validate_unemployment`. Two properties, and only the second is

@@ -1041,6 +1041,7 @@ def _wages(
             row["series_by_period"],
             lambda t, line=row["bg_name"]: table.at(t, line=line),
             newest="wages",
+            flags={t: "p" for t in row["series_by_period"] if t[:4] in p["preliminary_years"]},
         )
         book.ours(
             f"{path}.{named(row)}.value_eur",

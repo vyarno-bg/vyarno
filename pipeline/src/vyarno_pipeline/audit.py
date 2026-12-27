@@ -173,6 +173,16 @@ def read_nsi(sheets: dict[str, list[list[Any]]]) -> dict[tuple[str, str], float]
     return out
 
 
+def nsi_open_years(sheets: dict[str, list[list[Any]]]) -> set[str]:
+    """The years a wage workbook calls preliminary: a star closes that sheet's title."""
+    return {
+        name.strip()[:4]
+        for name, rows in sheets.items()
+        if re.match(r"\s*\d{4}(?!\s*-)", name)
+        and any(str(cell).rstrip().endswith("*") for row in rows[:4] for cell in row)
+    }
+
+
 def _nsi_quarters_of_years(rows: list[list[Any]]) -> dict[tuple[str, str], float]:
     """The block under one heading a year, or nothing: a wage sheet has a single year's.
 
@@ -356,11 +366,13 @@ def _ask(table: Table, wanted: Iterable[Cell]) -> Answer:
     if _is_book(table):
         _pace(_host(table.dataset))
         body, stamp = _get(table.dataset)
+        sheets = sheets_of(body, _publisher(table))
         read = read_bnb if table.dataset.startswith(BNB_FILES) else read_nsi
-        lines = read(sheets_of(body, _publisher(table)))
+        lines = {((("line", line),), when): v for (line, when), v in read(sheets).items()}
         if not lines:
             raise Unreadable(f"{_file(table)}: no line in it this can read")
-        return Answer({((("line", line),), when): v for (line, when), v in lines.items()}, stamp)
+        still_open = nsi_open_years(sheets)
+        return Answer(lines, stamp, {at: "p" for at in lines if at[1][:4] in still_open})
     return decode_eurostat(json.loads(_get(eurostat_url(table))[0]), table)
 
 

@@ -34,6 +34,23 @@
 export const SOFIA_CITY_CODE = "sofiya";
 
 /**
+ * Whether НСИ still call the pay of `period` preliminary, by the year it is in.
+ * Every period and not the newest alone: pay a year earlier is as open as this
+ * year's until they close it, and it is printed beside it.
+ *
+ * @param {{preliminary_years?: string[]}|null|undefined} payload either wage file
+ * @param {string|null|undefined} period "YYYY" or "YYYY-Qn"
+ */
+export const payIsPreliminary = (payload, period) =>
+  (payload?.preliminary_years ?? []).includes(String(period ?? "").slice(0, 4));
+
+/** The four-digit years of `periods` НСИ may still correct, oldest first. */
+export const openPayYears = (payload, periods) =>
+  [...new Set(periods.map((period) => String(period).slice(0, 4)))]
+    .filter((year) => payIsPreliminary(payload, year))
+    .sort();
+
+/**
  * The four states an област's €/m² can be in, and they are four claims.
  *
  * - `priced`  — `city_price.json` carries a row for it.

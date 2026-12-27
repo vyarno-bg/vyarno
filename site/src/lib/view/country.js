@@ -30,7 +30,7 @@ import {
 } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
 import { SECTOR_TOTAL_KEY } from "./payroll.js";
-import { cityRow, regionQuarter } from "./region.js";
+import { cityRow, payIsPreliminary, regionQuarter } from "./region.js";
 
 /**
  * The COUNTRY's average gross wage: НСИ's all-activities «Общо» row, selected
@@ -722,7 +722,11 @@ export function countryFirstScreen({
         ? {
             ...wage,
             yearAgo: Number.isFinite(wageBefore)
-              ? { value: wageBefore, refPeriod: yearBefore(wage.refPeriod) }
+              ? {
+                  value: wageBefore,
+                  refPeriod: yearBefore(wage.refPeriod),
+                  isPreliminary: payIsPreliminary(sectorSalary, yearBefore(wage.refPeriod)),
+                }
               : null,
           }
         : null,

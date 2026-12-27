@@ -878,6 +878,10 @@ test("each answer reads its own payload's field", () => {
   const before = `${Number(year) - 1}-${quarter}`;
   assert.equal(first.wage.yearAgo.refPeriod, before);
   assert.equal(first.wage.yearAgo.value, total.series_by_period[before]);
+  assert.equal(
+    first.wage.yearAgo.isPreliminary,
+    FIRST.sectorSalary.preliminary_years.includes(before.slice(0, 4))
+  );
   assert.equal(first.wage.isPreliminary, Boolean(FIRST.sectorSalary.is_preliminary));
 
   const u = FIRST.unemployment;

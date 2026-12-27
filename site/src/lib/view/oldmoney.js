@@ -17,7 +17,7 @@ import { COPY, t } from "../content.js";
 import { isoDay } from "../payloads.js";
 import { cityIn } from "./city.js";
 import { nationalQuarter, nationalRow } from "./country.js";
-import { SOFIA_CITY_CODE } from "./region.js";
+import { payIsPreliminary, SOFIA_CITY_CODE } from "./region.js";
 import { SHARE_ORIGIN } from "./share.js";
 
 /** The round sum the picture, the example and the share card are worked for. */
@@ -121,7 +121,8 @@ export function payThenAndNow(euCompare, sectorSalary, year) {
   const quarter = `${year}-${latest.refPeriod.slice(5)}`;
   const cell = nationalRow(sectorSalary)?.series_by_period?.[quarter];
   if (positive(cell)) {
-    return { then: { ...now, eur: cell, period: quarter, preliminary: false }, now };
+    const preliminary = payIsPreliminary(sectorSalary, quarter);
+    return { then: { ...now, eur: cell, period: quarter, preliminary }, now };
   }
   const span = (euCompare?.pay_history?.spans ?? []).find((s) => positive(s?.by_year?.[year]));
   if (!span) return null;

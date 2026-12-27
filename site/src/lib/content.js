@@ -1848,6 +1848,11 @@ export const COPY = {
   // statistician's term. The site prints both markers on the same screen, so
   // the one thing they may not do is read as the same claim.
   //
+  // The years of НСИ's pay that are still open, wherever more than one is drawn.
+  nsiOpenYears: {
+    bg: "НСИ още може да промени числата за {years} г.",
+    en: "NSI may still revise the figures for {years}.",
+  },
   // Shared by the banner and the strip card for the reason srcPrelim is shared
   // by the two НСИ credit lines: one string cannot drift from itself.
   srcFlash: { bg: " (първа оценка)", en: " (first estimate)" },

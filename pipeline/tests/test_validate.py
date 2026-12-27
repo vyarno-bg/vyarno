@@ -37,6 +37,7 @@ from vyarno_pipeline.validate import (
     validate_meta_labels_cover,
     validate_no_float_noise,
     validate_payroll,
+    validate_preliminary_years,
     validate_rates_from_index,
     validate_reconciliation,
     validate_reference_month,
@@ -843,6 +844,40 @@ def test_sector_gate_rejects_a_figure_that_is_not_a_monthly_wage(misparse: float
     rows[1]["value_eur"] = rows[1]["series_by_period"]["2026-Q1"]
     with pytest.raises(ValidationError, match="not a monthly wage"):
         validate_sector_salary(rows, "2026-Q1")
+
+
+def _starred(years: list[str], *, newest: bool) -> dict:
+    return {
+        "payload_name": "sector_salary",
+        "ref_period": "2026-Q1",
+        "is_preliminary": newest,
+        "preliminary_years": years,
+        "sectors": _sector_rows(),
+    }
+
+
+@pytest.mark.parametrize(
+    ("years", "newest"), [([], False), (["2026"], True), (["2025", "2026"], True)]
+)
+def test_the_star_gate_accepts_the_last_years_of_the_file(years: list[str], newest: bool):
+    validate_preliminary_years(_starred(years, newest=newest))
+
+
+@pytest.mark.parametrize(
+    ("years", "newest"),
+    [
+        (["2025"], False),  # a final year after a preliminary one
+        (["2027"], False),  # a year the file does not hold
+        (["2026"], False),  # the newest quarter's own year, and its flag unset
+        ([], True),
+        (None, True),
+    ],
+)
+def test_the_star_gate_refuses_a_star_it_cannot_have_read(years, newest: bool):
+    """A year printed as final that НСИ still star, or the other way round: every
+    figure in the file is right either way, so nothing else would go red."""
+    with pytest.raises(ValidationError, match=r"preliminary"):
+        validate_preliminary_years(_starred(years, newest=newest))
 
 
 def test_sector_gate_rejects_an_empty_table():

@@ -722,6 +722,31 @@ def validate_sector_salary(sectors: list[dict], ref_period: str) -> None:
                 )
 
 
+def validate_preliminary_years(payload: dict) -> None:
+    """Gate the stars of a НСИ wage payload, by area or by sector.
+
+    A star the parse misses prints a figure НСИ may still correct as a settled
+    one, and no check on the figures can see it. The years run on from the first
+    starred one to the newest: НСИ finish them in order, so a gap is a title this
+    did not read.
+    """
+    name = payload.get("payload_name")
+    rows = payload.get("regions") or payload.get("sectors") or []
+    held = sorted({period[:4] for row in rows for period in row["series_by_period"]})
+    starred = payload.get("preliminary_years")
+    if starred is None or list(starred) != held[len(held) - len(starred) :]:
+        raise ValidationError(
+            f"{name}: НСИ's preliminary years read as {starred}, which are not the last "
+            f"of the years in the file, {held}. A star was missed, or read off a title "
+            f"that is not a year's."
+        )
+    if payload.get("is_preliminary") != (payload["ref_period"][:4] in starred):
+        raise ValidationError(
+            f"{name}: is_preliminary is {payload.get('is_preliminary')} at "
+            f"{payload['ref_period']}, and the starred years are {starred}."
+        )
+
+
 # ---------------------------------------------------------------------------
 # The regional wage gate — НСИ, Labour_1.1.2.2
 # ---------------------------------------------------------------------------

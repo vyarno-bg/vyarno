@@ -779,13 +779,19 @@ _PAYLOAD_GATES = {
     "payroll_tax_rules": lambda p: validate.validate_tax_rules(
         p("payroll_tax_rules"), p("payroll")
     ),
-    "region_salary": lambda p: validate.validate_region_salary(
-        p("region_salary")["regions"],
-        p("region_salary")["ref_period"],
-        [r.code for r in REGIONS],
+    "region_salary": lambda p: (
+        validate.validate_region_salary(
+            p("region_salary")["regions"],
+            p("region_salary")["ref_period"],
+            [r.code for r in REGIONS],
+        ),
+        validate.validate_preliminary_years(p("region_salary")),
     ),
-    "sector_salary": lambda p: validate.validate_sector_salary(
-        p("sector_salary")["sectors"], p("sector_salary")["ref_period"]
+    "sector_salary": lambda p: (
+        validate.validate_sector_salary(
+            p("sector_salary")["sectors"], p("sector_salary")["ref_period"]
+        ),
+        validate.validate_preliminary_years(p("sector_salary")),
     ),
     "city_price": lambda p: validate.validate_city_price(
         p("city_price")["cities"], [r.code for r in PRICED_REGIONS]

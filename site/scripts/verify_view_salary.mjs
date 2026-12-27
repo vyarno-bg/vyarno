@@ -574,6 +574,8 @@ test("average pay over time is НСИ's own cells, read against the same months"
   assert.deepEqual(yearAgo, { period: `${year - 1}-${quarter}`, value: cells[yearAgo.period] });
   assert.equal(first.period.slice(-2), quarter);
   assert.equal(first.period, `${points[0].period.slice(0, 4)}-${quarter}`);
+  // The chart ships every year НСИ still star, so the line under it names them.
+  assert.deepEqual(salaryHistory(payload).openYears, payload.preliminary_years);
 });
 
 test("average pay over time says nothing it has no cell for", () => {

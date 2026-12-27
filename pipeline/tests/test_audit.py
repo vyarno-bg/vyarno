@@ -482,6 +482,23 @@ def test_an_oblast_is_found_in_the_sheet_that_holds_every_year() -> None:
     assert lines["Видин", "2026-Q3"] == 1036
 
 
+def test_a_star_the_file_dropped_is_named() -> None:
+    """The stars are read again off the titles, and held against `preliminary_years`."""
+    sheets = audit.sheets_of(_build_edition(bulgarian=True))
+    assert audit.nsi_open_years(sheets) == {_LATEST_PERIOD[:4]}
+    assert audit.nsi_open_years(audit.sheets_of(_build_edition())) == {_LATEST_PERIOD[:4]}
+
+    published = copy.deepcopy(PAYLOADS["sector_salary"])
+    book = audit_book.open_book("sector_salary", published)
+    served = Answer({f.cells[0][1:]: f.value for f in book.figures})
+    served.flags = {cell[1:]: flag for _, flag, cell in book.flags if flag}
+    assert _audit("sector_salary", asking=lambda table, cells: served)[0] == []
+    published["preliminary_years"] = published["preliminary_years"][1:]
+    findings, _, _ = _audit("sector_salary", payload=published, asking=lambda table, cells: served)
+    assert len(findings) == 4 * len(published["sectors"])
+    assert "marked None here and 'p' by the publisher" in findings[0].said
+
+
 def test_every_heading_the_book_names_is_in_the_workbook() -> None:
     # БНБ and НСИ refuse most addresses, so a misspelt heading would first be
     # seen as a GONE figure on a scheduled run.

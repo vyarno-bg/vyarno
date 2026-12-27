@@ -35,7 +35,11 @@ from vyarno_pipeline.sources.nsi import (
     fetch_region_salaries_eu,
 )
 from vyarno_pipeline.transform import build_region_salary_payload, build_sector_salary_payload
-from vyarno_pipeline.validate import ValidationError, validate_region_salary
+from vyarno_pipeline.validate import (
+    ValidationError,
+    validate_preliminary_years,
+    validate_region_salary,
+)
 
 # The live headers, byte for byte: Q1/Q2 are Cyrillic І (U+0406), Q3/Q4 are
 # Latin. Copied rather than generated, because a generated header would test
@@ -341,7 +345,9 @@ def test_the_preliminary_marker_comes_from_the_year_title(
     not the newest sheet in the file — and it is read from the first labelled
     row above the headers, which is a different row in the two editions."""
     _serve(monkeypatch)
-    assert fetch_region_salaries_eu()["is_preliminary"] is True
+    scrape = fetch_region_salaries_eu()
+    assert scrape["is_preliminary"] is True
+    assert scrape["preliminary_years"] == [str(_LATEST_YEAR)]
 
     final = {_LATEST_YEAR: {"quarters": [1], "is_preliminary": False}}
     _serve(
@@ -349,7 +355,27 @@ def test_the_preliminary_marker_comes_from_the_year_title(
         en=_build_edition(years=final),
         bg=_build_edition(bulgarian=True, years=final),
     )
-    assert fetch_region_salaries_eu()["is_preliminary"] is False
+    scrape = fetch_region_salaries_eu()
+    assert scrape["is_preliminary"] is False
+    assert scrape["preliminary_years"] == []
+
+
+def test_an_earlier_year_keeps_its_own_star(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2024 and 2025 were starred beside 2026 in December 2026, and a page that
+    sets the newest quarter beside the same one a year earlier prints both. One
+    edition without the star is a star missed, never a year made final."""
+    both = {
+        _PRIOR_YEAR: {"quarters": [1, 2, 3, 4], "is_preliminary": True},
+        _LATEST_YEAR: {"quarters": [1], "is_preliminary": True},
+    }
+    _serve(monkeypatch, bg=_build_edition(bulgarian=True, years=both))
+    scrape = fetch_region_salaries_eu()
+    assert scrape["preliminary_years"] == [str(_PRIOR_YEAR), str(_LATEST_YEAR)]
+    payload = build_region_salary_payload(
+        scrape, as_of=clock.today(), source_url=SOURCE_URL, source_url_bg=SOURCE_URL_BG
+    )
+    assert payload["preliminary_years"] == scrape["preliminary_years"]
+    validate_preliminary_years(payload)
 
 
 def test_regression_guard_when_sofia_city_is_not_the_highest_paid(
@@ -529,6 +555,7 @@ def test_transform_builds_the_region_payload() -> None:
     scrape = {
         "ref_period": _LATEST_PERIOD,
         "is_preliminary": True,
+        "preliminary_years": [_LATEST_PERIOD[:4]],
         "regions": [
             {
                 "code": r.code,
@@ -1133,7 +1160,9 @@ def test_the_sector_preliminary_marker_comes_from_the_year_title(
     this file disturbed.
     """
     _serve_sector_fixtures(monkeypatch)
-    assert nsi.fetch_sector_salary_eu()["is_preliminary"] is True
+    scrape = nsi.fetch_sector_salary_eu()
+    assert scrape["is_preliminary"] is True
+    assert scrape["preliminary_years"] == [str(_PRIOR_YEAR), str(_LATEST_YEAR)]
 
     _serve_sector_fixtures(
         monkeypatch,
@@ -1183,6 +1212,7 @@ def test_the_transform_carries_the_preliminary_flag_into_the_payload(
     built = _payload(True)
     assert [s["value_eur"] for s in built["sectors"]] == [s["value_eur"] for s in scrape["sectors"]]
     assert built["ref_period"] == scrape["ref_period"]
+    assert built["preliminary_years"] == scrape["preliminary_years"]
 
 
 # ---------------------------------------------------------------------------
