@@ -2716,7 +2716,7 @@
             who: COPY.srcNsi,
             when: running
               ? filled(COPY.mktSofarOf, (lang) => ({ part: part[lang], year: running.year }))
-              : whenMaybe(counted.refPeriod, true),
+              : when(counted.refPeriod),
             href: counted.sourceUrl,
           }}
           {@const ofEurostat = {

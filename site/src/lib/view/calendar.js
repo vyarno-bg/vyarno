@@ -43,10 +43,15 @@ export function latestFirst(rows) {
     .map(([row]) => row);
 }
 
-/** The cards of «Нови данни», newest first, each with the day its figure came. */
+/**
+ * The cards of «Нови данни», newest first, each with the day its figure came:
+ * its own where the publisher announced it apart from the rest of its file.
+ */
 export const board = (rows) =>
-  latestFirst(rows).flatMap((row) =>
-    row.figures.map((figure) => ({ ...figure, since: row.since, key: row.key }))
+  latestFirst(
+    latestFirst(rows).flatMap((row) =>
+      row.figures.map((figure) => ({ ...figure, since: figure.since ?? row.since, key: row.key }))
+    )
   );
 
 /**
@@ -128,20 +133,22 @@ const byDay = (a, b) => (a && b ? (a < b ? -1 : a > b ? 1 : 0) : Boolean(b) - Bo
  *
  * Rows whose entries would print the same period and days share one: two
  * files of one release for one month would otherwise be two identical lines.
- * The shared entry is late as soon as the earliest of its rows is.
+ * The shared entry is late as soon as the earliest of its rows is. A row can
+ * wait for two releases, and `apart` holds the second (`view/releases.js`).
  */
 export function comingUp(rows) {
   const entries = new Map();
-  for (const row of rows) {
+  for (const row of rows.flatMap((row) => [row, ...(row.apart ?? [])])) {
     const { period, days, unwatched } = row.next;
     const id = JSON.stringify([period, days, unwatched]);
     const entry = entries.get(id);
     if (entry) {
-      entry.names.push(row.name);
+      entry.names.push(row.next.name ?? row.name);
       entry.lateAfter = [entry.lateAfter, row.lateAfter].filter(Boolean).sort()[0] ?? null;
       continue;
     }
-    entries.set(id, { ...row.next, names: [row.name], lateAfter: row.lateAfter, key: row.key });
+    const names = [row.next.name ?? row.name];
+    entries.set(id, { ...row.next, names, lateAfter: row.lateAfter, key: row.key });
   }
   return [...entries.values()]
     .map((entry, i) => [entry, i])

@@ -90,6 +90,7 @@ def permits() -> dict:
         "role": "permits",
         "sheet": "2024-2026",
         "data": parse_permits_sheet(_permits_book()["2024-2026"]),
+        "released": date(2026, 11, 3),
     }
 
 
@@ -321,7 +322,7 @@ def test_every_committed_workbook_names_the_measure_it_carries():
 
 
 def test_the_payload_publishes_only_cells_nsi_published(workbooks, permits):
-    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
     validate_nsi_housing(payload)
     for key in ("city_price_index_yoy", "city_deals_yoy"):
         for city in payload[key]["cities"]:
@@ -335,7 +336,7 @@ def test_a_headline_that_is_not_the_published_cell_is_refused(workbooks, permits
     that looks exactly like a correct number, and the identity is the only thing
     in the payload that can tell them apart.
     """
-    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 8, 12))
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
     payload["city_price_index_yoy"]["cities"][0]["value_pct"] += 0.1
     with pytest.raises(ValidationError, match="headlines"):
         validate_nsi_housing(payload)
@@ -523,8 +524,44 @@ def test_the_permits_are_read_off_the_sheet_that_spans_the_years(monkeypatch):
     url = "https://www.nsi.bg/sites/default/files/files/data/timeseries/Construction_1_2.xlsx"
     monkeypatch.setattr(nsi, "discover_housing_workbook", lambda *a, **k: url)
     respx.get(url).respond(content=(FIXTURES / PERMITS).read_bytes())
+    topic = respx.get("https://www.nsi.bg/statistical-data/414")
+    topic.respond(text=_releases("III", 2026, "3.11.2026"))
     got = fetch_permits_workbook()
     assert got["sheet"] == "2024-2026" and got["data"]["2026-Q3"] == 8624
+    assert got["released"] == date(2026, 11, 3)
+    # A page naming other quarters alone dates nothing, and says so.
+    topic.respond(text=_releases("II", 2026, "3.08.2026"))
+    with pytest.raises(ValueError, match="names no release of the permits for 2026-Q3"):
+        fetch_permits_workbook()
+
+
+def _releases(quarter: str, year: int, day: str) -> str:
+    """A row of topic 414's «Прессъобщения», and one of «Предстоящи», which has no link."""
+    said = "Издадени разрешителни за строеж и започнато строителство - "
+    return (
+        f"<tr>\n <td>{day}</td>\n <td><a href=/press-release/x-9202>{said}{quarter} "
+        f"тримесечие {year}&nbsp;година</a></td>\n <td width=14%></td></tr>"
+        f"<tr><td>5.05.2027</td>\n\t<td>{said}\u0406 тримесечие на 2027\xa0година</td></tr>"
+    )
+
+
+def test_the_permits_carry_the_day_nsi_announced_them(workbooks, permits):
+    assert nsi.parse_permits_releases(_releases("IV", 2025, "3.02.2026")) == {
+        "2025-Q4": date(2026, 2, 3),
+        "2027-Q1": date(2027, 5, 5),
+    }
+    built = lambda day: build_nsi_housing_payload(workbooks, permits, day)  # noqa: E731
+    assert built(date(2026, 12, 27))["building_permits"]["released_on"] == "2026-11-03"
+    # The file is up days before the announcement, and nothing was out after we read it.
+    assert built(date(2026, 10, 30))["building_permits"]["released_on"] == "2026-10-30"
+
+
+@pytest.mark.parametrize("day", ["2026-09-30", "2026-12-28", ""])
+def test_a_release_day_of_another_quarter_is_refused(workbooks, permits, day: str):
+    payload = build_nsi_housing_payload(workbooks, permits, date(2026, 12, 27))
+    payload["building_permits"]["released_on"] = day
+    with pytest.raises(ValidationError, match="quarter's end"):
+        validate_nsi_housing(payload)
 
 
 def test_the_permits_add_up_to_the_years_eurostat_print(workbooks, permits):

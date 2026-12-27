@@ -95,7 +95,10 @@ test("a figure two places print is one figure", () => {
 });
 
 test("what НСИ may still correct says so on its card, as it does on /market/", () => {
-  for (const id of ["sales", "permits"]) assert.equal(card(id).mark, COPY.srcPrelim, id);
+  assert.equal(card("sales").mark, COPY.srcPrelim);
+  // Final from the start, and announced on a day of their own (docs/sources/nsi.md).
+  assert.equal(card("permits").mark, undefined);
+  assert.equal(card("permits").since, SHIPPED.nsiHousing.building_permits.released_on);
 });
 
 test("a rate stands beside the reading before it, and a level that has seasons beside its year", () => {

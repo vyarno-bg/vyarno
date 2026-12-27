@@ -487,6 +487,34 @@ function markOf(key, payloads) {
 }
 
 /**
+ * The block of a payload its publisher releases on days of its own, and what
+ * the rest of the file is called once that block has a line to itself.
+ */
+const APART = Object.freeze({
+  nsiHousing: { block: "building_permits", name: COPY.newPermits, rest: COPY.calNextHomes },
+});
+
+/** That block's own line in «Какво предстои», shaped as a row for `comingUp`. */
+function apartRow({ block, name }, payload, arm, asOf) {
+  const { ref_period: period, source_url: href } = payload?.[block] ?? {};
+  const next = nextPeriod(period, UNITS[1].days);
+  const release = releaseOf(arm, href);
+  const named = namedDays(release, next?.period);
+  // Permits are out a month after the quarter: the window open on its first day
+  // is the one before's.
+  const days = named.length ? named : landingDays(release, next?.period, asOf, { opens: 20 });
+  if (!days.length) return [];
+  return [
+    {
+      key: block,
+      name,
+      next: { ...next, days, unwatched: null, why: null, calendar: null },
+      lateAfter: onTimeThrough({ days }),
+    },
+  ];
+}
+
+/**
  * The last day a row is on time: a week past the last of the days printed on
  * it. The weekly alert counts from when we last read the file, which can fall
  * before a printed day or months after it; a row that prints no days has only
@@ -549,7 +577,9 @@ export function releaseRows(payloads, windows) {
       lateAfter: onTimeThrough({ days, lapse, asOf, cadenceDays: entry.cadenceDays }),
       due,
       arm: arm?.arm ?? null,
+      apart: APART[entry.key] ? apartRow(APART[entry.key], payload, arm, asOf) : [],
       next: {
+        name: APART[entry.key]?.rest ?? null,
         period: next?.period ?? null,
         step: next?.step ?? null,
         unit: next?.unit ?? null,
