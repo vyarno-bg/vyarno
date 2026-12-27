@@ -468,6 +468,20 @@ def test_a_wage_is_the_quarters_and_not_a_months() -> None:
     assert {quarter for _, quarter in sectors} == {_PRIOR_PERIODS[0], _LATEST_PERIOD}
 
 
+def test_an_oblast_is_found_in_the_sheet_that_holds_every_year() -> None:
+    """The live regional workbook has such a sheet and it is read first, so a
+    label left with its dash there finds none of the file's 756 figures."""
+    quarters = ["I", "II", "III", "IV"]
+    rows = [
+        ["Статистически райони", "Тримесечия на 2025", *[None] * 3, "Тримесечия на 2026"],
+        [None, *quarters, *quarters],
+        [" -Видин ", 900, 910, 920, 930, 995, 1025, 1036, None],
+    ]
+    lines = audit.read_nsi({"2025-2026 trimes": rows})
+    assert lines["Видин", "2025-Q4"] == 930
+    assert lines["Видин", "2026-Q3"] == 1036
+
+
 def test_every_heading_the_book_names_is_in_the_workbook() -> None:
     # БНБ and НСИ refuse most addresses, so a misspelt heading would first be
     # seen as a GONE figure on a scheduled run.

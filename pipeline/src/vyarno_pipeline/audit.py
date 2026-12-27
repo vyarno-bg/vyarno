@@ -174,7 +174,11 @@ def read_nsi(sheets: dict[str, list[list[Any]]]) -> dict[tuple[str, str], float]
 
 
 def _nsi_quarters_of_years(rows: list[list[Any]]) -> dict[tuple[str, str], float]:
-    """The block under one heading a year, or nothing: a wage sheet has a single year's."""
+    """The block under one heading a year, or nothing: a wage sheet has a single year's.
+
+    The regional wages carry every year in one more sheet, which is read here
+    and hangs a dash on each област as the yearly ones do.
+    """
     out: dict[tuple[str, str], float] = {}
     columns: dict[int, str] = {}
     years: list[str] = []
@@ -188,7 +192,7 @@ def _nsi_quarters_of_years(rows: list[list[Any]]) -> dict[tuple[str, str], float
         else:
             for i, quarter in columns.items():
                 if i < len(row) and isinstance(row[i], (int, float)):
-                    out[(_heading(row[0]), quarter)] = float(row[i])
+                    out[(_heading(row[0]).lstrip("-"), quarter)] = float(row[i])
     return out
 
 
