@@ -184,6 +184,8 @@ from vyarno_pipeline.sources.eurostat import (
     MINR_DATASET,
     PAY_HISTORY,
     RATE_SINCE_YEAR,
+    RENTS_CODE,
+    RENTS_SINCE_YEAR,
     EuHousePrices,
     fetch_construction_bg,
     fetch_eu_compare,
@@ -256,6 +258,7 @@ from vyarno_pipeline.validate import (
     validate_curves_contiguous,
     validate_eu_compare,
     validate_eu_compare_against_site,
+    validate_every_month,
     validate_group_consistency,
     validate_headline_coverage,
     validate_headline_flash,
@@ -1015,6 +1018,9 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
     cp00_index_rows = [
         {"time": t, "value": v} for t, v in sorted(raw_index.get("CP00", {}).items())
     ]
+    rents = {
+        t: v for t, v in raw_index.get(RENTS_CODE, {}).items() if t >= f"{RENTS_SINCE_YEAR}-01"
+    }
     if not cp00_index_rows:
         click.echo("ERROR: CP00 (TOTAL) index missing from index response", err=True)
         sys.exit(2)
@@ -1138,6 +1144,11 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         validate_rate_history(rate_by_period, RATE_SINCE_YEAR, headline_period, headline_rate)
         if not is_flash:
             validate_reference_month(list(cats.values()), headline_period)
+            click.echo(
+                f"→ gate: rents (every month {RENTS_SINCE_YEAR}-01→{headline_period} of "
+                f"{RENTS_CODE}'s index)..."
+            )
+            validate_every_month(rents, RENTS_SINCE_YEAR, headline_period, "rents")
         if items is not None:
             click.echo(
                 "→ gate: item coverage (every code the basket weights, each December the "
@@ -1236,6 +1247,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             # On the envelope so a consumer can date the payload without reading
             # into `categories[]`.
             ref_period=headline_period,
+            rents=rents,
         )
         assert items is not None  # built above on every full release
         write_hicp_items(

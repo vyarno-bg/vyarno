@@ -32,6 +32,7 @@ import {
   marketPriceIndexRealSeries,
   nsiHousingPreliminary,
   marketRent,
+  marketRentSeries,
   marketAverageDealSeries,
   marketOverburdenSeries,
   marketBorrowedShare,
@@ -56,6 +57,7 @@ import {
   isCarried,
 } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
+import { plotX } from "../src/lib/plot.js";
 import { near } from "./near.mjs";
 
 const read = published;
@@ -1193,6 +1195,46 @@ test("marketRent cites the publisher's page and queries the row", () => {
     "a payload without the rent row returns something for the page to render"
   );
   assert.equal(marketRent(null), null);
+});
+
+test("rents and homes share a scale of months, from the year both are 100 in", () => {
+  const homes = marketPriceIndexSeries(read("house_market"));
+  const { baseYear, rents, homes: beside } = marketRentSeries(read("hicp_categories"), homes);
+  const block = read("hicp_categories").rents;
+
+  assert.equal(baseYear, block.index_base_year);
+  assert.equal(rents.from, `${baseYear}-01`);
+  assert.equal(rents.to, read("hicp_categories").ref_period, "not the newest month out");
+  assert.equal(rents.latest.value, block.index_by_period[rents.to]);
+  assert.equal(beside.from, `${baseYear}-Q1`);
+  assert.equal(beside.latest.value, homes.latest.value);
+
+  // A quarter stands at the middle one of its months and answers for all three.
+  const months = rents.points.map((p) => p.period);
+  const xOf = (i) => plotX(beside.grid.offset + i, beside.grid.n, 600);
+  for (const [i, { period, value }] of beside.points.entries()) {
+    const middle = `${period.slice(0, 5)}${String(3 * period.slice(-1) - 1).padStart(2, "0")}`;
+    const at = months.indexOf(middle);
+    assert.ok(at > 0, `${period} is drawn past the last month of rents`);
+    assert.ok(near(xOf(i), plotX(at, months.length, 600), 1e-9), `${period} is out of its place`);
+    const said = beside.byMonth.filter((p) => p.value === value).map((p) => p.period);
+    assert.ok(months.slice(at - 1, at + 2).every((month) => said.includes(month)));
+  }
+});
+
+test("the homes line is left out where it would not share the rents' scale", () => {
+  const hicp = read("hicp_categories");
+  const homes = marketPriceIndexSeries(read("house_market"));
+  assert.equal(marketRentSeries(hicp, { ...homes, baseYear: 2025 }).homes, null);
+  assert.equal(marketRentSeries(hicp, null).homes, null);
+  assert.equal(marketRentSeries({ ...hicp, rents: undefined }, homes), null);
+
+  // A quarter of homes the rents have not reached has no month to stand at.
+  const short = Object.fromEntries(
+    Object.entries(hicp.rents.index_by_period).filter(([month]) => month <= "2020-07")
+  );
+  const cut = marketRentSeries({ rents: { ...hicp.rents, index_by_period: short } }, homes);
+  assert.equal(cut.homes.to, "2020-Q2");
 });
 
 test("the index carries the payload's base year, never the quarter its record opens at", () => {

@@ -2973,6 +2973,10 @@ export const COPY = {
     en: "read the data for all {n} months",
   },
   mktChartRate: {
+  mktTitleRent100: {
+    bg: "Колко струва това, което през {year} г. струваше 100 €",
+    en: "The price of what cost €100 in {year}",
+  },
     bg: "Средната лихва по новите жилищни кредити от {from} до {to}, по месеци. Най-висока: {peak} през {peakAt}; най-ниска: {low} през {lowAt}; за {to}: {last}.",
     en: "Average interest on new home loans from {from} to {to}, by month. Highest: {peak} in {peakAt}; lowest: {low} in {lowAt}; for {to}: {last}.",
   },
@@ -2990,6 +2994,10 @@ export const COPY = {
   mktSrcPaid: { bg: "платеното общо", en: "the total paid" },
   mktSrcCrowded: { bg: "пренаселените жилища", en: "overcrowded homes" },
   mktSrcParents: { bg: "живеещите при родителите", en: "living with parents" },
+  mktTblRentNumbers: {
+    bg: "Колко струва наем, който през {year} г. беше 100 €, по месеци",
+    en: "What €100 of rent in {year} costs, by month",
+  },
   mktStockTable: { bg: "жилищата по преброяването", en: "homes at the census" },
   mktTblByYear: { bg: "разрешените жилища по години", en: "homes permitted by year" },
   mktTblByQuarter: { bg: "разрешените жилища по тримесечия", en: "homes permitted by quarter" },
@@ -3081,6 +3089,14 @@ export const COPY = {
   mktStockOccupied: { bg: "обитавани", en: "occupied" },
   mktStockUnoccupied: { bg: "необитавани", en: "unoccupied" },
   // The two columns of the price index's numbers table.
+  mktChartRent: {
+    bg: "Колко струва наем, който през {base} г. беше 100 €, по месеци от {from} до {to}: последно {last}.",
+    en: "What €100 of rent in {base} costs, by month from {from} to {to}: {last} at the end.",
+  },
+  mktChartRentHomes: {
+    bg: " Жилище, което струваше 100 €, за {to} струва {last}.",
+    en: " A home that cost €100 costs {last} for {to}.",
+  },
   mktKeyHomes: { bg: "жилищата", en: "homes" },
   mktKeyHomesReal: {
     bg: "жилищата (без общото поскъпване)",
@@ -3104,6 +3120,7 @@ export const COPY = {
   mktColIndexReal: {
     bg: "Без общото поскъпване, {year} г. = 100",
     en: "Without general price growth, {year} = 100",
+  mktKeyRents: { bg: "наемите", en: "rents" },
   },
   mktColFlag: { bg: "Бележка", en: "Note" },
   // Eurostat mark their own numbers and the letters mean nothing to a reader

@@ -52,6 +52,7 @@
     marketPriceIndexRealSeries,
     marketDealInYearsOfPay,
     marketRent,
+    marketRentSeries,
     marketBorrowedShare,
     statusLettersUsed,
     marketCityAffordability,
@@ -516,6 +517,7 @@
 
   /** The rent line the calculator already publishes, read here rather than refetched. */
   const rent = $derived(marketRent(data.hicpCategories));
+  const rentLines = $derived(marketRentSeries(data.hicpCategories, indexSeries));
   /**
    * How much of what households paid for homes was borrowed, counted two ways.
    *
@@ -1132,7 +1134,7 @@
         main,
         readAt(
           main,
-          others.map((l) => l.series),
+          others.map((l) => ({ points: l.series.byMonth ?? l.series.points })),
           show,
           lines.map((l) => l.key)
         )
@@ -1165,7 +1167,10 @@
           <circle
             class="plot-last {l.cls ?? ''}"
             class:carried={l.series.carried}
-            cx={CH_W}
+            cx={lineX(
+              (l.grid?.offset ?? 0) + l.series.points.length - 1,
+              l.grid?.n ?? l.series.points.length
+            )}
             cy={yOf(l.series.points.at(-1).value, axis, h)}
             aria-hidden="true"
           />
@@ -2598,6 +2603,84 @@
             </span>
           </p>
           {@render src([{ who: COPY.srcEurostat, when: when(rent.refPeriod), href: exact(rent) }])}
+        {/if}
+        <!-- Both indices are 100 in one year, so one scale holds the pair and
+             reads in euro, the way the prices chart does. -->
+        {#if rentLines}
+          {@const { rents, homes, baseYear } = rentLines}
+          <p>
+            <span class="l-bg">
+              От 100&nbsp;€ през {baseYear}&nbsp;г. наемът стана
+              <b>{per100(rents.latest.value)}</b>{#if homes}, а цената на жилището
+                <b>{per100(homes.latest.value)}</b>{/if}.
+            </span>
+            <span class="l-en">
+              Rent that was €100 in {baseYear} is now
+              <b>{per100(rents.latest.value)}</b>{#if homes}, and a home that cost €100 costs
+                <b>{per100(homes.latest.value)}</b>{/if}.
+            </span>
+          </p>
+          {@render lineChart({
+            title: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
+            lines: [
+              { series: rents, key: COPY.mktKeyRents },
+              ...(homes
+                ? [{ series: homes, key: COPY.mktKeyHomes, cls: "second", grid: homes.grid }]
+                : []),
+            ],
+            axis: niceTicks(0, Math.max(rents.max, homes?.max ?? 0), 4),
+            show: per100,
+            base: 100,
+            named: true,
+            aria:
+              t(COPY.mktChartRent, $lang, {
+                base: baseYear,
+                from: at(rents.from),
+                to: at(rents.to),
+                last: per100(rents.latest.value),
+              }) +
+              (homes
+                ? t(COPY.mktChartRentHomes, $lang, {
+                    to: at(homes.to),
+                    last: per100(homes.latest.value),
+                  })
+                : ""),
+          })}
+          {@render src([
+            {
+              who: COPY.srcEurostat,
+              when: spanned(rents),
+              href: rents.apiUrl,
+              what: COPY.mktKeyRents,
+            },
+            ...(homes
+              ? whose(homes, exact(homes)).map((item) => ({ ...item, what: COPY.mktKeyHomes }))
+              : []),
+          ])}
+          <details class="method">
+            {@render howHead()}
+            {@render note({
+              bg:
+                `Наемите са тези, които хората плащат, а не тези в обявите, и са по месеци. ` +
+                `Цените на жилищата са по тримесечия и излизат по-късно.`,
+              en:
+                `The rents are the ones people pay, not the ones in adverts, and come by month. ` +
+                `Home prices come by quarter and later.`,
+            })}
+            {#if homes?.carried}{@render note(carriedNote(homes.carried))}{/if}
+            {@render numbersTable({
+              open: countLabel(COPY.mktOpenMonths, rents.points.length),
+              name: filled(COPY.mktTblRentNumbers, () => ({ year: baseYear })),
+              cols: [COPY.mktKeyRents],
+              rows: rowsOf(rents),
+              format: (v) => money(v, 2),
+              from: [{ who: COPY.srcEurostat, when: spanned(rents), href: rents.apiUrl }],
+            })}
+            {@render tables([
+              { what: COPY.mktKeyRents, href: rents.sourceUrl },
+              ...(homes ? [{ what: COPY.mktKeyHomes, href: homes.sourceUrl }] : []),
+            ])}
+          </details>
         {/if}
       </section>
     </div>

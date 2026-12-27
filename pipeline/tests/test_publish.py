@@ -75,7 +75,7 @@ def test_write_hicp_categories_writes_versioned_envelope(tmp_path: Path):
     assert out.exists()
 
     payload = json.loads(out.read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "1.1"
     assert payload["as_of"] == "2026-12-31"
     assert payload["source"] == "eurostat"
     assert len(payload["categories"]) == 13

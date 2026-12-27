@@ -285,9 +285,9 @@ export function rentBuyExample(houseMarket, basis, asked, askedTerm) {
  * What home prices and rents did, as a steady change a year: over the last 5,
  * 10 and 15 years, and through the deepest fall in the price series.
  *
- * Prices are read quarter on the same quarter; rents December on December,
- * the reading `hicp_categories.json` keeps. Each stretch carries both its
- * ends, and one the series does not reach is dropped rather than shortened.
+ * Prices are read quarter on the same quarter and rents month on the same
+ * month, each up to the newest its publisher has out. Each stretch carries both
+ * its ends, and one the series does not reach is dropped rather than shortened.
  * Ours, worked out from two published index levels, and the page says so.
  * Each link is the query that holds those levels: the dataset's own page opens
  * on other goods and later quarters.
@@ -297,22 +297,18 @@ export function rentBuyExample(houseMarket, basis, asked, askedTerm) {
  */
 export function rentBuyPast(houseMarket, hicpCategories) {
   const index = marketPriceIndexSeries(houseMarket);
-  const rents = (hicpCategories?.categories ?? [])
-    .flatMap((c) => c.groups ?? [])
-    .find((g) => g?.cp_code === "CP041");
+  const rents = hicpCategories?.rents;
   const quarters = Object.fromEntries(index.points.map((p) => [p.period, p.value]));
-  const decembers = rents?.index_by_year ?? {};
-  const pace = (series, to, back) =>
+  const months = rents?.index_by_period ?? {};
+  const pace = (series, to) =>
     PAST_YEARS.map((years) => {
-      const from = back(years);
+      const from = `${Number(to.slice(0, 4)) - years}${to.slice(4)}`;
       return { years, from, to, pct: yearlyPacePct(series[to], series[from], years) };
     }).filter((row) => row.pct !== null);
-  const quarter = index.to ?? "";
-  const december = Object.keys(decembers).sort().at(-1) ?? "";
   return {
-    prices: pace(quarters, quarter, (n) => `${Number(quarter.slice(0, 4)) - n}${quarter.slice(4)}`),
+    prices: pace(quarters, index.to ?? ""),
     fall: fallOf(Object.entries(quarters).sort(([a], [b]) => (a < b ? -1 : 1))),
-    rents: pace(decembers, december, (n) => String(Number(december) - n)),
+    rents: pace(months, Object.keys(months).sort().at(-1) ?? ""),
     pricesUrl: index.apiUrl,
     rentsUrl: rents?.api_url_index ?? null,
   };

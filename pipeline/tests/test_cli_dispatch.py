@@ -101,6 +101,7 @@ ARM_GATES = {
         "validate_group_consistency": 1,  # gate 4
         "validate_coverage": 1,  # gate 5
         "validate_reference_month": 1,  # gate 5, the month half
+        "validate_every_month": 1,  # gate 5, over the rents by month
         "validate_headline_coverage": 1,  # gate 5, over the headline's own index
         "validate_link_status": 1,  # gate 6
         "validate_rate_history": 1,  # gate 5, over the headline's monthly rate

@@ -41,6 +41,8 @@ from vyarno_pipeline.sources.eurostat import (
     EVERYDAY_CODES,
     HEADLINE_SINCE_YEAR,
     RATE_SINCE_YEAR,
+    RENTS_CODE,
+    RENTS_SINCE_YEAR,
 )
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
@@ -63,6 +65,8 @@ def _months(first: str, last: str) -> list[str]:
 INDEX_PERIODS = [f"{y}-12" for y in range(HEADLINE_SINCE_YEAR, ITEMS_INDEX_SINCE_YEAR)] + _months(
     f"{ITEMS_INDEX_SINCE_YEAR}-12", "2026-06"
 )
+# And every month of the one code the payload publishes month by month.
+RENT_PERIODS = _months(f"{RENTS_SINCE_YEAR}-01", INDEX_PERIODS[-1])
 # The aggregate pairs `hicp_items.json` publishes beside the items.
 AGGREGATES = {code for pair in AGGREGATE_PAIRS for code in pair}
 RATE_PERIODS = ["2026-05", "2026-06"]
@@ -91,14 +95,27 @@ def _decode(payload: dict) -> list[tuple[dict[str, str], float]]:
     return decoded
 
 
-def _trim(payload: dict, dim: str, keep_codes: set[str], keep_times: list[str]) -> dict:
-    """Rebuild an ND-cube keeping only `keep_codes` × `keep_times`."""
+def _trim(
+    payload: dict,
+    dim: str,
+    keep_codes: set[str],
+    keep_times: list[str],
+    more_times: dict[str, list[str]] | None = None,
+) -> dict:
+    """Rebuild an ND-cube keeping only `keep_codes` × `keep_times`, with the
+    further months `more_times` names for a code of its own."""
+    more = {code: set(times) for code, times in (more_times or {}).items()}
     dims: list[str] = payload["id"]
     cats = [payload["dimension"][d]["category"] for d in dims]
     decoded = _decode(payload)
 
-    times = [t for t in keep_times if t in payload["dimension"]["time"]["category"]["index"]]
-    kept = [(row, val) for row, val in decoded if row[dim] in keep_codes and row["time"] in times]
+    wanted = sorted(set(keep_times).union(*more.values()))
+    times = [t for t in wanted if t in payload["dimension"]["time"]["category"]["index"]]
+    kept = [
+        (row, val)
+        for row, val in decoded
+        if row[dim] in keep_codes and row["time"] in more.get(row[dim], set()).union(keep_times)
+    ]
     codes = sorted({row[dim] for row, _ in kept}, key=lambda c: (c != "TOTAL", c))
 
     new_cats: dict[str, dict] = {}
@@ -211,7 +228,8 @@ def main() -> None:
 
         i15 = get("prc_hicp_minr", unit="I15", sinceTimePeriod=f"{HEADLINE_SINCE_YEAR}-01")
         kept = keep | set(EVERYDAY_CODES)
-        _write("eurostat_hicp_i15_bg.json", _trim(i15, "coicop18", kept, INDEX_PERIODS))
+        rents = {RENTS_CODE: RENT_PERIODS}
+        _write("eurostat_hicp_i15_bg.json", _trim(i15, "coicop18", kept, INDEX_PERIODS, rents))
 
         inw = get("prc_hicp_inw", lastTimePeriod=1)
         keep_v1 = {"CP00"} | {

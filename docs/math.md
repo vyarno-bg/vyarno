@@ -73,6 +73,7 @@ fields are exactly as traceable as a division's.
 |---|---|---|---|
 | `hicp_headline.json.headline_rate_pct` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none — verbatim |
 | `hicp_headline.json.rate_by_period` | `prc_hicp_minr` RCH_A (TOTAL) | every month since `RATE_SINCE_YEAR` | none — verbatim |
+| `hicp_categories.json.rents.index_by_period` | `prc_hicp_minr` I15 (CP041) | every month since `RENTS_SINCE_YEAR` | none — verbatim |
 | `hicp_headline.json.ref_period` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none |
 | `hicp_headline.json.is_flash` | which Eurostat release the run fetched | that month | none — a fact about the release, gated against the payload's own two months |
 | `hicp_headline.json.index_by_year` | `prc_hicp_minr` I15 (TOTAL) | Dec of completed years, back to `HEADLINE_SINCE_YEAR` | none — verbatim |
@@ -1774,8 +1775,9 @@ sector comparison.
 while the two base years are the same.
 
 **`hicp_categories.json`** — `CP041`'s `annual_rate_pct`, `ref_period` and
-`api_url`, for the renters' sentence. Everything else is the calculator's
-basket.
+`api_url`, for the renters' sentence, and the `rents` block for the chart under
+it, drawn with the home price index only while the two base years are the same.
+Everything else is the calculator's basket.
 
 ## Benefits: sick leave, maternity, unemployment
 
