@@ -436,14 +436,14 @@ BUSINESS_SERIES_START = "2017-08"
 # `credit.json#outstanding` already carries what households owe, from БНБ's
 # workbooks, and it is the better figure for the table it feeds — it splits by
 # purpose, which BSI cannot. It is the wrong figure to divide deposits by:
-# БНБ's own footnote says «данните за кредитите за потребление и за жилищните
-# кредити се отнасят само за сектор Домакинства», so those two blocks are S.14
-# while every BSI series here is S.14+S.15. BSI runs 2.2–6.1% above БНБ across
-# the window for that reason, always above and never below.
+# БНБ's interest-rate statistics leave out loans in default and loans
+# restructured below the market, and BSI counts them. That is why it stands
+# above БНБ in every month, by 24% in 2014 and 2% in 2026 (docs/math.md
+# §"What households have against what they owe").
 #
-# A ratio between two populations is wrong under any caption you can give it, so
-# the pair that gets divided is one publisher's, one sector's and one
-# counterpart area's. `credit.py#cross_check_household_stock` holds the two
+# A ratio between two books is wrong under any caption you can give it, so the
+# pair that gets divided is one publisher's, one sector's and one counterpart
+# area's. `credit.py#cross_check_household_stock` holds the two
 # against each other rather than letting them drift apart unwatched.
 # fmt: off
 # Column-aligned on purpose: this is a reference table read against the
@@ -470,13 +470,11 @@ BSI_KEYS: dict[str, str] = {
 
 BSI_DATAFLOW = "BSI"
 
-# Every BG household series in this flow begins here and there is no deeper
-# history to ask for: enumerating the whole `BS_ITEM` dimension with a bare `.`
-# returns fourteen series and thirteen of them start at this month (probed
-# 2026-08-17, `firstNObservations=1`). A window opened wider returns the same 54
-# months rather than failing, so this constant documents the limit more than it
-# enforces it — and the limit is why the chart it feeds stops where it does.
-BSI_SERIES_START = "2022-01"
+# Both keys begin here, asked for with no `startPeriod` at all: 154 months to
+# 2026-10 with none missing. A wider window returns the same months, so this
+# names the limit rather than enforcing it, and
+# `test_the_published_savings_block_divides_one_flow_by_itself` holds it to them.
+BSI_SERIES_START = "2014-01"
 
 
 def bsi_url(series_key: str, start_period: str = BSI_SERIES_START) -> str:

@@ -262,6 +262,9 @@
   const glance = $derived(creditGlance(mortgage, data.credit ?? null));
   // The three a home loan is measured against; the table has every rate.
   const TILE_KEYS = ["aar", "aprc", "outstanding"];
+  // БНБ's release for the month КТБ leave the statistics.
+  const bnbKtb = (lang) =>
+    `https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/201411_s_ms_press_a1_${lang}.pdf`;
   const tiles = $derived(glance.rows.filter((row) => TILE_KEYS.includes(row.key)));
   const productHistory = $derived(creditProductHistory(data.credit ?? null, mortgage));
   const owed = $derived(creditOutstanding(data.credit ?? null));
@@ -2107,17 +2110,19 @@
                     {#if savings.crossCheckPct !== null}
                       Дългът тук е {bgWith(number(savings.crossCheckPct, 1, "bg"))}
                       {number(savings.crossCheckPct, 1, "bg")}% по-голям, отколкото при БНБ, защото
-                      ЕЦБ брои към домакинствата и читалищата, църквите и синдикатите.
-                    {/if} И двете суми тук са от ЕЦБ, за да са сметнати по един и същи начин. За България
-                    ги има от {periodLong(savings.startsAt, "bg")}
+                      в него са и кредитите, които не се връщат.
+                    {/if} И двете суми тук са от ЕЦБ, за да са сметнати по един и същи начин.
+                    {#if savings.ktb}През {periodLong(savings.ktb, "bg")} има спад, защото
+                      <a href={bnbKtb("bg")} rel="noopener">КТБ</a> загуби лиценза си.{/if}
                   </span>
                   <span class="l-en">
                     {#if savings.crossCheckPct !== null}
                       The debt here is {number(savings.crossCheckPct, 1, "en")}% larger than BNB
-                      counts it, because the ECB puts community centres, churches and trade unions
-                      in with households.
-                    {/if} Both amounts here are the ECB's, so they are counted in the same way. The figures
-                    for Bulgaria start in {periodLong(savings.startsAt, "en")}.
+                      counts it, because it includes loans that are not being repaid.
+                    {/if} Both amounts here are the ECB's, so they are counted in the same way.
+                    {#if savings.ktb}The line dips in {periodLong(savings.ktb, "en")} because
+                      <a href={bnbKtb("en")} rel="noopener">Corporate Commercial Bank</a>
+                      lost its licence.{/if}
                   </span>
                 </p>
               </div>

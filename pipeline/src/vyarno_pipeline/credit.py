@@ -408,7 +408,6 @@ def validate_npl_freshness(ref_period: str, as_of: date) -> None:
 # arrive under the other's name.
 SAVINGS_BAND_EUR_M = (1_000.0, 500_000.0)
 
-# Both BSI series start here and neither publishes a month before it.
 SAVINGS_MIN_MONTHS = 36
 
 
@@ -452,10 +451,9 @@ def validate_savings_window(deposits: dict[str, float], loans: dict[str, float])
     """The two lines cover exactly the same months, or they are not comparable.
 
     A chart whose lines run over different windows is two questions on one
-    picture, and the ratio drawn from them is a figure for no date at all. The
-    loan series reaches back to 2007 on БНБ's workbooks and the deposit series
-    does not exist before 2022 anywhere, so the temptation this refuses is to
-    draw the longer one further back than the shorter.
+    picture, and the ratio drawn from them is a figure for no date at all. БНБ's
+    loan workbooks reach back to 2007 and the ЕЦБ's deposit series to 2014, so
+    the temptation this refuses is to draw the longer one further back.
     """
     if set(deposits) != set(loans):
         only_deposits = sorted(set(deposits) - set(loans))
@@ -468,11 +466,10 @@ def validate_savings_window(deposits: dict[str, float], loans: dict[str, float])
         )
 
 
-# BSI counts S.14+S.15 and БНБ's consumer and housing blocks count S.14 alone,
-# so BSI sits above БНБ by the NPISH lending in between, in every month both
-# publish: 6.1% at 2022-01, 2.2% at 2026-06. The ceiling is a wide multiple of
-# that rather than a fit to it, because the gap is a real quantity that moves
-# and only its SIGN is structural.
+# BSI holds every loan still on a bank's books, and БНБ's workbook leaves out the
+# defaulted and the ones restructured below the market, so BSI sits above it:
+# 24% in 2014, 6.1% at 2022-01, 2.2% at 2026-10. The ceiling is a wide multiple
+# of the gap now rather than a fit to it; only its SIGN is structural.
 STOCK_AGREEMENT_MAX_PCT = 12.0
 
 
@@ -480,9 +477,9 @@ def cross_check_household_stock(bsi_eur_m: float, bnb_eur_m: float, period: str)
     """ECB BSI's household loan stock against БНБ's own total for the same month.
 
     Two publishers over one country's banks, so they have to describe the same
-    book to within the sector difference — and that difference has a direction.
-    BSI below БНБ would mean the S.14+S.15 series had come in under an S.14 one,
-    which is arithmetically impossible and therefore a read error somewhere.
+    book to within the loans БНБ leave out, and that difference has a direction.
+    BSI below БНБ would be the whole book coming in under the part of it still
+    being repaid, which is impossible and therefore a read error somewhere.
     """
     if bnb_eur_m <= 0:
         raise MortgageValidationError(
@@ -493,10 +490,10 @@ def cross_check_household_stock(bsi_eur_m: float, bnb_eur_m: float, period: str)
         raise MortgageValidationError(
             f"Household stock cross-check at {period}: ЕЦБ BSI €{bsi_eur_m} m vs "
             f"БНБ €{bnb_eur_m} m is {delta_pct:+}%, outside (0, "
-            f"{STOCK_AGREEMENT_MAX_PCT}]%. BSI counts S.14+S.15 and БНБ's "
-            f"consumer and housing blocks count S.14, so BSI is above БНБ by the "
-            f"NPISH lending and by nothing else. Below it, or far above it, means "
-            f"one of the two reads is wrong."
+            f"{STOCK_AGREEMENT_MAX_PCT}]%. BSI counts every loan and БНБ's "
+            f"workbook leaves out the defaulted ones, so BSI is above БНБ by "
+            f"those. Below it, or far above it, means one of the two reads is "
+            f"wrong."
         )
     return {"ecb_bsi_eur_m": bsi_eur_m, "bnb_eur_m": bnb_eur_m, "delta_pct": delta_pct}
 

@@ -238,6 +238,15 @@ denominator, quarterly in a PDF. It is not reconciled here and must not be
 presented as the same figure. Publishing CBD2 is what made parsing a 1.8 MB
 supervisory PDF for one cell unnecessary.
 
+## BSI — what households have and what they owe
+
+`BSI_KEYS` are the two levels `credit.json → savings` divides, domestic
+counterparty, all currencies. Both begin at 2014-01 (`BSI_SERIES_START`) and had
+154 months with none missing when read on 2026-12-27. The ЕЦБ mark no break in
+them. November 2014 has one all the same: КТБ left the statistics with its
+licence, and deposits fell 9.6% that month and came back 10.5% the next
+([`math.md`](../math.md) §"What households have against what they owe").
+
 ## Fetch reliability — the retry rule and why 404 is never retried
 
 The ЕЦБ SDMX API stalls non-deterministically. Observed 2026-09: three scheduled

@@ -2907,11 +2907,10 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         # this block is to draw the loan line further back — БНБ publish it from
         # 2007 and `outstanding` above carries it.
         "why_it_starts_there": (
-            "every BG household series in ЕЦБ BSI begins at 2022-01 and none "
-            "reaches further back, so the deposit line cannot be drawn before "
-            "it. The loan line is cut to match rather than run on alone: two "
-            "lines over two windows are two questions on one picture, and the "
-            "ratio between them would have no date"
+            "both series in ЕЦБ BSI begin at 2014-01, so the deposit line cannot "
+            "be drawn before it. The loan line is not run on alone from БНБ's "
+            "workbooks: two lines over two windows are two questions on one "
+            "picture, and the ratio between them would have no date"
         ),
         "scope": (
             "households resident in Bulgaria (COUNT_AREA U6), together with the "
@@ -2925,9 +2924,9 @@ def _refresh_credit(out: Path, as_of: date) -> None:
         "cross_check": savings_cross,
         "cross_check_basis": (
             "БНБ's household total for the same month, from the workbooks in "
-            "`outstanding`. ЕЦБ BSI runs above it because БНБ's consumer and "
-            "housing blocks are sector Домакинства alone while BSI adds the "
-            "non-profit institutions serving households"
+            "`outstanding`. ЕЦБ BSI runs above it because БНБ's interest-rate "
+            "statistics leave out loans in default and loans restructured below "
+            "market rates, and BSI counts every loan on the banks' books"
         ),
     }
 

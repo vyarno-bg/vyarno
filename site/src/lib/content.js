@@ -3841,9 +3841,10 @@ export const COPY = {
   // amounts, and every one of them names WHOSE loans over WHAT period, because
   // the euro amounts are БНБ's while the rates beside them are the ЕЦБ's and a
   // shared caption would credit one publisher with the other's number.
+  // БНБ's interest-rate statistics leave defaulted loans out (docs/math.md).
   crdKOwed: {
-    bg: "дължат домакинствата в България по всички кредити",
-    en: "is what households in Bulgaria owe on all their loans",
+    bg: "дължат домакинствата в България, без кредитите, които не се връщат",
+    en: "is what households in Bulgaria owe, leaving out loans that are not being repaid",
   },
   crdKOwedRate: {
     bg: "Средната лихва по целия този дълг е {pct}%. Сметката е наша, от таблицата.",
