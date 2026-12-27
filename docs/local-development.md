@@ -490,7 +490,7 @@ pull request").
 reasoning beside them.
 
 **Nothing reminds you on a timer here; the Monday `freshness-check.yml` does**,
-once the committed reading is 31 days old (`payloads.js`, `alertDays`).
+once the committed reading is past 28 days old (`payloads.js`, `alertDays`).
 
 A successful `--source hicp` run prints its fetches, then **every gate by name,
 in order**, then the publish. **Eight gate lines is the pass condition** — a run

@@ -469,7 +469,7 @@ it moves in weeks:
   to 36 days apart, so an alert at the cadence itself reports that wobble as an
   arm that stopped (`view/freshness.js#alertAfterDays`). A reader is still told
   at the cadence;
-- `city_price` after a month, by its row's `alertDays`: nothing but a person
+- `city_price` past 28 days, by its row's `alertDays`: nothing but a person
   refreshes it ([`sources/imot.md`](./sources/imot.md));
 - a payroll table without the year about to begin (`payroll.py#calendar_gap`);
 - what only a person can read again, from the day each reading is due

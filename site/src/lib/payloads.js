@@ -363,15 +363,12 @@ export const PAYLOADS = Object.freeze(
       // years-of-pay table.
       pages: ["home", "market", "city", "directory", "menu", "oldmoney", "squares"],
       essential: ["city", "directory", "squares"],
-      // imot.bg publishes no release calendar, so this is our own refresh
-      // expectation rather than a schedule anyone promised us. A quarter,
-      // because a €/m² average moves slowly enough that a month's lag is not a
-      // wrong number, only a slightly old one.
-      cadenceDays: 92,
-      // Nothing fetches this file, so the owner is asked once it is a month
-      // old: long before a reader is told, and with the page calling it late
-      // no sooner.
-      alertDays: 30,
+      // имот.bg publish no release calendar, so the rhythm is ours and not a
+      // schedule anyone promised: once a month, by hand.
+      cadenceDays: 31,
+      // Nothing fetches this file. The Monday check asks the owner a few days
+      // before the month is up, while the page still calls it fresh.
+      alertDays: 28,
       // «В обявите» in the name, because the calendar, the data panel and the
       // late notice quote it beside a figure that is an asking price.
       name: { bg: "Цени в обявите за жилища по градове", en: "Asking prices for homes by city" },

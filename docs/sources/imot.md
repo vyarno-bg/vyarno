@@ -51,12 +51,12 @@ consistency, which is clean and is a different claim. `docs/legal.md` and
 in one place, because separately neither says that the payload can also go stale
 in silence.
 
-**The reminder is `freshness-check.yml`, every Monday once the reading is 31
-days old**, by `alertDays` on the payload's row in `payloads.js`. It comes early
-because nothing else asks for the run, and a reader is promised a quarter. The
-page has its own lines, from `cadenceDays: 92`: `view/freshness.js` calls the
-payload `due` past a quarter and `overdue` past 138 days (`OVERDUE_MULTIPLE` is
-1.5), when `dataNotice` raises the banner a reader sees.
+**The reminder is `freshness-check.yml`, every Monday once the reading is past
+28 days old**, by `alertDays` on the payload's row in `payloads.js`: a red run,
+which GitHub mail to the owner before the month is up. The page keeps the same
+month, by `cadenceDays: 31`. `/kalendar/` says so and names the calendar month
+the next reading falls in, and once a reading is over 46 days old
+(`OVERDUE_MULTIPLE` is 1.5) `dataNotice` raises the banner on the pages.
 
 [`local-development.md`](../local-development.md) §"`make refresh-local`" is the
 command, what it checks and what it pushes; [`architecture.md`](../architecture.md)

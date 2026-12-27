@@ -471,7 +471,12 @@ test("city_price is refreshed by hand, and the banner is what says it is due", (
   // rather than assumed. Nothing else here would go red if the row lost its cadence: the
   // fallback is 45 days and a shipped payload that young looks fine.
   const city = PAYLOADS.find((p) => p.key === "cityPrice");
-  assert.equal(city.cadenceDays, 92, "the documented cadence is a quarter");
+  assert.equal(city.cadenceDays, 31, "the documented cadence is a month");
+  // `freshness-check.yml` asks on Mondays: early enough for one inside the month.
+  assert.ok(
+    city.alertDays + 7 <= alertAfterDays(city.cadenceDays),
+    "asked with the month long over"
+  );
 
   const parts = Object.fromEntries(PAYLOADS.map((p) => [p.key, read(p.file)]));
   if (!parts.cityPrice) return;
@@ -483,16 +488,15 @@ test("city_price is refreshed by hand, and the banner is what says it is due", (
       (r) => r.file === "city_price"
     );
 
-  // A quarter is `due`, not an alarm: a hand-run refresh gets the 46 days
+  // A month is `due`, not an alarm: a hand-run refresh gets the fortnight
   // OVERDUE_MULTIPLE allows before a reader is told anything.
-  assert.equal(payloadStatus(parts.cityPrice, city.cadenceDays, at(92)).status, "fresh");
-  assert.equal(payloadStatus(parts.cityPrice, city.cadenceDays, at(120)).status, "due");
-  assert.equal(named(138), false, "the banner names it inside the slack a hand refresh gets");
+  assert.equal(payloadStatus(parts.cityPrice, city.cadenceDays, at(31)).status, "fresh");
+  assert.equal(payloadStatus(parts.cityPrice, city.cadenceDays, at(40)).status, "due");
+  assert.equal(named(46), false, "the banner names it inside the slack a hand refresh gets");
 
-  // Past 138 days the refresh was skipped rather than late, and the banner
-  // names the file — to the reader and to whoever opens the site next, which
-  // is the whole of the reminder this payload has.
-  assert.equal(named(139), true, "139 days on, the banner does not name city_price");
+  // Past that the refresh was skipped rather than late, and the banner names
+  // the file to the reader and to whoever opens the site next.
+  assert.equal(named(47), true, "47 days on, the banner does not name city_price");
 });
 
 test("the day is Bulgaria's, on both sides of midnight and of the clock change", () => {
@@ -696,7 +700,7 @@ test("payload-cadence.mjs prints the cadence, and the alert's line only when ask
     table((d) => d)
   );
   // имот.bg is read by hand, and the owner is asked for it on a line of its own.
-  const alert = { ...table(alertAfterDays), city_price: 30 };
+  const alert = { ...table(alertAfterDays), city_price: 28 };
   assert.deepEqual(JSON.parse(run("--alert").stdout), alert);
   // A misspelt flag printing the cadence would bring the false alarm back unseen.
   const typo = run("--alerts");
