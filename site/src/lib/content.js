@@ -4010,7 +4010,7 @@ export const COPY = {
     en: "overdrafts, credit cards included",
   },
   crdColBlock: { bg: "Вид кредит", en: "Kind of loan" },
-  crdColOwed: { bg: "Дължи се (млн. €)", en: "Owed (€ million)" },
+  crdColOwed: { bg: "Дължи се (млрд. €)", en: "Owed (€ billion)" },
   crdColOwedShare: { bg: "Дял от дълга", en: "Share of the debt" },
   crdTblOwed: {
     bg: "какво дължат домакинствата по вид кредит",
@@ -4020,8 +4020,8 @@ export const COPY = {
   // the shape rather than repeating the heading: where it started, where it is,
   // and which of the two lines ended up on top.
   crdChartStock: {
-    bg: "Дългът на домакинствата от {from} до {to}: жилищни кредити {hFrom} → {hTo} млн. евро, потребителски {cFrom} → {cTo} млн. евро.",
-    en: "Household debt from {from} to {to}: home loans {hFrom} → {hTo} million euro, consumer loans {cFrom} → {cTo} million euro.",
+    bg: "Дългът на домакинствата от {from} до {to}: жилищни кредити {hFrom} → {hTo} млрд. евро, потребителски {cFrom} → {cTo} млрд. евро.",
+    en: "Household debt from {from} to {to}: home loans {hFrom} → {hTo} billion euro, consumer loans {cFrom} → {cTo} billion euro.",
   },
   crdKeyHousing: { bg: "жилищни", en: "home loans" },
   crdKeyConsumer: { bg: "потребителски", en: "consumer" },
@@ -4071,8 +4071,8 @@ export const COPY = {
   // carries that the figures above it do not. In Bulgarian no sentence stops
   // on a month, which brings its own «г.» (`explainSplitMonth`).
   crdChartSavings: {
-    bg: "Пари в банката срещу дълг на домакинствата от {from} до {to}: парите в банката са от {dFrom} до {dTo} млн. евро, а дългът от {lFrom} до {lTo} млн. евро. На всеки 1 евро дълг се падат {rFrom} евро в банката в началото и {rTo} евро за {to}",
-    en: "Money in the bank against household debt, from {from} to {to}. The money in the bank runs from {dFrom} to {dTo} million euro and the debt from {lFrom} to {lTo} million euro. For every euro owed there was €{rFrom} in the bank at the start and €{rTo} in {to}.",
+    bg: "Пари в банката срещу дълг на домакинствата от {from} до {to}: парите в банката са от {dFrom} до {dTo} млрд. евро, а дългът от {lFrom} до {lTo} млрд. евро. На всеки 1 евро дълг се падат {rFrom} евро в банката в началото и {rTo} евро за {to}",
+    en: "Money in the bank against household debt, from {from} to {to}. The money in the bank runs from {dFrom} to {dTo} billion euro and the debt from {lFrom} to {lTo} billion euro. For every euro owed there was €{rFrom} in the bank at the start and €{rTo} in {to}.",
   },
   // The deposit contrast, and it may be the most useful pair on the page for an
   // ordinary saver: what a deposit opened this month is quoted, against what the

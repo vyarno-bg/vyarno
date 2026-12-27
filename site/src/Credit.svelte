@@ -313,9 +313,8 @@
   const path = (series, axis, n = series.points.length) =>
     pathOf({ ...series, ...axis }, CH_W, CH_H, { n });
   const xTicks = (series) => yearTicks(series, CH_W);
-  // Billions on the axis and in the headline, millions in the payload. €30,863 m
-  // is not a figure anybody reads, and the table under the chart carries the
-  // millions so nothing is lost by rounding the label a reader scans.
+  // Billions wherever these sums are said, millions in the payload: one amount in
+  // two units is two amounts to whoever is comparing the line with the table.
   const bn = (m, digits = 1) => number(m / 1000, digits, $lang);
 
   /** A line of a chart as the line over it reads it: its points, name and stroke. */
@@ -1709,10 +1708,10 @@
                       aria-label={t(COPY.crdChartStock, $lang, {
                         from: periodLong(stock.total.from, $lang),
                         to: periodLong(stock.total.to, $lang),
-                        hFrom: integer(stock.housing?.first?.value, $lang),
-                        hTo: integer(stock.housing?.latest?.value, $lang),
-                        cFrom: integer(stock.consumer?.first?.value, $lang),
-                        cTo: integer(stock.consumer?.latest?.value, $lang),
+                        hFrom: bn(stock.housing?.first?.value),
+                        hTo: bn(stock.housing?.latest?.value),
+                        cFrom: bn(stock.consumer?.first?.value),
+                        cTo: bn(stock.consumer?.latest?.value),
                       })}
                     >
                       {#each axis.values as v (v)}
@@ -1791,7 +1790,7 @@
                           {t(BLOCK_LABEL[row.block] ?? COPY.crdBlockOther, $lang)}
                         </th>
                         <td class="num">
-                          {row.volumeEurM === null ? "—" : `${integer(row.volumeEurM, $lang)}`}
+                          {row.volumeEurM === null ? "—" : bn(row.volumeEurM, 2)}
                         </td>
                         <td class="num">
                           {row.sharePct === null ? "—" : `${number(row.sharePct, 1, $lang)}%`}
@@ -1923,10 +1922,10 @@
                       aria-label={t(COPY.crdChartSavings, $lang, {
                         from: periodLong(savings.from, $lang),
                         to: periodLong(savings.to, $lang),
-                        dFrom: integer(held.deposits.first?.value, $lang),
-                        dTo: integer(held.deposits.latest?.value, $lang),
-                        lFrom: integer(held.loans.first?.value, $lang),
-                        lTo: integer(held.loans.latest?.value, $lang),
+                        dFrom: bn(held.deposits.first?.value),
+                        dTo: bn(held.deposits.latest?.value),
+                        lFrom: bn(held.loans.first?.value),
+                        lTo: bn(held.loans.latest?.value),
                         rFrom: number(savings.ratioFirst, 2, $lang),
                         rTo: number(savings.ratioLatest, 2, $lang),
                       })}
