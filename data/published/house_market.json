@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-27",
   "first_read": "2026-10-01",
   "schema_version": "1.2",
   "source": "eurostat",
@@ -5094,5 +5094,5 @@
     },
     "method": "Eurostat's published quarterly transaction value divided by Eurostat's published quarterly transaction count, for the quarters both cubes carry. Not a price per square metre and not a median: it is the mean amount paid for a dwelling, and a quarter's mix of flats and houses moves it. Eurostat publish neither this figure nor any per-city equivalent."
   },
-  "disclaimer": "Dwellings bought by HOUSEHOLDS, at market prices. This is not a count of all property sales: the property register records every sale deed — land, garages, shops, offices — and runs more than twice as high for the same quarter. The two measure different things and neither is wrong."
+  "disclaimer": "Dwellings bought by HOUSEHOLDS, at market prices. This is not a count of all property sales: the property register records every sale deed, land, garages, shops and offices among them, so its count for the same quarter is higher. The two measure different things and neither is wrong."
 }
