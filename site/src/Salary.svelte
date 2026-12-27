@@ -794,19 +794,17 @@
         <span class="l-en">{COPY.salHistoryK.en}</span>
       </h2>
       <p class="intro">
-        {t(COPY.salHistorySays, $lang, {
-          period: periodMonths(now.refPeriod, $lang),
-          now: euro(now.value, $lang),
-        })}
-        {#if yearAgo && first}
-          {t(COPY.salHistoryBoth, $lang, {
-            v: euro(yearAgo.value, $lang),
-            first: euro(first.value, $lang),
-            year: yearText(first.period.slice(0, 4)),
-          })}
-        {:else if yearAgo}
-          {t(COPY.salHistoryYearAgo, $lang, { v: euro(yearAgo.value, $lang) })}
-        {/if}
+        {t(
+          !yearAgo ? COPY.salHistorySays : first ? COPY.salHistoryBoth : COPY.salHistoryYearAgo,
+          $lang,
+          {
+            period: periodMonths(now.refPeriod, $lang),
+            now: euro(now.value, $lang),
+            v: euro(yearAgo?.value, $lang),
+            first: euro(first?.value, $lang),
+            year: yearText(first?.period.slice(0, 4)),
+          }
+        )}
       </p>
       <SeriesChart
         series={history}
