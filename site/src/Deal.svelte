@@ -48,6 +48,7 @@
     sellerExample,
     sellerPanel,
   } from "./lib/view/deal.js";
+  import { bankInText, bankOf } from "./lib/view/lending.js";
   import { rateIsUsable } from "./lib/view/loan.js";
   import {
     bgWith,
@@ -202,6 +203,7 @@
   const table = dealTariffTable();
   const asked = $derived(priceAsked(priceText, parseAmount(priceText)));
   const mortgage = $derived(data.mortgage ?? null);
+  const rateBank = $derived(mortgage?.new_business?.source);
   // Of the day and not of the price: the term is asked for beside an empty box.
   const maxTerm = $derived(dealMortgage(mortgage, day).limits.maturityMaxYears);
 
@@ -674,18 +676,18 @@
           <span class="l-bg">
             Смятаме с най-големия кредит, който БНБ позволява на датата на сделката. Вноската е по
             същата формула като в кредитния калкулатор, с годишната лихва по новите жилищни кредити
-            в България според ЕЦБ. ГПР (годишният процент на разходите) не влиза във формулата: в
-            него са и таксите по кредита и той служи за сравнение на оферти. Таксата за акта за
-            ипотека е сметната върху сумата на кредита (ЗННД, чл. 97, ал. 1, т. 7). Ако банката
-            впише по-голяма сума, която покрива лихви и разноски, таксите растат.
+            в България според {bankInText(rateBank).bg}. ГПР (годишният процент на разходите) не
+            влиза във формулата: в него са и таксите по кредита и той служи за сравнение на оферти.
+            Таксата за акта за ипотека е сметната върху сумата на кредита (ЗННД, чл. 97, ал. 1, т.
+            7). Ако банката впише по-голяма сума, която покрива лихви и разноски, таксите растат.
           </span>
           <span class="l-en">
             The loan is the largest share of the price the central bank (BNB) allows on the date of
             the deal. The payment uses the same formula as the loan calculator, with the annual rate
-            on new home loans in Bulgaria according to the ECB. The APRC is not in the formula: it
-            includes the loan's charges and is for comparing offers. The fee for the mortgage deed
-            is worked out on the amount of the loan (Notaries Act, art. 97(1)(7)). If the bank
-            registers a larger sum covering interest and costs, the fees are higher.
+            on new home loans in Bulgaria according to {bankInText(rateBank).en}. The APRC is not in
+            the formula: it includes the loan's charges and is for comparing offers. The fee for the
+            mortgage deed is worked out on the amount of the loan (Notaries Act, art. 97(1)(7)). If
+            the bank registers a larger sum covering interest and costs, the fees are higher.
           </span>
         </p>
 
@@ -1157,6 +1159,7 @@
                   })}
                   {t(RATE_SOURCE[buyer.credit.rateLabel], $lang, {
                     p: periodLong(buyer.credit.rateRefPeriod, $lang),
+                    bank: t(bankOf(buyer.credit.rateSource), $lang),
                   })}
                   {#if buyer.credit.rateUrl}
                     <a

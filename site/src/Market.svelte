@@ -37,6 +37,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
+  import { bankOf } from "./lib/view/lending.js";
   import {
     marketVolume,
     marketAverageDeal,
@@ -1622,7 +1623,7 @@
           to: "#credit",
           items: [
             {
-              who: COPY.mktSrcEcb,
+              who: bankOf(first.rate.source),
               when: when(first.rate.refPeriod),
               href: ecbPage(first.rate.sourceUrl),
             },
@@ -2521,6 +2522,11 @@
         </h2>
         {#if first.rate.value != null}
           {@const rates = first.rate.series}
+          {@const ratesFrom = first.rate.banks.map((bank) => ({
+            who: bankOf(bank.source),
+            when: bank.from === bank.to ? when(bank.to) : spanned(bank),
+            href: bank.sourceUrl,
+          }))}
           {@const pct2 = (v) => percentShare(v, 2, $lang)}
           <p class="answer">
             <span class="l-bg">
@@ -2555,7 +2561,7 @@
               }),
             })}
           {/if}
-          {@render src([{ who: COPY.mktSrcEcb, when: spanned(rates), href: first.rate.sourceUrl }])}
+          {@render src(ratesFrom)}
           <details class="method">
             {@render howHead()}
             {@render note({
@@ -2574,7 +2580,7 @@
               cols: [COPY.mktTitleRate],
               rows: rowsOf({ ...rates, flags: null }),
               format: pct2,
-              from: [{ who: COPY.mktSrcEcb, when: spanned(rates), href: first.rate.sourceUrl }],
+              from: ratesFrom,
             })}
           </details>
           <p class="onward">

@@ -166,6 +166,7 @@ site/
 │   ├── verify_view_squares.mjs    # what a sum buys in each city, and its picture
 │   ├── verify_view_credit.mjs     # …and which feeds which borrowing figure
 │   ├── verify_view_loan.mjs       # the reader's own loan, against figures worked by hand
+│   ├── verify_view_lending.mjs    # which bank's month of a rate is printed, and its name
 │   ├── verify_view_city.mjs       # …and which feeds each city's own page
 │   ├── verify_view_salary.mjs     # which day's law each figure on /salary/ is under
 │   ├── verify_view_benefits.mjs   # which law and which months each benefit is worked from
@@ -296,6 +297,7 @@ site/
         │   ├── squares.js    # the square metres a sum buys in every city
         │   ├── credit.js     # …and on /credit/
         │   ├── loan.js       # what a loan on the reader's own terms costs
+        │   ├── lending.js    # a new loan's rate at the newest month out, and whose it is
         │   ├── salary.js     # …and on /salary/, under which day's law
         │   ├── benefits.js   # …and what comes when the pay stops, by the law of its day
         │   ├── deal.js       # what a property deal costs each side, on its day
@@ -843,6 +845,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `squares.js`   | How many square metres does a sum buy in every city?                                             | `verify_view_squares.mjs`   |
 | `credit.js`    | Which published field feeds which figure on `/credit/`?                                          | `verify_view_credit.mjs`    |
 | `loan.js`      | What does a loan on the reader's own terms cost them?                                            | `verify_view_loan.mjs`      |
+| `lending.js`   | Which bank printed a new loan's newest rate, and is it the one named?                            | `verify_view_lending.mjs`   |
 | `salary.js`    | Which day's law is each figure on `/salary/` under, and which act says so?                       | `verify_view_salary.mjs`    |
 | `benefits.js`  | Under which law and over which months is each benefit worked out?                                | `verify_view_benefits.mjs`  |
 | `deal.js`      | What does a property deal cost each side, under the law of the day it is signed?                 | `verify_view_deal.mjs`      |
@@ -880,7 +883,9 @@ read `home.js` for the БНБ limits a loan is bound by, `rentbuy.js` reads thos
 three and `market.js` for the loan, the costs and the past, `nav.js` reads the
 subjects whose figure it quotes, `board.js` reads the subjects whose figure it
 draws, `releases.js` reads those, `board.js` and `nav.js`, and nothing reads
-`releases.js`. `calendar.js` reads none of them, because it is the one
+`releases.js`. `lending.js` reads none and is read where the payloads are
+(`data.js`, `read-payloads.mjs`), so every module is handed the same newest
+month of a loan's rate. `calendar.js` reads none of them, because it is the one
 `/kalendar/` ships and they are what it leaves at build time. `feed.js`
 reads `calendar.js` and `share.js`, and only the build reads it. **A
 cycle appearing here is the split telling you two subjects are one**, and the

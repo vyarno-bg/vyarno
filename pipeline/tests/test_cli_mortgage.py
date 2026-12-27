@@ -142,13 +142,45 @@ def test_publishes_both_tiers_and_exits_zero(tmp_path):
     assert result.exit_code == 0, result.output
 
     payload = json.loads((tmp_path / "mortgage.json").read_text(encoding="utf-8"))
-    assert payload["schema_version"] == "4.1"
+    assert payload["schema_version"] == "4.2"
     assert payload["headline"] == "new_business"
     assert payload["new_business"]["value_pct"] == 2.43
     assert payload["new_business"]["aprc"]["value_pct"] == 2.77
     assert payload["outstanding_stock"]["value_pct"] == pytest.approx(2.6717, abs=1e-4)
     assert payload["cross_check"]["status"] == "ok"
     assert payload["lending_limits"]["min_down_payment_pct"] == 15.0
+
+
+@respx.mock
+def test_a_new_loans_rate_is_out_for_the_month_bnb_had_first(tmp_path):
+    """The recorded pair: June 2026 is in БНБ's workbook and May is the ЕЦБ's last."""
+    _mock_all()
+    assert _run(tmp_path).exit_code == 0
+
+    block = json.loads((tmp_path / "mortgage.json").read_text("utf-8"))["new_business"]
+    assert (block["source"], block["ref_period"]) == ("ecb", "2026-05")
+    assert max(block["series_by_period"]) == "2026-05"
+    early = block["early"]
+    assert (early["source"], early["ref_period"]) == ("bnb", "2026-06")
+    assert early["series_by_period"] == {"2026-06": early["value_pct"]} == {"2026-06": 2.4072}
+    assert early["source_url"].startswith("https://www.bnb.bg/")
+
+
+@respx.mock
+def test_a_month_neither_bank_carries_stops_the_run(tmp_path, monkeypatch):
+    """Drawn, the hole between them would be a straight line nobody measured."""
+    _mock_all()
+    fetched = cli.fetch_housing_fixation_bg
+    monkeypatch.setattr(
+        cli,
+        "fetch_housing_fixation_bg",
+        lambda: [
+            row | {"period": "2026-07"} if row["period"] == "2026-06" else row for row in fetched()
+        ],
+    )
+    result = _run(tmp_path)
+    assert result.exit_code == 3, result.output
+    assert "2026-05→2026-07" in result.output
 
 
 @respx.mock

@@ -35,8 +35,15 @@ import { alertAfterDays } from "./payload-cadence.mjs";
 import { published } from "./published-payload.mjs";
 import { readPayloads } from "./read-payloads.mjs";
 import { suiteInstant } from "./render-clock.mjs";
+import { firstAtBnb } from "./worlds.mjs";
 
 const read = published;
+
+/** Each row with its file as committed, and on the days БНБ alone have a rate. */
+const AS_READ = [
+  Object.fromEntries(PAYLOADS.map((p) => [p.key, read(p.file)])),
+  firstAtBnb(await readPayloads()),
+].flatMap((all) => PAYLOADS.filter((p) => all[p.key]).map((p) => [p, all[p.key]]));
 
 // ---------------------------------------------------------------------------
 // Freshness — measured from the OLDEST payload
@@ -272,10 +279,7 @@ test("a payload on several clocks names every one of them, not whichever block w
   // rate tier inside `mortgage`) is that block's business and is dated where it
   // is rendered.
   const unnamed = [];
-  for (const p of PAYLOADS) {
-    const payload = read(p.file);
-    if (!payload) continue;
-
+  for (const [p, payload] of AS_READ) {
     const inFile = new Set(
       Object.values(payload)
         .filter((v) => v && typeof v === "object" && !Array.isArray(v))
@@ -389,10 +393,8 @@ test("a second reference period is shown only where there is a second vintage", 
   // and the row printed "2022" followed by "shape: Eurostat SES 2022". A
   // duplicate reads as a defect on the one panel the whole freshness argument
   // points at.
-  for (const p of PAYLOADS) {
+  for (const [p, payload] of AS_READ) {
     if (!p.refPeriodsBeside) continue;
-    const payload = read(p.file);
-    if (!payload) continue;
     const beside = p.refPeriodsBeside(payload);
     const seen = new Set();
     for (const other of beside) {

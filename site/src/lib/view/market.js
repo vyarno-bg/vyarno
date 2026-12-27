@@ -47,6 +47,7 @@ import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
 import { regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
 import { creditRates } from "./credit.js";
+import { rateBanks } from "./lending.js";
 import { payrollShown } from "./payroll.js";
 
 /**
@@ -2186,6 +2187,8 @@ export function marketFirstScreen({
         Number.isFinite(aarByMonth[yearAgoMonth ?? ""]) && !crossesSplice(yearAgoMonth)
           ? { value: aarByMonth[yearAgoMonth], refPeriod: yearAgoMonth }
           : null,
+      // Whose the months are: the ЕЦБ's, and БНБ's after their last one.
+      banks: rateBanks(mortgage?.new_business),
       // Every month the ЕЦБ publish, with the splice marked where a chart draws
       // a break: either side of it the figure covers different loans.
       series: {

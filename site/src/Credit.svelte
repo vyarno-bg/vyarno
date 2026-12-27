@@ -51,6 +51,7 @@
   import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead, lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
+  import { bankOf } from "./lib/view/lending.js";
   import { loanExample, loanPanel, loanRate, rateIsUsable } from "./lib/view/loan.js";
   import {
     creditArrears,
@@ -1541,7 +1542,10 @@
                 </span>
               {/if}
               <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
-                {t(COPY.crdWhoseEcb, $lang)} · {periodLong(product.rate.refPeriod, $lang)}
+                {t(bankOf(product.rate.source), $lang)} · {periodLong(
+                  product.rate.refPeriod,
+                  $lang
+                )}
               </a>
             </div>
           {/each}

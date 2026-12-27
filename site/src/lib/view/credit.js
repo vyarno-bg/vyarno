@@ -35,6 +35,7 @@ import { lendingLimitsAhead, lendingLimitsOn } from "./home.js";
  * @property {string|null} refPeriod
  * @property {string|null} sourceUrl
  * @property {string|null} dataset
+ * @property {string|null} source  the publisher's key, "ecb" or "bnb"
  * @property {string|null} method
  */
 
@@ -45,6 +46,7 @@ function sourced(value, block, extra = {}) {
     refPeriod: extra.refPeriod ?? block?.ref_period ?? null,
     sourceUrl: extra.sourceUrl ?? block?.source_url ?? null,
     dataset: block?.dataset ?? null,
+    source: extra.source ?? block?.source ?? null,
     method: extra.method ?? null,
   };
 }
@@ -473,9 +475,16 @@ export function creditBusinessSpread(credit, mortgage) {
   const latest = points[points.length - 1];
   const widest = points.reduce((best, p) => (best.value > p.value ? best : p));
   const narrowest = points.reduce((worst, p) => (worst.value < p.value ? worst : p));
+  // Each at the month the gap is for: a home loan's may be out a month further.
+  const level = (of, entries) =>
+    sourced(entries[latest.period], {
+      ...of,
+      ...(latest.period <= of.before?.ref_period ? of.before : null),
+      ref_period: latest.period,
+    });
   return {
-    business: sourced(block?.value_pct, block),
-    home: sourced(homeBlock?.value_pct, homeBlock),
+    business: level(block, businessBy),
+    home: level(homeBlock, homeBy),
     series: { business, home },
     // One axis for two rates from one table, so the taller of them sets it —
     // a component reaching for `business.max` would be right only while the
@@ -624,7 +633,13 @@ export function creditGlance(mortgage, credit) {
   });
   const rows = [
     row("aar", nb?.value_pct, nb?.ref_period, nb?.source_url, nb?.source),
-    row("aprc", nb?.aprc?.value_pct, nb?.aprc?.ref_period, nb?.aprc?.source_url, nb?.source),
+    row(
+      "aprc",
+      nb?.aprc?.value_pct,
+      nb?.aprc?.ref_period,
+      nb?.aprc?.source_url,
+      nb?.aprc?.source ?? nb?.source
+    ),
     row("outstanding", book?.value_pct, book?.ref_period, book?.source_url, book?.source),
     row(
       "consumer",
@@ -638,7 +653,7 @@ export function creditGlance(mortgage, credit) {
       consumer?.aprc_pct,
       consumer?.aprc_ref_period,
       consumer?.aprc_source_url,
-      consumer?.source
+      consumer?.aprc_source ?? consumer?.source
     ),
     ...["overdraft", "card", "deposit_term", "deposit_overnight"].map((key) => {
       const b = credit?.[key] ?? null;

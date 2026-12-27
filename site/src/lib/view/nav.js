@@ -40,6 +40,7 @@ import {
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
+import { bankOf } from "./lending.js";
 import {
   EXAMPLE_DAYS,
   EXAMPLE_PAY,
@@ -308,12 +309,12 @@ function squaresFigure(cityPrice) {
  * "what a loan costs now".
  */
 function creditFigure(mortgage) {
-  const { value, refPeriod } = creditRates(mortgage).aar;
+  const { value, refPeriod, source: bank } = creditRates(mortgage).aar;
   if (value === null || !refPeriod) return null;
   return {
     value: both((lang) => percentShare(value, 2, lang)),
     what: COPY.navFigCredit,
-    source: source(COPY.navWhoEcb, (lang) => periodLong(refPeriod, lang)),
+    source: source(bankOf(bank), (lang) => periodLong(refPeriod, lang)),
   };
 }
 

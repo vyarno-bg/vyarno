@@ -13,6 +13,7 @@
 
 import { HOME } from "./content.js";
 import { payloadsFor } from "./payloads.js";
+import { atItsNewest } from "./view/lending.js";
 
 const BASE = "/data/published";
 
@@ -128,14 +129,17 @@ async function ask(name, timeoutMs, how) {
 export async function loadAll(page) {
   const wanted = payloadsFor(page);
   const loaded = await Promise.all(wanted.map((entry) => fetchJson(entry.file)));
-  return Object.fromEntries(wanted.map((entry, i) => [entry.key, loaded[i]]));
+  return Object.fromEntries(
+    wanted.map((entry, i) => [entry.key, atItsNewest(entry.key, loaded[i])])
+  );
 }
 
 /**
  * The rate the mortgage calculator starts from (mortgage.json schema 2.0).
  *
- * Leads with `new_business` — the ECB MIR average interest rate on home
- * loans BG banks actually signed last month. That is the honest answer to
+ * Leads with `new_business` — the average interest rate on home loans BG
+ * banks actually signed last month, from ECB MIR or, for the days their table
+ * is a month behind, from БНБ (`view/lending.js`). That is the honest answer to
  * "what will this cost me", and it is the AAR specifically, because the
  * annuity formula needs the interest rate. The APRC (same loans, fees
  * included) is a strictly higher number shown alongside it, never used as
@@ -162,19 +166,30 @@ export async function loadAll(page) {
  * "current".
  *
  * @returns {{pct: number|null, label: "new_business"|"outstanding_stock"|null,
- *   refPeriod: string|null}} `label` drives the provenance caption, so the user
- *   always sees which tier the number came from, and `refPeriod` dates it.
+ *   refPeriod: string|null, source: string|null}} `label` and `source` drive the
+ *   provenance caption, so the user always sees which tier the number came from
+ *   and which bank printed it, and `refPeriod` dates it.
  */
 export function mortgageDefaultRate(mortgage) {
   const nb = mortgage?.new_business;
   if (nb && nb.value_pct != null) {
-    return { pct: nb.value_pct, label: "new_business", refPeriod: nb.ref_period ?? null };
+    return {
+      pct: nb.value_pct,
+      label: "new_business",
+      refPeriod: nb.ref_period ?? null,
+      source: nb.source ?? null,
+    };
   }
   const os = mortgage?.outstanding_stock;
   if (os && os.value_pct != null) {
-    return { pct: os.value_pct, label: "outstanding_stock", refPeriod: os.ref_period ?? null };
+    return {
+      pct: os.value_pct,
+      label: "outstanding_stock",
+      refPeriod: os.ref_period ?? null,
+      source: os.source ?? null,
+    };
   }
-  return { pct: null, label: null, refPeriod: null };
+  return { pct: null, label: null, refPeriod: null, source: null };
 }
 
 /**

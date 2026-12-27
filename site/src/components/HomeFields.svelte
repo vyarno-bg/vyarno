@@ -15,6 +15,7 @@
   } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { rateIsUsable } from "../lib/view/loan.js";
+  import { bankOf } from "../lib/view/lending.js";
   import LimitsNote from "$lib/LimitsNote.svelte";
   import AmountField from "./AmountField.svelte";
   import FieldNote from "./FieldNote.svelte";
@@ -55,16 +56,16 @@
 
   // Which published rate the box opened on, in words.
   const RATE_SOURCE = {
-    new_business: { bg: "ЕЦБ · нови жилищни кредити", en: "ECB · new home loans" },
+    new_business: { bg: "нови жилищни кредити", en: "new home loans" },
     // Only reached if the new-business tier is missing. It answers a
     // different question, so it says so rather than passing for "the rate".
     outstanding_stock: {
-      bg: "БНБ · средно по изплащаните кредити",
-      en: "BNB · loans already being repaid",
+      bg: "средно по изплащаните кредити",
+      en: "loans already being repaid",
     },
   };
   const rateArgs = (l) => ({
-    src: RATE_SOURCE[calc.mortgageRateData.label][l],
+    src: `${bankOf(calc.mortgageRateData.source)[l]} · ${RATE_SOURCE[calc.mortgageRateData.label][l]}`,
     pct: number(calc.mortgageRateData.pct, 2, l),
     p: periodLong(calc.mortgageRateData.refPeriod, l),
   });

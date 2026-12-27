@@ -25,6 +25,7 @@ import {
   armsOf,
   landingDays,
   nextPeriod,
+  firstOut,
   releaseOf,
   releaseRows,
 } from "../src/lib/view/releases.js";
@@ -88,8 +89,9 @@ test("every watched payload is dated by the one release its source names", () =>
   for (const row of ROWS) {
     const [arm] = armsOf(PAYLOADS.find((e) => e.key === row.key).file, WINDOWS);
     if (!arm.releases) continue;
-    const release = releaseOf(arm, SHIPPED[row.key].source_url);
-    assert.ok(release, `${row.key}: ${SHIPPED[row.key].source_url} names no release of ${arm.arm}`);
+    const named = releaseOf(arm, SHIPPED[row.key].source_url);
+    assert.ok(named, `${row.key}: ${SHIPPED[row.key].source_url} names no release of ${arm.arm}`);
+    const release = firstOut(row.key, arm, SHIPPED[row.key].source_url);
     // A survey of several years apart is dated by none: it is out years later.
     assert.equal(row.next.days.length > 0, row.next.step === 1, row.key);
     for (const day of row.next.days.flatMap(({ from, to }) => [from, to])) {
@@ -102,6 +104,16 @@ test("every watched payload is dated by the one release its source names", () =>
     for (const { to } of row.next.days)
       assert.ok(to >= row.asOf, `${row.key}: ${to} was over when the row was last read`);
     assert.equal(row.next.why, null, `${row.key} is watched and still says why it is not`);
+  }
+});
+
+test("a new loan's rate is waited for from the day БНБ's file opens, not the ЕЦБ's", () => {
+  for (const key of ["mortgage", "credit"]) {
+    const [arm] = armsOf(key, WINDOWS);
+    const url = SHIPPED[key].source_url;
+    assert.match(firstOut(key, arm, url).names, /^s_ir_.*\.xlsx$/, key);
+    const opens = ({ days }) => Math.min(...days.filter((day) => day > 15));
+    assert.ok(opens(firstOut(key, arm, url)) < opens(releaseOf(arm, url)), key);
   }
 });
 

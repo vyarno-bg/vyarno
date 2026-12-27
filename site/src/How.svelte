@@ -65,6 +65,7 @@
     basketSharesQuery,
     basketSumQuery,
   } from "./lib/view/basket.js";
+  import { bankOf } from "./lib/view/lending.js";
   import { oldMoneyYears, openingYear } from "./lib/view/oldmoney.js";
   import { labelFrom } from "./lib/view/payroll.js";
   import { groupQuery } from "./lib/view/prices.js";
@@ -2010,7 +2011,7 @@
           {@render stat(
             `${fmt(calc.mortgageRateData.pct, 2)}%`,
             COPY.howKAar,
-            COPY.mktSrcEcb,
+            bankOf(calc.mortgageRateData.source),
             calc.data.mortgage.new_business.source_url,
             when(calc.mortgageRateData.refPeriod)
           )}

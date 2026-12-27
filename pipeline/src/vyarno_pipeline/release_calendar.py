@@ -601,6 +601,16 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             observed="2026-07-27 11:41 Sofia",
         ),
         Release(
+            label="БНБ s_ir_loan_nbf_hh_bg.xlsx — the rate on new consumer loans",
+            url=f"{BNB_DOWNLOAD}/s_ir_loan_nbf_hh_bg.xlsx",
+            marker=HTTP_LAST_MODIFIED,
+            tz=EET,
+            months=(),
+            days=(24, 25, 26, 27, 28, 29, 30, 31, 1, 2, 3, 4, 5, 6, 7, 8),
+            bands=SOFIA_BANDS,
+            observed="2026-11-24 13:57 Sofia — October, nine days ahead of MIR",
+        ),
+        Release(
             label="БНБ s_ir_loan_oa_hh_bg.xlsx — household balances by purpose",
             url=f"{BNB_DOWNLOAD}/s_ir_loan_oa_hh_bg.xlsx",
             marker=HTTP_LAST_MODIFIED,

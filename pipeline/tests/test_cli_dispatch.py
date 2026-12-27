@@ -115,7 +115,7 @@ ARM_GATES = {
     },
     "unemployment": {"validate_unemployment": 1, "validate_curves_contiguous": 1},  # gate 9
     "mortgage": {
-        "validate_rate_series": 4,
+        "validate_rate_series": 5,  # the fifth over the months БНБ had first
         "validate_aprc_above_aar": 1,
         "validate_fixation_rows": 1,
         "cross_check_fixation_rates": 1,
@@ -127,7 +127,7 @@ ARM_GATES = {
         "validate_no_float_noise": 1,
     },
     "credit": {
-        "validate_product_series": 1,
+        "validate_product_series": 2,  # again over the months БНБ had first
         "validate_business_splice": 1,
         "validate_aprc_above_aar": 1,
         "validate_card_above_mortgage": 1,

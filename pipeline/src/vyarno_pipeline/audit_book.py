@@ -721,6 +721,7 @@ def _rate(book: Book, path: str, block: dict[str, Any], key: str) -> None:
 def mortgage(p: dict[str, Any], book: Book) -> None:
     new = p["new_business"]
     _rate(book, "new_business", new, "M.BG.B.A2C.A.R.A.2250.{}.N")
+    _early(book, "new_business", new, "housing")
     _rate(book, "new_business.aprc", new["aprc"], "M.BG.B.A2C.A.C.A.2250.{}.N")
     lent, key = new["monthly_volume"], "M.BG.B.A2C.A.B.A.2250.{}.N"
     path, months = "new_business.monthly_volume", lent["series_by_period"]
@@ -805,6 +806,14 @@ def mortgage(p: dict[str, Any], book: Book) -> None:
         book.hold(f"fixation.floating_share_by_period.{month}", share, cells, _percent)
 
 
+def _early(book: Book, path: str, block: dict[str, Any], purpose: str) -> None:
+    """БНБ's months after the ЕЦБ's last; what is newest is `_rate`'s to say."""
+    if early := block["early"]:
+        line, months = _line("rate", purpose), early["series_by_period"]
+        book.series(f"{path}.early.series_by_period", months, lambda t: NEW_LOANS.at(t, line=line))
+        book.ours(f"{path}.early.value_pct", early["value_pct"], months[early["ref_period"]])
+
+
 def _all_loans(*amounts: float) -> float:
     """A month's lending in euro: the lev loans at the fixed rate and the euro ones."""
     if len(amounts) == 1:
@@ -838,6 +847,7 @@ def _difference(book: Book, path: str, block: dict[str, Any], one: str, two: str
 
 def credit(p: dict[str, Any], book: Book) -> None:
     _rate(book, "consumer", p["consumer"], "M.BG.B.A2B.A.R.A.2250.{}.N")
+    _early(book, "consumer", p["consumer"], "consumer")
     _rate(book, "overdraft", p["overdraft"], "M.BG.B.A2Z1.A.R.A.2250.{}.N")
     _rate(book, "card", p["card"], "M.BG.B.A2Z3.A.R.A.2250.{}.N")
     _rate(book, "business_lending", p["business_lending"], "M.BG.B.A2A.A.R.A.2240.{}.N")

@@ -454,7 +454,6 @@ export const COPY = {
   navFigGazette: { bg: "ДВ бр. {issue} от {date}", en: "State Gazette no. {issue}, {date}" },
   navWhoEurostat: { bg: "Евростат", en: "Eurostat" },
   navWhoNsi: { bg: "НСИ", en: "NSI" },
-  navWhoEcb: { bg: "ЕЦБ", en: "ECB" },
   navWhoImot: { bg: "имот.bg", en: "imot.bg" },
   // Under a line that names the day a figure was fetched (`WhenNext.svelte`).
   whenNext: { bg: "Кога излизат следващите данни?", en: "When does the next data come out?" },
@@ -3582,6 +3581,7 @@ export const COPY = {
     en: "money in a current account: the bank pays this too",
   },
   crdWhoseEcb: { bg: "ЕЦБ", en: "ECB" },
+  crdTheEcb: { bg: "ЕЦБ", en: "the ECB" },
 
   // ---- /credit/ · the rates at a glance -------------------------------------
   // The table under the lede. Its rows reuse the cards' own labels, so the one
@@ -4907,8 +4907,8 @@ export const COPY = {
     en: "The payment is €{pm} a month over {t} yrs at {r}%.",
   },
   dealRateNew: {
-    bg: "Лихвата е средната по новите жилищни кредити в България за {p}, по данни на ЕЦБ.",
-    en: "The rate is the average on new home loans in Bulgaria for {p}, from ECB data.",
+    bg: "Лихвата е средната по новите жилищни кредити в България за {p}, по данни на {bank}.",
+    en: "The rate is the average on new home loans in Bulgaria for {p}, from {bank} data.",
   },
   dealRateStock: {
     bg: "Лихвата е средната по жилищните кредити, които вече се изплащат, за {p}, по данни на БНБ.",

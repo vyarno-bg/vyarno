@@ -160,6 +160,7 @@ export function dealMortgage(mortgage, day) {
     ratePct: tier ? rate.pct : null,
     rateLabel: tier ?? null,
     rateRefPeriod: rate.refPeriod,
+    rateSource: rate.source,
     rateUrl: tier ? (mortgage?.[tier]?.source_url ?? null) : null,
     limits: lendingLimitsOn(mortgage, day),
     limitsAhead: lendingLimitsAhead(mortgage, day),

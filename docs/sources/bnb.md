@@ -149,6 +149,21 @@ entirely — the workbook's own title is «КРЕДИТИ, **РАЗЛИЧНИ О
 it may never be captioned as card debt, which is the read the page has to keep
 apart in a sentence.
 
+## `s_ir_loan_nbf_hh_bg.xlsx` — a new loan's rate, before the ЕЦБ have it
+
+Sheet `LOAN_NBF_HH`, monthly 2007-01 →, the same four header rows. `fixation`
+reads its housing block by fixation bucket; the block's total rate, and the
+consumer block's, are the ones ЕЦБ MIR publish as `A2C` and `A2B`. БНБ report
+MIR to the ЕЦБ and upload their own copy first: October 2026 was in the workbook
+on 24 November and in MIR on 3 December.
+
+So `mortgage.py#rate_ahead_of_ecb` publishes the months past MIR's last as
+`new_business.early` and `consumer.early`, and null when the two are level.
+MIR prints two decimals and БНБ four, so the site rounds БНБ's to two and the
+figure does not move when MIR's month arrives. The APRC, the volumes and the
+split between new and renegotiated loans stay on MIR's month: this workbook has
+no APRC, and the other two are cross-checks between the two banks.
+
 ## `s_ir_ovdr_cc_oa_hh_bg.xlsx` — the revolving balances
 
 Sheet `OVDR_CC_OA_HH`, monthly **2000-03 → present**, and a different grammar:

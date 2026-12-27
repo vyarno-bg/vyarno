@@ -444,6 +444,16 @@ export function releaseOf(arm, sourceUrl) {
   return found.length === 1 ? found[0] : null;
 }
 
+/** The file a new loan's rates are in before the ЕЦБ's table (`view/lending.js`). */
+const OUT_FIRST = Object.freeze({
+  mortgage: "s_ir_loan_nbf_hh_bg.xlsx",
+  credit: "s_ir_loan_nbf_hh_bg.xlsx",
+});
+
+/** The release that brings a payload's next period soonest. */
+export const firstOut = (key, arm, sourceUrl) =>
+  arm.releases.find((release) => release.names === OUT_FIRST[key]) ?? releaseOf(arm, sourceUrl);
+
 /**
  * What a payload says of its own newest figure, in the words every other page
  * prints after that period: Eurostat's first estimate, or a quarter НСИ have
@@ -486,7 +496,7 @@ export function releaseRows(payloads, windows) {
     const asOf = /^\d{4}-\d{2}-\d{2}$/.test(String(payload?.as_of ?? "")) ? payload.as_of : null;
     const period = payload ? (entry.refPeriod(payload) ?? null) : null;
     const [arm = null] = armsOf(entry.file, windows);
-    const release = arm?.releases ? releaseOf(arm, payload?.source_url) : null;
+    const release = arm?.releases ? firstOut(entry.key, arm, payload?.source_url) : null;
     const lapse = payload ? (entry.lapsesAfter?.(payload) ?? null) : null;
     const next = entry.refPeriodIsDayDate
       ? null

@@ -117,6 +117,7 @@ def book(monkeypatch: pytest.MonkeyPatch) -> dict:
             }
             for m in months
         ],
+        "consumer": dict.fromkeys(months, MIR_RATES["consumer_aar"]),
     }
     monkeypatch.setattr(clock, "today", lambda: PINNED_TODAY)
     monkeypatch.setattr(cli, "fetch_mir_series", _mir)
@@ -124,6 +125,7 @@ def book(monkeypatch: pytest.MonkeyPatch) -> dict:
     monkeypatch.setattr(cli, "fetch_bsi_series", _bsi)
     monkeypatch.setattr(cli, "fetch_loan_stock_bg", lambda: book["loans"])
     monkeypatch.setattr(cli, "fetch_overdraft_card_stock_bg", lambda: book["revolving"])
+    monkeypatch.setattr(cli, "fetch_consumer_rate_bg", lambda: book["consumer"])
     return book
 
 
@@ -141,6 +143,21 @@ def test_a_book_that_agrees_with_itself_publishes(tmp_path: Path, book) -> None:
     assert (overdraft["stock_eur_m"], overdraft["stock_rate_pct"]) == (300.0, 6.0)
     assert payload["outstanding"]["total_eur_m"] == TOTAL_EUR_M
     assert payload["outstanding"]["ref_period"] == NEWEST
+
+
+def test_a_consumer_loans_rate_is_out_for_the_month_bnb_had_first(tmp_path: Path, book) -> None:
+    book["consumer"]["2026-07"] = 9.0712
+    assert _run(tmp_path).exit_code == 0
+    block = json.loads((tmp_path / "credit.json").read_text("utf-8"))["consumer"]
+    assert (block["ref_period"], block["value_pct"]) == (NEWEST, 9.0)
+    assert (block["early"]["ref_period"], block["early"]["value_pct"]) == ("2026-07", 9.0712)
+
+
+def test_a_consumer_rate_that_is_no_longer_the_ecbs_stops_the_run(tmp_path: Path, book) -> None:
+    book["consumer"] |= {NEWEST: 2.43, "2026-07": 2.41}
+    result = _run(tmp_path)
+    assert result.exit_code == 3, result.output
+    assert "stopped being one rate" in result.output
 
 
 def test_every_block_spliced_at_the_changeover_states_its_join(tmp_path: Path, book) -> None:

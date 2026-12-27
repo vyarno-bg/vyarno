@@ -17,6 +17,7 @@ import { readFile, stat } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { sofiaDay } from "../src/lib/view/freshness.js";
+import { atItsNewest } from "../src/lib/view/lending.js";
 
 export const SITE = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const DIST = join(SITE, "dist");
@@ -51,7 +52,7 @@ export async function shipped(name) {
     read("data", "published", `${name}.json`),
     read("version.json"),
   ]);
-  return { ...payload, read_on: sofiaDay(Date.parse(built_at)) };
+  return { ...atItsNewest(name, payload), read_on: sofiaDay(Date.parse(built_at)) };
 }
 
 /**

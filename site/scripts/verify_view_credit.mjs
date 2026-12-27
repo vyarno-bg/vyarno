@@ -18,8 +18,6 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 
 import {
   creditArrears,
@@ -39,16 +37,11 @@ import {
   creditRenegotiation,
   creditSavings,
 } from "../src/lib/view/credit.js";
+import { published } from "./published-payload.mjs";
+import { firstAtBnb } from "./worlds.mjs";
 
-const CREDIT = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../data/published/credit.json", import.meta.url)), "utf8")
-);
-const PUBLISHED = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL("../../data/published/mortgage.json", import.meta.url)),
-    "utf8"
-  )
-);
+const CREDIT = published("credit");
+const PUBLISHED = published("mortgage");
 
 test("the three rates come off three different blocks", () => {
   const rates = creditRates(PUBLISHED);
@@ -716,6 +709,17 @@ test("the company line is cut to the months the mortgage line is published on", 
     { new_business: { series_by_period: { "2020-01": 9, "2020-02": 8 } } }
   );
   assert.equal(homeDearer.scaleMax, 9);
+});
+
+test("a company's rate stands beside a home loan's of the same month, in the bank's own name", () => {
+  const { mortgage, credit } = firstAtBnb({ mortgage: PUBLISHED, credit: CREDIT });
+  const ahead = mortgage.new_business.ref_period;
+  assert.ok(ahead > credit.business_lending.ref_period, "nothing is ahead in this one");
+  const { business, home, gap } = creditBusinessSpread(credit, mortgage);
+  assert.deepEqual([business.refPeriod, home.refPeriod], [gap.latest.period, gap.latest.period]);
+  assert.equal(home.source, "ecb");
+  assert.match(home.sourceUrl, /ecb\.europa\.eu/);
+  assert.equal(business.value - home.value, gap.latest.value);
 });
 
 test("the difference is the company rate minus the home one, of the same month", () => {
