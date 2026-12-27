@@ -37,6 +37,7 @@ from vyarno_pipeline.sources.bnb import (
     parse_loan_stock_xlsx,
     parse_overdraft_card_stock_xlsx,
 )
+from vyarno_pipeline.sources.ecb import BSI_SERIES_START
 
 PUBLISHED = Path(__file__).resolve().parents[2] / "data" / "published" / "credit.json"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -398,6 +399,7 @@ def test_the_published_savings_block_divides_one_flow_by_itself():
     block = payload["savings"]
     deposits, loans = block["deposits_by_period"], block["loans_by_period"]
     assert list(deposits) == list(loans)
+    assert min(deposits) == block["series_starts"] == BSI_SERIES_START
     assert block["ratio"] == pytest.approx(block["deposits_eur_m"] / block["loans_eur_m"], abs=1e-4)
     # The ratio's denominator is BSI's own loan level and not БНБ's total in
     # `outstanding`, which counts a different sector and would put two

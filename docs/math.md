@@ -788,19 +788,30 @@ ours and links both operands (P3). It is arithmetic over two measurements rather
 than anything carried forward, which is what keeps it out of P5's territory.
 
 **The denominator is BSI's own loan level and never `outstanding.total_eur_m`,
-which sits on the same page about a fiftieth below it.** БНБ's footnote is the
-reason: «данните за кредитите за потребление и за жилищните кредити се отнасят
-само за сектор Домакинства», so two of their four blocks are S.14 while every
-BSI series is S.14+S.15. A ratio taken across that seam is two populations
-divided by each other, and it would be wrong under any caption available for it.
-BSI has run a few per cent above БНБ in every month of the window, and
-`credit.py#cross_check_household_stock` fails on a gap that is negative or wide.
+which sits on the same page about a fiftieth below it.** That total is БНБ's
+interest-rate statistics, and their reporting instruction leaves the bad loans
+out: «в обхвата на лихвената статистика не се включват необслужваните и
+преструктурираните кредити с лихвен процент под пазарните условия»
+(`instructions_reg17_irs_new_bg.pdf` т. 5). Dividing savings by it would leave
+out the debt that is not being repaid. BSI holds every loan, so it has stood
+above БНБ in every month of the window, by 24% in 2014 and 2% in October 2026,
+and `credit.py#cross_check_household_stock` fails on a gap that is negative or
+wide. БНБ's consumer and housing blocks are also households alone where BSI adds
+the non-profit institutions serving them, and that is the small part: those owed
+every lender 43 million € at the end of 2025 (`nasa_10_f_bs`, S15), against a
+gap of 718 million.
 
-**The window starts at 2022-01 because the deposit series does.** Both lines
+**The window starts at 2014-01 because the deposit series does.** Both lines
 are cut to the months both publish, and `validate_savings_window` is what holds
 that: the loan side reaches 2007 on БНБ's workbooks, so drawing the longer line
 on alone is the available mistake, and two lines over two windows would put a
 ratio on the page with no date.
+
+**The notch at November 2014 is one bank.** КТБ lost its licence that month and
+БНБ took it out of the statistics; deposits came back in December, when its
+guaranteed deposits were paid out from the 4th (БНБ, `201411_s_ms_press_a1_bg.pdf`
+and `201412_s_ms_press_a1_bg.pdf`).
+The ЕЦБ mark no break there, so the page says it in the fold.
 
 ## Gross ↔ net (BG payroll)
 

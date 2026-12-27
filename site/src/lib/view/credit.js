@@ -380,12 +380,10 @@ function plotLevels(entries) {
  *
  * **Both levels come out of one payload block, and that is the wiring this
  * function exists to hold.** `outstanding` above carries a household loan total
- * too, from БНБ, and it is the better figure for the table it feeds — but
- * БНБ's consumer and housing blocks are sector Домакинства alone where the
- * deposit series counts the non-profit institutions with them. Dividing one by
- * the other would put two populations either side of the ratio, and the ratio
- * is the whole point of drawing the two together. So there is no signature here
- * a caller could feed `outstanding.total_eur_m` into.
+ * too, from БНБ, and it is the better figure for the table it feeds — but it
+ * leaves out the loans in default. Savings over it would be savings over part
+ * of the debt, and the ratio is the whole point of drawing the two together. So
+ * there is no signature here a caller could feed `outstanding.total_eur_m` into.
  *
  * `scaleMax` is returned rather than left to the component for the same class
  * of reason: two lines on one axis need ONE scale, and a component reaching for
@@ -416,15 +414,17 @@ export function creditSavings(credit) {
     series: { deposits, loans },
     scaleMax: Math.max(deposits.max, loans.max),
     // How far this loan level sits ABOVE БНБ's total in the table above. The
-    // page explains it by who else the ЕЦБ count, which is a reason for more and
-    // for nothing else, so under it or level with it there is nothing to say.
+    // page explains it by the loans БНБ leave out, which is a reason for more
+    // and for nothing else, so under it or level with it there is nothing to say.
     crossCheckPct:
       direction(block.cross_check?.delta_pct) === "up" ? block.cross_check.delta_pct : null,
     ratioFirst: ratioAt(deposits.first, loans.first),
     ratioLatest: ratioAt(deposits.latest, loans.latest),
     from: deposits.from,
     to: deposits.to,
-    startsAt: block.series_starts ?? null,
+    // БНБ took КТБ out of the statistics when it lost its licence, and the line
+    // drops for that month alone. Named only where the month is drawn.
+    ktb: deposits.points.find((p) => p.period === "2014-11")?.period ?? null,
   };
 }
 

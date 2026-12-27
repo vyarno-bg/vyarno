@@ -679,9 +679,9 @@ def write_credit_payload(
 
     `savings` is the other side of the same household's balance sheet, from a
     fourth ECB flow. It carries its own loan level rather than reusing
-    `outstanding`'s, and the two differ: BSI counts S.14+S.15 where БНБ's
-    consumer and housing blocks count S.14. Dividing across that seam would put
-    two populations in one ratio, so the block that gets divided is one flow's.
+    `outstanding`'s, and the two differ: БНБ's workbook leaves out the loans in
+    default and BSI counts them. Dividing across that seam would put savings
+    over part of the debt, so the block that gets divided is one flow's.
 
     Schema 1.3 adds a `splice` to every block spliced at the changeover — the
     consumer, overdraft, card and business rates — measuring its join.

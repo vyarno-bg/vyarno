@@ -652,8 +652,8 @@ test("the savings ratio divides one population by itself, never across publisher
 });
 
 test("the ЕЦБ's debt is over БНБ's by a figure the page explains, or by none", () => {
-  // The sentence says who else the ЕЦБ count. That is a reason for more, so a
-  // debt level with БНБ's, or under it, leaves nothing to say.
+  // The sentence says which loans БНБ leave out. That is a reason for more, so
+  // a debt level with БНБ's, or under it, leaves nothing to say.
   const over = (delta_pct) =>
     creditSavings({ savings: { ...CREDIT.savings, cross_check: { delta_pct } } }).crossCheckPct;
   assert.deepEqual([2.2, 0.04, 0, -2.2, undefined].map(over), [2.2, null, null, null, null]);
@@ -678,6 +678,9 @@ test("both lines cover the same months, and the chart is told one scale", () => 
     },
   });
   assert.equal(crossed.scaleMax, 400);
+  // The bank behind the notch of November 2014 is named where that month is on
+  // the line, and nowhere else.
+  assert.deepEqual([savings.ktb, crossed.ktb], ["2014-11", null]);
   // Levels, so the floor is zero — an axis cropped to the pair's own range
   // draws the gap as a cliff.
   assert.equal(deposits.min, 0);
