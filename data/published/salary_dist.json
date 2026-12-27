@@ -1,10 +1,10 @@
 {
-  "as_of": "2026-12-20",
+  "as_of": "2026-12-27",
   "first_read": "2026-07-24",
   "schema_version": "1.1",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
-  "notes": "Individual gross-earnings distribution for Bulgaria, at Eurostat's own level (SES earn_ses_monthly, 2022). DERIVED from the published D1/median/D9: the intermediate deciles are interpolated and the P1/P99 tails extrapolated (see shape.method). This file carries no figure from any other publisher. The site re-levels it to the current national average in the reader's browser; that average is НСИ's all-activities figure, published unmodified in sector_salary.json. The shape is Bulgaria's and no publisher measures one below that, so the ranking it supports is the country's rather than any one област's. GROSS EUR/month. See docs/data-sources.md.",
+  "notes": "Individual gross-earnings distribution for Bulgaria, at Eurostat's own level (SES earn_ses_monthly, 2022). DERIVED from the published D1/median/D9: the intermediate deciles are interpolated and the P1/P99 tails extrapolated (see shape.method). This file carries no figure from any other publisher. The site re-levels it to the current national average in the reader's browser; that average is НСИ's all-activities figure, published unmodified in sector_salary.json. The shape is Bulgaria's and no publisher measures one below that, so the ranking it supports is the country's rather than any one област's. GROSS EUR/month. See docs/sources/eurostat.md.",
   "payload_name": "salary_dist",
   "unit": "eur_per_month_gross",
   "ref_period": "2022",
@@ -14,7 +14,7 @@
     "dataset": "earn_ses_monthly",
     "ref_year": "2022",
     "source_url": "https://ec.europa.eu/eurostat/databrowser/view/earn_ses_monthly/default/table?lang=en",
-    "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_ses_monthly?format=JSON&lang=EN&geo=BG&lastTimePeriod=1&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T",
+    "api_url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_ses_monthly?format=JSON&lang=EN&geo=BG&time=2022&nace_r2=B-S_X_O&isco08=TOTAL&worktime=FT&age=TOTAL&sex=T",
     "population": "full-time employees (worktime=FT) of enterprises with 10 or more employees, in NACE Rev. 2 sections B to S excluding O (nace_r2=B-S_X_O); all occupations, both sexes, all ages. Agriculture (section A), public administration, defence and compulsory social security (section O), part-time employees and firms of fewer than 10 are outside it",
     "ses_gross_eur": {
       "d1": 376.0,
@@ -40,5 +40,5 @@
     },
     "method": "Eurostat SES individual gross-earnings shape (D1/median/D9). Intermediate deciles piecewise-lognormal in the normal quantile, matching D1/median/D9 exactly; P1/P99 tails extrapolated by the nearest segment's log-slope. Rungs are at SES's own level and in SES's own units — multiply by (target mean / ses_mean) to re-level. Four decimal places so that multiplication rounds once, not twice."
   },
-  "disclaimer": "Individual-employee GROSS monthly earnings, from the 4-yearly Eurostat Structure of Earnings Survey — the only official BG earnings-distribution source. The middle deciles and the tails are modelled, not directly surveyed, and the shape is national: using it for Sofia assumes Sofia's dispersion tracks the national one."
+  "disclaimer": "Individual-employee GROSS monthly earnings, from the 4-yearly Eurostat Structure of Earnings Survey — the only official BG earnings-distribution source. The middle deciles and the tails are modelled, not directly surveyed, and the shape is national."
 }
