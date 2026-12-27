@@ -651,8 +651,6 @@
   }
   .path .pane {
     grid-row: 1;
-    /* A thumb still scrolls the page from here; only sideways is the year's. */
-    touch-action: pan-y;
     cursor: pointer;
   }
   .bar {
