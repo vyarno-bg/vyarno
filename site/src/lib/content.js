@@ -2990,6 +2990,10 @@ export const COPY = {
     en: "Share of people who spend over 40%",
   },
   mktTitlePeople: { bg: "Хора на 1\u00a0януари", en: "People on 1\u00a0January" },
+  mktTblPeopleFirst: {
+    bg: "Първа оценка за страната",
+    en: "First estimate for the country",
+  },
   // What a source line cites, where one publisher is in it twice, and what a
   // link to a whole table opens.
   mktTblRateNumbers: {

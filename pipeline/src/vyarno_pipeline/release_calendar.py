@@ -369,6 +369,18 @@ WATCHED: dict[str, tuple[Release, ...]] = {
             observed="2026-12-10 23:00 Brussels — a re-load, carrying 1 January 2025",
         ),
         Release(
+            label="demo_gind — the country's population, a first estimate",
+            url=_estat("demo_gind"),
+            marker=EUROSTAT_UPDATED,
+            tz=CET,
+            # «First demographic estimates (of year T) are released in July of
+            # the following year (T+1)» (`demo_gind_esms` §8.1).
+            months=(7,),
+            days=tuple(d for d in range(1, 32) if d != 15),
+            bands=ESTAT_BANDS,
+            observed="2026-11-26 11:00 Brussels — a re-load, carrying 1 January 2026",
+        ),
+        Release(
             label="cens_21dwob_r3 — 2021 census dwelling stock",
             url=_estat("cens_21dwob_r3"),
             marker=EUROSTAT_UPDATED,

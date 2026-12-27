@@ -1448,13 +1448,18 @@ def build_housing_conditions_blocks(conditions: HousingConditionsEu) -> dict[str
 POPULATION_PUBLISHED_AGES = tuple(a for a in POPULATION_AGES if a != "UNK")
 
 
-def build_population_block(cube: CubeFetch) -> dict:
+def build_population_block(cube: CubeFetch, first: CubeFetch) -> dict:
     """Residents on 1 January for Bulgaria and each област, by broad age group.
 
     Keyed by `regions.py`'s own code, the one `region_salary.json` and
     `city_price.json` use, so a page joins the three without a table of its
     own. People of unknown age would be a fourth group nobody draws; Bulgaria
     has reported none in any year, and a year that has some stops the run.
+
+    `first_estimate` is the country's total for the years `first` has and
+    `cube` does not yet, and null while there is none. Only those years: the
+    two cubes are re-loaded on different nights, so a year in both would be two
+    answers to one question for as long as one of them is behind.
     """
     unknown = [r for r in cube.rows if r.get("age") == "UNK" and r.get("value")]
     if unknown:
@@ -1477,13 +1482,18 @@ def build_population_block(cube: CubeFetch) -> dict:
         }
 
     national = series.pop("BG", {})
+    ref_period = max(national.get("TOTAL", {}), default="")
+    ahead = sorted(
+        (r for r in first.rows if str(r["time"]) > ref_period and r.get("value") is not None),
+        key=lambda r: str(r["time"]),
+    )
     return {
         "_role": "PEOPLE: residents of Bulgaria and of each област on 1 January, by broad age",
         "dataset": cube.dataset,
         "source_url": cube.page_url,
         "api_url": cube.api_url,
         "unit": "persons",
-        "ref_period": max(national.get("TOTAL", {}), default=None),
+        "ref_period": ref_period or None,
         "ages": list(POPULATION_PUBLISHED_AGES),
         "national": ordered(national),
         "national_status": status.pop("BG", {}),
@@ -1492,6 +1502,16 @@ def build_population_block(cube: CubeFetch) -> dict:
         },
         "status_by_region": status,
         "nuts3_by_region": {code: nuts for code, (nuts, _) in NUTS3_BY_REGION.items()},
+        "first_estimate": {
+            "dataset": first.dataset,
+            "source_url": first.page_url,
+            "api_url": first.api_url,
+            "ref_period": str(ahead[-1]["time"]),
+            "series_by_period": {str(r["time"]): int(r["value"]) for r in ahead},
+            "status_by_period": {str(r["time"]): r["status"] for r in ahead if r.get("status")},
+        }
+        if ahead
+        else None,
         "note": (
             "Usually resident population on 1 January of the year each figure is "
             "keyed by, as Eurostat publish it for Bulgaria and its 28 NUTS 3 "
@@ -1508,8 +1528,9 @@ def build_house_market_structure_payload(
     price_to_income: CubeFetch,
     conditions: HousingConditionsEu,
     population: CubeFetch,
+    first_population: CubeFetch,
 ) -> dict:
-    """Shape the seven Eurostat structure cubes into `house_market_structure.json`.
+    """Shape the eight Eurostat structure cubes into `house_market_structure.json`.
 
     Who owns, who owes, how many homes stood empty at the census, how crowded
     they are, who has not left home, how many people each област has, and
@@ -1564,18 +1585,19 @@ def build_house_market_structure_payload(
     burden_period = max(burden)
 
     return {
-        "schema_version": "1.2",
+        "schema_version": "1.3",
         "as_of": as_of.isoformat(),
         "source": "eurostat",
         "source_url": tenure_cube.page_url,
         "notes": (
-            "The structure of Bulgarian housing, from seven Eurostat cubes on "
+            "The structure of Bulgarian housing, from eight Eurostat cubes on "
             "four different clocks: tenure, housing-cost overburden, "
             "overcrowding and young adults in the parental household are "
             "annual EU-SILC, the dwelling counts are a census snapshot, the "
             "price-to-income ratio is annual national accounts against the "
             "house price index, and the population of each област is counted "
-            "on 1 January. Overcrowding, the parental household and the "
+            "on 1 January, the country's a year further where Eurostat have a "
+            "first estimate. Overcrowding, the parental household and the "
             "price-to-income ratio are for every EU member, the first two from "
             "2015. Every figure is Eurostat's own, unmodified. Nothing here is "
             "derived — the unoccupied share and any comparison between these "
@@ -1634,7 +1656,7 @@ def build_house_market_structure_payload(
         },
         "price_to_income": build_price_to_income_block(price_to_income),
         **build_housing_conditions_blocks(conditions),
-        "population": build_population_block(population),
+        "population": build_population_block(population, first_population),
         # **'Unoccupied' is a usual-residence test, not a presence test**, and
         # writing it as census night states the one reading Eurostat's census
         # metadata names to rule out: «conventional dwellings with persons

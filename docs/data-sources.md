@@ -83,6 +83,7 @@ what comes back.
 | **Overcrowding** — `ilc_lvho05a` (PC) | VERIFIED | `house_market_structure.json → overcrowding`. Share of people in a dwelling with fewer rooms than Eurostat's standard for its household, at `age`/`sex` = TOTAL, every member and both aggregates from 2015. Bulgaria's series also above and below the poverty line, which the gate holds the headline between. |
 | **Young adults in the parental household** — `ilc_lvps08` (PC) | VERIFIED | `house_market_structure.json → with_parents`. Share of 25-34-year-olds counted in their parents' household, every member and both aggregates from 2015; Bulgaria's also for men and women. "Counted in" includes students away at university and people working away during the week. |
 | **Population by област** — `demo_r_pjanaggr3` (NR) | VERIFIED | `house_market_structure.json → population`. Residents on 1 January for Bulgaria and its 28 NUTS 3 regions, total and three broad age groups, from 2000, keyed by `regions.py`'s codes. Each code's Eurostat label is checked on every fetch; the age groups add to the total and the regions to the country, exactly. |
+| **Population, first estimate** — `demo_gind` (JAN) | VERIFIED | `house_market_structure.json → population.first_estimate`. Bulgaria's total on the 1 January the regions' cube has not reached, out in July; null once it has. |
 
 ## Not available (do not cite as a working source)
 

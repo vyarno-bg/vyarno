@@ -1711,6 +1711,7 @@ them.
 | `overcrowding.status_by_geo`, `with_parents.status_by_geo` at `ref_period` | in words in §living's disclosure, naming the members each letter marks |
 | `overcrowding.bg_halves`, `with_parents.bg_halves` | §living's disclosure, below and above the poverty line and men and women, at the headline's year only |
 | `population.national`, `series_by_region`, `ref_period` | §people's sortable table, a row per област and one for the country, the sentence above it, and the chart of the place a reader picked with its numbers table |
+| `population.first_estimate` | §people's sentence and the end of the country's line, with its own source beside the regions', at the 1 January they have not reached |
 | `population.national_status`, `status_by_region` | the note column of that numbers table, where Eurostat flag a year of the line of everybody |
 
 Not drawn: **`tenure.total_pct`**, which is 100 by construction. The two marked

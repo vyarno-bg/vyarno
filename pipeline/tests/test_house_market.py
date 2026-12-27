@@ -35,6 +35,7 @@ from vyarno_pipeline.sources.eurostat import (
     HousingConditionsEu,
     _cube_to_rows,
     fetch_construction_bg,
+    fetch_first_population_bg,
     fetch_house_price_index_eu,
     fetch_house_price_index_real_bg,
     fetch_house_sales_count_bg,
@@ -48,6 +49,7 @@ from vyarno_pipeline.transform import (
     build_house_market_payload,
     build_house_market_structure_payload,
     build_house_price_eu_blocks,
+    build_population_block,
 )
 from vyarno_pipeline.validate import (
     ValidationError,
@@ -80,6 +82,7 @@ PRICE_TO_INCOME_DATASET = "tipsho60"
 OVERCROWDING_DATASET = "ilc_lvho05a"
 WITH_PARENTS_DATASET = "ilc_lvps08"
 POPULATION_DATASET = "demo_r_pjanaggr3"
+FIRST_POPULATION_DATASET = "demo_gind"
 
 STRUCTURE_FIXTURES = {
     TENURE_DATASET: "eurostat_tenure_bg.json",
@@ -154,6 +157,7 @@ def structure() -> dict:
             _fetch("eurostat_with_parents_eu.json", WITH_PARENTS_DATASET),
         ),
         population=_fetch("eurostat_population_nuts3_bg.json", POPULATION_DATASET),
+        first_population=_fetch("eurostat_population_first_bg.json", FIRST_POPULATION_DATASET),
     )
 
 
@@ -1121,6 +1125,7 @@ def test_people_of_unknown_age_stop_the_transform():
                 _fetch("eurostat_with_parents_eu.json", WITH_PARENTS_DATASET),
             ),
             population=cube_fetch,
+            first_population=_fetch("eurostat_population_first_bg.json", FIRST_POPULATION_DATASET),
         )
 
 
@@ -1164,6 +1169,59 @@ def test_population_two_years_old_is_the_last_edition_allowed(structure, as_of, 
             _validate_population(structure)
     else:
         _validate_population(structure)
+
+
+@respx.mock
+def test_the_first_estimate_is_the_count_on_1_january_and_says_so():
+    cube = _cube("eurostat_population_first_bg.json")
+    route = respx.get(f"{EUROSTAT_BASE}/{FIRST_POPULATION_DATASET}").mock(
+        return_value=httpx.Response(200, json=cube)
+    )
+    fetched = fetch_first_population_bg()
+    assert fetched.api_url == str(route.calls.last.request.url)
+    assert "indic_de=JAN" in fetched.api_url and "geo=BG" in fetched.api_url
+    # The mid-year average is in the same dimension, a few thousand away.
+    cube["dimension"]["indic_de"]["category"]["label"]["JAN"] = "Average population - total"
+    route.mock(return_value=httpx.Response(200, json=cube))
+    with pytest.raises(ValueError, match="JAN reads 'Average population - total'"):
+        fetch_first_population_bg()
+
+
+def test_the_country_runs_past_its_regions_by_the_years_only_it_has(structure):
+    ahead = structure["population"]["first_estimate"]
+    assert ahead["series_by_period"] == {"2026": 6_423_207}
+    assert ahead["ref_period"] == "2026" and ahead["dataset"] == FIRST_POPULATION_DATASET
+    assert "2026" not in structure["population"]["national"]["TOTAL"]
+    validate_house_market_structure(structure)
+
+
+def test_there_is_no_first_estimate_once_the_regions_have_the_year():
+    regions = _fetch("eurostat_population_nuts3_bg.json", POPULATION_DATASET)
+    first = _fetch("eurostat_population_first_bg.json", FIRST_POPULATION_DATASET)
+    same = first._replace(rows=[r for r in first.rows if str(r["time"]) <= "2025"])
+    assert build_population_block(regions, same)["first_estimate"] is None
+
+
+@pytest.mark.parametrize(
+    ("points", "ref_period", "said"),
+    [
+        ({"2027": 6_423_207}, "2027", "does not follow 2025"),
+        ({}, "2026", "does not follow 2025"),
+        ({"2026": 6_423_207}, "2025", "dated 2025, not 2026"),
+        # Bulgaria's deaths in 2025, from the same cube.
+        ({"2026": 99_479}, "2026", "Another indicator"),
+        ({"2026": 6_423_207.5}, "2026", "Another indicator"),
+    ],
+)
+def test_a_first_estimate_that_does_not_carry_the_line_on_is_refused(
+    structure, points, ref_period, said
+):
+    structure["population"]["first_estimate"] |= {
+        "series_by_period": points,
+        "ref_period": ref_period,
+    }
+    with pytest.raises(ValidationError, match=said):
+        validate_house_market_structure(structure)
 
 
 def test_population_counts_are_whole_people(structure):

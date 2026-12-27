@@ -647,7 +647,11 @@ like a percentage:
   place's three age groups add exactly to its total and the 28 exactly to
   Bulgaria's, every group and every year; the newest 1 January is at most two
   years before the payload's. A wrong `sex` or a region doubled breaks a sum;
-  two codes swapped break neither, so the fetch checks each code's label first.
+  two codes swapped break neither, so the fetch checks each code's label first;
+- the country's first estimate, where there is one, is for the years straight
+  after the regions' last, in whole people, each within 5% of the year before.
+  The widest year on record is 3.4%, with a census in it, and births or deaths
+  read from the same cube are a hundredth of the population.
 
 **Gate 6 runs over every published `api_url`**, body-checked. Those are the
 queries the page links for "check it yourself", so a dead one costs the page its

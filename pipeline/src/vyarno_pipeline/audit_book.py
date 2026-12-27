@@ -183,6 +183,7 @@ PEOPLE = eurostat(
     sex="T",
     age=("TOTAL", "Y_LT15", "Y15-64", "Y_GE65"),
 )
+PEOPLE_FIRST = eurostat("demo_gind", "2000", freq="A", geo="BG", indic_de="JAN")
 EARNINGS = eurostat(
     "earn_ses_monthly",
     freq="A",
@@ -608,6 +609,14 @@ def house_market_structure(p: dict[str, Any], book: Book) -> None:
             values,
             lambda t, a=age: PEOPLE.at(t, geo="BG", age=a),
             newest="population",
+        )
+    if ahead := people["first_estimate"]:
+        book.series(
+            "population.first_estimate.series_by_period",
+            ahead["series_by_period"],
+            lambda t: PEOPLE_FIRST.at(t),
+            newest="population first estimate",
+            flags=ahead["status_by_period"],
         )
     for region, ages in people["series_by_region"].items():
         code, name = OBLASTI[region]
