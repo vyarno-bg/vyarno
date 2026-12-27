@@ -83,7 +83,7 @@
     percentSigned,
     periodLong,
     periodMonths,
-    quarterName,
+    quarterMonths,
     dateShort,
     httpUrl,
     provisionText,
@@ -1503,8 +1503,8 @@
                       </th>
                       {#each QUARTERS as quarter (quarter)}
                         <th scope="col" class="num">
-                          <span class="l-bg">{quarterName(quarter, "bg")}</span>
-                          <span class="l-en">{quarterName(quarter, "en")}</span>
+                          <span class="l-bg">{quarterMonths(quarter, "bg", "short")}</span>
+                          <span class="l-en">{quarterMonths(quarter, "en", "short")}</span>
                         </th>
                       {/each}
                     </tr>

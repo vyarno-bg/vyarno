@@ -405,7 +405,7 @@ export function period(value) {
  * A quarter's name, "Q1".."Q4", as each language writes it: НСИ's Roman
  * numeral in Bulgarian («III трим.»), "Q3" in English.
  */
-export function quarterName(quarter, lang = "bg") {
+function quarterName(quarter, lang = "bg") {
   const n = /^Q([1-4])$/.exec(String(quarter ?? ""))?.[1];
   if (!n) return "—";
   return lang === "bg" ? `${["I", "II", "III", "IV"][n - 1]} трим.` : `Q${n}`;
@@ -453,18 +453,43 @@ const QUARTER_ENDS = [
   [9, 11],
 ];
 
+/** The same in short, by hand: asked for short months in Bulgarian, `Intl` says «10». */
+const QUARTER_SHORT = ["яну–мар", "апр–юни", "юли–сеп", "окт–дек"];
+
+/** «Q3» as its months: «юли–септември», or «юли–сеп» where there is a column's room. */
+export function quarterMonths(quarter, lang = "bg", month = "long") {
+  const at = quarter.slice(1) - 1;
+  if (month === "short" && lang === "bg") return QUARTER_SHORT[at];
+  return QUARTER_ENDS[at]
+    .map((end) => dateIn(new Date(Date.UTC(2000, end, 1)), locale(lang), { month }))
+    .join("–");
+}
+
 /**
  * A reference period by its months: «юли–септември 2026 г.» / "July–September
- * 2026" for a quarter. For a sentence or a label a reader meets first, where
- * «III трим.» has to be counted out; anything but a quarter is `periodLong`.
+ * 2026" for a quarter, `month` being "short" down a table's side. «III трим.»
+ * has to be counted out, and a quarter with two names reads as two; anything but
+ * a quarter is `periodLong`.
  */
-export function periodMonths(value, lang = "bg") {
-  const [, year, quarter] = /^(\d{4})-Q([1-4])$/.exec(period(value)) ?? [];
+export function periodMonths(value, lang = "bg", month = "long") {
+  const [, year, quarter] = /^(\d{4})-(Q[1-4])$/.exec(period(value)) ?? [];
   if (!quarter) return periodLong(value, lang);
-  const [first, last] = QUARTER_ENDS[quarter - 1].map((month) =>
-    dateIn(new Date(Date.UTC(2000, month, 1)), locale(lang), { month: "long" })
+  return `${quarterMonths(quarter, lang, month)} ${year}${lang === "bg" ? "\u00a0г." : ""}`;
+}
+
+/**
+ * The run from one period to another, «януари 2005 г. – юни 2026 г.»: quarters
+ * by the month the first opens on and the month the last closes on, because a
+ * run between two runs of months is read twice.
+ */
+export function spanMonths(from, to, lang = "bg") {
+  const [opens, closes] = [from, to].map((value, end) =>
+    String(value).replace(
+      /^(\d{4})-Q([1-4])$/,
+      (_, year, q) => `${year}-${String(QUARTER_ENDS[q - 1][end] + 1).padStart(2, "0")}`
+    )
   );
-  return `${first}–${last} ${year}${lang === "bg" ? "\u00a0г." : ""}`;
+  return `${periodLong(opens, lang)} – ${periodLong(closes, lang)}`;
 }
 
 /**

@@ -88,6 +88,7 @@
     percentSigned,
     periodLong,
     periodMonths,
+    spanMonths,
   } from "./lib/format.js";
   import { direction, listed } from "./lib/words.js";
   import {
@@ -473,8 +474,8 @@
     preliminary ? filled(COPY.mktLateQuarter, (lang) => ({ period: periodMonths(p, lang) })) : null;
   /** A series' own window, as the `{bg, en}` period a source line prints. */
   const spanned = (series) => ({
-    bg: `${periodLong(series.from, "bg")} – ${periodLong(series.to, "bg")}`,
-    en: `${periodLong(series.from, "en")} – ${periodLong(series.to, "en")}`,
+    bg: spanMonths(series.from, series.to, "bg"),
+    en: spanMonths(series.from, series.to, "en"),
   });
 
   /**
@@ -1333,7 +1334,11 @@
           {#each rows as r (r.period)}
             <tr class:ahead={r.ahead || r.carried?.some(Boolean)}>
               <th scope="row">
-                {#if r.label}{@render both(r.label)}{:else}{periodLong(r.period, $lang)}{/if}
+                {#if r.label}{@render both(r.label)}{:else}{periodMonths(
+                    r.period,
+                    $lang,
+                    "short"
+                  )}{/if}
                 {#if r.carried?.some(Boolean)}{@render cellPeriod(COPY.mktOurs)}{/if}
               </th>
               {#each r.values as v, i (i)}
@@ -3152,13 +3157,7 @@
           [
             {
               who: COPY.srcEurostat,
-              when:
-                euSpan === "year"
-                  ? when(euRank.to)
-                  : {
-                      bg: `${periodLong(euRank.from, "bg")} – ${periodLong(euRank.to, "bg")}`,
-                      en: `${periodLong(euRank.from, "en")} – ${periodLong(euRank.to, "en")}`,
-                    },
+              when: euSpan === "year" ? when(euRank.to) : spanned(euRank),
               href: exact(euRank),
             },
           ],
