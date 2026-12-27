@@ -19,9 +19,9 @@ import {
   contractAnswers,
   contractReceipt,
   contractRules,
-  EXAMPLE_COST,
+  EXAMPLE_AMOUNT,
 } from "../src/lib/view/contracts.js";
-import { dateLong, euro, euroSpan, number } from "../src/lib/format.js";
+import { dateLong, euro, euroSpan, moneyExact, number } from "../src/lib/format.js";
 
 const rules = needsBuild ? null : await shipped("payroll_tax_rules");
 const payroll = needsBuild ? null : await shipped("payroll");
@@ -36,19 +36,22 @@ const cards = (page) =>
   Promise.all(KEYS.map((key) => card(page, key).locator("[data-answer]").allTextContents())).then(
     (all) => all.map(([figure]) => (figure === undefined ? null : flat(figure)))
   );
+const stands = (page, key) => card(page, key).locator(".stands").textContent().then(flat);
 const lead = (page) => page.locator(".head .lead > :not(.sr)").textContent().then(flat);
 /** What a screen reader is told when an amount is typed: each name, then its answer. */
 const spoken = (page) => page.locator("[aria-live] [data-spoken]").textContent().then(flat);
 
-/** The three figures for `cost`, as the page prints them. */
-function expected(cost, lang, day) {
-  const { salary, civil, self } = contractAnswers(cost, law(day));
-  return [
-    salary.from ? null : flat(euroSpan(salary.low.onHand, salary.high.onHand, lang)),
-    civil.from ? null : flat(euro(civil.onHand, lang)),
-    self.owed ? null : flat(euro(self.onHand, lang)),
-  ];
+const spanOf = (one, field, lang) => euroSpan(one.low[field], one.high[field], lang);
+const costOf = ({ cost }, lang) => euroSpan(cost.low, cost.high, lang);
+
+/** The three figures for an amount, as the page prints them. */
+function expected(amount, lang, day, basis = "gross") {
+  const { salary, civil, self } = contractAnswers(amount, law(day), basis);
+  const keep = (one) => (one.from || one.owed ? null : flat(spanOf(one, "onHand", lang)));
+  return [salary, civil, self].map(keep);
 }
+/** The box asks the gross of a contract until this is pressed. */
+const askCost = (page) => page.locator(".box .seg button").nth(1).click();
 
 const onDay = (day, fn) =>
   withApp(fn, ROUTE.bg, {}, (page) => page.clock.setFixedTime(new Date(`${day}T10:00:00Z`)));
@@ -58,15 +61,15 @@ for (const lang of ["bg", "en"]) {
     await withApp(async (page, errors) => {
       assert.equal(await page.title(), say(COPY.ctrTitle, lang));
       assert.equal(await page.inputValue("#ctrCost"), "", "an amount nobody typed is in the box");
-      const example = { cost: euro(EXAMPLE_COST, lang) };
+      const costs = (n) => costOf(contractAnswers(n, law(), "gross"), lang);
       assert.equal(
         await lead(page),
-        `${say(COPY.ctrExample, lang, example)} ${COPY.ctrEgYours[lang]}`
+        `${say(COPY.ctrExampleGross, lang, { gross: euro(EXAMPLE_AMOUNT, lang), cost: costs(EXAMPLE_AMOUNT) })} ${COPY.ctrEgYours[lang]}`
       );
-      assert.deepEqual(await cards(page), expected(EXAMPLE_COST, lang));
+      assert.deepEqual(await cards(page), expected(EXAMPLE_AMOUNT, lang));
 
       await page.fill("#ctrCost", "2400");
-      assert.equal(await lead(page), say(COPY.ctrYours, lang, { cost: euro(2400, lang) }));
+      assert.equal(await lead(page), say(COPY.ctrYoursGross, lang, { cost: costs(2400) }));
       assert.deepEqual(await cards(page), expected(2400, lang));
       const names = [COPY.ctrSalaryK, COPY.ctrCivilK, COPY.ctrSelfK].map((k) => k[lang]);
       assert.equal(
@@ -79,11 +82,18 @@ for (const lang of ["bg", "en"]) {
       // The receipt under the fold ends on the figure of its own card.
       await page.locator(".folds summary").first().click();
       const last = await page.locator(".receipt tbody tr:last-child td").allTextContents();
-      const { salary, civil, self } = contractAnswers(2400, law());
+      const { cost, salary, civil, self } = contractAnswers(2400, law(), "gross");
       assert.deepEqual(
         last.map(flat),
-        [salary.high, civil, self].map((one) => number(contractReceipt(2400, one).keep, 2, lang))
+        [salary.high, civil.low, self.low].map((one) =>
+          number(contractReceipt(cost.low, one).keep, 2, lang)
+        )
       );
+
+      // The same digits as the whole cost are a smaller salary, and a known fee.
+      await askCost(page);
+      assert.equal(await lead(page), say(COPY.ctrYours, lang, { cost: euro(2400, lang) }));
+      assert.deepEqual(await cards(page), expected(2400, lang, undefined, "cost"));
       assert.deepEqual(errors, []);
     }, ROUTE[lang]);
   });
@@ -91,19 +101,31 @@ for (const lang of ["bg", "en"]) {
 
 test("an amount the acts settle by something else gets words and no figure", { skip }, async () => {
   await withApp(async (page) => {
-    // Under both floors, and enough for a self-employed person to live on.
+    // Under both floors on either side of the switch, and above what a
+    // self-employed person owes. Each line is named on the side that was typed.
+    await page.fill("#ctrCost", "600");
+    const typed = contractAnswers(600, law(), "gross");
+    assert.deepEqual((await cards(page)).slice(0, 2), [null, null]);
+    assert.deepEqual(
+      [await stands(page, "salary"), await stands(page, "civil")],
+      [
+        say(COPY.ctrSalaryFromGross, "bg", { from: moneyExact(typed.salary.from, "bg") }),
+        say(COPY.ctrCivilFromGross, "bg", { from: euro(typed.civil.from, "bg") }),
+      ]
+    );
+
+    await askCost(page);
     const { salary, civil } = contractAnswers(700, law());
     await page.fill("#ctrCost", "700");
     assert.deepEqual((await cards(page)).slice(0, 2), [null, null]);
     // No contract to state a sum or to insure anybody by.
     assert.equal(await page.locator("[data-contract] dl").count(), 1);
-    const stands = (key) => card(page, key).locator(".stands").textContent().then(flat);
     assert.equal(
-      await stands("salary"),
+      await stands(page, "salary"),
       say(COPY.ctrSalaryFrom, "bg", { from: euro(salary.from, "bg") })
     );
     assert.equal(
-      await stands("civil"),
+      await stands(page, "civil"),
       say(COPY.ctrCivilFrom, "bg", { from: euro(civil.from, "bg") })
     );
 
@@ -111,14 +133,18 @@ test("an amount the acts settle by something else gets words and no figure", { s
     const { self } = contractAnswers(150, law());
     assert.deepEqual(await cards(page), [null, null, null]);
     assert.equal(
-      await stands("self"),
+      await stands(page, "self"),
       say(COPY.ctrSelfOwed, "bg", { owed: euro(self.owed, "bg") })
     );
     assert.equal(await page.locator(".receipt").count(), 0, "a receipt with no column");
 
     await page.fill("#ctrCost", "хиляда");
     assert.equal(flat(await page.innerText("#ctrCost-note")), say(COPY.fieldNotNumber, "bg"));
-    assert.deepEqual(await cards(page), expected(EXAMPLE_COST, "bg"), "and no example either");
+    assert.deepEqual(
+      await cards(page),
+      expected(EXAMPLE_AMOUNT, "bg", undefined, "cost"),
+      "and no example either"
+    );
   }, ROUTE.bg);
 });
 
@@ -127,7 +153,8 @@ test(
   { skip },
   async () => {
     await withApp(async (page) => {
-      const { salary: pay, civil: fee, selfWithSickness } = contractAnswers(EXAMPLE_COST, law());
+      const answers = contractAnswers(EXAMPLE_AMOUNT, law(), "gross");
+      const { civil: fee, selfWithSickness } = answers;
       const says = async (key) =>
         Object.fromEntries(
           await card(page, key)
@@ -142,25 +169,22 @@ test(
         (c) => c.bg
       );
       const [yes, no] = [COPY.ctrInsured.bg, COPY.ctrNotInsured.bg];
-      // The box takes what is paid in all, and the paper on the table says less.
+      // A fee that costs the company the same is written as a larger sum.
       const states = (sum) => say(COPY.ctrPensionOn, "bg", { base: sum });
       const salary = await says("salary");
-      assert.equal(
-        salary[COPY.ctrStatesK.bg],
-        states(euroSpan(pay.low.gross, pay.high.gross, "bg"))
-      );
+      assert.equal(salary[COPY.ctrStatesK.bg], states(euro(EXAMPLE_AMOUNT, "bg")));
       assert.deepEqual(
         [salary[sick], salary[jobless], salary[leave]],
         [yes, yes, say(COPY.ctrLeaveYes, "bg", { n: CONTRACT_TERMS.leaveDays.days })]
       );
       const civil = await says("civil");
-      assert.equal(civil[COPY.ctrStatesK.bg], states(euro(fee.gross, "bg")));
+      assert.equal(civil[COPY.ctrStatesK.bg], states(spanOf(fee, "gross", "bg")));
       assert.deepEqual([civil[sick], civil[jobless], civil[leave]], [no, no, COPY.ctrLeaveNo.bg]);
       const own = await says("self");
-      assert.equal(own[COPY.ctrFeeK.bg], states(euro(EXAMPLE_COST, "bg")));
+      assert.equal(own[COPY.ctrFeeK.bg], states(costOf(answers, "bg")));
       assert.equal(
         own[sick],
-        say(COPY.ctrSickChoice, "bg", { net: euro(selfWithSickness.onHand, "bg") })
+        say(COPY.ctrSickChoice, "bg", { net: spanOf(selfWithSickness, "onHand", "bg") })
       );
       assert.deepEqual([own[jobless], own[leave]], [no, COPY.ctrLeaveNo.bg]);
     }, ROUTE.bg);
@@ -175,16 +199,17 @@ test("rules that are not in force yet carry their day until it comes", { skip },
   const head = (page) => page.locator(".head").textContent().then(flat);
   await onDay(eve, async (page) => {
     assert.ok((await head(page)).includes(mark));
-    assert.deepEqual(await cards(page), expected(EXAMPLE_COST, "bg", eve));
+    assert.deepEqual(await cards(page), expected(EXAMPLE_AMOUNT, "bg", eve));
   });
   await onDay(first, async (page) => {
     assert.ok(!(await head(page)).includes(mark), "the mark outlived the day it names");
-    assert.deepEqual(await cards(page), expected(EXAMPLE_COST, "bg", first));
+    assert.deepEqual(await cards(page), expected(EXAMPLE_AMOUNT, "bg", first));
   });
 });
 
 test("the other language opens on the amount typed in this one", { skip }, async () => {
   await withApp(async (page) => {
+    await askCost(page);
     await page.fill("#ctrCost", "1800");
     await page.locator('header.site a[hreflang="en"]').click();
     await page.waitForFunction(
@@ -193,7 +218,7 @@ test("the other language opens on the amount typed in this one", { skip }, async
         document.documentElement.lang === "en"
     );
     assert.equal(await page.inputValue("#ctrCost"), "1800");
-    assert.deepEqual(await cards(page), expected(1800, "en"));
+    assert.deepEqual(await cards(page), expected(1800, "en", undefined, "cost"));
   }, ROUTE.bg);
 });
 
@@ -273,7 +298,7 @@ for (const lang of ["bg", "en"]) {
   test(`${ROUTE[lang]} is served with its example and its acts`, { skip: needsBuild }, async () => {
     const html = await servedText(...(lang === "en" ? ["en"] : []), "honorar", "index.html");
     const text = flat(html.replace(/<[^>]*>/g, " "));
-    for (const figure of expected(EXAMPLE_COST, lang, "")) {
+    for (const figure of expected(EXAMPLE_AMOUNT, lang, "")) {
       assert.ok(text.includes(figure), `${figure} is not in the served page`);
     }
     for (const { source_url } of rules.sources) {

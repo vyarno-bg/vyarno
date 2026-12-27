@@ -3,11 +3,13 @@
    * `/honorar/`: one month's money under an employment contract, a civil
    * contract and self-employment.
    *
-   * ONE FIELD AND THREE FIGURES. The amount is what the other side spends, all
-   * in, because that is the only sum the three have in common: a gross salary
-   * and a fee of the same size do not cost the same. So each card says what its
-   * own contract states, and under it what the person is insured for, from the
-   * acts. Nothing says which to take (P6).
+   * ONE FIELD AND THREE FIGURES. The three are compared on what the other side
+   * spends, all in, because that is the only sum they have in common: a gross
+   * salary and a fee of the same size do not cost the same. Somebody in work
+   * knows the gross in their contract and not that, so the box opens on the
+   * gross and the cost is worked out and said; who does know it says so on the
+   * switch. Each card says what its own contract states, and under it what the
+   * person is insured for, from the acts. Nothing says which to take (P6).
    *
    * What the acts settle by a fact the page does not ask for is answered with
    * the amount it starts at (`view/contracts.js`). The page opens on a round
@@ -15,7 +17,7 @@
    * reader types is computed in their tab and goes nowhere.
    */
   import { onMount } from "svelte";
-  import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -36,7 +38,7 @@
     contractAnswers,
     contractReceipt,
     contractRules,
-    EXAMPLE_COST,
+    EXAMPLE_AMOUNT,
   } from "./lib/view/contracts.js";
   import {
     euro,
@@ -65,27 +67,35 @@
     notice = dataNotice({ age: dataAge(data, payloadsFor("contracts")), ready: true });
   });
 
+  let basis = $state("gross");
   let typed = $state("");
   const carried = prerender
     ? null
-    : takeCarriedFor("contracts", { typed: (x) => typeof x === "string" && x.length <= 40 });
-  if (carried) typed = carried.typed;
-  $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { typed } : null), "contracts"));
+    : takeCarriedFor("contracts", {
+        typed: (x) => typeof x === "string" && x.length <= 40,
+        basis: (x) => x === "gross" || x === "cost",
+      });
+  if (carried) ({ basis, typed } = carried);
+  $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { basis, typed } : null), "contracts"));
 
   const amount = $derived(parseAmount(typed));
   const note = $derived(amountNote(typed, true));
   const example = $derived(!(amount > 0));
-  const cost = $derived(example ? EXAMPLE_COST : amount);
+  const figure = $derived(example ? EXAMPLE_AMOUNT : amount);
   const law = $derived(
     contractRules({ rules: data.taxRules ?? null, payroll: data.payroll ?? null, today })
   );
-  const answers = $derived(contractAnswers(cost, law));
+  const answers = $derived(contractAnswers(figure, law, basis));
 
   const says = (copy, args = {}) => t(copy, $lang, args);
   const whole = (x) => euro(x, $lang);
   /** Whole euro where the amount is one, cents where it is not. */
   const sum = (x) => moneyExact(x, $lang);
   const span = (low, high) => euroSpan(low, high, $lang);
+  /** One field of a contract, from the one end to the other. */
+  const ends = (one, field) => span(one.low[field], one.high[field]);
+  const cost = $derived(answers ? span(answers.cost.low, answers.cost.high) : "");
+  const isGross = $derived(basis === "gross");
   const monthly = (base) => says(COPY.ctrPensionOn, { base });
 
   /**
@@ -99,41 +109,45 @@
       {
         key: "salary",
         name: COPY.ctrSalaryK,
-        keep: salary.from ? null : span(salary.low.onHand, salary.high.onHand),
-        stands: salary.from ? says(COPY.ctrSalaryFrom, { from: whole(salary.from) }) : "",
+        keep: salary.from ? null : ends(salary, "onHand"),
+        stands: salary.from
+          ? says(isGross ? COPY.ctrSalaryFromGross : COPY.ctrSalaryFrom, { from: sum(salary.from) })
+          : "",
         leave: says(COPY.ctrLeaveYes, { n: CONTRACT_TERMS.leaveDays.days }),
         sick: says(COPY.ctrInsured),
-        states: [COPY.ctrStatesK, salary.from ? null : span(salary.low.gross, salary.high.gross)],
-        pension: salary.from ? null : span(salary.low.insuredOn, salary.high.insuredOn),
+        states: [COPY.ctrStatesK, salary.from ? null : ends(salary, "gross")],
+        pension: salary.from ? null : ends(salary, "insuredOn"),
         jobless: says(COPY.ctrInsured),
-        receipt: salary.from ? null : contractReceipt(cost, salary.high),
+        receipt: salary.from ? null : contractReceipt(answers.cost.low, salary.high),
       },
       {
         key: "civil",
         name: COPY.ctrCivilK,
-        keep: civil.from ? null : whole(civil.onHand),
-        stands: civil.from ? says(COPY.ctrCivilFrom, { from: whole(civil.from) }) : "",
+        keep: civil.from ? null : ends(civil, "onHand"),
+        stands: civil.from
+          ? says(isGross ? COPY.ctrCivilFromGross : COPY.ctrCivilFrom, { from: whole(civil.from) })
+          : "",
         leave: says(COPY.ctrLeaveNo),
         sick: says(COPY.ctrNotInsured),
-        states: [COPY.ctrStatesK, civil.from ? null : whole(civil.gross)],
-        pension: civil.from ? null : whole(civil.insuredOn),
+        states: [COPY.ctrStatesK, civil.from ? null : ends(civil, "gross")],
+        pension: civil.from ? null : ends(civil, "insuredOn"),
         jobless: says(COPY.ctrNotInsured),
-        receipt: civil.from ? null : contractReceipt(cost, civil),
+        receipt: civil.from ? null : contractReceipt(answers.cost.low, civil.low),
       },
       {
         key: "self",
         name: COPY.ctrSelfK,
-        keep: self.owed ? null : whole(self.onHand),
+        keep: self.owed ? null : ends(self, "onHand"),
         stands: self.owed ? says(COPY.ctrSelfOwed, { owed: whole(self.owed) }) : "",
         leave: says(COPY.ctrLeaveNo),
         sick:
-          selfWithSickness.onHand > 0
-            ? says(COPY.ctrSickChoice, { net: whole(selfWithSickness.onHand) })
+          selfWithSickness.low.onHand > 0
+            ? says(COPY.ctrSickChoice, { net: ends(selfWithSickness, "onHand") })
             : says(COPY.ctrNotInsured),
-        states: [COPY.ctrFeeK, whole(cost)],
-        pension: self.owed ? null : whole(self.insuredOn),
+        states: [COPY.ctrFeeK, cost],
+        pension: self.owed ? null : ends(self, "insuredOn"),
         jobless: says(COPY.ctrNotInsured),
-        receipt: self.owed ? null : contractReceipt(cost, self),
+        receipt: self.owed ? null : contractReceipt(answers.cost.low, self.low),
       },
     ];
   });
@@ -163,43 +177,52 @@
 
 <main id="main" class="contracts wrap">
   <h1 id="ctr-h">{says(COPY.ctrH)}</h1>
-  <p class="lede">{says(COPY.ctrLede)}</p>
 
   <DataLate {notice} inset />
 
   <section class="tool" aria-labelledby="ctr-h">
-    <!-- What the box does not mean stands in its card on a desk, and on a phone
-         after the three figures the box is there for. -->
-    <div class="ask">
-      <div class="m-card box" use:typing>
-        <div class="field">
-          <label for={prerender ? undefined : "ctrCost"}>{says(COPY.ctrField)}</label>
-          <span class="unit first" data-u="€">
-            {#if prerender}
-              <span class="place"></span>
-            {:else}
-              <input
-                id="ctrCost"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                bind:value={typed}
-                aria-invalid={note ? "true" : undefined}
-                aria-describedby={note ? "ctrCost-note" : "ctrCost-hint"}
-              />
-            {/if}
-          </span>
-          <FieldNote id="ctrCost-note" copy={note} />
+    <div class="m-card box" use:typing>
+      <div class="field">
+        <label for={prerender ? undefined : "ctrCost"}>
+          {says(isGross ? COPY.ctrFieldGross : COPY.ctrField)}
+        </label>
+        <!-- The digits stay: what a contract costs is a span, and no one figure
+             of it is what the reader typed. -->
+        <div class="seg side" role="group" aria-label={says(COPY.basisGroup)}>
+          {#each [["gross", COPY.ctrBasisGross], ["cost", COPY.ctrBasisCost]] as [side, word] (side)}
+            <button
+              type="button"
+              class="segbtn"
+              disabled={prerender}
+              aria-pressed={basis === side}
+              data-prints={basis === side || undefined}
+              onclick={() => (basis = side)}
+            >
+              {says(word)}
+            </button>
+          {/each}
         </div>
-        {#if prerender}
-          <Unloaded />
-          <noscript><p class="nojs">{says(COPY.noScript)}</p></noscript>
-        {/if}
+        <span class="unit first" data-u="€">
+          {#if prerender}
+            <span class="place"></span>
+          {:else}
+            <input
+              id="ctrCost"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              bind:value={typed}
+              aria-invalid={note ? "true" : undefined}
+              aria-describedby={note ? "ctrCost-note" : undefined}
+            />
+          {/if}
+        </span>
+        <FieldNote id="ctrCost-note" copy={note} />
       </div>
-      <p class="note" id="ctrCost-hint">
-        {says(COPY.ctrHint)}
-        <a href={langHref("/salary/#employer", $lang)}>{says(COPY.ctrToEmployerK)}</a>
-      </p>
+      {#if prerender}
+        <Unloaded />
+        <noscript><p class="nojs">{says(COPY.noScript)}</p></noscript>
+      {/if}
     </div>
 
     {#if answers}
@@ -209,13 +232,19 @@
         <div class="lead" aria-live="polite" aria-atomic="true">
           {#if example}
             <ExampleLine
-              said={says(COPY.ctrExample, { cost: sum(cost) })}
+              said={isGross
+                ? says(COPY.ctrExampleGross, { gross: sum(figure), cost })
+                : says(COPY.ctrExample, { cost: sum(figure) })}
               to="ctrCost"
               yours={says(COPY.ctrEgYours)}
               served={prerender}
             />
           {:else}
-            <p>{says(COPY.ctrYours, { cost: sum(cost) })}</p>
+            <p>
+              {isGross
+                ? says(COPY.ctrYoursGross, { cost })
+                : says(COPY.ctrYours, { cost: sum(figure) })}
+            </p>
           {/if}
           {#if !prerender}<p class="sr" data-spoken>{spoken}</p>{/if}
         </div>
@@ -384,19 +413,13 @@
     font-size: var(--fs-lead);
     color: var(--ink);
   }
-  .note {
-    margin: 6px 0 0;
-    font-size: var(--fs-small);
-    line-height: 1.45;
-    color: var(--muted);
-  }
   .nojs {
     margin: 14px 0 0;
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .note a {
-    color: var(--real-ink);
+  .box .seg {
+    margin-bottom: 6px;
   }
   .head {
     display: flex;
@@ -463,15 +486,14 @@
       display: flex;
       flex-direction: column;
     }
-    .ask {
-      display: contents;
-    }
-    .ask .note,
     .three,
     .authors,
     .promise,
     .folds {
       order: 1;
+    }
+    .head {
+      margin-top: 12px;
     }
     .sums {
       display: block;
@@ -532,27 +554,14 @@
     margin: 12px 0 0;
     line-height: 1.5;
   }
-  /* Three columns once each holds its longest line, and their rows level. What
-     the box does not mean stands beside it. */
+  /* Three columns once each holds its longest line, and their rows level. */
   @media screen and (min-width: 56em) {
-    .ask {
-      --field: 34rem;
-      display: grid;
-      grid-template-columns: calc(var(--field) + 21px) minmax(0, 1fr);
-    }
-    .box {
-      grid-area: 1 / 1 / 2 / -1;
+    h1 {
+      margin-bottom: 14px;
     }
     .box > div,
     .nojs {
-      max-width: var(--field);
-    }
-    .ask .note {
-      grid-area: 1 / 2;
-      align-self: end;
-      max-width: 37rem;
-      margin: 21px 21px 21px 2.5rem;
-      font-size: var(--fs-meta);
+      max-width: 34rem;
     }
     .head :global(.payroll-note) {
       flex: none;

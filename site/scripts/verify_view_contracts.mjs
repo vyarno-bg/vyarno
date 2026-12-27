@@ -59,17 +59,51 @@ test("three answers come from one cost, and the salary is a span", () => {
     assert.ok(Math.abs(back.net - side.onHand) < 0.005);
   }
   assert.ok(a.salary.low.onHand < a.salary.high.onHand);
-  assert.equal(a.self.gross, 1500);
-  assert.ok(a.selfWithSickness.onHand < a.self.onHand);
+  assert.deepEqual(a.self.low, a.self.high, "a fee of a known size is one figure");
+  assert.equal(a.self.low.gross, 1500);
+  assert.ok(a.selfWithSickness.low.onHand < a.self.low.onHand);
   assert.equal(contractAnswers(0, law), null);
   assert.equal(contractAnswers(null, law), null);
+});
+
+test("a gross fixes the salary, and what it costs is the span the fees are worked on", () => {
+  const law = on(RULES.next?.effective_from ?? "");
+  const { min, max } = law.params.workAccident;
+  // Under the ceiling and over it, where the contributions stand still.
+  for (const gross of [1500, law.ceiling + 700]) {
+    const a = contractAnswers(gross, law, "gross");
+    const own = bgLabourCost(gross, law.params, min);
+    for (const side of [a.salary.low, a.salary.high]) {
+      assert.ok(Math.abs(side.gross - gross) < 0.005, `${side.gross} for a gross of ${gross}`);
+      assert.ok(Math.abs(side.onHand - own.net) < 0.005);
+    }
+    assert.ok(Math.abs(a.cost.low - own.labourCost) < 1e-9);
+    assert.ok(Math.abs(a.cost.high - bgLabourCost(gross, law.params, max).labourCost) < 1e-9);
+    // Each end is the page's other question put with that much money.
+    for (const end of ["low", "high"]) {
+      const same = contractAnswers(a.cost[end], law);
+      assert.deepEqual(a.civil[end], same.civil[end]);
+      assert.deepEqual(a.self[end], same.self[end]);
+    }
+  }
+});
+
+test("a gross under a line is told the line in gross, and past it is answered", () => {
+  const law = on(RULES.next?.effective_from ?? "");
+  const { salary, civil } = contractAnswers(100, law, "gross");
+  assert.equal(salary.from, law.minWage);
+  assert.ok(contractAnswers(law.minWage, law, "gross").salary.low);
+  assert.ok(contractAnswers(law.minWage - 0.01, law, "gross").salary.from);
+  assert.ok(civil.from > law.minWage);
+  assert.ok(contractAnswers(civil.from, law, "gross").civil.low.insuredOn >= law.minWage);
+  assert.ok(contractAnswers(civil.from - 1, law, "gross").civil.from);
 });
 
 test("an amount under a line the act draws is answered with the line", () => {
   const law = on(RULES.next?.effective_from ?? "");
   const { from } = contractAnswers(100, law).civil;
   // At the amount named the case is answered, and a euro below it is not.
-  assert.ok(contractAnswers(from, law).civil.insuredOn >= law.minWage);
+  assert.ok(contractAnswers(from, law).civil.low.insuredOn >= law.minWage);
   assert.equal(contractAnswers(from - 1, law).civil.from, from);
   const pay = contractAnswers(100, law).salary.from;
   assert.ok(contractAnswers(pay, law).salary.low.gross >= law.minWage - 0.005);
@@ -90,12 +124,12 @@ test("each receipt adds up to the cent it prints, from what is paid to what is k
   const least = Math.max(salary.from, civil.from);
   for (const cost of [0, 1234.56, 1500, 2999.99, 7000].map((c) => Math.max(c, least))) {
     const a = contractAnswers(cost, law);
-    for (const one of [a.salary.high, a.civil, a.self]) {
+    for (const one of [a.salary.high, a.civil.low, a.self.low]) {
       const r = contractReceipt(cost, one);
       assert.equal(cent(r.payer) + cent(r.gross), cent(r.paid));
       assert.equal(cent(r.own) + cent(r.tax) + cent(r.keep), cent(r.gross));
       assert.ok(Math.abs(r.keep - one.onHand) < 0.015, `${r.keep} against ${one.onHand}`);
     }
-    assert.equal(contractReceipt(cost, a.self).payer, 0);
+    assert.equal(contractReceipt(cost, a.self.low).payer, 0);
   }
 });

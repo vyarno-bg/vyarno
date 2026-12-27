@@ -54,7 +54,7 @@ const typedOn = (pay, { hicpHeadline }) => ({
   salary: [{ basis: "net", amount: pay, months: 1 }],
   benefits: [{ basis: "net", typed: String(pay) }],
   taxback: [{ children: 2, disability: true, basis: "net", typed: String(pay), months: 12 }],
-  contracts: [{ typed: String(pay) }],
+  contracts: ["gross", "cost"].map((basis) => ({ basis, typed: String(pay) })),
   squares: [{ sumText: String(80 * pay) }],
   oldmoney: [{ sumText: String(pay), picked: 2010, cityPicked: "varna" }],
   credit: ["pay", "borrow"].map((ask) => ({

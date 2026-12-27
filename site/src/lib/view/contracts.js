@@ -11,12 +11,12 @@
  * Paired with `scripts/verify_view_contracts.mjs`.
  */
 import { bgLabourCost, payrollParams } from "../mirror.js";
-import { civil, civilFloor, employed, selfEmployed } from "../contracts.js";
+import { civil, civilFloor, employed, grossFromCost, selfEmployed } from "../contracts.js";
 import { toCent } from "../taxback.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
 
 /** The page opens on a round sum, which states no claim about what work pays. */
-export const EXAMPLE_COST = 1500;
+export const EXAMPLE_AMOUNT = 1500;
 
 /**
  * Two terms of the acts that no payload carries, each with the day it was read:
@@ -54,32 +54,50 @@ export function contractRules({ rules, payroll, today = "" }) {
 }
 
 /**
- * The three answers for one amount.
+ * The three answers for one amount, each from `low` to `high`, and the `cost`
+ * they share: what the client or the employer pays in a month, all in.
  *
- * The salary is a span because ТЗПБ, which the employer pays, goes by their
- * activity: `low` is under the act's highest rate and `high` under its lowest.
+ * The spans are ТЗПБ's, which the employer pays by their activity. A `cost`
+ * fixes the two fees and leaves the salary between the act's highest rate and
+ * its lowest; a `gross`, which is what somebody in work knows, fixes the salary
+ * and leaves what it costs, and so the two fees of that size, between them.
  *
- * @param {number} cost  what the client or the employer pays in a month, all in
+ * @param {number} amount
  * @param {ReturnType<typeof contractRules>} law
+ * @param {"gross" | "cost"} [basis]  which of the two `amount` is
  */
-export function contractAnswers(cost, law) {
-  if (!law || !(cost > 0)) return null;
+export function contractAnswers(amount, law, basis = "cost") {
+  if (!law || !(amount > 0)) return null;
   const { params, fee } = law;
   const { min, max } = params.workAccident;
-  const salaryFrom = bgLabourCost(params.minWageGross, params, max).labourCost;
+  const costOf = (gross, rate) => bgLabourCost(gross, params, rate).labourCost;
+  const isGross = basis === "gross";
+  const cost = isGross
+    ? { low: costOf(amount, min), high: costOf(amount, max) }
+    : { low: amount, high: amount };
   const civilFrom = civilFloor(fee, params);
-  const own = selfEmployed(cost, fee, params);
+  const salaryFrom = isGross ? params.minWageGross : costOf(params.minWageGross, max);
+  const ends = (of) => ({ low: of(cost.low), high: of(cost.high) });
+  const own = ends((c) => selfEmployed(c, fee, params));
   return {
+    cost,
     salary:
-      cost < salaryFrom
-        ? { from: Math.ceil(salaryFrom) }
-        : { low: employed(cost, params, max), high: employed(cost, params, min) },
-    civil: cost < civilFrom ? { from: Math.ceil(civilFrom) } : civil(cost, fee, params),
+      amount < salaryFrom
+        ? { from: isGross ? salaryFrom : Math.ceil(salaryFrom) }
+        : isGross
+          ? { low: employed(cost.high, params, max), high: employed(cost.low, params, min) }
+          : { low: employed(amount, params, max), high: employed(amount, params, min) },
+    // Named on the side the amount was typed on. The lowest rate makes the
+    // least of a gross, so past the one named here both ends are answered.
+    civil:
+      cost.low < civilFrom
+        ? { from: Math.ceil(isGross ? grossFromCost(civilFrom, params, min) : civilFrom) }
+        : ends((c) => civil(c, fee, params)),
     self:
-      own.onHand > 0
-        ? { ...own, atMinimum: own.insuredOn > cost * (1 - fee.expensesRate) }
-        : { owed: own.contributions },
-    selfWithSickness: selfEmployed(cost, fee, params, { sickness: true }),
+      own.low.onHand > 0
+        ? { ...own, atMinimum: own.low.insuredOn > cost.low * (1 - fee.expensesRate) }
+        : { owed: own.low.contributions },
+    selfWithSickness: ends((c) => selfEmployed(c, fee, params, { sickness: true })),
   };
 }
 
