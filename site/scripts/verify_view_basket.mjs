@@ -30,6 +30,7 @@ import {
   heaviestDivision,
   divisionRateState,
   anchorYears,
+  atMonth,
   FIRST_ANCHOR_YEAR,
   anchorKind,
   euroWindow,
@@ -121,6 +122,18 @@ test("verifyUrl points at the extract that CONTAINS the number beside it", () =>
   assert.match(verifyUrl(ROW, "y1"), /unit=RCH_A/);
   assert.match(verifyUrl(ROW, 2020), /unit=I15/);
   assert.match(verifyUrl(ROW, "2024"), /unit=I15/);
+});
+
+test("beside one figure the extract is asked for that month alone", () => {
+  assert.equal(
+    atMonth("https://x/?geo=BG&sinceTimePeriod=2020-01", "2026-11"),
+    "https://x/?geo=BG&time=2026-11"
+  );
+  assert.equal(
+    atMonth("https://x/?lastTimePeriod=12&geo=BG", "2026-11"),
+    "https://x/?time=2026-11&geo=BG"
+  );
+  assert.equal(atMonth("https://x/?lastTimePeriod=12", null), "https://x/?lastTimePeriod=12");
 });
 
 test("verifyUrl describes the row it was handed, never a fixed category", () => {

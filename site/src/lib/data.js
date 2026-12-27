@@ -193,6 +193,15 @@ export function mortgageDefaultRate(mortgage) {
 }
 
 /**
+ * НСИ's workbook in each language: its sheets and headings are in one only, so
+ * a reader sent to the other's cannot find the row the figure is in.
+ */
+export const nsiPages = (payload) => ({
+  bg: payload?.source_url_bg ?? payload?.source_url ?? "",
+  en: payload?.source_url ?? "",
+});
+
+/**
  * The all-in cost of the same new loans — APRC (ГПР), fees included.
  * Shown next to the rate so "what it really costs" is never hidden.
  * Null when unavailable, so callers can omit the line entirely.

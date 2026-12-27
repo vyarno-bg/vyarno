@@ -160,7 +160,7 @@
         {@html COPY.pctSrc.bg
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
-          .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
+          .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl.bg))
           .replace(
             "{anchorPeriod}",
             periodMonths(calc.salaryAnchorPeriod, "bg") +
@@ -171,7 +171,7 @@
         {@html COPY.pctSrc.en
           .replace("{shapeUrl}", httpUrl(calc.salaryShapeUrl))
           .replace("{shapeYear}", period(calc.salaryShapeYear))
-          .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl))
+          .replace("{anchorUrl}", httpUrl(calc.salaryAnchorUrl.en))
           .replace(
             "{anchorPeriod}",
             periodMonths(calc.salaryAnchorPeriod, "en") +
@@ -246,14 +246,14 @@
       {@render gaps(calc.regionGaps)}
     </p>
     <p class="rr-note src">
-      <a class="l-bg" href={httpUrl(calc.regionMeanGrossUrl)} target="_blank" rel="noopener">
+      <a class="l-bg" href={httpUrl(calc.regionMeanGrossUrl.bg)} target="_blank" rel="noopener">
         {t(COPY.averageSrc, "bg", {
           gross: fmt0(calc.regionMeanGrossEur),
           period: periodMonths(calc.regionWagePeriod, "bg"),
           prelim: calc.regionWageIsPreliminary ? t(COPY.srcPrelim, "bg") : "",
         })}
       </a>
-      <a class="l-en" href={httpUrl(calc.regionMeanGrossUrl)} target="_blank" rel="noopener">
+      <a class="l-en" href={httpUrl(calc.regionMeanGrossUrl.en)} target="_blank" rel="noopener">
         {t(COPY.averageSrc, "en", {
           gross: fmt0(calc.regionMeanGrossEur),
           period: periodMonths(calc.regionWagePeriod, "en"),

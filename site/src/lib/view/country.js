@@ -16,6 +16,7 @@
  * module per subject" says which one a new derived value goes in.
  */
 
+import { nsiPages } from "../data.js";
 import {
   SALARY_LADDER_CUTS,
   bgMarginalRatePct,
@@ -267,7 +268,7 @@ export function wedgeCurve({ payroll }) {
  * @param {object|null} args.sectorSalary data.sectorSalary (sector_salary.json),
  *                                        for its all-activities «Общо» row
  * @param {object|null} args.payroll      data.payroll (payroll.json)
- * @returns {{anchorGross:number, anchorPeriod:string, anchorUrl:string,
+ * @returns {{anchorGross:number, anchorPeriod:string, anchorUrl:{bg:string, en:string},
  *            anchorIsPreliminary:boolean, shapeYear:string, shapeUrl:string,
  *            rungs:Array<{cut:number, gross:number, net:number,
  *                         surveyed:boolean, atMinWage:boolean}>}}
@@ -282,7 +283,7 @@ export function payLadder({ salaryDist, sectorSalary, payroll }) {
     anchorGross: anchor.value,
     anchorPeriod: anchor.refPeriod,
     anchorIsPreliminary: anchor.isPreliminary,
-    anchorUrl: sectorSalary?.source_url ?? "",
+    anchorUrl: nsiPages(sectorSalary),
     shapeYear: String(salaryDist?.shape?.ref_year ?? ""),
     // The query and not the table's page: that one opens on the mean pay for
     // every working time, a different figure under the same name.

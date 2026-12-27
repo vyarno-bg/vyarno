@@ -58,6 +58,7 @@
     unemploymentHistory,
   } from "./lib/view/country.js";
   import {
+    atMonth,
     basketByRise,
     divisionRateState,
     fastestRisingDivision,
@@ -222,6 +223,11 @@
   const ESTAT_UNEMPLOYMENT_URL =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
   const DV_URL = "https://dv.parliament.bg/";
+  // No one issue of the gazette prints the contributions, so they link the two
+  // codes as in force: НОИ's edition and НЗОК's page of the health acts, the
+  // addresses `payroll_tax_rules.json` cites for the same articles.
+  const KSO_URL = "https://www.nssi.bg/wp-content/uploads/KCO-7.pdf";
+  const ZZO_URL = "https://www.nhif.bg/bg/regulatory/laws";
   /** A figure in both languages at once, for a `{bg, en}` slot. */
   const both = (write) => ({ bg: write("bg"), en: write("en") });
   // The citation for the ТЗПБ appendix, which dates itself off a different
@@ -273,8 +279,8 @@
   /**
    * Which act prints each payroll figure. ЗБДОО's issue is the set's and holds
    * the ceiling; the tax and the minimum wage are each printed in another, and
-   * a reader who opens the one named has to find the figure in it. No one issue
-   * prints the contributions, so they carry their two laws and the year.
+   * a reader who opens the one named has to find the figure in it. The
+   * contributions carry their two laws and the year.
    */
   const acts = $derived.by(() => {
     const { gazetteIssue, gazetteDate, effectiveYear, ...wedge } = calc.systemWedge;
@@ -282,7 +288,7 @@
     // set's own prints the ceiling and nothing else here.
     const cite = (act) => ({ url: act?.url || DV_URL, when: dvIssue(act, effectiveYear) });
     return {
-      contrib: cite(null),
+      contrib: { url: ZZO_URL, when: asIs(effectiveYear) },
       ceiling: cite(
         wedge.ceilingGazette ??
           (gazetteIssue ? { issue: gazetteIssue, date: gazetteDate, url: null } : null)
@@ -478,7 +484,7 @@
   assembled from `$lang` would reach it in one language. `period` is the one
   the figure DESCRIBES, never the day we fetched it (P3, P4).
 -->
-{#snippet stat(value, label, source, href, period)}
+{#snippet stat(value, label, source, href, period, before = null)}
   <div class="stat">
     <div class="sv">{value}</div>
     <div class="sl">
@@ -488,7 +494,13 @@
     <div class="src">
       <!-- Two elements, so WHOSE a figure is can be read down the page by its
            weight. The separator sits between them and not in a `::before`,
-           which an accessible name leaves out. -->
+           which an accessible name leaves out. `before` is the first of two
+           acts that set one figure. -->
+      {#if before}
+        <a href={before.href} target="_blank" rel="noopener">
+          <b class="pub">{t(before.source, $lang)}</b>
+        </a>,
+      {/if}
       <a href={httpUrl(href)} target="_blank" rel="noopener">
         <b class="pub">
           <span class="l-bg">{source.bg}</span>
@@ -506,7 +518,7 @@
 
 <!-- A source line's one link: whose figures, and for when. -->
 {#snippet cited(source, href, period)}
-  <a href={httpUrl(href)} target="_blank" rel="noopener">
+  <a href={httpUrl(href?.[$lang] ?? href)} target="_blank" rel="noopener">
     <span class="l-bg">{t(COPY.howSrc, "bg", { s: source.bg, p: period.bg })}</span>
     <span class="l-en">{t(COPY.howSrc, "en", { s: source.en, p: period.en })}</span>
   </a>
@@ -515,7 +527,8 @@
 <!-- What a sum over the rates is worked from: the contributions, the act that
      holds the ceiling and the one that sets the tax. -->
 {#snippet payActs()}
-  {@render cited(COPY.howSrcContribK, acts.contrib.url, acts.contrib.when)}
+  <a href={KSO_URL} target="_blank" rel="noopener">{t(COPY.howSrcKsoShort, $lang)}</a>,
+  {@render cited(COPY.howSrcZzoShort, acts.contrib.url, acts.contrib.when)}
   <span class="l-bg">и</span>
   <span class="l-en">and</span>
   {@render cited(COPY.howSrcDv, acts.ceiling.url, acts.ceiling.when)}
@@ -719,7 +732,7 @@
         <p class="src">
           {@render cited(
             COPY.srcEurostat,
-            first.inflation.apiUrl || ESTAT_HEADLINE_URL,
+            atMonth(first.inflation.apiUrl || ESTAT_HEADLINE_URL, first.inflation.refPeriod),
             first.inflation.isFlash
               ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
               : when(first.inflation.refPeriod)
@@ -942,7 +955,7 @@
                 percentShare(calc.headline, 1, $lang),
                 COPY.howKHeadline,
                 COPY.srcEurostat,
-                ESTAT_HEADLINE_URL,
+                atMonth(ESTAT_HEADLINE_URL, calc.headlineRefPeriod),
                 both(
                   (l) =>
                     periodLong(calc.headlineRefPeriod, l) +
@@ -1621,9 +1634,10 @@
           {@render stat(
             `${fmt(calc.systemWedge.contributionRatePct, 2)}%`,
             COPY.howKContrib,
-            COPY.howSrcContrib,
+            COPY.howSrcZzo,
             acts.contrib.url,
-            acts.contrib.when
+            acts.contrib.when,
+            { source: COPY.howSrcKso, href: KSO_URL }
           )}
           {@render stat(
             `${decimalText(calc.systemWedge.incomeTaxRatePct, $lang)}%`,

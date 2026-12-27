@@ -201,7 +201,8 @@ export function dataAge(parts, manifest = [], now = Date.now()) {
       source: payload?.source ?? null,
       // The extract where the file names one: the table behind `source_url`
       // opens on another unit for every country, whatever its address asks.
-      sourceUrl: payload?.api_url ?? payload?.source_url ?? null,
+      sourceUrl: entry.sourceUrl?.(payload) ?? payload?.api_url ?? payload?.source_url ?? null,
+      sourceUrlBg: payload?.source_url_bg ?? null,
     };
   });
 
