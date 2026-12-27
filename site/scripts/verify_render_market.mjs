@@ -1647,6 +1647,33 @@ test(
   }
 );
 
+test("a table of periods opens on its newest", { skip }, async () => {
+  // The box shows ten rows and says nothing of the seventy under them, so a
+  // table that starts in 2005 answers «какво излезе» with twenty-year-old rows.
+  for (const path of ["/market/", "/how/", "/market/sofiya/"])
+    await withApp(
+      async (page) => {
+        const years = await page.locator("main table").evaluateAll((tables) =>
+          tables
+            .map((table) => [...table.querySelectorAll("tbody th[scope=row]")])
+            .map((heads) =>
+              heads.map((th) => Number(/\b(?:19|20)\d\d\b/.exec(th.textContent)?.[0]))
+            )
+            .filter((column) => column.length > 2 && column.every(Number.isFinite))
+        );
+        assert.ok(years.length, `${path} has no table of periods`);
+        for (const column of years)
+          assert.deepEqual(
+            column,
+            [...column].sort((a, b) => b - a),
+            `${path}: a table runs ${column[0]} to ${column.at(-1)}`
+          );
+      },
+      path,
+      {}
+    );
+});
+
 test("pressing an област's name draws its people, and says which", { skip }, async () => {
   // The chart in §people is one place at a time and the table's names are the
   // only way to change which. A press that redraws nothing, or redraws while
@@ -1655,7 +1682,7 @@ test("pressing an област's name draws its people, and says which", { skip 
   const structure = payload("house_market_structure");
   if (!structure?.population) return; // no refresh in this checkout
   const counts = structure.population.series_by_region.vidin.TOTAL;
-  const first = Object.keys(counts).sort()[0];
+  const newest = Object.keys(counts).sort().at(-1);
 
   await withApp(
     async (page, errors) => {
@@ -1686,7 +1713,7 @@ test("pressing an област's name draws its people, and says which", { skip 
         /Видин/u,
         "the label still names another place"
       );
-      // The first year's head count, read off the numbers under the chart.
+      // The newest year's head count, read off the numbers under the chart.
       const cell = await section
         .locator("details.numbers tbody tr")
         .first()
@@ -1695,8 +1722,8 @@ test("pressing an област's name draws its people, and says which", { skip 
         .textContent();
       assert.equal(
         cell.replace(/\D/g, ""),
-        String(counts[first]),
-        `the chart's numbers are not Видин's: ${cell} for ${first}`
+        String(counts[newest]),
+        `the chart's numbers are not Видин's: ${cell} for ${newest}`
       );
       assert.deepEqual(errors, [], errors.join(" | "));
     },
