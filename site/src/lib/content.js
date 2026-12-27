@@ -5372,7 +5372,10 @@ export const COPY = {
     bg: "Хора без работа (безработица)",
     en: "People out of work (unemployment)",
   },
-  euFigGdp: { bg: "БВП на човек", en: "GDP per person" },
+  euFigGdp: {
+    bg: "БВП на човек с поправка за цените",
+    en: "GDP per person, adjusted for prices",
+  },
   // What a ranking's bars are, over the chart: its axis said in words.
   euAxisPriceLevel: {
     bg: "цените спрямо средните в ЕС, които са 100%",
@@ -5393,11 +5396,15 @@ export const COPY = {
     en: "of the people working or looking for work are unemployed",
   },
   euAxisGdp: {
-    bg: "БВП на човек спрямо средния в ЕС, който е 100%",
-    en: "GDP per person against the EU average, which is 100%",
+    bg: "с поправка за цените във всяка държава, средното за ЕС е 100%",
+    en: "adjusted for prices in each country, the EU average is 100%",
   },
   // The unit a table's figures are in, as its column says it.
   euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },
+  euColGdp: {
+    bg: "% от средното за ЕС, с поправка за цените",
+    en: "% of the EU average, adjusted for prices",
+  },
   euColEurYear: { bg: "€ на ръка за година", en: "€ take-home a year" },
   euColEurMonth: { bg: "€ на месец, бруто", en: "€ a month, gross" },
   euColPpsMonth: { bg: "СПС на месец, бруто", en: "PPS a month, gross" },
