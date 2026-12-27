@@ -348,10 +348,6 @@
       ? t(COPY.mktMillions, $lang, { n: number(v / 1e6, Number.isInteger(v / 1e6) ? 0 : 1, $lang) })
       : t(COPY.mktThousands, $lang, { n: integer(Math.round(v / 1e3), $lang) });
   const onJanFirst = (year) => filled(COPY.mktOnJanFirst, () => ({ year }));
-  const firstCount = (year) => ({
-    bg: onJanFirst(year).bg + COPY.srcFlash.bg,
-    en: onJanFirst(year).en + COPY.srcFlash.en,
-  });
   const sinceCol = (from) => filled(COPY.mktColSince, () => ({ from }));
   /** A year as a column head, from the one key the track's key already fills. */
   const yearCol = (year) => filled(COPY.mktAffordKeyYear, () => ({ year }));
@@ -499,8 +495,8 @@
     what,
   });
   /** What a carried quarter is, for the disclosure of the section that draws it. */
-  const carriedNote = (carried) =>
-    filled(COPY.mktCarriedNote, (lang) => ({
+  const carriedNote = (carried, words = COPY.mktCarriedNote) =>
+    filled(words, (lang) => ({
       p: periodMonths(carried.to, lang),
       y: periodMonths(carried.from, lang),
     }));
@@ -1984,7 +1980,9 @@
           bg: `В таблицата долу има и колона, в която общото поскъпване е махнато от цените на жилищата. Това общо поскъпване Евростат го смята отделно, за всички разходи на домакинствата, и не е инфлацията, която показваме другаде.`,
           en: `The table below also has a column with the general rise in prices taken out of home prices. That general rise comes from a separate Eurostat calculation covering all household spending, and it is not the inflation we show elsewhere.`,
         })}
-        {#if indexSeries.carried}{@render note(carriedNote(indexSeries.carried))}{/if}
+        {#if indexSeries.carried}{@render note(
+            carriedNote(indexSeries.carried, COPY.mktCarriedIndexNote)
+          )}{/if}
         {@render numbersTable({
           open: countLabel(COPY.mktOpenQuarters, indexSeries.points.length),
           name: COPY.mktTblIndexNumbers,
@@ -2683,7 +2681,9 @@
                 `The rents are the ones people pay, not the ones in adverts, and come by month. ` +
                 `Home prices come by quarter and later.`,
             })}
-            {#if homes?.carried}{@render note(carriedNote(homes.carried))}{/if}
+            {#if homes?.carried}{@render note(
+                carriedNote(homes.carried, COPY.mktCarriedIndexNote)
+              )}{/if}
             {@render numbersTable({
               open: countLabel(COPY.mktOpenMonths, rents.points.length),
               name: filled(COPY.mktTblRentNumbers, () => ({ year: baseYear })),
@@ -2986,7 +2986,9 @@
               },
               priceLine.derivedFrom
             )}
-            {#if priceLine.carried}{@render note(carriedNote(priceLine.carried))}{/if}
+            {#if priceLine.carried}{@render note(
+                carriedNote(priceLine.carried, COPY.mktCarriedIndexNote)
+              )}{/if}
             {@render numbersTable({
               open: countLabel(COPY.mktOpenQuarters, costLine.points.length),
               name: COPY.mktTblCostNumbers,
@@ -3763,7 +3765,12 @@
         ? [
             {
               who: COPY.srcEurostat,
-              when: firstCount(n.first.refPeriod),
+              when: n.first.estimate
+                ? {
+                    bg: onJanFirst(n.first.refPeriod).bg + COPY.srcFlash.bg,
+                    en: onJanFirst(n.first.refPeriod).en + COPY.srcFlash.en,
+                  }
+                : onJanFirst(n.first.refPeriod),
               href: exact(n.first),
             },
           ]
@@ -3793,7 +3800,7 @@
                 тогава.{:else if named && grew.length}Само {bgIn(grew[0].bgName)}
                 {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
                 всяка област са по-малко, отколкото тогава.{/if}
-              {#if n.first}По области последният брой е от 1&nbsp;януари {people.year}&nbsp;г.{/if}
+              {#if n.first}По области показваме броя на 1&nbsp;януари {people.year}&nbsp;г.{/if}
             </span>
             <span class="l-en">
               <b>{fmt0(n.population)}</b> people on 1&nbsp;January {n.year}, {#if moved === "flat"}as
@@ -3802,7 +3809,7 @@
                 then.{:else if named && grew.length}Only {namesJoined(grew, "en")}
                 {grew.length === 1 ? "has" : "have"} more people than then.{:else if !grew.length}Every
                 region has fewer than then.{/if}
-              {#if n.first}By region, the newest count is for 1&nbsp;January {people.year}.{/if}
+              {#if n.first}By region we show the count on 1&nbsp;January {people.year}.{/if}
             </span>
           </p>
           {#if all && working && old && all.points.length > 4}

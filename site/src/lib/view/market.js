@@ -99,9 +99,16 @@ const PURCHASES = Object.freeze(["total", "new", "existing"]);
 /**
  * The step each carried figure is rounded to, wider than what a change printed
  * to a tenth of a point leaves unknown: about 14 of 20 700 sales, a million of
- * the 1,6 billion € paid, 100 € of an average deal, 0,2 of an index at 300.
+ * the 1,6 billion € paid, 100 € of an average deal, 0,2 of an index at 300. Of
+ * 6000 sales it is 4, and a hundred there would put the sum over the count 700 €
+ * off the average beside it.
  */
-const CARRIED_STEPS = Object.freeze({ deals: 100, value: 1e6, average: 100, index: 1 });
+const CARRIED_STEPS = Object.freeze({
+  deals: (yearAgo) => (yearAgo / 2000 < 10 ? 10 : 100),
+  value: () => 1e6,
+  average: () => 100,
+  index: () => 1,
+});
 
 /** A block's newest quarter, off its series: the last one its publisher has out. */
 const newestIn = (block) =>
@@ -130,10 +137,17 @@ function carriedPast(block, changes) {
 function withCarried(block, rows, step, url) {
   const quarters = Object.keys(rows).sort();
   if (!block || !quarters.length) return block;
+  const yearAgo = (quarter, kind) =>
+    block.series_by_period[quarterYearAgo(quarter) ?? ""]?.[kind] ?? 0;
   const rounded = Object.fromEntries(
     quarters.map((quarter) => [
       quarter,
-      Object.fromEntries(PURCHASES.map((kind) => [kind, toNearest(rows[quarter][kind], step)])),
+      Object.fromEntries(
+        PURCHASES.map((kind) => [
+          kind,
+          toNearest(rows[quarter][kind], step(yearAgo(quarter, kind))),
+        ])
+      ),
     ])
   );
   return {
@@ -2035,8 +2049,15 @@ export function marketRegionPopulation(structure, regionSalary = null, cityPrice
     year: ahead?.ref_period ?? year,
     population: total,
     changePct: changePct(total, at(block?.national?.TOTAL, from)),
+    // An estimate only where Eurostat flag it as one: a total out before the
+    // regions can be a final count.
     first: ahead
-      ? { refPeriod: ahead.ref_period, sourceUrl: ahead.source_url, apiUrl: ahead.api_url }
+      ? {
+          refPeriod: ahead.ref_period,
+          sourceUrl: ahead.source_url,
+          apiUrl: ahead.api_url,
+          estimate: /[ep]/.test(ahead.status_by_period?.[ahead.ref_period] ?? ""),
+        }
       : null,
   };
 

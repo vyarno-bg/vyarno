@@ -3001,8 +3001,8 @@ export const COPY = {
   },
   mktTitlePeople: { bg: "Хора на 1\u00a0януари", en: "People on 1\u00a0January" },
   mktTblPeopleFirst: {
-    bg: "Първа оценка за страната",
-    en: "First estimate for the country",
+    bg: "По-новият брой за страната",
+    en: "The newer count for the country",
   },
   // What a source line cites, where one publisher is in it twice, and what a
   // link to a whole table opens.
@@ -3087,6 +3087,11 @@ export const COPY = {
   mktKeyCarried: {
     bg: "{p}: наша сметка от промяната, която НСИ обяви",
     en: "{p}: our arithmetic from the change NSI announced",
+  },
+  // For prices НСИ do print the figure, on another base year than Eurostat's.
+  mktCarriedIndexNote: {
+    bg: "Числото за {p} е наша сметка. НСИ вече обяви своето, но спрямо друга година, и то не може да застане до останалите тук. Затова взимаме числото на Евростат за {y}, променяме го с процента, който НСИ обяви за една година, и го закръгляме. Щом Евростат публикува своето, показваме него.",
+    en: "The figure for {p} is our arithmetic. NSI has announced its own, but against a different base year, so it cannot stand beside the others here. So we take Eurostat's figure for {y}, change it by the percentage NSI gives over a year and round it. Once Eurostat publishes its own, we show that.",
   },
   mktCarriedNote: {
     bg: "Числото за {p} е наша сметка. НСИ вече обяви с колко процента се е променило за една година, но не и самото число. Затова взимаме числото на Евростат за {y}, променяме го с толкова и го закръгляме. Щом Евростат публикува своето, показваме него.",
@@ -3711,9 +3716,12 @@ export const COPY = {
   crdEgBorrow: { bg: "вноска от {pay} на месец", en: "a payment of {pay} a month" },
   crdEgWhence: { bg: "Жилищата, продадени през {p},", en: "Homes sold in {p}" },
   crdEgPrice: { bg: "са стрували средно {price}", en: "cost {price} on average" },
+  // «Рядко», because БНБ let up to 5% of new loans by amount go past the limit
+  // (docs/sources/legislative.md). `/naem-ili-pokupka/` and the city pages say
+  // it the same way.
   crdEgOurs: {
-    bg: "(наша сметка по данни на Евростат и НСИ). {down}% от цената трябва да са твои пари, БНБ не допуска по-малко.",
-    en: "(our arithmetic from Eurostat and NSI data). {down}% of the price has to be your own money, the least the central bank (BNB) allows.",
+    bg: "(наша сметка по данни на Евростат и НСИ). {down}% от цената са твои пари, с по-малко банките рядко дават кредит.",
+    en: "(our arithmetic from Eurostat and NSI data). {down}% of the price is your own money, as banks rarely lend with less.",
   },
   crdEgYours: { bg: "Напиши своята сума", en: "Type your own figure" },
   crdEgNeeds: {
@@ -4527,8 +4535,8 @@ export const COPY = {
     en: "a home for {price} and a rent equal to the loan payment, {rent}.",
   },
   rbEgWhence: {
-    bg: "Цената в примера е средната за {p}, а твоите пари в нея са {own}: с по-малко банката не дава кредит.",
-    en: "In the example the price is the average for {p}, and your own money is {own}, the least a bank asks for.",
+    bg: "Цената в примера е средната за {p}, а твоите пари в нея са {own}: с по-малко банките рядко дават кредит.",
+    en: "In the example the price is the average for {p}, and your own money is {own}: banks rarely lend with less.",
   },
   rbEgSoon: {
     bg: "От {date} ще трябват поне {own}.",

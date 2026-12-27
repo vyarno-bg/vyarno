@@ -701,9 +701,11 @@ groups come the spring after.
   can tell from the count.
 - **Watched in July.** The cube's `updated` read 2026-11-26 with 1 January 2026
   in it: 6,423,207 people, 14,153 fewer than a year before.
-- **It may move.** The estimates «may either be confirmed or updated» by the
-  collection each December (`demo_gind_esms` §3.1), so the page calls it a first
-  estimate.
+- **It may move, and the flag says whether it can.** The estimates «may either be
+  confirmed or updated» by the collection each December (`demo_gind_esms` §3.1).
+  The page writes «първа оценка» only while Eurostat flag the year `e` or `p`:
+  1 January 2026 carries neither, and НСИ announced the same 6,423,207 on
+  29 April 2026 as final data.
 
 ## Bulgaria among the 27 — `eu_compare.json`
 
