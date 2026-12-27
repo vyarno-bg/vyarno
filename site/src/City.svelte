@@ -125,7 +125,7 @@
 
   /** The chart's box, in its own units. */
   const CH_W = 600,
-    CH_H = 220;
+    CH_H = 300;
   const yOf = (v, s) => plotY(v, s, CH_H);
   /** The ranking's box, and its scale: from zero, so a column is its price. */
   const RK_W = 320,
@@ -1237,7 +1237,7 @@
       {series}
       title={t(title, $lang)}
       w={540}
-      h={170}
+      h={270}
       years={5}
       aria={t(COPY.newAria, $lang, {
         name: t(title, $lang),

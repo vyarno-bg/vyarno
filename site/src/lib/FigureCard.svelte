@@ -65,7 +65,7 @@
       <SeriesChart
         series={card}
         w={lead ? 640 : 300}
-        h={lead ? 400 : 116}
+        h={lead ? 400 : 150}
         years={lead ? 7 : 4}
         thin={lead}
         aria={t(COPY.newAria, $lang, {

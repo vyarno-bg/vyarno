@@ -824,10 +824,12 @@ drawn up or down it scrolls the page (`chart.css`'s `touch-action`).
   bands from `bandsOf`; on `/how/` those two take a `read` hint and a numbers
   table, and the calculator, which prints no table under them, passes none.
 
-**Every function takes its box**, because `/market/` draws plots of three
-heights: the long comparisons tall, a rate that barely moves low. `Market.svelte`
+**Every function takes its box**, because the pages do not share one:
+`/market/` draws its long comparisons taller than the rest. `Market.svelte`
 binds them to its own width and usual height in six lines, so a call site names
-a height only where it differs. The module's header carries the rest.
+a height only where it differs. A plot over time is drawn about half as tall as
+it is wide, by the height of its `viewBox` and never by `preserveAspectRatio`,
+which would stretch the dots with it. The module's header carries the rest.
 
 ## `src/lib/view/` — the derived values
 

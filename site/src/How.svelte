@@ -313,10 +313,11 @@
     { href: "#loan", label: { bg: "Кредит", en: "Loans" } },
     { href: "#home", label: { bg: "Жилища", en: "Homes" } },
   ];
-  // The box the page's two plots over time are drawn in, in its own units.
+  // The box the page's two plots over time are drawn in, in its own units: half
+  // as tall as it is wide, or a phone draws twenty-five years a finger high.
   // `chart.css` holds the furniture around it.
   const CH_W = 600,
-    CH_H = 190;
+    CH_H = 300;
   const yOf = (v, axis) => plotY(v, axis, CH_H);
   const xOf = (i, n) => plotX(i, n, CH_W);
   const hitOf = (i, n) => hitX(i, n, CH_W);
