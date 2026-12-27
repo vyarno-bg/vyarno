@@ -85,7 +85,11 @@
   {#if answered}
     <!-- The rungs are gross figures turned into net ones, so a rank is a
          payroll figure and owes the same line the payslip does. -->
-    <PayrollNote note={{ lag: calc.payrollNote.lag }} />
+    <!-- The day a law starts is said by the pay card where that shows what a
+         gross leaves in hand; everywhere else these are the first sums it moves. -->
+    <PayrollNote
+      note={calc.payBasis === "gross" ? { lag: calc.payrollNote.lag } : calc.payrollNote}
+    />
     {#if calc.hasHousehold}
       <!-- What makes the figure above a range, so it stays with it. -->
       <div class="rr-t">

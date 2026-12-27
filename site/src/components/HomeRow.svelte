@@ -143,6 +143,10 @@
           c: fmt0(mortCapEur),
           p: fmt0(maxAffordPrice),
         })}
+        {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "bg", {
+            city: safeText(cityNameBg),
+            m: fmt0(maxAffordM2),
+          })}{/if}
       </span>
       <span class="l-en">
         {payTyped ? "" : COPY.payIsExample.en}
@@ -151,6 +155,10 @@
           c: fmt0(mortCapEur),
           p: fmt0(maxAffordPrice),
         })}
+        {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "en", {
+            city: safeText(cityNameEn),
+            m: fmt0(maxAffordM2),
+          })}{/if}
       </span>
     </div>
     <div class="rr-note">
@@ -174,7 +182,7 @@
     {@render ownAhead(maxAffordPrice)}
   {:else if homeOn && !payTyped}
     <div class="rr-t">
-      <JumpTo to="inSalary">
+      <JumpTo to="homeSalary">
         <span class="l-bg">{COPY.homeNoSalary.bg}</span>
         <span class="l-en">{COPY.homeNoSalary.en}</span>
       </JumpTo>
@@ -184,7 +192,7 @@
        every way to get here: which one it is belongs to the housing card in
        the strip. -->
     <div class="rr-t">
-      <JumpTo to="region-select">
+      <JumpTo to="homeCity">
         <span class="l-bg">{COPY.homeNoPrice.bg}</span>
         <span class="l-en">{COPY.homeNoPrice.en}</span>
       </JumpTo>
@@ -379,34 +387,25 @@
             {mortCapGap > 0 ? "over" : "under"}.
           {/if}
         </span>
-        <!-- The other question, folded: this row answers "can I carry this
-             one", and this "then what could I". -->
-        <details class="rr-more">
-          <summary class="disclose">
-            <span class="dc-caret" aria-hidden="true">›</span>
-            <span class="l-bg">{COPY.discloseAfford.bg}</span>
-            <span class="l-en">{COPY.discloseAfford.en}</span>
-          </summary>
-          <div class="mort-reverse" class:over={capVerdict.side !== "under"}>
-            <span class="l-bg">
-              Вноска от {prudentDstiPct}% от заплатата, при тази лихва и този срок, стига за жилище
-              от
-              <b>{fmt0(maxAffordPrice)}&nbsp;€</b>{#if maxAffordM2 > 0}&nbsp;или
-                <b>{fmt0(maxAffordM2)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
-                  v: bgIn(cityNameBg),
-                  city: cityNameBg,
-                })}{:else}.{/if}
-            </span>
-            <span class="l-en">
-              A payment of {prudentDstiPct}% of the pay, at this rate and term, is enough for a home
-              of
-              <b>{money(maxAffordPrice)}</b>{#if maxAffordM2 > 0}, or
-                <b>{fmt0(maxAffordM2)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
-                  city: cityNameEn,
-                })}{:else}.{/if}
-            </span>
-          </div>
-        </details>
+        <!-- The other question in the same place: this row answers "can I carry
+             this one", and this "then what could I". -->
+        <div class="mort-reverse" class:over={capVerdict.side !== "under"}>
+          <span class="l-bg">
+            Вноска колкото границата стига за жилище до
+            <b>{fmt0(maxAffordPrice)}&nbsp;€</b>{#if maxAffordM2 > 0}&nbsp;или
+              <b>{fmt0(maxAffordM2)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
+                v: bgIn(cityNameBg),
+                city: cityNameBg,
+              })}{:else}.{/if}
+          </span>
+          <span class="l-en">
+            A payment right at the line pays for a home of up to
+            <b>{money(maxAffordPrice)}</b>{#if maxAffordM2 > 0}, or
+              <b>{fmt0(maxAffordM2)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
+                city: cityNameEn,
+              })}{:else}.{/if}
+          </span>
+        </div>
         <!-- The 30% is ours and the law allows more, said together so neither
            is read as the other. The observation is new loans in one quarter
            years back; without its period a reader takes it

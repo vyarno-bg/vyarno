@@ -8,6 +8,7 @@
   import { COPY, t } from "../lib/content.js";
   import { divisionRateState } from "../lib/view/basket.js";
   import { pocketVerdictState } from "../lib/view/results.js";
+  import PayrollNote from "$lib/PayrollNote.svelte";
   import JumpTo, { raiseFieldId } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator, aloud?: boolean }} */
@@ -210,6 +211,7 @@
             )}
           </span>
         </div>
+        <PayrollNote note={{ lag: calc.payrollNote.lag }} />
       </div>
     </details>
   {/if}

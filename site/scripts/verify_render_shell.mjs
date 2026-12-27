@@ -978,7 +978,8 @@ test("every decimal field takes the separator this page writes", { skip }, async
     const n = await fields.count();
     assert.ok(n >= 2, `the page offers ${n} decimal fields, so this checks nothing`);
 
-    for (let i = 0; i < n; i++) {
+    // From the last: the home card's pay box goes once a pay is typed.
+    for (let i = n - 1; i >= 0; i--) {
       const field = fields.nth(i);
       const id = (await field.getAttribute("id")) ?? `decimal field ${i}`;
       await field.fill("");
@@ -1004,7 +1005,7 @@ test("every decimal field says so when it cannot read what was typed", { skip },
   await withApp(async (page, errors) => {
     await page.locator(".homeTog input[type=checkbox]").first().check();
     await page.locator('input[name="priceMode"][value="manual"]').check();
-    await page.locator(".earner-add").click();
+    await page.locator(".earner-add").first().click();
     await page.waitForTimeout(300);
 
     const fields = page.locator("input[inputmode=decimal]");
@@ -1021,7 +1022,7 @@ test("every decimal field says so when it cannot read what was typed", { skip },
         };
       });
 
-    for (let i = 0; i < n; i++) {
+    for (let i = n - 1; i >= 0; i--) {
       const field = fields.nth(i);
       const id = (await field.getAttribute("id")) ?? `decimal field ${i}`;
       await field.fill("abc");
@@ -1031,11 +1032,13 @@ test("every decimal field says so when it cannot read what was typed", { skip },
       assert.ok(bad.note, `#${id} holds «abc» and no sentence under it says so`);
       assert.equal(bad.live, "polite", `#${id}'s note is not announced when it appears`);
 
-      await field.fill("12");
+      // Less than the pay beside it, or a raise in euros is the whole of it.
+      const fine = /raise/i.test(id) ? "3" : "12";
+      await field.fill(fine);
       await page.waitForTimeout(100);
       const good = await state(field);
-      assert.equal(good.invalid, null, `#${id} holds «12» and is still marked invalid`);
-      assert.equal(good.note, "", `#${id} holds «12» and still carries «${good.note}»`);
+      assert.equal(good.invalid, null, `#${id} holds «${fine}» and is still marked invalid`);
+      assert.equal(good.note, "", `#${id} holds «${fine}» and still carries «${good.note}»`);
     }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -1201,8 +1204,10 @@ test("switched off, the figures are gone from the device at once", { skip }, asy
     );
 
     await reopen(page);
-    assert.equal(await rememberBox(page).isChecked(), false);
     assert.notEqual(await salary.inputValue(), "1234", "a reload brought the salary back");
+    // The switch is drawn once there is a pay to keep.
+    await salary.fill("1234");
+    assert.equal(await rememberBox(page).isChecked(), false);
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });

@@ -7,7 +7,12 @@
   sentence it is.
 -->
 <script module>
+  import { writable } from "svelte/store";
   import { unfold } from "../lib/fragment.js";
+
+  /** The card a reader left for a box in another, for `WayBack.svelte`: `null`
+      or `{ box, card }`, the box's id and the card's element. */
+  export const cameFrom = writable(null);
 
   /**
    * Take the reader to the control a sentence named, ready to answer it.
@@ -49,10 +54,12 @@
   /**
    * The answer is in the card that asked, screens from the box: Enter in the
    * box, or a choice in a list, puts the reader back on it. Until they leave
-   * the box, once.
+   * the box, once. A phone's number keys may have no Enter, and a second pay is
+   * a second box, so the card with the box shows the way as well.
    */
   function comeBack(box, card) {
     if (!box || !card || card.contains(box)) return;
+    cameFrom.set({ box: box.id, card });
     const given = box instanceof HTMLSelectElement ? "change" : "keydown";
     const back = (e) => {
       if (e.type === "keydown" && e.key !== "Enter") return;

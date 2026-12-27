@@ -8,7 +8,6 @@
    */
   import BasketEditor from "./BasketEditor.svelte";
   import BasketReadout from "./BasketReadout.svelte";
-  import RememberInputs from "./RememberInputs.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
@@ -18,8 +17,4 @@
   <BasketReadout {calc}>
     <BasketEditor {calc} />
   </BasketReadout>
-
-  <!-- Here and not under the pay box as on the other pages: there it pushed a
-       phone's first answer behind the tab bar once a pay was typed. -->
-  <RememberInputs ruled />
 </div>

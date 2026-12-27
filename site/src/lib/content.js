@@ -95,14 +95,14 @@ export const COPY = {
     bg: "Запомни числата ми на това устройство",
     en: "Remember my figures on this device",
   },
-  // Both halves of what saying yes means, in one line, because a reader decides
-  // here and nowhere else: the promise that holds (nothing is sent), and the
+  // What saying yes means, in one line, because a reader decides here and
+  // nowhere else: what it is for, the promise that holds (nothing is sent), and the
   // risk that opens (whoever picks up the same device next). The privacy notice
   // says the same thing at length; this is the version that arrives in time to
   // change the answer.
   rememberHint: {
-    bg: "Остават само в този браузър. Ако устройството го ползва и друг, и той ще ги вижда.",
-    en: "They stay in this browser only. Anyone else who uses the device will see them too.",
+    bg: "Попълваме ги и на другите страници. Остават само в този браузър: който го ползва, ще ги вижда.",
+    en: "We fill them in on the other pages too. They stay in this browser: whoever uses it will see them.",
   },
   // Under a box `/credit/` or `/sdelka/` filled with what the device keeps.
   keptOne: {
@@ -117,6 +117,8 @@ export const COPY = {
     bg: "Изтрий запазеното от това устройство",
     en: "Forget everything on this device",
   },
+  // Before the question of the card a reader left for this box.
+  wayBackK: { bg: "Назад към:", en: "Back to:" },
   // The first tab stop on every page that has a sticky header, and the same
   // string on each: a reader who has learnt where it goes on the calculator
   // meets the identical control on `/how/`. One key rather than a literal per
@@ -851,6 +853,7 @@ export const COPY = {
     bg: "{n} € на ръка · {g} € бруто",
     en: "€{n} take-home · €{g} gross",
   },
+  payTotal: { bg: "Общо {n} € на ръка", en: "€{n} take-home in all" },
   payBothHousehold: {
     bg: "общо {n} € на ръка · {g} € бруто",
     en: "€{n} take-home · €{g} gross in all",
@@ -992,13 +995,20 @@ export const COPY = {
     bg: "Сметни за конкретно жилище",
     en: "Work it out for a particular home",
   },
+  // Over the pay box of the home card, which has no switch of its own.
+  homePayK: { bg: "Заплата на месец, {b}", en: "Monthly pay, {b}" },
+  homeCityK: { bg: "Град", en: "City" },
   homeNoSalary: {
     bg: "Напиши заплатата си, за да видиш колко години от нея струва жилището.",
     en: "Type your pay to see how many years of it the home costs.",
   },
   homeReach: {
-    bg: "30% от {s} € на ръка са <b>{c} €</b> на месец. Такава вноска стига за жилище, което струва до <b>{p} €</b>.",
+    bg: "30% от {s} € на ръка са <b>{c} €</b> на месец. Такава вноска стига за жилище до <b>{p} €</b>.",
     en: "30% of €{s} take-home is <b>€{c}</b> a month. That pays for a home of up to <b>€{p}</b>.",
+  },
+  homeReachM2: {
+    bg: "По обявите в имот.bg за {city} това са <b>{m} кв.\u00a0м</b>.",
+    en: "At imot.bg asking prices in {city} that is <b>{m} m²</b>.",
   },
   homeReachTerms: {
     bg: "Сметнато е при лихва {r}%, срок {t}\u00a0г. и {d}% свои пари ({own} €).",
@@ -1379,7 +1389,6 @@ export const COPY = {
   discloseRankWhy: { bg: "как е сметнато", en: "how it is worked out" },
   discloseRankWhyHide: { bg: "скрий сметката", en: "hide the sums" },
   discloseLeftYear: { bg: "колко стават за година", en: "what it comes to in a year" },
-  discloseAfford: { bg: "какво жилище можеш да си позволиш", en: "what home you can afford" },
   disclosePctHow: { bg: "как е сметнато и за кои хора", en: "how it is worked out, and for whom" },
 
   // Rows

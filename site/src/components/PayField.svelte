@@ -15,29 +15,20 @@
    * because the insurance ceiling is per contract: `mirror.js#bgHouseholdPayroll`
    * says what summing first costs.
    */
-  import { tick } from "svelte";
-  import { lang } from "../lib/stores.js";
+  import { lang, rememberInputs } from "../lib/stores.js";
   import { integer, amountText, parseAmount } from "../lib/format.js";
   import { COPY, t } from "../lib/content.js";
   import { typing } from "../lib/typing.js";
-  import FieldNote, { amountNote } from "./FieldNote.svelte";
+  import EarnerBoxes from "./EarnerBoxes.svelte";
   import PrivacyLine from "./PrivacyLine.svelte";
+  import RememberInputs from "./RememberInputs.svelte";
+  import WayBack from "./WayBack.svelte";
   import PayrollNote from "$lib/PayrollNote.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
 
   const fmt0 = (x) => integer(x, $lang);
-
-  let addButton = $state();
-
-  // The button pressed is gone with its row, and the focus with it; the one
-  // that adds is always there after a removal and raises no keyboard.
-  async function remove(i) {
-    calc.removeEarner(i);
-    await tick();
-    addButton?.focus();
-  }
 
   /**
    * Put the reader's own notation back in the box whenever the AMOUNT moved
@@ -55,15 +46,11 @@
     }
   });
 
-  // Which sentence a pay box owes, if any. Zero has its own because it parses:
-  // every row then asks for a salary while one is sitting in the field.
-  const payNote = (earner) =>
-    earner.amount === 0 ? COPY.fieldPayZero : amountNote(earner.amountText);
-  const firstNote = $derived(payNote(calc.earners[0]));
-
   // The question follows the switch. A box holding a gross under «на ръка» is
   // a right number with a wrong name on it.
   const payLabel = $derived(calc.payBasis === "gross" ? COPY.grossPay : COPY.netPay);
+  const both = $derived(calc.hasHousehold ? COPY.payBothHousehold : COPY.payBothNet);
+  const bothArgs = $derived({ n: fmt0(calc.payslip?.net), g: fmt0(calc.payslip?.gross) });
 </script>
 
 {#snippet question()}
@@ -105,144 +92,37 @@
   {/if}
 
   <div class="field">
-    <!-- `inSalary` is what every «Напиши заплатата си» on the page focuses by
-         id across the component boundary (`JumpTo.svelte`). -->
-    {#if calc.hasHousehold}
-      <label for="inSalary">
-        <span class="l-bg">{t(COPY.earnerLabel, "bg", { n: 1 })}</span>
-        <span class="l-en">{t(COPY.earnerLabel, "en", { n: 1 })}</span>
-      </label>
-    {/if}
-    <span class="unit first" data-u="€">
-      <input
-        id="inSalary"
-        type="text"
-        inputmode="decimal"
-        autocomplete="off"
-        value={calc.earners[0].amountText}
-        oninput={(e) => calc.onEarnerInput(0, e)}
-        aria-label={calc.hasHousehold ? t(COPY.earnerLabel, $lang, { n: 1 }) : t(payLabel, $lang)}
-        aria-invalid={firstNote ? "true" : undefined}
-        aria-describedby={firstNote ? "inSalary-note" : undefined}
-      />
-    </span>
-    <FieldNote id="inSalary-note" copy={firstNote} />
-
-    <!-- The further incomes. Keyed by index rather than by value: two people
-         earning the same amount are two rows. -->
-    {#each calc.earners.slice(1) as _, k (k)}
-      {@const i = k + 1}
-      {@const note = payNote(calc.earners[i])}
-      <div class="earner">
-        <label for="inEarner{i}">
-          <span class="l-bg">{t(COPY.earnerLabel, "bg", { n: i + 1 })}</span>
-          <span class="l-en">{t(COPY.earnerLabel, "en", { n: i + 1 })}</span>
-        </label>
-        <div class="earner-in">
-          <span class="unit" data-u="€">
-            <input
-              id="inEarner{i}"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              value={calc.earners[i].amountText}
-              oninput={(e) => calc.onEarnerInput(i, e)}
-              aria-label={t(COPY.earnerLabel, $lang, { n: i + 1 })}
-              aria-invalid={note ? "true" : undefined}
-              aria-describedby={note ? `inEarner${i}-note` : undefined}
-            />
-          </span>
-          <button
-            type="button"
-            class="earner-rm"
-            onclick={() => remove(i)}
-            aria-label={t(COPY.earnerRemove, $lang, { n: i + 1 })}
-            title={t(COPY.earnerRemove, $lang, { n: i + 1 })}
-          >
-            ×
-          </button>
-        </div>
-        <FieldNote id="inEarner{i}-note" copy={note} />
-      </div>
-    {/each}
-
-    <!-- Both readings side by side: the switch changes which one is typed, and
-         showing only the other half leaves the reader working out which basis
-         the page is in. A pension has no gross to show. -->
-    {#if calc.earnersDirty && calc.payslip && !calc.onPension}
-      <p class="pair">
-        <span class="l-bg">
-          {t(calc.hasHousehold ? COPY.payBothHousehold : COPY.payBothNet, "bg", {
-            n: fmt0(calc.payslip.net),
-            g: fmt0(calc.payslip.gross),
-          })}
-        </span>
-        <span class="l-en">
-          {t(calc.hasHousehold ? COPY.payBothHousehold : COPY.payBothNet, "en", {
-            n: fmt0(calc.payslip.net),
-            g: fmt0(calc.payslip.gross),
-          })}
-        </span>
-      </p>
-      <PayrollNote note={calc.payrollNote} announce />
-    {/if}
-
-    <!-- Gone at the limit, rather than the next income being accepted and
-         dropped (Calculator#MAX_EARNERS). -->
-    {#if calc.canAddEarner}
-      <button
-        type="button"
-        class="earner-add act tap"
-        bind:this={addButton}
-        onclick={calc.addEarner}
-      >
-        <span class="l-bg">{COPY.earnerAdd.bg}</span>
-        <span class="l-en">{COPY.earnerAdd.en}</span>
-      </button>
-    {/if}
+    <EarnerBoxes {calc} label={payLabel}>
+      <!-- What a gross leaves in hand. A pay typed as take-home is not told
+           what it is on paper: nothing the page answers with uses it, and the
+           boxes take a pension too, which has no gross. -->
+      {#if calc.earnersDirty && calc.payslip && !calc.onPension}
+        {#if calc.payBasis === "gross"}
+          <p class="pair">
+            <span class="l-bg">{t(both, "bg", bothArgs)}</span>
+            <span class="l-en">{t(both, "en", bothArgs)}</span>
+          </p>
+          <PayrollNote note={calc.payrollNote} announce />
+        {:else if calc.hasHousehold}
+          <p class="pair">
+            <span class="l-bg">{t(COPY.payTotal, "bg", bothArgs)}</span>
+            <span class="l-en">{t(COPY.payTotal, "en", bothArgs)}</span>
+          </p>
+        {/if}
+      {/if}
+    </EarnerBoxes>
+    <WayBack from="inSalary" />
   </div>
-  <PrivacyLine />
+  <!-- One line until there is something to keep, and then the switch that
+       keeps it: where the pay is, because that is what the other pages ask for. -->
+  {#if calc.earnersDirty || calc.basketIsOwn || $rememberInputs}
+    <RememberInputs />
+  {:else}
+    <PrivacyLine />
+  {/if}
 </div>
 
 <style>
-  .earner {
-    margin-top: 10px;
-  }
-  .earner-in {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .earner-in .unit {
-    flex: 1;
-  }
-  /* A quiet × rather than a labelled button: it sits on every row after the
-     first, and a column of them would read as what the card is for. The
-     accessible name is the full sentence. */
-  .earner-rm {
-    flex: none;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    font-family: var(--sans);
-    font-size: 1.1rem;
-    line-height: 1;
-    color: var(--muted);
-    background: none;
-    border: 1px solid var(--control-line);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  @media (pointer: coarse) {
-    .earner-rm {
-      width: 44px;
-      height: 44px;
-    }
-  }
-  .earner-rm:hover {
-    color: var(--erode);
-    border-color: var(--erode);
-  }
   .pair {
     margin: 8px 0 0;
     font-size: var(--fs-body);

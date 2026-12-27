@@ -675,6 +675,7 @@ test("a pension is given no gross pay and no place among the paid", { skip }, as
   // against.
   await withApp(async (page, errors) => {
     await page.locator("#inSalary").fill("450");
+    await page.getByRole("button", { name: /^бруто$/i }).click();
     await page.waitForTimeout(300);
     assert.match(
       await said(page.locator(".m-pay")),
@@ -1156,6 +1157,68 @@ test("a raise is said in euros, and in per cent on request", { skip }, async () 
     assert.equal(await page.locator("#inRaise").inputValue(), "40");
     assert.match(await row(), /заплатата ти: \+40,0% · /);
     assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("a card that sent the reader to the pay box is one press from it", { skip }, async () => {
+  // Enter goes back, and an iPhone's number keys have no Enter; a second pay is
+  // a second box, and leaving the first let go of the way.
+  await withApp(async (page, errors) => {
+    const pay = page.locator(".m-pay");
+    const back = pay.getByRole("button", { name: COPY.wayBackK.bg });
+    assert.equal(await back.count(), 0, "a way back from nowhere");
+    await page.locator("#inRent").fill("300");
+    await card(page, "rent").locator('a[data-jump="inSalary"]').click();
+    await page.locator("#inSalary").fill("1300");
+    await pay.locator(".earner-add").click();
+    await page.locator("#inEarner1").fill("1000");
+    assert.equal(await said(back), `${COPY.wayBackK.bg} ${COPY.qRent.bg}`);
+    await back.click();
+    await page.waitForTimeout(200);
+    const top = await card(page, "rent").evaluate((el) => el.getBoundingClientRect().top);
+    assert.ok(top >= 0 && top < 200, `the card is ${Math.round(top)}px down the window`);
+    assert.equal(await back.count(), 0, "the way back outstayed its use");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  });
+});
+
+test("the home card is answered where it is, on the city it was opened for", { skip }, async () => {
+  // A city's page and the menu land on it with no pay typed, three thousand
+  // pixels under the pay card.
+  const { cities } = published("city_price");
+  const pm2 = cities.find((c) => c.code === "plovdiv").eur_per_m2_median;
+  await withApp(async (page, errors) => {
+    const home = card(page, "home");
+    assert.equal(await page.locator("#homeCity").inputValue(), "plovdiv");
+    const metres = async () => {
+      const text = await said(home.locator(".r-row"));
+      const [, price] = /жилище до ([\d ]+) €/.exec(text) ?? [];
+      const [, m2] = /за Пловдив това са ([\d ]+) кв\. м/.exec(text) ?? [];
+      assert.ok(price && m2, text);
+      const eur = Number(price.replaceAll(" ", ""));
+      assert.ok(Math.abs(eur / pm2 - Number(m2)) <= 1, `${m2} кв. м for ${eur} € at ${pm2}`);
+      return Number(m2);
+    };
+    const example = await metres();
+    assert.match(await said(home), new RegExp(`${COPY.payIsExample.bg} 30%`));
+
+    // A digit at a time: the box stays under the second one.
+    await page.locator("#homeSalary").click();
+    await page.keyboard.type("1300");
+    await home.locator(".earner-add").click();
+    await page.locator("#homeEarner1").fill("1000");
+    await page.waitForTimeout(300);
+    assert.ok((await metres()) > example, "a couple's pay reaches no further than the example");
+    assert.doesNotMatch(await said(home), new RegExp(COPY.payIsExample.bg));
+    // One household on the page, typed in either place.
+    assert.equal(await page.locator("#inSalary").inputValue(), "1300");
+    assert.equal(await page.locator("#inEarner1").inputValue(), "1000");
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/?city=plovdiv#q-home-h");
+  // Typed at the top, it is not asked for again.
+  await withApp(async (page) => {
+    await page.locator("#inSalary").fill("1300");
+    assert.equal(await page.locator("#homeSalary").count(), 0);
   });
 });
 

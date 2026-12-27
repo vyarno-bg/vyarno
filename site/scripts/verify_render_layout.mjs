@@ -1367,6 +1367,7 @@ test("every control on every page takes a thumb", { skip }, async () => {
           await searchPrices(page, "хляб");
         } else if (await page.locator(".homeTog input").count()) {
           await page.locator(".homeTog input").check();
+          await page.locator("#inSalary").fill("1500");
           await page.locator(".remember input").check();
         }
         const { found, measured, arrows } = await page.evaluate(async () => {

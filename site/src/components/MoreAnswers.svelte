@@ -18,14 +18,18 @@
   import { COPY, t } from "../lib/content.js";
   import { yearText } from "../lib/format.js";
   import { langHref } from "../lib/stores.js";
+  import { typing } from "../lib/typing.js";
   import { SAVINGS_BASE_YEAR } from "../lib/view/results.js";
   import AmountField from "./AmountField.svelte";
+  import EarnerBoxes from "./EarnerBoxes.svelte";
   import HomeFields from "./HomeFields.svelte";
   import HomeRow from "./HomeRow.svelte";
+  import HomeTerms from "./HomeTerms.svelte";
   import LeftoverRow from "./LeftoverRow.svelte";
   import PercentileRow from "./PercentileRow.svelte";
   import PocketRow from "./PocketRow.svelte";
   import RaiseFields from "./RaiseFields.svelte";
+  import RegionPicker from "./RegionPicker.svelte";
   import RentRow from "./RentRow.svelte";
   import SavingsRow from "./SavingsRow.svelte";
 
@@ -47,6 +51,20 @@
   const entered = ({ target }) => {
     askedIn = target.closest("[data-card]")?.dataset.card ?? "";
   };
+
+  // A pay is asked for here too while there is none: a link from a city's page
+  // or the menu lands on this card, three thousand pixels under the pay card.
+  // Once it has been typed in here it stays, or the first digit takes the box
+  // away from under the second.
+  let paidHere = $state(false);
+  const homePay = $derived({
+    bg: t(COPY.homePayK, "bg", {
+      b: (calc.payBasis === "gross" ? COPY.basisGross : COPY.basisNet).bg,
+    }),
+    en: t(COPY.homePayK, "en", {
+      b: (calc.payBasis === "gross" ? COPY.basisGross : COPY.basisNet).en,
+    }),
+  });
 
   // The box says how long the money has lain there, or a sum saved last month
   // is told that a third of it is gone.
@@ -100,6 +118,22 @@
 {/snippet}
 
 {#snippet home()}
+  {#if paidHere || !calc.earnersDirty}
+    <div class="field" use:typing onfocusin={() => (paidHere = true)}>
+      {#if !calc.hasHousehold}
+        <label for="homeSalary">
+          <span class="l-bg">{homePay.bg}</span>
+          <span class="l-en">{homePay.en}</span>
+        </label>
+      {/if}
+      <EarnerBoxes {calc} at="home" label={homePay} />
+    </div>
+  {/if}
+  {#if regionChoices.length > 0}
+    <div class="field">
+      <RegionPicker options={regionChoices} id="homeCity" label={COPY.homeCityK} />
+    </div>
+  {/if}
   <label class="homeTog tap">
     <input type="checkbox" bind:checked={calc.homeOn} />
     <span class="l-bg">{COPY.homeToggle.bg}</span>
@@ -138,6 +172,9 @@
     basisIsOwn={calc.homeBasis.isOwn}
     {cityPriceDated}
   />
+  {#if calc.homeOn}
+    <HomeTerms {calc} />
+  {/if}
 {/snippet}
 
 {#snippet left()}
