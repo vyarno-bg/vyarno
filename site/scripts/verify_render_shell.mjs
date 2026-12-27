@@ -145,10 +145,12 @@ for (const [width, height] of [
             first.strip >= height,
             `the strip opens at y=${first.strip} on a ${height}px first screen, and the mount moves it`
           );
-          // The one sentence the placeholder states, in the language served. A
-          // «зареждане» here is what a crawler indexes as the page.
-          const promise = await page.locator(".m-pay .keeps").innerText();
-          assert.equal(first.said, promise.replace(/\s+/g, " ").trim());
+          // The question, its switch and the promise, in the language served,
+          // and nothing worked out. A «зареждане» here is what a crawler
+          // indexes as the page.
+          const { netPay, basisNet, basisGross, privacy } = COPY;
+          const asks = [netPay, basisNet, basisGross, privacy].map((copy) => copy.bg);
+          assert.equal(first.said, asks.join(" "));
           assert.equal(first.bare, 0, "an empty shape is exposed to a screen reader");
 
           const now = await page.evaluate(() => {

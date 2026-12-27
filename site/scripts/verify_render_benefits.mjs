@@ -331,7 +331,7 @@ test("what the sum turns on stands over it, on one screen with it", { skip }, as
 
 for (const lang of ["bg", "en"]) {
   test(
-    `${ROUTE[lang]} is served with its example, its rules and no field`,
+    `${ROUTE[lang]} is served with its example, its rules and its box`,
     { skip: needsBuild },
     async () => {
       const html = await servedText(
@@ -360,7 +360,8 @@ for (const lang of ["bg", "en"]) {
       for (const { source_url } of Object.values(law.sources).flat()) {
         if (source_url) assert.ok(html.includes(source_url), `no link to ${source_url}`);
       }
-      assert.doesNotMatch(html, /id="benPay"/, "a field nobody can use was served");
+      // Hidden where no script will read it: `verify_render_swap.mjs`.
+      assert.match(html, /id="benPay"/, "the served page has no box to type in");
       assert.doesNotMatch(html, /__[A-Z_]+__/, "a build slot reached the served page");
     }
   );

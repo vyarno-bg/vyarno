@@ -9,14 +9,18 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { PRERENDERED } from "./prerender.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 
 test.after(shutdown);
 
 const PHONE = { viewport: { width: 390, height: 780 } };
 
-/** Run `before` on `route` as served, let the figures in, then run `after`. */
-async function acrossTheSwap(route, before, after) {
+/**
+ * Run `before` on `route` as served, let the figures in, then run `after`.
+ * `kept` is what the device holds from an earlier visit, by key.
+ */
+async function acrossTheSwap(route, before, after, kept = {}) {
   let free;
   const held = new Promise((done) => (free = done));
   await withApp(
@@ -30,13 +34,15 @@ async function acrossTheSwap(route, before, after) {
     },
     // The «?» is an address the harness has no predicate for, so it hands the
     // page over as served instead of waiting for what is held here.
-    `${route}?`,
+    route.replace(/(?=#)|$/, "?"),
     PHONE,
-    (page) =>
-      page.route(/\/data\/published\/|\/api\//, async (request) => {
+    async (page) => {
+      await page.addInitScript((kept) => Object.assign(localStorage, kept), kept);
+      await page.route(/\/data\/published\/|\/api\//, async (request) => {
         await held;
         await request.continue();
-      })
+      });
+    }
   );
 }
 
@@ -146,6 +152,96 @@ test("a control moved before the figures came answers for where it was put", { s
       assert.equal(await page.evaluate(() => localStorage.getItem("vyarno_nocount")), "1");
     }
   );
+});
+
+test("a box takes a figure before the script is here, and it is worked out", { skip }, async () => {
+  // Two seconds of a phone's first visit, in which the page asks and a reader
+  // can answer. The last digit is typed after the swap, with no second tap.
+  for (const [route, box, digits] of [
+    ["/", "#inSalary", "1500"],
+    ["/en/credit/", "#crAmount", "95000"],
+    ["/salary/", "#salPay", "2100"],
+    ["/obezshteteniya/", "#benPay", "1700"],
+    ["/en/inflacia/", "#omSum", "300"],
+    ["/naem-ili-pokupka/", "#rbRent", "500"],
+    ["/kvadrati/", "#sqrSum", "80000"],
+  ]) {
+    const place = (page) =>
+      page.locator(box).evaluate((el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return [x, y + scrollY, width, height].map(Math.round);
+      });
+    await acrossTheSwap(
+      route,
+      async (page) => {
+        assert.ok(await page.locator(box).getAttribute("id"), `${route} serves no box`);
+        await page.locator(box).click();
+        await page.keyboard.type(digits.slice(0, -1));
+        return place(page);
+      },
+      async (page, served) => {
+        await page.keyboard.type(digits.at(-1));
+        assert.equal(await page.locator(box).inputValue(), digits, route);
+        assert.deepEqual(await place(page), served, `${route}: the box moved under the reader`);
+        const said = await page.locator("main :is(.answer, .said)").first().innerText();
+        // Three more figures are needed there, and the answer asks for them.
+        if (route === "/naem-ili-pokupka/") assert.match(said, /напиши и/);
+        else assert.doesNotMatch(said, /Пример|Example/, `${route} answers for the example`);
+      }
+    );
+  }
+});
+
+test("a figure typed before the script keeps the half it was typed under", { skip }, async () => {
+  // The page is served on «бруто» and the pay this device keeps is «на ръка»:
+  // 2100 before tax read as take-home is a right number under a wrong name.
+  const pay = { v: 1, only: "pay", earnersDirty: true, payBasis: "net" };
+  const record = JSON.stringify({ ...pay, earners: [{ amount: 1500, raiseText: "" }] });
+  const half = (page) => page.locator('.ask .seg [aria-pressed="true"]').innerText();
+  for (const [digits, side] of [
+    ["", "на ръка"],
+    ["2100", "бруто"],
+  ]) {
+    await acrossTheSwap(
+      "/salary/",
+      async (page) => {
+        assert.equal(await half(page), "бруто");
+        if (digits) await page.locator("#salPay").fill(digits);
+      },
+      async (page) => {
+        assert.equal(await page.locator("#salPay").inputValue(), digits || "1500");
+        assert.equal(await half(page), side);
+      },
+      { vyarno_inputs: record }
+    );
+  }
+});
+
+test(
+  "the loan box is not offered to whoever came to ask what they can borrow",
+  { skip },
+  async () => {
+    await acrossTheSwap(
+      "/credit/#capacity",
+      async (page) => assert.equal(await page.locator("#crAmount").isVisible(), false),
+      async (page) => assert.equal(await page.locator("#crNet").isVisible(), true)
+    );
+  }
+);
+
+test("with no script no page offers a box to type in", { skip }, async () => {
+  for (const { loads, pages } of PRERENDERED) {
+    if (!loads) continue;
+    const route = `/${pages[0].slice(0, -1).join("/")}/`.replace("//", "/");
+    await withApp(
+      async (page) => {
+        const typed = page.locator("main input:is(:not([type]), [inputmode]):visible");
+        assert.equal(await typed.count(), 0, `${route} offers a box that nothing reads`);
+      },
+      route,
+      { javaScriptEnabled: false }
+    );
+  }
 });
 
 test("a control nobody touched is not answered for", { skip }, async () => {

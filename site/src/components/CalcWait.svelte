@@ -1,35 +1,50 @@
 <!--
   The calculator's place, served by the build, which has no reader to compute
-  for (`App.svelte`, the `prerender` prop). Without it the country strip sat
-  under the heading on first paint and the mount put screens of cards above it.
+  for (`App.svelte`, the `prerender` prop). The question and its box are there
+  to type in at once, and `swap.js` carries what is typed; the answer is grey
+  bars, since an example worked out here would be quoted as somebody's answer.
   A window tall, so what follows starts below the first screen either way.
 -->
 <script>
-  import { COPY } from "$lib/content.js";
+  import { COPY, t } from "$lib/content.js";
+  import { lang } from "$lib/stores.js";
   import PrivacyLine from "./PrivacyLine.svelte";
 
   /** @type {{ waiting?: boolean }} */
   const { waiting = false } = $props();
 </script>
 
-<!-- The pay card's own words as grey bars: they wrap where the real ones will
-     at every width and text size, so the promise under them does not move.
-     Drawn by the stylesheet, because text here is text a crawler indexes. -->
-{#snippet bars(copy)}
-  <span class="l-bg bars" data-k={copy.bg}></span>
-  <span class="l-en bars" data-k={copy.en}></span>
+{#snippet both(copy)}
+  <span class="l-bg">{copy.bg}</span>
+  <span class="l-en">{copy.en}</span>
 {/snippet}
 
+<!-- `PayField.svelte`'s card to the pixel, so the promise under it does not move:
+     its question, its switch and its first box, and grey bars the length of the
+     button that adds a second, drawn by the stylesheet and read by nobody. -->
 <div class="m-grid wait">
   <div class="m-card m-pay">
-    <p class="ask ghost" aria-hidden="true">{@render bars(COPY.netPay)}</p>
-    <div class="seg ghost" aria-hidden="true">
-      <span class="segbtn">{@render bars(COPY.basisNet)}</span>
-      <span class="segbtn">{@render bars(COPY.basisGross)}</span>
+    <h2><label for="inSalary">{@render both(COPY.netPay)}</label></h2>
+    <div class="seg" role="group" aria-label={t(COPY.basisGroup, $lang)}>
+      <button class="segbtn" disabled aria-pressed="true">{@render both(COPY.basisNet)}</button>
+      <button class="segbtn" disabled aria-pressed="false">{@render both(COPY.basisGross)}</button>
     </div>
-    <div class="field ghost" aria-hidden="true">
-      <div class="box"></div>
-      <span class="earner-add add">{@render bars(COPY.earnerAdd)}</span>
+    <div class="field">
+      <span class="unit first" data-u="€">
+        <input
+          id="inSalary"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          value=""
+          disabled={waiting}
+          aria-label={t(COPY.netPay, $lang)}
+        />
+      </span>
+      <span class="earner-add add ghost" aria-hidden="true">
+        <span class="l-bg bars" data-k={COPY.earnerAdd.bg}></span>
+        <span class="l-en bars" data-k={COPY.earnerAdd.en}></span>
+      </span>
     </div>
     <PrivacyLine />
     <!-- Without scripts this page is the heading, this card and the country's
@@ -76,13 +91,6 @@
     color: transparent;
     background: var(--line);
     border-radius: 3px;
-  }
-  .seg.ghost {
-    border-color: var(--line);
-  }
-  .box {
-    border: 2px solid var(--line);
-    border-radius: var(--radius);
   }
   /* `.act` is a link's or a button's look, and this is neither. */
   .add {
@@ -153,7 +161,8 @@
       min-height: 0;
     }
     .ghost,
-    .late {
+    .late,
+    .m-pay > :is(h2, .seg, .field) {
       display: none;
     }
   }

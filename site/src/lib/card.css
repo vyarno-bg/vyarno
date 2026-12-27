@@ -219,16 +219,26 @@
 }
 /* The one box a page asks for, on every calculator. Read across a room: the
    size of the answer it produces, a step down. */
-.field .first :is(input, select, .place),
-.m-pay .box {
+.field .first :is(input, select, .place) {
   height: 3.375rem;
 }
-/* Where a box will be, on the served page: one nobody can type in yet would be
-   offered to a reader whose browser runs no scripts at all. */
+/* A box is served ahead of its script, and what is typed into it is carried
+   over (`swap.js`). Where no script will run it is not offered, and its place
+   is drawn in its stead. */
 .field .place {
   display: block;
   background: var(--paper-2);
   border-radius: var(--radius);
+}
+@media (scripting: none) {
+  .field :is(.first, .unit) {
+    display: block;
+    background: var(--paper-2);
+    border-radius: var(--radius);
+  }
+  .field :is(.first, .unit) :is(input, select) {
+    visibility: hidden;
+  }
 }
 .field .first :is(input, select) {
   font-size: var(--fs-h2);
@@ -260,7 +270,6 @@
   margin: 2px 0 0;
 }
 /* A name that shares its row with a switch, or is a label. */
-.m-pay > .ask,
 .m-inputs :is(#basket, .fit-h) {
   margin: 0 0 10px;
   font-family: var(--serif);
@@ -269,7 +278,7 @@
   line-height: 1.25;
   color: var(--ink);
 }
-.m-pay > :is(h2, .ask) {
+.m-pay > h2 {
   margin: 0;
 }
 /* One card, one row: the rules between receipt rows have nothing to divide. */

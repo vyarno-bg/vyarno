@@ -127,9 +127,10 @@ for (const lang of ["bg", "en"]) {
     if (said) assert.equal(html.split(said).length - 1, 1, `«${said}» on ${route}`);
     // One language per document, as every prerendered entry.
     assert.doesNotMatch(html, lang === "bg" ? /class="l-en"/ : /class="l-bg"/);
-    // The field needs scripts and is not served; НСИ's average does not, so its
-    // net is, as the example it is.
-    assert.doesNotMatch(html, /id="salPay"/, "the field was served to a reader without scripts");
+    // The field needs scripts, so CSS hides it where none runs
+    // (`verify_render_swap.mjs`); НСИ's average does not, so its net is served
+    // as the example it is.
+    assert.match(html, /id="salPay"/, "the served page has no box to type in");
     assert.ok(
       html.includes(euro(bgPayrollBreakdown(average, params).net, lang, 2)),
       `${route} does not serve the worked example`

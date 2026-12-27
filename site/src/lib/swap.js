@@ -71,6 +71,8 @@ export function swapIn(Component, props = {}, land = landOnFragment) {
  */
 const SHUT = "details:not([open]) > :not(summary)";
 
+const PRESSED = '.seg [aria-pressed="true"]';
+
 /**
  * What the reader has done to the served page, as one function that does it to
  * the live one: notes opened, a control moved, a table scrolled sideways, the
@@ -87,6 +89,11 @@ function remember(target) {
   for (const control of target.querySelectorAll("input, select, textarea")) {
     if (!moved(control)) continue;
     const { value, checked } = control;
+    // Under the half of the switch it was typed under: a pay kept from another
+    // page may have opened this one on the other.
+    for (const half of control.closest(".m-card")?.querySelectorAll(PRESSED) ?? []) {
+      note(half, (live) => live.matches(PRESSED) || live.click());
+    }
     note(control, (live) => {
       if (ticks(live)) live.checked = checked;
       else live.value = value;
