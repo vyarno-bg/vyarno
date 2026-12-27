@@ -771,6 +771,14 @@ test("no Bulgarian sentence breaks a line inside a sum or before its unit", () =
   assert.equal(say("0,32 кв. м за 5 млн. €"), "0,32\u00a0кв.\u00a0м за 5\u00a0млн.\u00a0€");
   // Held, a year at the head of a column makes the column as wide as the pair.
   assert.equal(say("2026 г."), "2026 г.");
+  // A template sets its own figure, and no `t()` reads the space after it.
+  const bare = /\}(?:<\/b>)?\s+(?:(?:хил|млн|млрд|лв)\.|кв\.(?:\s|&nbsp;)м|€)/g;
+  for (const [path, src] of svelteFiles()) {
+    const said = readerFacing(src);
+    for (const m of said.matchAll(bare))
+      if (!/bg:[^\n]*$/.test(said.slice(0, m.index))) offenders.push(`${path}: ${m[0]}`);
+  }
+  assert.deepEqual(offenders, [], "a line can end before a unit:\n  " + offenders.join("\n  "));
 });
 
 test("no sentence gives the reader a gender", () => {

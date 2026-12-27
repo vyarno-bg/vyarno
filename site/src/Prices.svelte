@@ -1467,6 +1467,9 @@
     font-size: var(--fs-fine);
     color: var(--muted);
   }
+  table + .note {
+    margin-top: 8px;
+  }
   .extremes {
     max-width: var(--measure);
     margin: 6px 0;

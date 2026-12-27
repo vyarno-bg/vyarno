@@ -1716,8 +1716,8 @@ export const COPY = {
   // names and a licence, where "last touched years ago" is the one impression
   // the line exists to prevent.
   footerNote: {
-    bg: "Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg · Вярно {year} · кодът е отворен (Apache-2.0)",
-    en: "Data from Eurostat / ECB / NSI / BNB / imot.bg · Vyarno {year} · open source code (Apache-2.0)",
+    bg: "Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg\u00a0· Вярно\u00a0{year}\u00a0· кодът е отворен (Apache-2.0)",
+    en: "Data from Eurostat / ECB / NSI / BNB / imot.bg\u00a0· Vyarno\u00a0{year}\u00a0· open source code (Apache-2.0)",
   },
   // Footer link label for the contact address. The four legal-document
   // labels live in `lib/legal.js` next to the documents themselves, so a
@@ -2566,7 +2566,7 @@ export const COPY = {
   // Captions. `{s}` is the publisher, `{p}` the period the figure describes —
   // never the day we fetched it, which is a different fact and is in the data
   // panel on the calculator.
-  howSrc: { bg: "{s} · {p}", en: "{s} · {p}" },
+  howSrc: { bg: "{s}\u00a0· {p}", en: "{s}\u00a0· {p}" },
 
   // Read after a chart's own name, to a keyboard that has just landed on it
   // (`readout.js`). The name says what the chart shows; this says how to read
