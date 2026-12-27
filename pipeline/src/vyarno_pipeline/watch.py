@@ -560,7 +560,7 @@ def sweep(
     help: a 404, or a body with no marker in it. `refused` is a warning. An arm
     refused inside its own window is started unseen, `BLIND_EVERY` apart, and
     its own silence is what a person is told of once the release is late.
-    `answered` names the arms every probe of which got through.
+    `answered` names the arms every file of which was asked for and got through.
 
     An arm whose publisher did not answer its last run is owed one: it is
     probed on every tick, window or not, and started when every probe gets
@@ -631,7 +631,9 @@ def sweep(
             elif found == UNSURE:
                 doubted = doubted or release
         attempt = last_attempt(last_runs or {}, source)
-        all_answered = answered == len(releases)
+        # All it reads, not all that was due: a look that never asked for the
+        # address that moved would call it mended, and the next look moved again.
+        all_answered = answered == len(WATCHED[source])
         if all_answered:
             answering.append(source)
         if source in owed and now - attempt < OWED_EVERY:
