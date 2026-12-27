@@ -139,6 +139,17 @@ test("in purchasing power the minimum wage is the PPS column, with its own flags
   assert.equal(euRanking(PAYLOAD, "inflation", "pps").unit, "eur");
 });
 
+test("the source opens a page to read, and the query where the page shows another figure", () => {
+  const urls = { source_url: "https://example.invalid/view", api_url: "https://example.invalid/q" };
+  const page = (key, unit) =>
+    euRanking({ [key]: { ...PAYLOAD.minimum_wage, ...urls } }, key, unit).pageUrl;
+  assert.equal(page("price_level"), urls.source_url);
+  assert.equal(page("inflation"), urls.api_url);
+  assert.equal(page("minimum_wage"), urls.source_url);
+  assert.equal(page("minimum_wage", "pps"), urls.api_url, "Eurostat's page opens on euros");
+  assert.equal(euRanking(PAYLOAD, "price_level").pageUrl, null);
+});
+
 test("a block without Bulgaria gives no ranking, and the first screen no tile", () => {
   const without = { ...PAYLOAD, price_level: { ...PAYLOAD.price_level, values: { DK: 141.8 } } };
   assert.equal(euRanking(without, "price_level"), null);
