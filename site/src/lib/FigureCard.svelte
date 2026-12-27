@@ -7,30 +7,14 @@
 -->
 <script>
   import { COPY, t } from "./content.js";
-  import { columnW, columnX, hitW, hitX, pathOf, plotY, yearTicks } from "./plot.js";
-  import { readout } from "./readout.js";
+  import SeriesChart from "./SeriesChart.svelte";
   import { lang, langHref } from "./stores.js";
-  import { axisOf, dayWords, forPeriod, isNews, unitText } from "./view/calendar.js";
+  import { dayWords, forPeriod, isNews } from "./view/calendar.js";
 
   const { card, lead = false, today = "" } = $props();
 
   const LANGS = ["bg", "en"];
-
-  // The lead's box is taller for its width, because it stands two cards high.
-  const W = $derived(lead ? 640 : 300);
-  const H = $derived(lead ? 400 : 116);
-
-  const n = $derived(card.points?.length ?? 0);
-  const axis = $derived(n ? axisOf(card, $lang) : null);
-  const years = $derived(n ? yearTicks(card, W, lead ? 7 : 4) : []);
-  const line = $derived(n ? pathOf({ ...card, ...axis }, W, H) : "");
-  const zero = $derived(axis && plotY(0, axis, H));
-
-  const reading = (point) =>
-    `${forPeriod(point.period, $lang)}: ${unitText(point.value, card.unit, $lang)}`;
 </script>
-
-{#snippet title(point)}<title>{reading(point)}</title>{/snippet}
 
 <li class="card" class:lead data-figure={card.id}>
   <p class="came">
@@ -74,76 +58,20 @@
       {/each}
     </ol>
   {:else}
-    <div class="chart">
-      <div
-        class="plot"
-        use:readout={{
-          n,
-          text: (i) => reading(card.points[i]),
-          kind: card.form === "columns" ? "column" : "line",
-          hint: t(COPY.readoutHint, $lang),
-        }}
-      >
-        <div class="yaxis" aria-hidden="true">
-          {#each axis.ticks as tick (tick.value)}
-            <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
-          {/each}
-        </div>
-        <svg
-          class="pane"
-          viewBox="0 0 {W} {H}"
-          role="img"
-          aria-label={t(COPY.newAria, $lang, {
-            name: card.name[$lang],
-            from: forPeriod(card.points[0].period, $lang),
-            to: card.when[$lang],
-            value: card.value[$lang],
-          })}
-        >
-          {#each axis.ticks as { value } (value)}
-            {@const y = plotY(value, axis, H)}
-            <line class={value === 0 ? "plot-axis" : "plot-grid"} x1="0" y1={y} x2={W} y2={y} />
-          {/each}
-          {#if card.form === "columns"}
-            {#each card.points as point, i (point.period)}
-              {@const y = plotY(point.value, axis, H)}
-              <rect
-                class="plot-bar"
-                class:past={i < n - 1}
-                x={columnX(i, n, W)}
-                y={Math.min(y, zero)}
-                width={columnW(n, W)}
-                height={Math.max(Math.abs(zero - y), 1)}
-              >
-                {@render title(point)}
-              </rect>
-            {/each}
-          {:else}
-            <path class="under" d="{line} L{W} {zero} L0 {zero} Z" />
-            <path class="plot-line" d={line} />
-            <circle class="plot-last" cx={W} cy={plotY(card.points[n - 1].value, axis, H)} />
-            {#each card.points as point, i (point.period)}
-              <rect class="plot-hit" x={hitX(i, n, W)} y="0" width={hitW(n, W)} height={H}>
-                {@render title(point)}
-              </rect>
-            {/each}
-          {/if}
-        </svg>
-        <div class="xyears" aria-hidden="true">
-          {#each years as tick (tick.year)}
-            <span
-              class="plot-tick"
-              style="left:{tick.at.toFixed(2)}%; transform: translateX({tick.at <= 3
-                ? '0'
-                : tick.at >= 90
-                  ? '-100%'
-                  : '-50%'})"
-            >
-              {tick.year}
-            </span>
-          {/each}
-        </div>
-      </div>
+    <div class="picture">
+      <SeriesChart
+        series={card}
+        w={lead ? 640 : 300}
+        h={lead ? 400 : 116}
+        years={lead ? 7 : 4}
+        thin={lead}
+        aria={t(COPY.newAria, $lang, {
+          name: card.name[$lang],
+          from: forPeriod(card.points[0].period, $lang),
+          to: card.when[$lang],
+          value: card.value[$lang],
+        })}
+      />
     </div>
   {/if}
 
@@ -220,7 +148,7 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .chart,
+  .picture,
   .order {
     /* Cards in one row end level: the picture stands on the foot of its card
        and what is left over goes above it. */
@@ -266,16 +194,6 @@
   }
   .own .bar i {
     opacity: 1;
-  }
-  /* The new reading is the solid one; the rest are what it is read against. */
-  .plot-bar {
-    fill: var(--real);
-  }
-  .plot-bar.past {
-    opacity: 0.42;
-  }
-  .under {
-    fill: var(--real-soft);
   }
   .foot {
     display: flex;
@@ -327,13 +245,6 @@
     }
     .foot {
       display: block;
-    }
-  }
-  /* Seven years on a phone stand shoulder to shoulder; every other one reads,
-     counted from the newest. */
-  @media (max-width: 640px) {
-    .lead .xyears .plot-tick:nth-last-child(even) {
-      display: none;
     }
   }
 </style>

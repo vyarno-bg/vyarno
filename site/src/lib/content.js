@@ -4099,6 +4099,20 @@ export const COPY = {
     bg: "Защо ти удържат толкова и защо от високите заплати взимат по-малка част",
     en: "Why the deductions are what they are, and why a smaller share is taken from high salaries",
   },
+  salHistoryK: { bg: "Как расте средната заплата", en: "How the average wage has grown" },
+  salHistorySays: {
+    bg: "Средната заплата за {period} е {now} бруто на месец.",
+    en: "The average wage for {period} is {now} gross a month.",
+  },
+  salHistoryYearAgo: { bg: "Година по-рано беше {v}.", en: "A year earlier it was {v}." },
+  salHistoryBoth: {
+    bg: "Година по-рано беше {v}. През същите месеци на {year} г. беше {first}.",
+    en: "A year earlier it was {v}, and {first} in the same months of {year}.",
+  },
+  salHistoryTitle: {
+    bg: "Средна брутна заплата на месец, по тримесечия",
+    en: "Average gross pay a month, by quarter",
+  },
   howToSalaryK: { bg: "Сметни своята заплата", en: "Work out your own pay" },
   // One line at 360px, so it stays over the tab bar where the title takes two.
   // {y} is the year `/inflacia/` opens on, `view/oldmoney.js#openingYear`.

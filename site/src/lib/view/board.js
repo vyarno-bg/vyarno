@@ -281,7 +281,7 @@ function pay({ sectorSalary = null }) {
       id: "pay",
       name: COPY.newPay,
       what: COPY.newPayWhat,
-      href: "/salary/#averages",
+      href: "/salary/#over-time",
       mark: sectorSalary?.is_preliminary ? COPY.srcPrelim : null,
       form: "columns",
       unit: UNITS.euro,

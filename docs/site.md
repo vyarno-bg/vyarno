@@ -88,7 +88,8 @@ for it. `verify_render_salary.mjs` holds the box, the buttons and the answer
 above the tab bar of a 360×740 phone. The map carries all 28 области, so their
 table is folded under it; the activities open on the seven rows that stand
 beside the map, and paper gets every row. Both open on the best paid and sort by
-any of their heads. `/how/#pay` explains the same wedge and computes nobody's; each page links the other once, from the
+any of their heads. Average pay over the years (`salaryHistory`) is НСИ's own
+quarters and never a change in percent, because the page is built with it. `/how/#pay` explains the same wedge and computes nobody's; each page links the other once, from the
 section where it is the next question.
 
 `/support/` is a page rather than a section of `/legal/` because it is not a
@@ -359,6 +360,7 @@ site/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
+        ├── SeriesChart.svelte  # one figure's run of readings: those cards, and pay on /salary/
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
         ├── AskLinks.svelte    # pages as the questions they answer, a line each
