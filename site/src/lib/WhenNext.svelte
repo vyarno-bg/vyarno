@@ -22,6 +22,10 @@
 {/each}
 
 <style>
+  /* In a caption, for the reason `card.css` gives a field's hint one. */
+  .when-next::before {
+    content: " ";
+  }
   .when-next {
     color: inherit;
     text-decoration: underline;

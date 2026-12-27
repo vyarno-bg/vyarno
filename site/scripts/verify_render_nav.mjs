@@ -494,6 +494,32 @@ test("the tab bar is never over the page's last line, a field or a stop", { skip
   }
 });
 
+test("on a window it would fill a fifth of, the tab bar scrolls away", { skip }, async () => {
+  // 1280 by 900 at 400% zoom is 320 by 225, and the bar held 28% of it for good.
+  // A pixel past a fifth it stands as it does on a phone.
+  for (const [width, height, stays] of [
+    [320, 225, false],
+    [600, 310, false],
+    [600, 311, true],
+  ]) {
+    for (const path of ["/", "/en/legal/"]) {
+      await withApp(
+        async (page) => {
+          const bar = () => page.locator("header.site nav.routes").boundingBox();
+          const top = await bar();
+          assert.equal(top.width, width, `${path}: the tabs do not run the window's width`);
+          await page.evaluate(() => scrollTo(0, 700));
+          await page.waitForTimeout(100);
+          const { y } = await bar();
+          assert.equal(y + 62 > 0, stays, `${path} at ${width}×${height}: the tabs are at ${y}`);
+        },
+        path,
+        { viewport: { width, height } }
+      );
+    }
+  }
+});
+
 /** Where `#id` stands against what is stuck over the page, and the marks. */
 const landed = (page) =>
   page.evaluate(() => {
