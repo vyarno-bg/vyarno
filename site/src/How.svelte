@@ -45,7 +45,7 @@
   import { COPY, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { readout } from "./lib/readout.js";
-  import { eurostatFile } from "./lib/reuse.js";
+  import { eurostatFile, inUnit } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
   import {
     QUARTERS,
@@ -406,9 +406,9 @@
           read: calc.data.hicpHeadline?.as_of,
           source: years.sourceUrl,
           datasets: years.datasets,
-          columns: [YEAR, COPY.howColDecDec, decIndexCol],
+          columns: [YEAR, inUnit(COPY.howColDecDec, "%"), decIndexCol],
           rows: () => years.points.map((p) => [p.period, round1(p.value), p.december]),
-          ours: [COPY.howColDecDec],
+          ours: [inUnit(COPY.howColDecDec, "%")],
         },
         "/how/"
       )
@@ -452,7 +452,7 @@
           read: calc.data.unemployment?.as_of,
           source: unemployment.sourceUrl,
           datasets: unemployment.datasets,
-          columns: [PERIOD, COPY.howColUnemp, COPY.mktColFlag],
+          columns: [PERIOD, inUnit(COPY.howColUnemp, "%"), COPY.mktColFlag],
           rows: () => unemployment.points.map((p) => [p.period, p.value, p.flag]),
         },
         "/how/"

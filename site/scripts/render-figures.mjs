@@ -93,7 +93,12 @@ const LABEL = {
   cite: { bg: "Цитиране", en: "Attribution" },
   changed: { bg: "Променено", en: "Modified" },
   disclaimer: { bg: "Отговорност", en: "Disclaimer" },
+  marks: { bg: "Бележки", en: "Notes" },
 };
+
+/** What a column of numbers may be in, as its head says it. */
+const UNIT =
+  /%|€|СПС|PPS|= 100$|са 100$|is 100$|хиляди|thousand|^Хора на|^People on|жилища$|^Homes sold$|^Място$|^Place$/;
 
 /**
  * Every file offered in `main` is Eurostat's, says so at its head, and is the
@@ -195,6 +200,23 @@ export async function filesOffered(page, { main, route, lang }) {
       assert.equal(head[label("disclaimer")], REUSE.eurostat.disclaimer[lang], `#${at.anchor}`);
     }
     assert.equal(head[label("cite")], cited, `#${at.anchor}: the file cites itself otherwise`);
+    assert.match(cited, lang === "en" ? /read on \d/ : /прочетено на \d/, `#${at.anchor}`);
+    for (const [i, column] of columns.entries()) {
+      assert.doesNotMatch(column, /[\u2060\u00a0]/, `#${at.anchor}: «${column}» cannot be typed`);
+      const cells = rows.map((row) => row[i]).filter(Boolean);
+      // A column of names, periods or marks has no unit.
+      if (!cells.length || !cells.every((x) => /^-?\d+([.,]\d+)?$/.test(x)) || i === 0) continue;
+      assert.match(column, UNIT, `#${at.anchor}: «${column}» says no unit`);
+    }
+    const letters = columns.flatMap((column, i) =>
+      /^(Бележка|Note)/.test(column) ? rows.map((row) => row[i]) : []
+    );
+    for (const letter of new Set(letters.join(""))) {
+      assert.ok(
+        (head[label("marks")] ?? "").includes(`${letter}: `),
+        `#${at.anchor}: the file never says what «${letter}» means`
+      );
+    }
     assert.ok(
       cited.includes(lang === "en" ? "via Vyarno" : "цитирано по Вярно") &&
         cited.endsWith(`https://vyarno.bg${lang === "en" ? "/en" : ""}${route}#${at.anchor}`),

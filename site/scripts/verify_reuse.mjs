@@ -10,7 +10,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { REUSE, citation, csvField, csvText, eurostatFile, mayOffer } from "../src/lib/reuse.js";
+import {
+  REUSE,
+  citation,
+  csvField,
+  csvText,
+  eurostatFile,
+  inUnit,
+  mayOffer,
+  periodTable,
+} from "../src/lib/reuse.js";
 import { UPSTREAMS } from "../src/lib/legal.js";
 
 const doc = (over = {}) => ({
@@ -88,6 +97,49 @@ test("a file with a column of ours states it, and Eurostat's clause travels with
   assert.equal(ecb[7], "");
 });
 
+test("a file keeps Eurostat's marks, and says what each letter in it means", () => {
+  // Without them an economist draws one line across two breaks. The key names
+  // the letters that are in the table and no others, `dp` being two of them.
+  const head = (bg, en) => ({ bg, en });
+  const points = (...values) => values.map((value, i) => ({ period: `${2023 + i}`, value }));
+  const cost = { points: points(1, 2, 3), flags: { 2025: "p" } };
+  const price = { points: points(4, 5), flags: { 2024: "dp" } };
+  const text = (lines, lang) => {
+    const { columns, rows } = periodTable(head("година", "year"), lines);
+    const file = csvText(doc({ columns: columns.map((c) => c[lang]), rows: rows() }), lang);
+    return file.split("\r\n").slice(6, -1);
+  };
+  assert.deepEqual(text([[head("строеж, %", "work, %"), cost]], "bg"), [
+    "Бележки;p: още не е окончателно",
+    "",
+    "година;строеж, %;Бележка",
+    "2023;1;",
+    "2024;2;",
+    "2025;3;p",
+  ]);
+  const both = [
+    [head("строеж", "work"), cost],
+    [head("цена", "price"), price],
+  ];
+  assert.deepEqual(text(both, "en"), [
+    "Notes,p: not final yet; d: counted by a different rule here",
+    "",
+    "year,work,Note on “work”,price,Note on “price”",
+    "2023,1,,4,",
+    "2024,2,,5,dp",
+    "2025,3,p,,",
+  ]);
+  const plain = [[head("цена", "price"), { points: points(1), flags: {} }]];
+  assert.deepEqual(text(plain, "bg"), ["", "година;цена", "2023;1"], "a column of no marks");
+});
+
+test("a head in a file is what somebody types to find it", () => {
+  // The page holds a figure to its unit with two marks nobody can see.
+  const head = inUnit({ bg: "На 15–\u206064\u00a0г.", en: "Aged 15 to 64" }, "%");
+  const file = csvText(doc({ columns: [head.bg], rows: [["1\u00a0януари"]] }), "bg");
+  assert.deepEqual(file.split("\r\n").slice(7, -1), ["На 15–64 г., %", "1 януари"]);
+});
+
 test("a citation names the figure, its period, the publisher and the section", () => {
   const c = {
     what: "House price index",
@@ -105,6 +157,10 @@ test("a citation names the figure, its period, the publisher and the section", (
     citation({ ...c, dataset: null }, "bg"),
     "House price index, Q2 2026. Eurostat, цитирано по Вярно: https://vyarno.bg/market/#prices"
   );
+  // The series moves after the day it was read, and only the day says which.
+  const read = { ...c, read: "2026-12-20" };
+  assert.match(citation(read, "en"), /Eurostat \(prc_hpi_q\), read on 20\s?December 2026, via/);
+  assert.match(citation(read, "bg"), /\(prc_hpi_q\), прочетено на 20\s?декември 2026\s?г\., цити/);
   // A Bulgarian period ends in «г.», and the full stop after it is that one.
   assert.equal(
     citation({ ...c, what: "Индекс", period: "II трим. 2026 г.", publisher: "Евростат" }, "bg"),
