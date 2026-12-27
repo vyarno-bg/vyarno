@@ -885,6 +885,21 @@ def test_a_file_that_moved_is_one_issue_and_never_a_red_tick(monkeypatch, tmp_pa
     assert "moved" not in ended["nsi-housing"] and "moved" in ended["region-salary"]
 
 
+def test_a_look_that_did_not_ask_for_a_file_does_not_call_it_mended(monkeypatch, tmp_path) -> None:
+    """30 December: БНБ's window is open, the ЕЦБ's file that moved is not due till 5 January.
+
+    Counting what was asked for alone, the look at БНБ closed the issue and the
+    next whole sweep opened it: four mails that day over one address.
+    """
+    due = datetime(2026, 12, 30, 11, 45, tzinfo=UTC)
+    monkeypatch.setattr(watch, "marker_of", lambda _release: PUBLISHED)
+    part = watch.sweep(tmp_path, due, False, _ran_at("2026-12-29T00:00:00Z"), due)
+    assert 0 < part["probed"] < len(WATCHED["credit"])
+    assert "credit" not in part["answered"]
+    whole = watch.sweep(tmp_path, due, True, _ran_at("2026-12-29T00:00:00Z"), due)
+    assert "credit" in whole["answered"]
+
+
 def _refusing(label_part: str):
     def _fake(release):
         if label_part in release.label:
