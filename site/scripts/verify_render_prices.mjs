@@ -19,6 +19,8 @@ import {
   EVERYDAY,
   LIST_FIRST,
   WINDOWS as ORDER,
+  crossesSeasons,
+  eurostatCode,
   headlineMovers,
   inGroup,
   longList,
@@ -696,13 +698,21 @@ test(
     // They answer the page's title, and the everyday list stands in shelf order,
     // so neither is near its top. Past those rows the two are in a list that is
     // not drawn yet: the link has to open it, and the tint to follow the reader.
+    // A window between two months of the year names neither: its two ends are
+    // plane tickets and whatever else is dear at Christmas.
     for (const w of KINDS) {
-      const { riser, faller } = headlineMovers(ROWS, w);
+      const { riser, faller } = w === "y1" ? headlineMovers(ROWS, w) : {};
       await withApp(
         async (page, errors) => {
           await live(page);
           await page.locator("main.prices .seg button").nth(KINDS.indexOf(w)).click();
           const line = page.locator("main.prices .extremes");
+          if (!riser && !faller) {
+            const season = crossesSeasons(WINDOWS[w]) ? [COPY.prcSeason.bg] : [];
+            assert.deepEqual(await line.allInnerTexts(), season, w);
+            assert.equal(await page.locator("main.prices .note.floor").count(), 0, w);
+            return;
+          }
           const said = await line.innerText();
           const ends = await line.evaluate((el) => el.getBoundingClientRect().bottom);
           const table = await page
@@ -1179,7 +1189,7 @@ test(
       await page.locator("main.prices .seg button", { hasText: "12 месеца" }).click();
       const file = await take(page);
       assert.equal(file.name, "vyarno-prices-cp07.csv");
-      assert.deepEqual(file.codes, ["cp00", ...(await visibleRows(page))]);
+      assert.deepEqual(file.codes, ["total", ...(await visibleRows(page))]);
       assert.equal(file.head["Публикува"], REUSE.eurostat.name.bg);
       assert.equal(file.head["Таблица"], ITEMS.dataset.replaceAll("+", " "));
       assert.equal(file.head["Изтеглено на"], ITEMS.as_of);
@@ -1205,12 +1215,15 @@ test(
       const ours = [SPLITS.total, ...ROWS.filter((r) => r.division === "CP07")].filter(
         (r) => r.ours
       );
-      assert.ok(changed.endsWith(`наш превод: ${ours.map((r) => r.code).join(", ")}.`), changed);
+      assert.ok(
+        changed.endsWith(`наш превод: ${ours.map((r) => eurostatCode(r.code)).join(", ")}.`),
+        changed
+      );
       assert.equal(file.head["Отговорност"], REUSE.eurostat.disclaimer.bg);
 
       // A search narrows the file as it narrows the screen.
       await page.fill("#prc-q", "нафта");
-      assert.deepEqual((await take(page)).codes, ["cp00", ...(await visibleRows(page))]);
+      assert.deepEqual((await take(page)).codes, ["total", ...(await visibleRows(page))]);
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");
 
@@ -1218,7 +1231,7 @@ test(
       await live(page);
       const daily = await take(page);
       assert.equal(daily.name, "vyarno-prices-everyday.csv");
-      assert.deepEqual(daily.codes, ["cp00", ...DAILY]);
+      assert.deepEqual(daily.codes, ["total", ...DAILY]);
       assert.ok(daily.head["Цитиране"].endsWith("https://vyarno.bg/ceni/#list"));
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/ceni/");

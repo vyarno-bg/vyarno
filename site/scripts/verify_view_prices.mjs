@@ -30,7 +30,9 @@ import {
   barLength,
   barScale,
   basketSplits,
+  crossesSeasons,
   dottedCode,
+  eurostatCode,
   groupQuery,
   headlineMovers,
   inGroup,
@@ -50,6 +52,7 @@ import {
   sortedRows,
   startGroup,
   startSort,
+  yearOfChange,
 } from "../src/lib/view/prices.js";
 import { PRICE_GROUP_NAMES } from "../src/lib/content.js";
 import { PRICE_NAMES } from "../src/lib/price-names.js";
@@ -386,6 +389,49 @@ test("the headline names the biggest rise and fall among the movers, or nothing"
   assert.equal(headlineMovers(one(126), "euro").faller, null, "a rise is not a fall");
   assert.equal(headlineMovers(one(114), "euro").riser, null, "a fall is not a rise");
   assert.equal(headlineMovers(one(114), "euro").faller.code, "CP01");
+});
+
+test("a window says the season is in it exactly where its two months differ", () => {
+  assert.equal(crossesSeasons({ from: "2025-12", to: "2026-11" }), true);
+  assert.equal(crossesSeasons({ from: "2025-12", to: "2026-12" }), false);
+  assert.equal(crossesSeasons({ from: "2025-11", to: "2026-11" }), false);
+  assert.equal(crossesSeasons(null), false);
+});
+
+test("a long change that came in one year names it, and one that built up does not", () => {
+  const year = (index_by_year, value) => {
+    const { rows, windows } = priceList({
+      hicpItems: payload([
+        ["CP01", "CP00", { index_by_year, latest_index: { time: "2026-11", value } }],
+      ]),
+    });
+    return yearOfChange(rows[0], windows);
+  };
+  assert.equal(
+    year({ 2020: 100, 2021: 100, 2022: 101, 2023: 101, 2024: 101, 2025: 17 }, 17),
+    "2025"
+  );
+  assert.equal(
+    year({ 2020: 100, 2021: 100, 2022: 130, 2023: 130, 2024: 131, 2025: 131 }, 131),
+    "2022"
+  );
+  assert.equal(
+    year({ 2020: 100, 2021: 100, 2022: 100, 2023: 100, 2024: 100, 2025: 100 }, 140),
+    "2026"
+  );
+  assert.equal(
+    year({ 2020: 100, 2021: 110, 2022: 120, 2023: 130, 2024: 140, 2025: 150 }, 160),
+    null
+  );
+  // Up and back is not standing still, and a change of a few per cent is no story.
+  assert.equal(
+    year({ 2020: 100, 2021: 150, 2022: 120, 2023: 100, 2024: 100, 2025: 100 }, 101),
+    null
+  );
+  assert.equal(
+    year({ 2020: 100, 2021: 100, 2022: 104, 2023: 104, 2024: 104, 2025: 104 }, 104),
+    null
+  );
 });
 
 test("a ranking prints one part per section, and Eurostat's order prints one", () => {
@@ -864,11 +910,12 @@ test("every published row's file cells redo its changes and are Eurostat's other
   const list = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
   const rows = [list.splits.total, ...list.rows];
   const sheet = priceSheet(rows, list.windows, "bg");
+  assert.equal(sheet.rows[0][0], "TOTAL", "Eurostat's datasets have no CP00");
   const col = (w) => 4 + sheet.at.length + sheet.windows.indexOf(w);
   const from = { euro: list.windows.euro?.from, long: list.windows.long?.from };
   for (const [i, cells] of sheet.rows.entries()) {
     const row = rows[i];
-    assert.equal(cells[0], row.code);
+    assert.equal(cells[0], eurostatCode(row.code));
     assert.equal(cells[1], row.official.bg, `${row.code}: the file gives our name for it`);
     assert.equal(Math.round(cells[2] * 100), Math.round(row.weight * 1000), row.code);
     assert.equal(cells[col("y1")], row.change.y1, `${row.code}: twelve months is not Eurostat's`);

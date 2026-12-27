@@ -383,7 +383,6 @@ const DIRECTION_ALLOWED = {
   statFastKFlat: "state: picked only where the highest rate rounds to zero",
   calFigFastest: "state: view/releases.js shows it only where divisionRateState is up",
   calFigRiser: "state: headlineMovers' riser, which is null unless its change is above zero",
-  prcExtremesLong: "state: the same riser, and no sentence without one",
   tbkLastLess: "state: view/taxback.js#reliefShown says whether a year's sums are under the next's",
 };
 

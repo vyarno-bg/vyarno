@@ -390,6 +390,39 @@ export function sortedRows(rows, sort, kind) {
   });
 }
 
+/**
+ * Whether a window sets a month against a different one, so that the season is
+ * in its change: Eurostat do not adjust the index for it (`prc_hicp_esms`,
+ * read 2026-12-27: «Data are not seasonally adjusted»).
+ */
+export const crossesSeasons = (span) =>
+  Boolean(span?.from && span?.to) && span.from.slice(5) !== span.to.slice(5);
+
+/**
+ * The year nearly all of a row's long change came in, or null. Hospital care
+ * fell 82,8% in 2025 and moved in no other year, which «от края на 2020 г.»
+ * alone reads as six years of falling. The other years, ups and downs counted
+ * alike, may add up to a tenth of that one, and a change under 10% is no story.
+ */
+export function yearOfChange(row, windows) {
+  const start = windows?.long?.year;
+  const { years = {}, latest = null } = row?.readings ?? {};
+  if (!start || !(Math.abs(row?.change?.long) >= 10)) return null;
+  const at = Object.keys(years)
+    .filter((y) => Number(y) >= start)
+    .sort()
+    .map((y) => ({ year: y, value: years[y] }));
+  if (latest && !latest.time.endsWith("-12")) {
+    at.push({ year: latest.time.slice(0, 4), value: latest.value });
+  }
+  const steps = at
+    .slice(1)
+    .map((r, i) => ({ year: r.year, moved: Math.abs(r.value / at[i].value - 1) }))
+    .sort((a, b) => b.moved - a.moved);
+  const rest = steps.slice(1).reduce((sum, s) => sum + s.moved, 0);
+  return steps.length > 1 && rest <= steps[0].moved / 10 ? steps[0].year : null;
+}
+
 /** The most-risen and most-fallen of the movers in one window, or nulls. */
 export function headlineMovers(rows, kind) {
   const movers = rows.filter((r) => r.section === "movers" && Number.isFinite(r.change[kind]));
@@ -711,6 +744,12 @@ export function priceStory(row, windows) {
 // ---------------------------------------------------------------------------
 
 /**
+ * A row's code in the two datasets the file names, where all items are `TOTAL`:
+ * a query there for our `CP00` comes back empty.
+ */
+export const eurostatCode = (code) => (code === "CP00" ? "TOTAL" : code);
+
+/**
  * The rows a reader has on screen as a file's cells, in their order.
  *
  * Every figure is Eurostat's as published but the changes worked out from the
@@ -736,7 +775,7 @@ export function priceSheet(rows, windows, lang) {
     windows: kinds,
     ours: kinds.filter((w) => w !== "y1"),
     rows: rows.map((r) => [
-      r.code,
+      eurostatCode(r.code),
       (r.official ?? r.name)[lang],
       Number.isFinite(r.weight) ? Math.round(r.weight * 1000) / 100 : null,
       r.readings?.base ?? null,
