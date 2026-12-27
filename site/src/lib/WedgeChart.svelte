@@ -56,26 +56,32 @@
   function wedgeY(pct) {
     return WEDGE_BASE - (pct / wedgeTop) * (WEDGE_BASE - WEDGE_PAD_T);
   }
-  function wedgeTrace(key) {
-    return wedge.points
+  const wedgePath = $derived(
+    wedge.points
       .map(
-        (pt, i) => `${i ? "L" : "M"}${wedgeX(pt.gross).toFixed(1)},${wedgeY(pt[key]).toFixed(1)}`
+        (p, i) =>
+          `${i ? "L" : "M"}${wedgeX(p.gross).toFixed(1)},${wedgeY(p.effectivePct).toFixed(1)}`
       )
-      .join(" ");
-  }
-  const wedgePath = $derived(wedgeTrace("effectivePct"));
+      .join(" ")
+  );
   // The line's value where the frame cuts it. The curve is still falling
   // there, so without this number the eye finishes the curve on the nearest
   // one below it, the wash's, and reads a landing the line never makes.
   const wedgeEndEffectivePct = $derived(wedge.points.at(-1)?.effectivePct ?? 0);
   // Closed back down to the baseline, so the marginal step reads as a filled
   // band rather than a line that spends a third of the plot underneath the
-  // effective one.
-  const wedgeMarginalArea = $derived(
-    wedge.points.length
-      ? `${wedgeTrace("marginalPct")} L${wedgeX(wedgeMaxGross).toFixed(1)},${WEDGE_BASE} L${wedgeX(0).toFixed(1)},${WEDGE_BASE} Z`
-      : ""
-  );
+  // effective one. A rate holds until the next one starts, so the fall at the
+  // ceiling is upright: joined point to point it began a sample too early.
+  const wedgeMarginalArea = $derived.by(() => {
+    if (!wedge.points.length) return "";
+    const at = (gross) => wedgeX(gross).toFixed(1);
+    const steps = wedge.points.map(
+      (p, i) =>
+        `H${at(p.gross)} V${wedgeY(p.marginalPct).toFixed(1)}` +
+        (i === wedge.points.length - 1 ? ` V${WEDGE_BASE} Z` : "")
+    );
+    return `M${at(wedge.points[0].gross)},${WEDGE_BASE} ${steps.join(" ")}`;
+  });
 
   // One sampled pay at a time, for the readout and for a pointer's tooltip.
   const places = $derived(wedge.points.map((p) => wedgeX(p.gross) / WEDGE_W));
