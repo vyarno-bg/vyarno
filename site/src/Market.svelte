@@ -2960,15 +2960,16 @@
           </summary>
           <p class="answer">
             <span class="l-bg">
-              Строеж, който през {cost.baseYear}&nbsp;г. струваше 100&nbsp;€, днес струва
-              <b>{per100(costLine.latest.value)}</b>. Ново жилище, което тогава струваше 100&nbsp;€,
-              днес струва
+              Строеж, който през {cost.baseYear}&nbsp;г. струваше 100&nbsp;€, през
+              {periodMonths(cost.to, "bg")} беше
+              <b>{per100(costLine.latest.value)}</b>. Новото жилище от 100&nbsp;€ стана
               <b>{per100(priceLine.latest.value)}</b>.
             </span>
             <span class="l-en">
-              Building work that cost €100 in {cost.baseYear} costs
+              Building work that cost €100 in {cost.baseYear} cost
               <b>{per100(costLine.latest.value)}</b>
-              today. A new home that cost €100 then costs <b>{per100(priceLine.latest.value)}</b> today.
+              in {periodMonths(cost.to, "en")}. A new home went from €100 to
+              <b>{per100(priceLine.latest.value)}</b>.
             </span>
           </p>
           <!-- Beside the figures and not in the method: 231 over 178 reads as
