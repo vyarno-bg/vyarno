@@ -178,7 +178,9 @@ prints 11,02 and 8,78 for them, which is 8,22 + 2,8 and 6,58 + 2,2.
 
 ## A fee: the arithmetic
 
-One amount, what the client or the employer pays in a month all told, becomes three:
+One amount, what the client or the employer pays in a month all told, becomes three.
+Typed as a gross salary, it is what that gross costs, from the lowest ТЗПБ rate to
+the highest, and each fee is worked at both ends:
 
 - **Salary.** The gross that costs it, contributions and ТЗПБ included, then
   `mirror.js#bgNetSalary`. ТЗПБ depends on the employer's activity, so the answer is

@@ -5813,30 +5813,40 @@ export const COPY = {
     bg: "Как ти остава повече: на трудов, на граждански или с фактура?",
     en: "Which leaves you with more: a salary, a civil contract or invoicing?",
   },
-  ctrLede: {
-    bg: "Сравни колко остава на ръка.",
-    en: "Compare what you take home.",
+  ctrFieldGross: {
+    bg: "Колко пише в договора на месец?",
+    en: "What does your contract say a month?",
   },
   ctrField: {
-    bg: "Колко общо плаща фирмата за теб на месец, с всички осигуровки",
-    en: "The total paid for you each month, all contributions included",
+    bg: "Колко плаща фирмата за теб на месец, с осигуровките?",
+    en: "What does the company pay for you a month, contributions included?",
   },
-  ctrHint: {
-    bg: "В договора пише по-малко, защото фирмата плаща осигуровки и отгоре.",
-    en: "The figure in your contract is lower, because the company pays contributions on top of it.",
-  },
-  ctrToEmployerK: {
-    bg: "Колко плаща фирмата при твоята заплата →",
-    en: "What the company pays on your salary →",
-  },
+  ctrBasisGross: { bg: "бруто по договор", en: "gross salary" },
+  ctrBasisCost: { bg: "общо за фирмата", en: "company's total cost" },
   ctrExample: { bg: "Пример: {cost} на месец.", en: "Example: {cost} a month." },
+  ctrExampleGross: {
+    bg: "Пример: {gross} бруто, за които фирмата плаща общо {cost}.",
+    en: "Example: {gross} gross, which costs the company {cost}.",
+  },
   ctrYours: { bg: "От {cost} на месец ти остават:", en: "Of {cost} a month you keep:" },
+  ctrYoursGross: {
+    bg: "Фирмата плаща общо {cost} на месец. От тях ти остават:",
+    en: "The company pays {cost} a month in all. Of that you keep:",
+  },
   ctrSalaryK: { bg: "Трудов договор", en: "Employment contract" },
   ctrCivilK: { bg: "Граждански договор", en: "Civil contract" },
   ctrSelfK: { bg: "Свободна практика", en: "Self-employed" },
   ctrSalaryFrom: {
     bg: "Това е под минималната заплата: за нея работодателят плаща общо {from} на месец.",
     en: "This is below the minimum wage, which costs the employer {from} a month in all.",
+  },
+  ctrSalaryFromGross: {
+    bg: "Това е под минималната заплата, която е {from} бруто на месец.",
+    en: "This is below the minimum wage, which is {from} gross a month.",
+  },
+  ctrCivilFromGross: {
+    bg: "Смятаме от {from} бруто нагоре. Под тях не ти внасят за пенсия, а здравната осигуровка си я плащаш ти.",
+    en: "We work it out from {from} gross up. On less, nothing is paid in for your pension and you pay the health contribution.",
   },
   ctrCivilFrom: {
     bg: "Смятаме от {from} нагоре. Под тях не ти внасят за пенсия, а здравната осигуровка си я плащаш ти.",
@@ -5877,8 +5887,8 @@ export const COPY = {
     en: "How it is worked out, and under which law",
   },
   ctrAssumeSpan: {
-    bg: "За трудовия договор показваме от колко до колко е сумата, защото работодателят плаща и осигуровка за злополука, а тя е различна за всяка дейност. В таблицата е сметнато с най-ниската, {rate}%.",
-    en: "The salary is a range because the employer also pays accident insurance, which depends on what they do. The table takes the lowest, {rate}%.",
+    bg: "Някои суми са от колко до колко, защото работодателят плаща и осигуровка за злополука, а тя е различна за всяка дейност. В таблицата е сметнато с най-ниската, {rate}%.",
+    en: "Some sums are a range because the employer also pays accident insurance, which depends on what they do. The table takes the lowest, {rate}%.",
   },
   ctrAssumeOnly: {
     bg: "Сметката е за човек с един договор през месеца. С втори договор излиза друга.",
