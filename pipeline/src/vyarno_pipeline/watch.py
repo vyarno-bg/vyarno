@@ -26,14 +26,18 @@ runner's own Python before the pipeline is installed, which is what keeps a
 tick short enough to ask for every twenty minutes. stdlib only, and
 `test_release_calendar.py` holds it to that.
 
-    python3 -m vyarno_pipeline.watch [--all] [--ticks JSON] [--repo PATH] [--cadence JSON]
+**A tick is red only when the watcher itself could not do its work.** What it
+finds wrong with an arm or an address is one issue the owner is told of once
+(`stuck.py`), so a red tick is never the tenth mail about the same file.
+
+    python3 -m vyarno_pipeline.watch [--all] [--ticks JSON] [--repo PATH] [--mended]
                                      [--last-run JSON] [--dispatch] [--stay]
 
-`--dispatch` starts the arms, with the token in `GH_TOKEN`; without it they are
-only printed. `--all` probes every upstream whatever is due, which is what a
-hand dispatch wants. `--ticks` is the watcher's own run history, which is where `since` comes
-from. `--cadence` is `site/scripts/payload-cadence.mjs`'s table, which decides
-whose transient failures may be a warning (`backed`).
+`--dispatch` starts the arms and writes the issues, with the token in
+`GH_TOKEN`; without it both are only printed. `--all` probes every upstream
+whatever is due, which is what a hand dispatch wants. `--ticks` is the watcher's
+own run history, which is where `since` comes from. `--mended` is a tick after
+a merge that touched the pipeline: every red arm is tried at once.
 """
 
 from __future__ import annotations
@@ -54,12 +58,11 @@ from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
-from vyarno_pipeline import stamps
+from vyarno_pipeline import stamps, stuck
 from vyarno_pipeline.release_calendar import (
     BACKSTOP,
     EUROSTAT_UPDATED,
     HTTP_LAST_MODIFIED,
-    LOCAL_SOURCES,
     WATCHED,
     Release,
     backstop_gap,
@@ -68,6 +71,7 @@ from vyarno_pipeline.release_calendar import (
     releases_due,
     sweep_due,
 )
+from vyarno_pipeline.stuck import Stuck
 
 # Named rather than anonymous, because four public services are being polled
 # on a schedule and an operator reading their own logs should be able to
@@ -115,12 +119,6 @@ STAY_MAX = timedelta(hours=5, minutes=15)
 # marker or a body that does not parse is the probe's premise failing: fatal.
 TRANSIENT_STATUSES = frozenset({403, 429})
 
-# A transient failure is a warning only where freshness-check.yml's per-payload
-# cadence reports the same outage within a quarter: the arm stops publishing,
-# its `as_of` freezes, and the weekly check fires a week past its cadence.
-# `salary_dist`'s four-yearly cadence would report a dead SES probe years late.
-BACKSTOP_DAYS = 99
-
 
 class ProbeError(RuntimeError):
     """An upstream could not be asked. Never confused with "nothing new"."""
@@ -135,12 +133,6 @@ def _transient(err: BaseException | None) -> bool:
     if isinstance(err, urllib.error.HTTPError):
         return err.code in TRANSIENT_STATUSES or err.code >= 500
     return isinstance(err, (OSError, http.client.HTTPException))
-
-
-def backed(source: str, cadence: dict[str, int] | None) -> bool:
-    """Does freshness-check report this arm's outage within BACKSTOP_DAYS?"""
-    days = [cadence[stem] for stem in payload_stems(source, sorted(cadence or {}))]
-    return bool(days) and min(days) <= BACKSTOP_DAYS
 
 
 _asked: dict[str, float] = {}
@@ -276,9 +268,8 @@ UNREAD_CONCLUSIONS = frozenset({"startup_failure", "cancelled", "skipped"})
 # avoid: an arm broken on a bad payload re-runs on every tick, for ever.
 #
 # So a failure holds the clock at the last success for this many ticks and then
-# lets go. Three is enough for a transient upstream or a same-day fix to land,
-# and short of the monthly backstop, which is the answer to an arm actually
-# broken.
+# lets go. Three is enough for a push that failed or an upload that came in two
+# parts, and an arm still red after them is tried once a day (`RED_AGAIN`).
 FAILED_RUN_RETRIES = 3
 
 
@@ -371,34 +362,27 @@ def verdict(
     return (NEW if marker > clock else UNSURE), clock
 
 
-# An arm the watcher starts runs as github-actions[bot], and GitHub mail a
-# failed run to whoever triggered it: nobody. A scheduled tick does reach the
-# owner, so the tick carries the arm's alarm. refresh-credit failed four times
-# on 27-28 October 2026 and nothing ran, or told anyone, for 40 hours.
+# A red arm whose publisher serves the same file is tried again this long after
+# its last run: what stopped it is mended by a merge, or upstream under a stamp
+# that did not move, and a monthly backstop is four weeks of an old figure.
+RED_AGAIN = timedelta(days=1)
+
+# A red run says so itself, through `refresh.yml`. One nobody has been told of
+# a day on is a run that never reached the step that tells.
 RED_GRACE = timedelta(hours=24)
 
 # GitHub start a backstop up to a day after its cron (27 hours at worst in
 # December 2026), so an arm is overdue only this long past its longest gap.
 BACKSTOP_GRACE = timedelta(days=3)
 
-# An outage is said once, when it has cost a release, and then weekly: it ends
-# when the publisher ends it, and a daily red nobody can act on is one muted.
-OUTAGE_REMIND = timedelta(days=7)
 
-# A standing alarm fails one tick a day, the first after 05:40 UTC, and the
-# tick after anything new. What an arm is red for can take days to end, and an
-# alert on every tick of them is one muted.
-REMIND_HOURS = (5,)
+def _found(source: str, why: str, since: datetime, run: dict[str, Any]) -> Stuck:
+    """`why` about this arm, with what `watch.yml` read off the run's log."""
+    said = " ".join(str(run.get("error") or "").split())
+    return Stuck(source, why, since, said, run.get("html_url") or "")
 
 
-def _said(run: dict[str, Any]) -> str:
-    """What `watch.yml` read off the run's log, as one line no runner parses."""
-    said = " ".join(str(run.get("error") or "").split()).replace("::", ": :")
-    where = run.get("html_url") or ""
-    return "".join((f" Last error: {said}." if said else "", f" {where}" if where else ""))
-
-
-def _outage(source: str, runs: list[dict[str, Any]], now: datetime) -> tuple[datetime, str] | None:
+def _outage(source: str, runs: list[dict[str, Any]], now: datetime) -> Stuck | None:
     """The publisher has stopped answering this arm and the release is late.
 
     Late is the end of the day its publisher's calendar names, or of the arm's
@@ -415,76 +399,62 @@ def _outage(source: str, runs: list[dict[str, Any]], now: datetime) -> tuple[dat
     green = next((run for run in runs if run.get("conclusion") == "success" and _read(run)), None)
     if green and source in BACKSTOP:
         late.append(_instant(green["created_at"]) + backstop_gap(source, now.year) + BACKSTOP_GRACE)
-    since = max(min(late), silent + RED_GRACE) if late else now + RED_GRACE
-    if since > now:
+    if not late or max(min(late), silent + RED_GRACE) > now:
         return None
-    newest = next(run for run in runs if run.get("unanswered"))
-    at_home = (
-        f" If their site opens in your browser it is GitHub's machines they refuse, and "
-        f"`make refresh-local SOURCE={source}` asks from yours."
-        if source in LOCAL_SOURCES
-        else ""
-    )
-    return (
-        since + (now - since) // OUTAGE_REMIND * OUTAGE_REMIND,
-        f"refresh-{source}: its publisher has not answered since {silent.isoformat()} and the "
-        f"release due by now is late. Nothing here needs mending: the arm starts on the first "
-        f"tick that gets an answer.{at_home}{_said(newest)}",
-    )
+    return _found(source, "silent", silent, next(run for run in runs if run.get("unanswered")))
 
 
-def arm_alarms(
-    last_runs: dict[str, list[dict[str, Any]]], now: datetime, since: datetime | None
-) -> dict[str, list[str]]:
-    """Which arms need a person, split by whether this tick is the one that says so.
+def arm_alarms(last_runs: dict[str, list[dict[str, Any]]], now: datetime) -> dict[str, Stuck]:
+    """Which arms a person has to hear about, and what stopped each.
 
-    Three conditions on the runs that read their upstream, each naming the arm:
-    the newest are red as many times as `clock_of` retries; the newest has been
-    red for `RED_GRACE` with nothing turning it green; or none is green inside
-    the longest gap the backstop leaves. An arm whose publisher is silent is
-    judged by `_outage` in place of the third. `raise` fails the tick,
-    `standing` is a warning.
+    Three conditions on the runs that read their upstream: the newest has been
+    red for `RED_GRACE` with nothing turning it green; the publisher is silent
+    and its release late (`_outage`); or none is green inside the longest gap
+    the backstop leaves.
     """
-    remind = since is None or sweep_due(since, now, REMIND_HOURS)
-    alarms: dict[str, list[str]] = {"raise": [], "standing": []}
+    alarms: dict[str, Stuck] = {}
     for source, runs in sorted(last_runs.items()):
-        runs = runs or []
-        done = [run for run in runs if run.get("conclusion") is not None and _read(run)]
-        greens = [run for run in done if run.get("conclusion") == "success"]
+        done = [run for run in runs or [] if run.get("conclusion") is not None and _read(run)]
         reds = next(
             (i for i, run in enumerate(done) if run.get("conclusion") == "success"), len(done)
         )
-        found: tuple[datetime, str] | None = None
+        green = _instant(done[reds]["created_at"]) if reds < len(done) else None
+        found = None
         if reds:
-            first, newest = _instant(done[reds - 1]["created_at"]), _instant(done[0]["created_at"])
-            if reds >= FAILED_RUN_RETRIES:
-                found = (
-                    newest,
-                    f"refresh-{source}: its last {reds} runs failed, the newest at "
-                    f"{newest.isoformat()}.{_said(done[0])}",
-                )
-            elif now - first >= RED_GRACE:
-                found = (
-                    first + RED_GRACE,
-                    f"refresh-{source}: red since {first.isoformat()} and nothing has "
-                    f"turned it green.{_said(done[0])}",
-                )
-        daily = remind
-        if found is None and silent_since(runs):
-            found, daily = _outage(source, runs, now), since is None
-        elif found is None and greens and source in BACKSTOP:
-            limit = backstop_gap(source, now.year) + BACKSTOP_GRACE
-            green = _instant(greens[0]["created_at"])
-            if now - green > limit:
-                found = (
-                    green + limit,
-                    f"refresh-{source}: no green run since {green.isoformat()}, and its "
-                    f"backstop is never more than {limit.days - BACKSTOP_GRACE.days} days apart.",
-                )
+            first = _instant(done[reds - 1]["created_at"])
+            if now - first >= RED_GRACE:
+                found = _found(source, "red", first, done[0])
+        elif silent_since(runs or []):
+            found = _outage(source, runs, now)
+        elif (
+            green
+            and source in BACKSTOP
+            and now - green > backstop_gap(source, now.year) + BACKSTOP_GRACE
+        ):
+            found = _found(source, "overdue", green, done[0])
         if found:
-            fresh = since is not None and since < found[0] <= now
-            alarms["raise" if daily or fresh else "standing"].append(found[1])
+            alarms[source] = found
     return alarms
+
+
+def healthy(runs: list[dict[str, Any]] | None) -> bool:
+    """Is this arm's newest run a green one that read its upstream?
+
+    Not while one is under way: it may be about to open the issue this answer
+    would close.
+    """
+    ran = (run for run in runs or [] if run.get("conclusion") not in UNREAD_CONCLUSIONS)
+    newest = next(ran, {})
+    return newest.get("conclusion") == "success" and _read(newest)
+
+
+def red_again(runs: list[dict[str, Any]], now: datetime, mended: bool) -> datetime | None:
+    """When a red arm nothing upstream has moved for went red, if it is due another try."""
+    read = [run for run in runs if _read(run)]
+    if not read or read[0].get("conclusion") != "failure":
+        return None
+    due = mended or now - last_attempt({"it": runs}, "it") >= RED_AGAIN
+    return _instant(read[0]["created_at"]) if due else None
 
 
 # The figure audit is asked for weekly. One that has held nothing for this long
@@ -506,18 +476,12 @@ def audit_owed(runs: list[dict[str, Any]] | None, now: datetime) -> bool:
     return now - held > AUDIT_EVERY and now - tried > AUDIT_AGAIN
 
 
-def audit_alarm(runs: list[dict[str, Any]] | None, since: datetime | None) -> tuple[str, str]:
-    """What a red audit calls for: `raise` once, `standing` after it, or nothing.
-
-    GitHub mail the owner about a red run on a schedule and nobody about one
-    this workflow started, so only that one has to fail a tick to be heard.
-    """
+def audit_alarm(runs: list[dict[str, Any]] | None) -> Stuck | None:
+    """A red audit found a figure that differs from its source, until a green one does not."""
     newest = next((run for run in runs or [] if run.get("conclusion") in LOOKED_CONCLUSIONS), None)
     if newest is None or newest["conclusion"] == "success":
-        return "", ""
-    ended = _instant(newest.get("updated_at") or newest["created_at"])
-    fresh = newest.get("event") != "schedule" and (since is None or ended > since)
-    return "raise" if fresh else "standing", f"the weekly figure audit is red.{_said(newest)}"
+        return None
+    return _found(stuck.AUDIT, stuck.AUDIT, _instant(newest["created_at"]), newest)
 
 
 def last_attempt(last_runs: dict[str, list[dict[str, Any]]], source: str) -> datetime:
@@ -581,9 +545,9 @@ def sweep(
     now: datetime,
     watch_all: bool,
     last_runs: dict[str, list[dict[str, Any]]] | None,
-    cadence: dict[str, int] | None = None,
     since: datetime | None = None,
     lead: timedelta = timedelta(0),
+    mended: bool = False,
 ) -> dict[str, Any]:
     """Probe every upstream that came due and report which arms the release moved past.
 
@@ -592,14 +556,16 @@ def sweep(
     windows open at `now` are, which is a hand run with no history. `lead`
     counts a window that opens this soon as open, for a tick about to wait for it.
 
-    `failed` fails the tick; `refused` is a warning, for a transient failure of
-    an arm `backed` says freshness-check covers or of a host that is refusing
-    everyone else too. Either way an arm refused inside its own window is
-    started unseen, `BLIND_EVERY` apart.
+    `failed` is what each arm's address answered where asking again cannot
+    help: a 404, or a body with no marker in it. `refused` is a warning. An arm
+    refused inside its own window is started unseen, `BLIND_EVERY` apart, and
+    its own silence is what a person is told of once the release is late.
+    `answered` names the arms every probe of which got through.
 
     An arm whose publisher did not answer its last run is owed one: it is
     probed on every tick, window or not, and started when every probe gets
-    through, whatever the markers say.
+    through, whatever the markers say. A red arm nothing has moved for is
+    started again too (`red_again`), all of them at once where `mended`.
     """
     everything = watch_all or (since is not None and sweep_due(since, now))
     owed = {source for source in WATCHED if silent_since((last_runs or {}).get(source) or [])}
@@ -609,7 +575,8 @@ def sweep(
         else releases_due(now + lead, since) | {source: WATCHED[source] for source in owed}
     )
     refresh: list[dict[str, Any]] = []
-    failed: list[str] = []
+    failed: dict[str, str] = {}
+    answering: list[str] = []
     refused: list[str] = []
     refusals: dict[str, int] = {}
     markers: dict[str, str] = {}
@@ -645,12 +612,11 @@ def sweep(
                 if err.transient:
                     refusals[host] = refusals.get(host, 0) + 1
                     unseen.append(release)
-                if err.transient and (down or backed(source, cadence)):
                     print(f"  REFUSED {err}", file=sys.stderr)
                     refused.append(release.label)
                 else:
                     print(f"  FAILED {err}", file=sys.stderr)
-                    failed.append(release.label)
+                    failed.setdefault(source, str(err))
                 continue
             refusals[host] = 0
             markers[release.label] = marker.isoformat()
@@ -666,6 +632,8 @@ def sweep(
                 doubted = doubted or release
         attempt = last_attempt(last_runs or {}, source)
         all_answered = answered == len(releases)
+        if all_answered:
+            answering.append(source)
         if source in owed and now - attempt < OWED_EVERY:
             print(
                 f"  {source}: did not answer at {attempt.isoformat()}, left alone", file=sys.stderr
@@ -708,8 +676,15 @@ def sweep(
                     }
                 )
 
+    for source, runs in sorted((last_runs or {}).items()):
+        red = red_again(runs or [], now, mended)
+        if red and source not in {entry["source"] for entry in refresh}:
+            detected = f"nothing new upstream, tried again: red since {red.isoformat()}"
+            refresh.append({"source": source, "detected": detected})
+
     return {
         "refresh": refresh,
+        "answered": answering,
         "probed": probed,
         "failed": failed,
         "refused": refused,
@@ -726,27 +701,8 @@ def start_arm(source: str, detected: str) -> None:
 
 def start_workflow(name: str, inputs: dict[str, str] | None = None) -> None:
     """Dispatch a workflow on the branch this runs from."""
-    api = os.environ.get("GITHUB_API_URL", "https://api.github.com")
-    request = urllib.request.Request(
-        f"{api}/repos/{os.environ['GITHUB_REPOSITORY']}/actions/workflows/{name}/dispatches",
-        data=json.dumps({"ref": os.environ["GITHUB_REF_NAME"], "inputs": inputs or {}}).encode(
-            "utf-8"
-        ),
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json",
-        },
-    )
-    for attempt in range(RETRIES + 1):
-        try:
-            urllib.request.urlopen(request, timeout=TIMEOUT).close()
-            return
-        except OSError:
-            if attempt == RETRIES:
-                raise
-            time.sleep(RETRY_WAIT)
+    body = {"ref": os.environ["GITHUB_REF_NAME"], "inputs": inputs or {}}
+    stuck.call("POST", f"actions/workflows/{name}/dispatches", body)
 
 
 def start_arms(
@@ -812,23 +768,23 @@ def stay(
     now: datetime,
     begin: datetime,
     last_runs: dict[str, list[dict[str, Any]]],
-    cadence: dict[str, int] | None,
     first: dict[str, Any],
-    failing: list[str],
+    unstarted: list[str],
     start: Callable[[str, str], None],
     wait: Callable[[datetime], datetime] = _sleep_until,
+    heard: Callable[[dict[str, Any], datetime], None] = lambda *_: None,
 ) -> list[str]:
-    """Look again every `STAY_EVERY` while a release is awaited. Returns what still fails.
+    """Look again every `STAY_EVERY` while a release is awaited. Returns what is not started.
 
     Each look is a tick of its own, covering the time since the look before it.
     `begin` is `stay_from`: two ticks waiting at once would ask everything twice.
-    `first` is what this tick already found, and a probe or a start it lost is
-    forgotten once a later look gets it: fifteen looks must not mail fifteen
-    times as often as one.
+    `first` is what this tick already found, and a start it lost is forgotten
+    once a later look gets it. `heard` is told of each look as it ends, because
+    what one finds at 11:05 is five hours old when the tick is over.
     """
     closes = closing(begin, STAY_LEAD)
     if closes is None:
-        return failing
+        return unstarted
     until = min(closes, now + STAY_MAX)
     markers = dict(first["markers"])
     looked, moment = now, begin + STAY_EVERY
@@ -836,14 +792,14 @@ def stay(
         names = ", ".join(sorted({release.label.split(" — ")[0] for release in waiting}))
         print(f"waiting for {names} until {until.isoformat()}", file=sys.stderr)
         now = wait(moment)
-        result = sweep(repo, now, False, last_runs, cadence, looked)
+        result = sweep(repo, now, False, last_runs, looked)
         looked, moment = now, now + STAY_EVERY
         markers |= result["markers"]
-        unstarted = start_arms(result["refresh"], last_runs, now, start)
-        settled = {*result["markers"], *(entry["source"] for entry in result["refresh"])}
-        failing = [name for name in failing if name not in settled]
-        failing = sorted({*failing, *result["failed"], *unstarted})
-    return failing
+        again = start_arms(result["refresh"], last_runs, now, start)
+        sent = {entry["source"] for entry in result["refresh"]}
+        unstarted = sorted({*(name for name in unstarted if name not in sent), *again})
+        heard(result, now)
+    return unstarted
 
 
 def main(
@@ -852,6 +808,7 @@ def main(
     start: Callable[[str, str], None] = start_arm,
     wait: Callable[[datetime], datetime] = _sleep_until,
     start_audit: Callable[[], None] = lambda: start_workflow("audit.yml"),
+    settle: Callable[[dict[str, Stuck], dict[str, frozenset[str]], datetime], None] = stuck.settle,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -879,16 +836,14 @@ def main(
         help="JSON of audit.yml's own runs, newest first. See `audit_owed` and `audit_alarm`.",
     )
     parser.add_argument(
-        "--cadence",
-        help=(
-            "JSON of {payload stem: cadence days}, as payload-cadence.mjs prints it. "
-            "Without it no arm is `backed` and every failed probe fails the tick."
-        ),
-    )
-    parser.add_argument(
         "--dispatch",
         action="store_true",
-        help="start the arms on GitHub, with GH_TOKEN; without it they are only printed",
+        help="start the arms and write the issues on GitHub, with GH_TOKEN; without it only print",
+    )
+    parser.add_argument(
+        "--mended",
+        action="store_true",
+        help="the pipeline changed: try every red arm again now. See `red_again`.",
     )
     parser.add_argument(
         "--stay",
@@ -898,24 +853,55 @@ def main(
     args = parser.parse_args(argv)
 
     last_runs = json.loads(Path(args.last_run).read_text("utf-8")) if args.last_run else None
-    cadence = json.loads(Path(args.cadence).read_text("utf-8")) if args.cadence else None
     ticks = json.loads(Path(args.ticks).read_text("utf-8")) if args.ticks else None
     audits = json.loads(Path(args.audits).read_text("utf-8")) if args.audits else None
     since = previous_tick(ticks) if ticks is not None else None
     now = now or datetime.now(UTC)
     repo = Path(args.repo).resolve()
+    runs = last_runs or {}
     lead = STAY_LEAD if args.stay else timedelta(0)
-    result = sweep(repo, now, args.all, last_runs, cadence, since, lead)
-    alarms = arm_alarms(last_runs or {}, now, None if args.all else since)
-    how, said = audit_alarm(audits, since)
-    if how:
-        alarms[how].append(said)
-    result["alarms"] = alarms["raise"]
-    print(json.dumps(result))
+
+    # Off the run history as this tick began, so for its first look alone: an
+    # hour on, an arm that was red then may have gone green, or the other way.
+    alarms = arm_alarms(runs, now)
+    over = {source: stuck.BY_A_RUN for source, history in runs.items() if healthy(history)}
+    differs = audit_alarm(audits)
+    if differs:
+        alarms[stuck.AUDIT] = differs
+    elif healthy(audits):
+        over[stuck.AUDIT] = frozenset({stuck.AUDIT})
+    untold: list[str] = []
+
+    def heard(
+        look: dict[str, Any],
+        at: datetime,
+        alarms: dict[str, Stuck] | None = None,
+        over: dict[str, frozenset[str]] | None = None,
+    ) -> None:
+        """Say what this look found: once, on GitHub, and in this run's own log."""
+        found = {s: Stuck(s, "moved", at, said) for s, said in look["failed"].items()}
+        found |= alarms or {}
+        for source, what in found.items():
+            print(
+                f"::warning::{source}: {what.why} since {what.since.isoformat()}", file=sys.stderr
+            )
+        if not args.dispatch:
+            return
+        ended = dict(over or {})
+        for source in look["answered"]:
+            ended[source] = ended.get(source, frozenset()) | {"moved"}
+        try:
+            settle(found, ended, at)
+            untold.clear()
+        except OSError as err:
+            untold[:] = [f"the issue of {source}" for source in sorted(found)]
+            print(f"::warning::could not write the issues: {err}", file=sys.stderr)
+
+    result = sweep(repo, now, args.all, last_runs, since, lead, args.mended)
+    print(json.dumps(result | {"alarms": {source: what.why for source, what in alarms.items()}}))
 
     # Before anything below can end the tick: what failed to answer is no
     # reason to sit on the release of an upstream that did.
-    runs = last_runs or {}
     unstarted = start_arms(result["refresh"], runs, now, start) if args.dispatch else []
     if args.dispatch and audit_owed(audits, now):
         try:
@@ -924,26 +910,21 @@ def main(
         except OSError as err:
             unstarted.append("audit")
             print(f"::error::audit was not started: {err}", file=sys.stderr)
+    heard(result, now, alarms, over)
 
-    for standing in alarms["standing"]:
-        print(f"::warning::{standing}", file=sys.stderr)
-    for alarm in alarms["raise"]:
-        print(f"::error::{alarm}", file=sys.stderr)
-
-    refused = result["refused"]
-    if refused:
+    if result["refused"]:
         print(
-            f"::warning::{len(refused)} probe(s) refused for now, freshness-check covers "
-            f"a lasting outage: {', '.join(refused)}",
+            f"::warning::{len(result['refused'])} probe(s) refused for now, asked again on "
+            f"the next tick: {', '.join(result['refused'])}",
             file=sys.stderr,
         )
-    failed = [*result["failed"], *unstarted]
     if args.dispatch and args.stay:
         begin = stay_from(ticks or [], now)
-        failed = stay(repo, now, begin, runs, cadence, result, failed, start, wait)
+        unstarted = stay(repo, now, begin, runs, result, unstarted, start, wait, heard)
+    failed = [*unstarted, *untold]
     if failed:
-        print(f"::error::{len(failed)} failed: {', '.join(failed)}", file=sys.stderr)
-    return 1 if failed or alarms["raise"] else 0
+        print(f"::error::not started, or not told: {', '.join(failed)}", file=sys.stderr)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":  # pragma: no cover — the workflow's entry point

@@ -22,7 +22,7 @@
 #
 # **`watch.yml` sees this run.** GitHub mail nobody about a scheduled run they
 # drop, nor about a red one another workflow started, so the watcher starts an
-# audit that is overdue and fails its own tick on a red one it started
+# audit that is overdue and opens the owner an issue over a red one
 # (`watch.py#audit_owed`, `#audit_alarm`).
 
 name: audit

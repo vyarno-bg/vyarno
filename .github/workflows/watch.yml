@@ -40,6 +40,11 @@ on:
     # `release_calendar.WATCH_CRON` and `SWEEP_CRON` are these two strings.
     - cron: "5-55/20 6-14,20-22 * * *"
     - cron: "40 1,5,9,13,17,21 * * *"
+  # What an arm was red for is mended by a merge, so the merge tries it again.
+  # A refresh merges with the workflow token, which starts nothing here.
+  push:
+    branches: [main]
+    paths: ["pipeline/src/**", "pipeline/requirements.txt", ".github/workflows/refresh*.yml"]
   workflow_dispatch:
 
 jobs:
@@ -54,6 +59,8 @@ jobs:
       # It never writes to the repository: a refresh does that, under its own
       # permissions, after its own gates.
       actions: write
+      # One for each figure that has stopped (`stuck.py`).
+      issues: write
     # No concurrency group. A tick can wait for hours, and GitHub cancel all but
     # one of what queues behind it, so a hand run would wait with it. The next
     # tick reads that one is waiting off the run list (`watch.py#stay_from`), and
@@ -75,9 +82,9 @@ jobs:
         # empty list says nothing has read this upstream, so read it.
         #
         # This step reports the runs and decides nothing about them. Which of
-        # them counts is `watch.py#readings`, and whether an arm has been red
-        # long enough to fail this tick is `watch.py#arm_alarms`, each beside
-        # the argument for the answer and under a test.
+        # them counts is `watch.py#readings`, and whether a person has to hear
+        # about an arm is `watch.py#arm_alarms`, each beside the argument for the
+        # answer and under a test.
         with:
           retries: 3
           script: |
@@ -97,7 +104,7 @@ jobs:
             const SAID = 'upstream stamps read: ';
             // Whether a finished run was that, which files it read, and why one that
             // published nothing did: the failed step and the log's last error lines,
-            // for the alarm `watch.py#arm_alarms` raises. A run whose steps cannot be
+            // for the issue `watch.py#arm_alarms` calls for. A run whose steps cannot be
             // read counts as unanswered, which costs one refresh that finds nothing
             // new; read as green it would cost the release.
             const look = async (run, why) => {
@@ -205,18 +212,21 @@ jobs:
             core.info(`earlier ticks: ${JSON.stringify(earlier.slice(0, 3))}`);
 
       - name: Probe the upstreams, start the arms that moved, wait for a window
-        # `PYTHONPATH` rather than an install: both modules this reaches are
+        # `PYTHONPATH` rather than an install: every module this reaches is
         # stdlib-only, so a tick needs no venv, no pip and no cache. What is
         # due comes from `--ticks`, never from which cron line fired; a hand
-        # dispatch probes everything and does not wait. The cadence table is
-        # what lets a refused probe be a warning (`watch.py#backed`).
+        # dispatch probes everything and does not wait, and a merge tries every
+        # red arm again.
         env:
-          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+          EVENT: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          node site/scripts/payload-cadence.mjs > /tmp/cadence.json
           ARGS=(--repo . --last-run /tmp/last-run.json --ticks /tmp/ticks.json)
-          ARGS+=(--cadence /tmp/cadence.json --audits /tmp/audits.json)
-          if [[ "${BY_HAND}" == "true" ]]; then ARGS+=(--all); else ARGS+=(--stay); fi
+          ARGS+=(--audits /tmp/audits.json)
+          case "$EVENT" in
+            workflow_dispatch) ARGS+=(--all) ;;
+            push) ARGS+=(--mended) ;;
+            *) ARGS+=(--stay) ;;
+          esac
           PYTHONPATH=pipeline/src python3 -u -m vyarno_pipeline.watch --dispatch "${ARGS[@]}"

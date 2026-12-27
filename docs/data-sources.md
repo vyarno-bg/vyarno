@@ -308,12 +308,11 @@ What follows from the table, before touching either file:
   drifts an hour against the release twice a year. `utc_hours()` computes the
   hours the poll cron asks for a tick in; the test fails if a window falls
   outside them.
-- **A refused probe is a warning, a wrong one is a red tick.** A timeout, 5xx,
-  403 or 429 only warns where freshness-check reports the arm's outage within
-  a quarter, which is every arm but `salary-dist`, or where the host has just
-  refused two others; a 404 or a missing marker always fails
-  (`watch.py#backed`). Refused inside its own window, the arm is started unseen
-  (§"Who is asking, and how often").
+- **A refused probe is a warning, a wrong one is an issue.** After a timeout,
+  5xx, 403 or 429 the watcher asks again on the next tick, and an arm refused
+  inside its own window is started unseen (§"Who is asking, and how often"). A
+  404 or a missing marker will not mend itself, so the owner is told once
+  ([`architecture.md`](./architecture.md) §"What starts a refresh").
 - **A widened window costs one request; a narrowed one costs a period.**
   `observed` in that table is evidence somebody gathered on a date, not a
   commitment the publisher made.

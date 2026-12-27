@@ -34,6 +34,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: read
+      issues: write
     uses: ./.github/workflows/refresh.yml
     with:
       source: sector-salary

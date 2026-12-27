@@ -104,7 +104,7 @@ def test_push_step_supersedes_a_stale_branch_without_clobbering_it() -> None:
 
 
 def test_an_unanswered_run_ends_green_and_the_watcher_knows_it_by_name(tmp_path: Path) -> None:
-    """Exit 5 publishes nothing, mails nobody, and leaves the one mark `watch.yml` reads.
+    """Exit 5 publishes nothing, tells nobody, and leaves the one mark `watch.yml` reads.
 
     The run is green, so a mark the watcher no longer recognises turns an outage
     into a release that was read: the two files name one step, and nothing but
@@ -118,23 +118,33 @@ def test_an_unanswered_run_ends_green_and_the_watcher_knows_it_by_name(tmp_path:
     assert "if: steps.run.outputs.unanswered != 'yes'" in steps["Capture changed files"]
     assert "id: run" in steps["Run pipeline"]
 
-    for code, ends, said in ((0, 0, ""), (5, 0, "unanswered=yes\n"), (4, 4, ""), (3, 3, "")):
-        assert _ran(steps["Run pipeline"], ".venv", code, tmp_path) == (ends, said, ""), code
+    prints = "→ gate: weights\nGATE FAILED: weights sum to 991\nupstream stamps read: {}"
+    for code, ends, more in ((0, 0, ""), (5, 0, "unanswered=yes\n"), (4, 4, ""), (3, 3, "")):
+        output = f"code={code}\nsaid=GATE FAILED: weights sum to 991\n{more}"
+        ran = _ran(steps["Run pipeline"], ".venv", code, tmp_path, prints)
+        # What it printed is still the run's own log, stamps and all.
+        assert ran == (ends, output, prints + "\n"), code
+    assert _ran(steps["Run pipeline"], ".venv", 0, tmp_path, "ok")[1] == "code=0\nsaid=\n"
 
 
-def _ran(step: str, venv: str, code: int, tmp_path: Path) -> tuple[int, str, str]:
-    """A step's shell over a pipeline that exits `code`: its own exit, its output, its log."""
+def _ran(step: str, venv: str, code: int, tmp_path: Path, prints: str = "") -> tuple[int, str, str]:
+    """A step's shell over a pipeline that exits `code`: its own exit, its output, its log.
+
+    What the pipeline `prints` goes to its stderr, where the arms write an error.
+    """
     if not shutil.which("bash") or sys.platform == "win32":
         pytest.skip("the runners' shell is bash")
     script = textwrap.dedent(step.split("run: |\n")[1].split("\n\n")[0])
     pipeline = tmp_path / venv / "bin" / "vyarno-pipeline"
     pipeline.parent.mkdir(parents=True, exist_ok=True)
-    pipeline.write_text(f"#!/bin/sh\nexit {code}\n", "utf-8")
+    (tmp_path / "prints").write_text(f"{prints}\n" if prints else "", "utf-8")
+    pipeline.write_text(f'#!/bin/sh\ncat "{tmp_path}/prints" >&2\nexit {code}\n', "utf-8")
     pipeline.chmod(0o755)
     out = tmp_path / "output"
     out.write_text("", "utf-8")
     env = {"PATH": os.environ["PATH"], "SOURCE": "hicp", "GITHUB_OUTPUT": str(out)}
     env["GITHUB_STEP_SUMMARY"] = str(tmp_path / "summary")
+    env["RUNNER_TEMP"] = str(tmp_path)
     done = subprocess.run(
         ["bash", "-c", script],
         cwd=tmp_path,
