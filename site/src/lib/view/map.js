@@ -22,7 +22,7 @@ import { regionNames, regionQuarter } from "./region.js";
  * @property {string} enName
  * @property {number|null} value  null where nobody publishes one
  * @property {number|null} shade  0 to 4, least to most
- * @property {string} href        the page a tap opens, "" for none
+ * @property {string} href        the page it opens, "" for none
  */
 
 /**
@@ -76,12 +76,12 @@ export const priceMap = (payloads) => {
 /**
  * НСИ's average gross monthly wage, which is the whole област's.
  *
- * A tap lands on the town's row of the property table, which says how many
- * years of this pay a home there takes. A town имот.bg publishes no price for
- * has no such row, and its област no link.
+ * What it opens is the pay on the town's own page, year by year, and how many
+ * years of it a home there takes. A town имот.bg publishes no price for has no
+ * page, and its област no link.
  *
  * @param {object|null} regionSalary  data.regionSalary (region_salary.json)
- * @param {string[]} priced  the towns with a row (`scripts/priced-towns.mjs`)
+ * @param {string[]} priced  the towns with a page (`scripts/priced-towns.mjs`)
  */
 export const wageMap = (regionSalary, priced) => {
   const rows = Object.keys(OUTLINES).map((code) => {
@@ -92,7 +92,7 @@ export const wageMap = (regionSalary, priced) => {
       bgName: names.bg,
       enName: names.en,
       value: quarter.value > 0 ? quarter.value : null,
-      href: priced.includes(code) ? `/market/#m2-${code}` : "",
+      href: priced.includes(code) ? `${cityHref(code)}#pay` : "",
     };
   });
   return {

@@ -93,7 +93,7 @@ test(
 );
 
 test(
-  "/salary/ paints all 28 области, and a tap opens the row its hint promises",
+  "/salary/ paints all 28 области, and a press opens the pay in the town it is on",
   { skip },
   async () => {
     await withApp(
@@ -107,10 +107,10 @@ test(
           assert.ok(mine.includes(euro(row.value, "bg")), `${row.code}: ${mine}`);
         }
         await page.locator('.country a[data-code="ruse"]').click();
-        await page.waitForURL("**/market/#m2-ruse");
-        const row = page.locator("#m2-ruse");
-        await row.waitFor();
-        assert.match(await row.innerText(), /Русе/);
+        await page.waitForURL("**/market/ruse/#pay");
+        const pay = page.locator("#pay");
+        await pay.waitFor();
+        assert.match(await pay.innerText(), /в Русе струва колкото средната заплата за/);
       },
       "/salary/",
       { viewport: { width: 1440, height: 900 } }
@@ -138,6 +138,53 @@ test(
     );
   }
 );
+
+test("a finger is told the place and its figure, and goes on from the line", { skip }, async () => {
+  const plovdiv = WAGES.rows.find((r) => r.code === "plovdiv");
+  await withApp(
+    async (page) => {
+      const country = page.locator(".country");
+      const line = country.locator(".now");
+      const land = (code) => country.locator(`[data-code="${code}"] .land`);
+      await land("plovdiv").scrollIntoViewIfNeeded();
+      const top = () => country.locator("svg").evaluate((el) => el.getBoundingClientRect().top);
+      const before = await top();
+      await land("plovdiv").tap();
+      const says = (await line.innerText()).replace(/\s+/g, " ");
+      assert.match(says, new RegExp(`^Пловдив ${euro(plovdiv.value, "bg").replace(/\s/g, " ")} `));
+      assert.match(page.url(), /\/salary\/$/, "a tap left the page it was made on");
+      assert.equal(await top(), before, "the line moved the map from under the finger");
+      // Софийска област has a wage and no town of its own, so no way on.
+      // Tapped on its own figure, since София is in the middle of it.
+      const at = await country.locator(".figure.around").boundingBox();
+      await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+      assert.match(await line.innerText(), /^Софийска област/);
+      assert.equal(await line.locator("a").count(), 0);
+      await land("plovdiv").tap();
+      await line.locator("a").tap();
+      await page.waitForURL("**/market/plovdiv/#pay");
+    },
+    "/salary/",
+    PHONE
+  );
+  // On /kvadrati/ the sum stays and the page answers for the town pressed.
+  await withApp(
+    async (page) => {
+      await page.locator("#sqrSum").fill("110000");
+      await page.locator('.country [data-code="plovdiv"] .land').tap();
+      assert.equal(await page.locator("#sqrTown").inputValue(), "plovdiv");
+      const town = PRICES.rows.find((r) => r.code === "plovdiv");
+      const metres = `${integer(Math.round(110000 / town.value), "bg")} кв. м`;
+      const flat = async (at) => (await page.locator(at).innerText()).replace(/\s+/g, " ");
+      assert.ok((await flat(".mine")).startsWith(`${metres} в Пловдив.`), await flat(".mine"));
+      assert.ok((await flat(".country .now")).startsWith(`Пловдив ${metres} `));
+      assert.equal(await page.locator("#sqrSum").inputValue(), "110000");
+      assert.match(page.url(), /\/kvadrati\/$/);
+    },
+    "/kvadrati/",
+    PHONE
+  );
+});
 
 test("no figure covers another, at any width the map is drawn at", { skip }, async () => {
   // The price and the wage are printed on different области, and a comma an

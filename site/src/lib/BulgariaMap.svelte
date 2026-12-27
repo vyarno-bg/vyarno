@@ -6,9 +6,10 @@
    * It says where a figure is before it says how much, which is the one thing a
    * list of cities cannot do. The outlines are in the served HTML, every област
    * with a page of its own is a real link, and the figure is printed on it, so
-   * the map is whole with no script and under a thumb. What a script adds is the
-   * line over the map, which names the област under the pointer, and the arrow
-   * keys.
+   * the map is whole with no script. What a script adds is the line over the map,
+   * which names the област under the pointer, and the arrow keys. A finger has no
+   * rest over a place to read its name first, and a phone's map prints none, so
+   * its first tap fills the line and the way on stands in it.
    *
    * The names and figures are HTML over the drawing (`plot.js` §"What the box
    * may contain" is why), and each sits on its own shade, so a figure wider than
@@ -45,6 +46,9 @@
     towns = false,
     /** One област to keep outlined. */
     marked = "",
+    /** Set by a page whose own answer follows the press, so its sum stays where
+     *  it was typed: `(code) => void`. The page behind the link is in the line. */
+    pick = null,
   } = $props();
 
   const nameOf = (row) => ($lang === "en" ? row.enName : row.bgName);
@@ -79,7 +83,10 @@
 
   let under = $state("");
   let keys = $state(false);
-  const shown = $derived(rows.find((row) => row.code === under) ?? null);
+  // The last one pressed and still here, and whether it was a finger.
+  let pressed = $state("");
+  let finger = $state(false);
+  const shown = $derived(rows.find((row) => row.code === (under || pressed)) ?? null);
 
   /** @type {SVGSVGElement} */
   let svg;
@@ -101,7 +108,19 @@
     under = "";
     keys = false;
   };
-  // A finger's tap opens the page, so only a pointer that can rest gets a line.
+  const onpointerdown = (event) => {
+    finger = event.pointerType === "touch";
+  };
+  const onclick = (event) => {
+    const code = event.target.closest("[data-code]")?.dataset.code;
+    if (!code || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Pressed again, it opens: the line has said what it is.
+    if (!pick && (!finger || pressed === code)) return;
+    event.preventDefault();
+    pressed = code;
+    if (open.includes(code)) pick?.(code);
+  };
+  // What a finger is on is `pressed`'s to say.
   const onpointerover = (event) => {
     if (event.pointerType === "touch") return;
     under = event.target.closest("[data-code]")?.dataset.code ?? "";
@@ -113,16 +132,29 @@
 {/snippet}
 
 <div class="country">
-  <p class="now">
+  <!-- Aloud for a press alone: an област with the focus or the pointer has said
+       the same as its link's name. -->
+  <p class="now" aria-live={pressed || finger ? "polite" : undefined}>
     {#if shown}
       <b>{nameOf(shown)}</b>
       <span class="says">{shown.value === null ? none(shown) : say(shown)}</span>
       {#if keys}
         <span class="how">
-          {$lang === "en"
-            ? "Arrow keys move, Enter opens."
-            : "Със стрелките местиш, с Enter отваряш."}
+          {#if pick}
+            {$lang === "en"
+              ? "Arrow keys move, Enter picks."
+              : "Със стрелките местиш, с Enter избираш."}
+          {:else}
+            {$lang === "en"
+              ? "Arrow keys move, Enter opens."
+              : "Със стрелките местиш, с Enter отваряш."}
+          {/if}
         </span>
+      {/if}
+      {#if shown.code === pressed && shown.href}
+        <a class="tap" href={langHref(shown.href, $lang)}>
+          {$lang === "en" ? "See more →" : "Виж още →"}
+        </a>
       {/if}
     {:else}
       {hint}
@@ -141,6 +173,8 @@
       {onkeydown}
       {onfocusin}
       {onfocusout}
+      {onpointerdown}
+      {onclick}
       {onpointerover}
       onpointerleave={() => (under = "")}
     >
@@ -174,7 +208,7 @@
           />
         {/each}
       {/if}
-      {#each [marked, under].filter(Boolean) as code, i (i)}
+      {#each [marked, under || pressed].filter(Boolean) as code, i (i)}
         <path class="ring" d={OUTLINES[code]} />
       {/each}
     </svg>
@@ -237,6 +271,10 @@
   }
   .now .how {
     color: var(--muted);
+  }
+  .now a {
+    color: var(--real-ink);
+    white-space: nowrap;
   }
 
   .field {
