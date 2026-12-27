@@ -37,7 +37,6 @@ import {
   marketAverageDealSeries,
   marketOverburdenSeries,
   marketBorrowedShare,
-  statusLettersUsed,
   marketCityAffordability,
   marketCityPrices,
   marketEuComparison,
@@ -1468,18 +1467,6 @@ test("Eurostat's flags reach the page at the periods they are on, and nowhere el
       `${name} flags every point it has, which marks nothing`
     );
   }
-  // The key names the letters the data uses and no others: a legend naming a
-  // marker nowhere on the chart is a question a reader cannot answer.
-  const used = statusLettersUsed([nominal.flags, real.flags]);
-  assert.ok(used.length > 0);
-  assert.deepEqual(used, [...new Set(used)]);
-  for (const letter of used) {
-    assert.ok(
-      Object.values(nominal.flags).concat(Object.values(real.flags)).join("").includes(letter),
-      `the key names ${letter} and no point carries it`
-    );
-  }
-  assert.deepEqual(statusLettersUsed([{}, null]), []);
 });
 
 test("each city's history ends on the figure in that city's own column", () => {

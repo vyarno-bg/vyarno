@@ -25,7 +25,7 @@
   import { scrollCue } from "./lib/scrollCue.js";
   import { divisionRateState } from "./lib/view/basket.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import { statusLettersUsed } from "./lib/view/market.js";
+  import { statusLettersUsed } from "./lib/view/flags.js";
   import {
     EU_AGGREGATE,
     EU_FIGURES,
