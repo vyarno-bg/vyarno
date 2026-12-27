@@ -123,9 +123,9 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/vsichko/ — every page above on one page, by group, each
   tool with its latest figure and that figure's source, and every city's page
   by name.
-- https://vyarno.bg/kalendar/ — when each published figure was last fetched,
-  the figure itself, and when the next one usually comes out: a window read
-  off the publisher's past releases, never a promised date.
+- https://vyarno.bg/kalendar/ — the newest figures first, each with its
+  chart, its period and its publisher, and when the next ones usually come
+  out: a window read off the publisher's past releases, never a promised date.
 - https://vyarno.bg/posetiteli/ — how many people used the site yesterday and
   on each of the last 30 days, which pages they open and where they come from,
   counted by the site itself with no cookie. The numbers need JavaScript.
@@ -149,7 +149,7 @@ hreflang alternate, so quote whichever you read and cite its own URL.
 - https://vyarno.bg/en/legal/ — terms, privacy and the sources, in English
 - https://vyarno.bg/en/support/ — who pays for Vyarno, in English
 - https://vyarno.bg/en/vsichko/ — every page on one page, in English
-- https://vyarno.bg/en/kalendar/ — when the figures come out, in English
+- https://vyarno.bg/en/kalendar/ — the newest figures, in English
 - https://vyarno.bg/en/posetiteli/ — how many people use the site, in English
 
 ## The published figures

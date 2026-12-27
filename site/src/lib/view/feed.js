@@ -1,11 +1,10 @@
 /**
- * What a feed reader is told about each payload's latest release: «Последно
- * обновени» from `/kalendar/` as Atom, written to `dist/` by
- * `scripts/gen-feed.mjs`.
+ * What a feed reader is told about each payload's latest release, as Atom:
+ * the figures of `/kalendar/`, written to `dist/` by `scripts/gen-feed.mjs`.
  *
  * Built from the same rows as the page (`view/releases.js#releaseRows`), so
  * the two cannot disagree about a date or a figure. **Every date in it is a
- * payload's**: an entry is updated on the day its figures were fetched and the
+ * payload's**: an entry is updated on the day its figures were new here and the
  * feed on the newest of those, so a rebuild over unchanged data writes the
  * same bytes and a reader's client sees nothing new. The build's clock would
  * make every deploy look like news.
@@ -48,14 +47,14 @@ const stamp = (day) => `${day}T00:00:00Z`;
  * @returns {string}
  */
 export function atomFeed(rows, lang) {
-  const dated = latestFirst(rows).filter((row) => row.asOf);
+  const dated = latestFirst(rows).filter((row) => row.since);
   if (!dated.length) {
     // Atom requires the feed's `updated`, and the only date it may carry is a
     // payload's. No payload dated is a broken checkout, not an empty feed.
-    throw new Error("atomFeed: no row carries an as_of to date the feed by");
+    throw new Error("atomFeed: no row carries a day to date the feed by");
   }
   const updated = dated
-    .map((row) => row.asOf)
+    .map((row) => row.since)
     .sort()
     .at(-1);
   const page = `${SHARE_ORIGIN}${langHref("/kalendar/", lang)}`;
@@ -73,12 +72,12 @@ export function atomFeed(rows, lang) {
     // «2025 г.» already ends the sentence.
     const what = told ? `${told}${told.endsWith(".") ? "" : "."} ` : "";
     const href = row.href ? `${SHARE_ORIGIN}${langHref(row.href, lang)}` : page;
-    const read = t(COPY.calFeedRead, lang, { date: dateShort(row.asOf, lang) });
+    const read = t(COPY.calFeedRead, lang, { date: dateShort(row.since, lang) });
     return [
       "  <entry>",
-      `    <id>tag:vyarno.bg,2026:${escape(row.file)}/${escape(row.period ?? row.asOf)}</id>`,
+      `    <id>tag:vyarno.bg,2026:${escape(row.file)}/${escape(row.period ?? row.since)}</id>`,
       `    <title>${escape(`${row.name[lang]}, ${period}${row.mark?.[lang] ?? ""}${said}`)}</title>`,
-      `    <updated>${stamp(row.asOf)}</updated>`,
+      `    <updated>${stamp(row.since)}</updated>`,
       `    <link rel="alternate" type="text/html" href="${escape(href)}"/>`,
       `    <summary>${escape(`${what}${read}`)}</summary>`,
       "  </entry>",

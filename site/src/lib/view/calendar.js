@@ -1,31 +1,109 @@
 /**
  * What `/kalendar/` does with its rows in the reader's tab: their order, the
- * entries of «Какво предстои», whether one is late or expected now, its days in
- * words, and where the feed of «Последно обновени» lives.
+ * cards and which are news, a card's figure and axis in words, the entries of
+ * «Какво предстои», whether one is late or expected now, its days, and where
+ * the feed lives.
  *
  * The rows themselves are `view/releases.js#releaseRows`, worked out at build
- * time. This module imports nothing but the copy and the formatter, so the
- * page does not ship the view modules each row's figure was chosen through.
+ * time. This module imports nothing but the copy, the formatter and the plot's
+ * geometry, so the page does not ship the view modules each row's figure was
+ * chosen through.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_calendar.mjs`.
  */
 import { COPY, t } from "../content.js";
-import { dateShort, periodLong, periodMonths } from "../format.js";
+import {
+  dateShort,
+  euro,
+  integer,
+  number,
+  percentShare,
+  percentSigned,
+  periodLong,
+  periodMonths,
+} from "../format.js";
+import { niceTicks, tickAt } from "../plot.js";
 
 /**
- * Where «Последно обновени» is served as Atom, before `langHref` puts it in a
+ * Where the newest figures are served as Atom, before `langHref` puts it in a
  * language: written by `scripts/gen-feed.mjs`, linked from this page and named
  * in every entry's head.
  */
 export const FEED = "/feed.xml";
 
-/** Newest read first; the manifest's order between two read on one day. */
+/**
+ * Newest figure first, by the day it was first here and not the day its file
+ * was last read (`publish.py#first_read`); the manifest's order within a day.
+ */
 export function latestFirst(rows) {
   return rows
     .map((row, i) => [row, i])
-    .sort(([a, i], [b, j]) => String(b.asOf ?? "").localeCompare(String(a.asOf ?? "")) || i - j)
+    .sort(([a, i], [b, j]) => String(b.since ?? "").localeCompare(String(a.since ?? "")) || i - j)
     .map(([row]) => row);
+}
+
+/** The cards of «Нови данни», newest first, each with the day its figure came. */
+export const board = (rows) =>
+  latestFirst(rows).flatMap((row) =>
+    row.figures.map((figure) => ({ ...figure, since: row.since, key: row.key }))
+  );
+
+/**
+ * The three the calculator's page names: the newest card of each of the three
+ * newest releases, since one release can hold three figures about homes. The
+ * headline's is left out, because that page prints it in the line below.
+ */
+export const newestOf = (rows) =>
+  latestFirst(rows)
+    .filter((row) => row.key !== "hicpHeadline" && row.figures.length)
+    .slice(0, 3)
+    .map(({ figures: [{ id, name, value, what, when, mark = null }] }) => ({
+      id,
+      name,
+      value,
+      what,
+      when,
+      mark,
+    }));
+
+/** The rows with no card: the law, the surveys, and what another file has newer. */
+export const beside = (rows) => rows.filter((row) => !row.figures.length);
+
+/** A figure is news for a week, on the reader's day; at build there is none. */
+export const isNews = (since, today) =>
+  Boolean(since && today) &&
+  since <= today &&
+  Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`) <= 7 * 86400000;
+
+/** A figure as its card, its axis and its readout write it (`view/board.js#UNITS`). */
+export function unitText(value, { kind, digits }, lang) {
+  if (kind === "change") return percentSigned(value, digits, lang);
+  if (kind === "share") return percentShare(value, digits, lang);
+  if (kind === "euro") return euro(value, lang, digits);
+  return t(COPY.newThousands, lang, { n: number(value / 1000, digits, lang) });
+}
+
+/**
+ * A card's value axis: rounded out to whole steps, with each tick in the
+ * figure's own words. A tick takes a decimal only where the step has one, so
+ * the axis of a rate reads «2%» and not «2,00%», and thousands are written out,
+ * because five abbreviations down a gutter are five words to read.
+ */
+export function axisOf({ min, max, unit }, lang, want = 4) {
+  const { values, ...scale } = niceTicks(min, max, want);
+  const digits = values.every(Number.isInteger) ? 0 : 1;
+  return {
+    ...scale,
+    ticks: values.map((value) => ({
+      value,
+      at: tickAt(value, scale),
+      label:
+        unit.kind === "thousands"
+          ? integer(value, lang)
+          : unitText(value, { ...unit, digits }, lang),
+    })),
+  };
 }
 
 /** `items` in runs that share what `by` says, in the order they come. */
@@ -40,7 +118,7 @@ function grouped(items, by) {
 }
 
 /** «Последно обновени» under the days the rows were read on, newest first. */
-export const latestByDay = (rows) => grouped(latestFirst(rows), (row) => row.asOf);
+export const latestByDay = (rows) => grouped(latestFirst(rows), (row) => row.since);
 
 /** Two ISO days in order, an undated one after every dated one. */
 const byDay = (a, b) => (a && b ? (a < b ? -1 : a > b ? 1 : 0) : Boolean(b) - Boolean(a));

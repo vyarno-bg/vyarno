@@ -1,6 +1,6 @@
 /**
- * What was refreshed last and what is due next, as `/kalendar/` lists it and
- * its feed carries it (`view/feed.js`).
+ * What is new and what is due next, as `/kalendar/` shows it and its feed
+ * carries it (`view/feed.js`).
  *
  * One row per payload in the manifest, so a payload added to `payloads.js`
  * reaches the page with its name, its period and the day we read it before
@@ -41,6 +41,7 @@ import {
 } from "../format.js";
 import { RELEASE_SLIP_DAYS, alertAfterDays } from "./freshness.js";
 import { benefitsRules } from "./benefits.js";
+import { figuresOf } from "./board.js";
 import { oneChildBack, toolFigures } from "./nav.js";
 import { headlineMovers, priceList } from "./prices.js";
 import { divisionRateState, fastestRisingDivision } from "./basket.js";
@@ -513,6 +514,8 @@ export function releaseRows(payloads, windows) {
       periodIsDay: Boolean(entry.refPeriodIsDayDate),
       mark: markOf(entry.key, payloads),
       asOf,
+      since: payload?.first_read ?? asOf,
+      figures: figuresOf(entry.key, payloads ?? {}),
       figure: (payload && lead?.figure?.(payloads, tiles)) || null,
       lateAfter: onTimeThrough({ days, lapse, asOf, cadenceDays: entry.cadenceDays }),
       due,

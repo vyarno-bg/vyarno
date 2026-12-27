@@ -20,7 +20,14 @@ import { join } from "node:path";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { DIST, servedText } from "./render-dist.mjs";
 import { buildReleaseRows } from "./release-rows.mjs";
-import { FEED, comingUp, dayWords, releaseIsLate } from "../src/lib/view/calendar.js";
+import {
+  FEED,
+  beside,
+  board,
+  comingUp,
+  dayWords,
+  releaseIsLate,
+} from "../src/lib/view/calendar.js";
 import { atomFeed } from "../src/lib/view/feed.js";
 import { langHref } from "../src/lib/stores.js";
 
@@ -42,9 +49,11 @@ const words = (html) => {
   return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 };
 
-test("each row's figure is on the page its link opens, in both languages", { skip }, async () => {
+test("every figure is on the page its link opens, in both languages", { skip }, async () => {
   const byPage = new Map();
-  for (const row of ROWS.filter((r) => r.figure)) {
+  // The feed quotes a row's figure and the board its cards'.
+  const cards = board(ROWS).map(({ id, href, value }) => ({ key: id, href, figure: { value } }));
+  for (const row of [...ROWS.filter((r) => r.figure), ...cards]) {
     for (const lang of ["bg", "en"]) {
       const path = langHref(row.href.split("#")[0], lang);
       byPage.set(path, [...(byPage.get(path) ?? []), [row, lang]]);
@@ -85,9 +94,15 @@ test("the served page dates every row and leaves the clock to the reader", { ski
     const lines = [...html.matchAll(/<a class="lead[^>]*>([\s\S]*?)<\/a>/g)].map(([, a]) =>
       words(a)
     );
-    for (const row of ROWS) {
+    const cards = html.split('<li class="card').slice(1);
+    for (const { since, id, value, when } of board(ROWS)) {
+      const card = cards.find((c) => c.includes(`data-figure="${id}"`)) ?? "";
+      for (const said of [`>${dayWords(since, lang)}<`, value[lang], `>${when[lang]}<`])
+        assert.ok(card.includes(plain(said)), `${lang}: the card «${id}» does not say «${said}»`);
+    }
+    for (const row of beside(ROWS)) {
       assert.ok(html.includes(row.name[lang]), `${lang}: ${row.key} is not on the served page`);
-      if (row.asOf) assert.ok(html.includes(dayWords(row.asOf, lang, true)), `${lang}: ${row.key}`);
+      if (row.since) assert.ok(html.includes(dayWords(row.since, lang, true)), row.key);
       if (!row.figure) continue;
       const value = plain(row.figure.value[lang]);
       const line = lines.find((p) => p.includes(value));
@@ -133,7 +148,7 @@ test("the built feed parses as Atom, and is the one the page links", { skip }, a
         assert.equal(out.broken, 0, `dist${path} is not well-formed XML`);
         assert.equal(`${out.ns} ${out.root}`, "http://www.w3.org/2005/Atom feed", path);
         assert.deepEqual(out.feedHas, ["id", "title", "updated", "author"], path);
-        assert.equal(out.entries.length, ROWS.filter((r) => r.asOf).length, path);
+        assert.equal(out.entries.length, ROWS.filter((r) => r.since).length, path);
         for (const entry of out.entries) {
           assert.deepEqual(entry.has, ["id", "title", "updated", "link"], `${path}: ${entry.id}`);
         }
@@ -195,7 +210,7 @@ test("a line that dates the figures is one tap from /kalendar/", { skip }, async
                 (all, href) =>
                   all.map(
                     (line) =>
-                      [...line.querySelectorAll(`a[href="${href}"]`)].filter(
+                      [...line.querySelectorAll(`a[href^="${href}"]`)].filter(
                         (a) => a.getClientRects().length
                       ).length
                   ),

@@ -196,7 +196,8 @@ export const COPY = {
   navInflation: { bg: "Инфлация", en: "Inflation" },
   navBefore: { bg: "Преди и сега", en: "Then and now" },
   navEurope: { bg: "Европа", en: "Europe" },
-  navCalendar: { bg: "Календар", en: "Calendar" },
+  navCalendar: { bg: "Нови данни", en: "New figures" },
+  navCalendarShort: { bg: "Нови\nданни", en: "New\nfigures" },
   // Under «Заплата».
   navNet: { bg: "На ръка", en: "Take-home" },
   navMinWage: { bg: "Минимална", en: "Minimum wage" },
@@ -247,8 +248,8 @@ export const COPY = {
     en: "How do Bulgaria's prices and pay compare with Europe?",
   },
   navCalendarAsks: {
-    bg: "Кога излизат новите данни за цените и заплатите?",
-    en: "When does the new data on prices and pay come out?",
+    bg: "Кои са най-новите числа и кога излизат следващите?",
+    en: "What are the newest figures, and when are the next ones out?",
   },
   navNetAsks: {
     bg: "Колко остава на ръка от заплатата ми?",
@@ -451,10 +452,34 @@ export const COPY = {
   },
   // `/kalendar/`. Its days are where a publisher's releases have landed so
   // far, so one line under the two lists says so for all of them.
-  calH1: { bg: "Кога излизат новите данни", en: "When the new figures come out" },
-  calLede: { bg: "Най-скоро: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
+  calH1: { bg: "Нови данни", en: "New figures" },
+  calLede: { bg: "Предстои: {when}, „{names}“.", en: "Next up: {when}, “{names}”." },
   calNextH: { bg: "Какво предстои", en: "Coming up" },
-  calLatestH: { bg: "Последно обновени данни", en: "Last updated" },
+  calLatestH: { bg: "Още данни", en: "Other figures" },
+  // The cards over the two lists, one figure each (`view/board.js`). A title
+  // names the figure and stands alone; what follows the number says the rest.
+  newMark: { bg: "ново", en: "new" },
+  newThousands: { bg: "{n} хил.", en: "{n} thousand" },
+  newPrices: { bg: "Цени на жилищата", en: "Home prices" },
+  newSales: { bg: "Продажби на жилища", en: "Home sales" },
+  newPermits: { bg: "Разрешения за строеж", en: "Building permits" },
+  newPermitsWhat: { bg: "нови жилища с разрешение", en: "new homes permitted" },
+  newGoods: { bg: "Какво поскъпна най-много", en: "What rose most" },
+  newGoodsWhat: { bg: "{name}, за година", en: "{name}, over a year" },
+  newEurope: { bg: "Инфлация в ЕС", en: "Inflation in the EU" },
+  newEuropeWhat: { bg: "средно за година", en: "on average, over a year" },
+  newCities: { bg: "Цени на жилищата по градове", en: "Home prices by city" },
+  newMortgage: { bg: "Лихва по жилищни кредити", en: "Home loan rate" },
+  newConsumer: { bg: "Лихва по потребителски кредити", en: "Consumer loan rate" },
+  newLoanWhat: { bg: "средно по новите кредити", en: "average on new loans" },
+  newJobless: { bg: "Безработица", en: "Unemployment" },
+  newPay: { bg: "Средна заплата", en: "Average pay" },
+  newPayWhat: { bg: "бруто на месец, за страната", en: "gross a month, whole country" },
+  newRegions: { bg: "Заплати по области", en: "Pay by district" },
+  newAria: {
+    bg: "{name}, от {from} до {to}. Последно: {value}.",
+    en: "{name}, {from} to {to}. Latest: {value}.",
+  },
   calFor: { bg: "за {p}", en: "for {p}" },
   calNear: { bg: "чакаме ги тези дни", en: "expected about now" },
   calLate: { bg: "закъсняват", en: "running late" },
@@ -483,10 +508,10 @@ export const COPY = {
   },
   calHowH: { bg: "Откъде знаем дните", en: "How we know the days" },
   calHowBody: {
-    bg: "Гледаме в кои дни са излизали данните досега. Новите може да излязат и по-рано, и по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата над обновените данни е денят, в който сме ги изтеглили, а може да са излезли и по-рано.",
-    en: "We go by the days each figure has come out on in the past. It may come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date above each group of updated figures is the day we collected them. They may have come out before that.",
+    bg: "Гледаме в кои дни са излизали данните досега. Новите може да излязат и по-рано, и по-късно. Ако се забавят повече от седмица, до тях пише „закъсняват“. Датата при всяко число е денят, в който се появи тук, а може да е излязло и по-рано. „Ново“ пише до него една седмица.",
+    en: "We go by the days each figure has come out on in the past. It may come out earlier or later. If it is more than a week overdue, it is marked “running late”. The date by each figure is the day it first appeared here. It may have come out before that. It is marked “new” for a week.",
   },
-  // «Последно обновени» as Atom (`scripts/gen-feed.mjs`). The title is also
+  // The newest figures as Atom (`scripts/gen-feed.mjs`). The title is also
   // every entry's `<link rel="alternate">` title, which a feed client shows.
   // The link names the app a reader would need: a feed alone means nothing to
   // somebody who has never followed one.
@@ -496,11 +521,11 @@ export const COPY = {
   },
   calFeedTitle: { bg: "Вярно · новите данни", en: "Vyarno · new figures" },
   calFeedSubtitle: {
-    bg: "Новите официални данни във Вярно, с деня, в който сме ги изтеглили.",
-    en: "Each new release of the official figures Vyarno shows, with the day we fetched it.",
+    bg: "Новите официални данни във Вярно, с деня, в който се появиха тук.",
+    en: "Each new release of the official figures Vyarno shows, with the day it appeared here.",
   },
   // No full stop: a Bulgarian date already ends in «г.».
-  calFeedRead: { bg: "Изтеглено на {date}", en: "Fetched on {date}" },
+  calFeedRead: { bg: "Във Вярно от {date}", en: "On Vyarno since {date}" },
   // What each row's figure counts, where no tile already says it.
   calFigYear: { bg: "за година", en: "over a year" },
   // The part of a release its figure is about, before the figure in a feed's
@@ -563,7 +588,7 @@ export const COPY = {
   taglineLegal: { bg: "правна информация", en: "legal information" },
   taglineSupport: { bg: "подкрепа", en: "support" },
   taglineAll: { bg: "всичко на едно място", en: "everything in one place" },
-  taglineCalendar: { bg: "кога излизат данните", en: "release calendar" },
+  taglineCalendar: { bg: "най-новите числа", en: "the newest figures" },
   taglineVisits: { bg: "посетители", en: "visitors" },
 
   // `/posetiteli/` and the footer's line (`view/visits.js` picks which). The

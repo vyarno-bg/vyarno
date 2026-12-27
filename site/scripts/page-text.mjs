@@ -13,6 +13,7 @@ import { build } from "vite";
 import { render } from "svelte/server";
 import { CITY_LOADS, CITY_SOURCE, PRERENDERED, dropOtherLanguages } from "./prerender.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
+import { newestOf } from "../src/lib/view/calendar.js";
 import { atomFeed } from "../src/lib/view/feed.js";
 import { marketAverageDeal, newestHousing } from "../src/lib/view/market.js";
 import { releaseRows } from "../src/lib/view/releases.js";
@@ -27,6 +28,7 @@ const CALCULATOR = "virtual:typed-calculator";
 /** What `vite.config.js` fills from the committed files, open to a test's own. */
 const OPEN = {
   "virtual:release-rows": "export let rows = []; export const setRows = (x) => (rows = x);",
+  "virtual:newest": "export let newest = []; export const setNewest = (x) => (newest = x);",
   "virtual:loan-example": "export let home = null; export const setHome = (x) => (home = x);",
   // The calculator puts a reader's figures back in an effect, which no server
   // render runs, so the test is handed each one as it is made.
@@ -45,6 +47,7 @@ async function compile() {
   OPEN[ENTRY] = [
     ...PAGES.map(({ name, source }) => `export { default as ${name} } from "/${source}";`),
     'export { setRows } from "virtual:release-rows";',
+    'export { setNewest } from "virtual:newest";',
     'export { setHome } from "virtual:loan-example";',
     `export { setTyping } from "${CALCULATOR}";`,
     'export * as stores from "/src/lib/stores.js";',
@@ -153,7 +156,9 @@ function storage() {
 export async function pageText({ name, payloads, lang, day = null, props = {}, typed = null }) {
   compiled ??= compile();
   const { stores, ...pages } = await compiled;
-  pages.setRows(payloads.hicpHeadline ? releaseRows(payloads, windows) : []);
+  const rows = payloads.hicpHeadline ? releaseRows(payloads, windows) : [];
+  pages.setRows(rows);
+  pages.setNewest(newestOf(rows));
   const { avg, period } = marketAverageDeal(
     newestHousing(payloads.houseMarket ?? null, payloads.nsiHousing ?? null)
   );

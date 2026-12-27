@@ -1,16 +1,18 @@
 <script>
   /**
-   * `/kalendar/`: when the next of each figure is out, and what came in last.
+   * `/kalendar/`: the newest figures, drawn, and when the next of each is out.
    *
    * Every row is worked out at build time from the committed payloads and the
    * windows `release_calendar.py` watches (`view/releases.js`), and reaches
    * this component as `virtual:release-rows`, so the page fetches nothing and
    * its prerendered copy is already the whole page. The reader's tab adds only
-   * what is a question for their clock: which entry is expected now and which
-   * is late. A verdict baked into the build goes stale before the next.
+   * what is a question for their clock: which figure is still news, which entry
+   * is expected now and which is late. A verdict baked into the build would go
+   * stale before the next one.
    */
   import { onMount } from "svelte";
   import { rows } from "virtual:release-rows";
+  import FigureCard from "./lib/FigureCard.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -20,6 +22,8 @@
   import {
     FEED,
     aheadByMonth,
+    beside,
+    board,
     comingUp,
     dayWords,
     daysWords,
@@ -45,7 +49,8 @@
 
   const ahead = comingUp(rows);
   const months = aheadByMonth(ahead);
-  const latest = latestByDay(rows);
+  const cards = board(rows);
+  const latest = latestByDay(beside(rows));
   const calendars = officialCalendars(rows);
   const first = $derived(soonest(ahead, today));
 
@@ -63,15 +68,21 @@
   {#if first}
     <p class="lede">
       {#each LANGS as l (l)}
-        <span class="l-{l}">
+        <a class="l-{l}" href="#cal-next">
           {t(COPY.calLede, l, {
             when: daysWords(first.days.slice(0, 1), l),
             names: quoted(first.names, l),
           })}
-        </span>
+        </a>
       {/each}
     </p>
   {/if}
+
+  <ol class="board">
+    {#each cards as card, i (card.id)}
+      <FigureCard {card} {today} lead={i === 0} />
+    {/each}
+  </ol>
 
   <div class="pair">
     <section aria-labelledby="cal-next">
@@ -193,8 +204,58 @@
 <SiteFooter page="calendar" />
 
 <style>
+  /* A link in the lede, because a reader who came for what is next has it one
+     tap away and not under twelve cards. */
+  .lede a {
+    color: inherit;
+    text-decoration-color: var(--control-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  /* The newest figure stands two cards wide and two high, and the rest fill
+     the rows round it. The last widens to close a row it would leave open:
+     with the first counting for four, that is every count not a multiple of
+     three. */
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .board > :global(.lead) {
+    grid-area: span 2 / span 2;
+  }
+  .board > :global(li:last-child:nth-child(3n + 1)) {
+    grid-column: 1 / -1;
+  }
+  .board > :global(li:last-child:nth-child(3n + 2)) {
+    grid-column: span 2;
+  }
+  @media (max-width: 1023px) {
+    .board {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .board > :global(li:last-child:nth-child(n)) {
+      grid-column: auto;
+    }
+    .board > :global(li:last-child:nth-child(even)) {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 640px) {
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .board > :global(li:nth-child(n)) {
+      grid-area: auto;
+    }
+  }
   section {
-    margin-top: 24px;
+    margin-top: 32px;
   }
   /* A link to #cal-next lands here, clear of the stuck masthead. */
   h2 {

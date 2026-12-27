@@ -35,7 +35,7 @@ const row = (over = {}) => ({
   href: "/",
   period: "2026-11",
   periodIsDay: false,
-  asOf: "2026-12-20",
+  since: "2026-12-20",
   figure: { value: { bg: "6,0%", en: "6.0%" }, what: { bg: "за година", en: "over a year" } },
   ...over,
 });
@@ -51,21 +51,21 @@ test("every date in the feed is a payload's, so a later build writes the same fi
   } finally {
     Date.now = realNow;
   }
-  const dated = ROWS.filter((r) => r.asOf);
+  const dated = ROWS.filter((r) => r.since);
   for (const [i, lang] of LANGS.entries()) {
     const [feedUpdated, ...entryUpdated] = all(before[i], "updated");
     assert.equal(
       feedUpdated,
       `${dated
-        .map((r) => r.asOf)
+        .map((r) => r.since)
         .sort()
         .at(-1)}T00:00:00Z`,
       lang
     );
     assert.deepEqual(
       entryUpdated.map((stamp) => stamp.slice(0, 10)).sort(),
-      dated.map((r) => r.asOf).sort(),
-      `${lang}: an entry is dated by something other than the day its payload was read`
+      dated.map((r) => r.since).sort(),
+      `${lang}: an entry is dated by something other than the day its figures were new here`
     );
   }
 });
@@ -74,13 +74,13 @@ test("one entry per dated payload, each under an id that only a new period chang
   for (const lang of LANGS) {
     const xml = atomFeed(ROWS, lang);
     const ids = entries(xml).map((entry) => all(entry, "id")[0]);
-    assert.equal(ids.length, ROWS.filter((r) => r.asOf).length, lang);
+    assert.equal(ids.length, ROWS.filter((r) => r.since).length, lang);
     assert.equal(new Set(ids).size, ids.length, `${lang}: two entries share an id`);
   }
   const id = (r) => all(entries(atomFeed([r], "bg"))[0], "id")[0];
   const first = id(row());
   assert.equal(
-    id(row({ asOf: "2026-12-28", figure: null, mark: COPY.srcFlash })),
+    id(row({ since: "2026-12-28", figure: null, mark: COPY.srcFlash })),
     first,
     "refetching the same month changed its id, so a feed client shows it as a second release"
   );
@@ -140,11 +140,11 @@ test("a figure for another period than the entry's names it, in the title and th
   const want = {
     bg: [
       "Инфлация, ноември 2026\u00a0г.: 63,2% (2025 г.)",
-      "63,2% цените у нас, ако в ЕС средно са 100%, 2025 г. Изтеглено",
+      "63,2% цените у нас, ако в ЕС средно са 100%, 2025 г. Във Вярно от",
     ],
     en: [
       "Inflation, November 2026: 63.2% (2025)",
-      "63.2% prices here, if the EU average is 100%, 2025. Fetched",
+      "63.2% prices here, if the EU average is 100%, 2025. On Vyarno since",
     ],
   };
   for (const lang of LANGS) {
@@ -179,5 +179,5 @@ test("it carries the publishers' attribution whole, beside the code's licence", 
 });
 
 test("a checkout with no dated payload is an error, never an undated feed", () => {
-  assert.throws(() => atomFeed([row({ asOf: null })], "bg"), /as_of/);
+  assert.throws(() => atomFeed([row({ since: null })], "bg"), /date the feed/);
 });
