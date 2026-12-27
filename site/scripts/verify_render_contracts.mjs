@@ -20,8 +20,9 @@ import {
   contractReceipt,
   contractRules,
   EXAMPLE_AMOUNT,
+  keptGross,
 } from "../src/lib/view/contracts.js";
-import { dateLong, euro, euroSpan, moneyExact, number } from "../src/lib/format.js";
+import { amountText, dateLong, euro, euroSpan, moneyExact, number } from "../src/lib/format.js";
 
 const rules = needsBuild ? null : await shipped("payroll_tax_rules");
 const payroll = needsBuild ? null : await shipped("payroll");
@@ -221,6 +222,55 @@ test("the other language opens on the amount typed in this one", { skip }, async
     assert.deepEqual(await cards(page), expected(1800, "en", undefined, "cost"));
   }, ROUTE.bg);
 });
+
+test(
+  "a pay kept on this device is in the box, as the gross it is asked for",
+  { skip },
+  async () => {
+    const day = sofiaDay(Date.now());
+    const opens = (record, look) =>
+      withApp(look, ROUTE.bg, {}, (page) =>
+        page.addInitScript((kept) => {
+          if (!localStorage.getItem("vyarno_inputs")) {
+            localStorage.setItem("vyarno_inputs", JSON.stringify(kept));
+          }
+        }, record)
+      );
+    const net = {
+      v: 1,
+      only: "pay",
+      payBasis: "net",
+      earnersDirty: true,
+      earners: [
+        { amount: 1200, raiseText: "" },
+        { amount: 900, raiseText: "" },
+      ],
+    };
+    await opens(net, async (page) => {
+      const own = keptGross({ basis: "net", amounts: [1200, 900] }, payroll, day);
+      assert.equal(await page.inputValue("#ctrCost"), amountText(own, "bg"));
+      assert.deepEqual(await cards(page), expected(own, "bg"));
+      assert.ok(flat(await page.innerText(".box")).includes(say(COPY.keptOne, "bg")));
+
+      // Tried out here and written nowhere.
+      await page.fill("#ctrCost", "3000");
+      assert.ok(!flat(await page.innerText(".box")).includes(say(COPY.keptOne, "bg")));
+      const still = await page.evaluate(() => JSON.parse(localStorage.getItem("vyarno_inputs")));
+      assert.deepEqual([still.payBasis, still.earners.map((e) => e.amount)], ["net", [1200, 900]]);
+    });
+    // Deleted on another page of the site, it leaves this one too.
+    await opens(net, async (page) => {
+      assert.notEqual(await page.inputValue("#ctrCost"), "");
+      await page.evaluate(() => {
+        localStorage.removeItem("vyarno_inputs");
+        dispatchEvent(new StorageEvent("storage", { key: "vyarno_inputs" }));
+      });
+      await page.waitForTimeout(100);
+      assert.equal(await page.inputValue("#ctrCost"), "");
+      assert.match(await page.innerText(".lead"), /Пример/, "a deleted pay is still answered");
+    });
+  }
+);
 
 test(
   "the three figures share the first screen, side by side on a desk, and no width scrolls",

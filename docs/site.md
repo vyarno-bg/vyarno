@@ -1118,7 +1118,8 @@ the calculator's only while remember is off, deleted by the page that reads it.
 The calculator writes everything typed into `vyarno_inputs`; a page that asks
 only for a pay reads and writes only that (`keptPay`, `keepPay`), `/credit/` and
 `/sdelka/`, which ask one figure for the household, read the kept pays added up
-and on hand and write nothing (`KeptIncome.svelte`), and `whenInputsChange`
+and on hand and write nothing (`KeptIncome.svelte`), `/honorar/` reads the
+first as a gross and writes nothing, and `whenInputsChange`
 tells a page alive in another tab, or behind the Back button, that the record
 has changed or gone. `verify_legal.mjs` reads those names, and which storage
 each is in, out of this file and fails when the privacy notice does not name one

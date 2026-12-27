@@ -13,7 +13,7 @@
 import { bgLabourCost, payrollParams } from "../mirror.js";
 import { civil, civilFloor, employed, grossFromCost, selfEmployed } from "../contracts.js";
 import { toCent } from "../taxback.js";
-import { payrollNotice, payrollShown } from "./payroll.js";
+import { convertPay, payrollNotice, payrollShown } from "./payroll.js";
 
 /** The page opens on a round sum, which states no claim about what work pays. */
 export const EXAMPLE_AMOUNT = 1500;
@@ -99,6 +99,22 @@ export function contractAnswers(amount, law, basis = "cost") {
         : { owed: own.low.contributions },
     selfWithSickness: ends((c) => selfEmployed(c, fee, params, { sickness: true })),
   };
+}
+
+/**
+ * The kept pay as a gross, which is the side this page asks for: the reader's
+ * own and not a household's, since a contract is one person's.
+ *
+ * @param {{basis:"net"|"gross", amounts:Array<number|null>}|null} kept  `stores.js#keptPay`
+ * @param {object|null} payroll
+ * @param {string} today
+ * @returns {number|null}
+ */
+export function keptGross(kept, payroll, today) {
+  if (!kept) return null;
+  const [first] = kept.amounts;
+  if (kept.basis === "gross") return first;
+  return convertPay({ basis: "net", amounts: [first] }, payrollShown(payroll, today))[0];
 }
 
 /**

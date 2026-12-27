@@ -10,7 +10,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contractAnswers, contractReceipt, contractRules } from "../src/lib/view/contracts.js";
+import {
+  contractAnswers,
+  contractReceipt,
+  contractRules,
+  keptGross,
+} from "../src/lib/view/contracts.js";
 import { bgLabourCost } from "../src/lib/mirror.js";
 import { SHOWN_AHEAD_DAYS } from "../src/lib/view/payroll.js";
 import { published } from "./published-payload.mjs";
@@ -97,6 +102,16 @@ test("a gross under a line is told the line in gross, and past it is answered", 
   assert.ok(civil.from > law.minWage);
   assert.ok(contractAnswers(civil.from, law, "gross").civil.low.insuredOn >= law.minWage);
   assert.ok(contractAnswers(civil.from - 1, law, "gross").civil.from);
+});
+
+test("a kept pay arrives as the first person's gross", () => {
+  const today = RULES.next?.effective_from ?? "";
+  const { params } = on(today);
+  assert.equal(keptGross({ basis: "gross", amounts: [1500, 900] }, PAYROLL, today), 1500);
+  const gross = keptGross({ basis: "net", amounts: [1200, 900] }, PAYROLL, today);
+  assert.ok(Math.abs(bgLabourCost(gross, params, 0).net - 1200) < 0.01, `${gross}`);
+  assert.equal(keptGross(null, PAYROLL, today), null);
+  assert.equal(keptGross({ basis: "net", amounts: [1200] }, null, today), null);
 });
 
 test("an amount under a line the act draws is answered with the line", () => {
