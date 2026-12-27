@@ -291,7 +291,7 @@ export const PAYLOADS = Object.freeze(
       // dwelling transaction expressed in years of pay is Eurostat's figure over
       // НСИ's, joined in the browser because neither published file may carry
       // the other's number. `/salary/` prints every row.
-      pages: ["home", "market", "salary", "oldmoney"],
+      pages: ["home", "market", "salary", "oldmoney", "directory", "menu"],
       // The same НСИ quarterly release as `regionSalary` — one publisher, two
       // cuts of the same labour statistic, so they go stale together.
       cadenceDays: 92,

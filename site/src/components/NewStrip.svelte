@@ -31,7 +31,9 @@
      outranks a single class. */
   .fresh {
     display: grid;
-    grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto;
+    /* Each figure as wide as its own words: one says its data is preliminary
+       and the two beside it do not. */
+    grid-template-columns: max-content repeat(3, auto) max-content;
     gap: 8px 22px;
     align-items: center;
     margin-bottom: 8px;

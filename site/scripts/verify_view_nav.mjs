@@ -20,7 +20,12 @@ import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { COPY } from "../src/lib/content.js";
 import { buyerCosts } from "../src/lib/mirror.js";
 import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
-import { EXAMPLE_PAY, sickPanel } from "../src/lib/view/benefits.js";
+import {
+  EXAMPLE_PAY,
+  maternityPanel,
+  sickPanel,
+  unemploymentPanel,
+} from "../src/lib/view/benefits.js";
 import { marketFirstScreen } from "../src/lib/view/market.js";
 import { printedM2, squaresPage } from "../src/lib/view/squares.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
@@ -154,6 +159,15 @@ const TAX_RULES = {
   },
 };
 
+const SECTOR_SALARY = {
+  as_of: "2026-12-20",
+  ref_period: "2026-Q3",
+  is_preliminary: true,
+  sectors: [
+    { en_name: "Construction", value_eur: 999, series_by_period: { "2026-Q3": 999 } },
+    { en_name: "Total", value_eur: 1438, series_by_period: { "2025-Q3": 1303, "2026-Q3": 1438 } },
+  ],
+};
 const ALL = {
   hicpHeadline: HEADLINE,
   payroll: PAYROLL,
@@ -163,6 +177,7 @@ const ALL = {
   cityPrice: CITY_PRICE,
   mortgage: MORTGAGE,
   euCompare: EU_COMPARE,
+  sectorSalary: SECTOR_SALARY,
 };
 const TODAY = "2026-12-21";
 
@@ -336,6 +351,20 @@ test("the benefits tile is the sick note its page opens on, with its day while i
   assert.match(ahead.what.bg, /от 1\sянуари 2027\sг\./, "a law that has not started, with no day");
   assert.equal(after.what.en, now.what.en, "a day that has come is still said");
   assert.equal(now.what.en, "for 5 working days off sick on €1,000 take-home pay");
+
+  // The page's other two cases, at the same pay and dated the same way.
+  const asked = { ...data, today: "2026-12-31", pay: EXAMPLE_PAY };
+  const { maternity, jobless } = toolFigures(data, "2026-12-31");
+  assert.equal(maternity.value.en, `about ${euro(maternityPanel(asked).benefit, "en")}`);
+  const out = unemploymentPanel({ ...asked, ownWill: false, repeat: false, band: null });
+  assert.equal(jobless.value.en, `about ${euro(out.benefit, "en")}`);
+  for (const tile of [maternity, jobless]) assert.match(tile.what.bg, /от 1\sянуари 2027\sг\./);
+});
+
+test("the average-pay tile is НСИ's own cell, dated and marked as they mark it", () => {
+  const { value, source } = toolFigures(ALL, TODAY).averages;
+  assert.equal(value.bg, `1438${NBSP}€`);
+  assert.equal(source.en, "NSI, July–September 2026 (preliminary)");
 });
 
 test("the children's tile is one child's tax for the year its page answers with", () => {
@@ -387,13 +416,14 @@ test("a missing payload gives no figure, and takes no other tile with it", () =>
   // other payload is one tile's.
   const quotedBy = {
     hicpHeadline: ["inflation", "prices", "oldmoney"],
-    payroll: ["salary", "benefits"],
-    benefits: ["benefits"],
+    payroll: ["salary", "benefits", "maternity", "jobless"],
+    benefits: ["benefits", "maternity", "jobless"],
     taxRules: ["taxback"],
     nsiHousing: ["market"],
     cityPrice: ["cities", "squares"],
     mortgage: ["credit"],
     euCompare: ["europe"],
+    sectorSalary: ["averages"],
   };
   assert.deepEqual(Object.keys(quotedBy).sort(), Object.keys(ALL).sort());
   for (const key of Object.keys(ALL)) {
@@ -440,7 +470,7 @@ test("with no reader's day, only a payload with no date is refused", () => {
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: "2020-01-01" }])
   );
   old.benefits = BENEFITS;
-  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 12);
+  assert.equal(Object.values(toolFigures(old, "")).filter(Boolean).length, 15);
   const undated = Object.fromEntries(
     Object.entries(ALL).map(([k, p]) => [k, { ...p, as_of: undefined }])
   );

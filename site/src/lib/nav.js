@@ -132,6 +132,7 @@ export const TOOLS = Object.freeze(
       icon: "people",
       label: COPY.navAverage,
       asks: COPY.navAverageAsks,
+      figure: "averages",
       next: ["europe", "raise"],
     },
     {
@@ -150,6 +151,7 @@ export const TOOLS = Object.freeze(
       icon: "briefcase",
       label: COPY.navJobless,
       asks: COPY.navJoblessAsks,
+      figure: "jobless",
     },
     {
       id: "benefits",
@@ -168,6 +170,7 @@ export const TOOLS = Object.freeze(
       icon: "pram",
       label: COPY.navMaternity,
       asks: COPY.navMaternityAsks,
+      figure: "maternity",
     },
     {
       id: "taxback",

@@ -40,7 +40,15 @@ import {
 import { payloadStatus } from "./freshness.js";
 import { marketHeadlinePrice } from "./market.js";
 import { creditRates } from "./credit.js";
-import { EXAMPLE_DAYS, EXAMPLE_PAY, caseDay, sickPanel } from "./benefits.js";
+import {
+  EXAMPLE_DAYS,
+  EXAMPLE_PAY,
+  caseDay,
+  maternityPanel,
+  sickPanel,
+  unemploymentPanel,
+} from "./benefits.js";
+import { nationalQuarter } from "./country.js";
 import { payrollNotice, payrollShown } from "./payroll.js";
 import { moneyAfter } from "./prices.js";
 import { minimumWageNet } from "./salary.js";
@@ -162,22 +170,61 @@ function salaryFigure(payroll, today) {
   };
 }
 
-/** The sick note `/obezshteteniya/` opens on, worked under the law shown that day. */
-function benefitsFigure(benefits, payroll, today) {
-  const asked = { benefits, payroll, today, pay: EXAMPLE_PAY, daysOff: EXAMPLE_DAYS };
-  const sick = benefits && payroll ? sickPanel(asked) : null;
-  if (!sick) return null;
-  const { ahead } = caseDay(asked);
+/** НСИ's average gross pay: the first row of the table `/salary/#averages` opens on. */
+function averageFigure(sectorSalary) {
+  const { value, refPeriod, isPreliminary } = nationalQuarter(sectorSalary);
+  if (!(value > 0) || !refPeriod) return null;
   return {
-    value: both((lang) => euro(sick.total, lang, 2)),
-    what: both((lang) =>
-      t(ahead ? COPY.navFigBenefitsFrom : COPY.navFigBenefits, lang, {
-        n: EXAMPLE_DAYS,
-        pay: euro(EXAMPLE_PAY.amounts[0], lang),
-        from: dateLong(ahead?.from, lang),
-      })
+    value: both((lang) => euro(value, lang)),
+    what: COPY.navFigAverage,
+    source: source(
+      COPY.navWhoNsi,
+      (lang) => periodMonths(refPeriod, lang) + (isPreliminary ? COPY.srcPrelim[lang] : "")
     ),
-    source: COPY.navFigBenefitsSource,
+  };
+}
+
+/**
+ * The three cases `/obezshteteniya/` opens on, at the pay of its example, each
+ * worked under the law shown that day.
+ */
+function benefitFigures(benefits, payroll, today) {
+  const asked = { benefits, payroll, today, pay: EXAMPLE_PAY };
+  const { ahead } = caseDay(asked);
+  const figure = (panel, written, [now, from], cite) =>
+    panel && {
+      value: both((lang) => written(panel, lang)),
+      what: both((lang) =>
+        t(ahead ? from : now, lang, {
+          n: EXAMPLE_DAYS,
+          pay: euro(EXAMPLE_PAY.amounts[0], lang),
+          from: dateLong(ahead?.from, lang),
+        })
+      ),
+      source: cite,
+    };
+  // An average month, so in whole euro and «около», as the page prints it.
+  const month = ({ benefit }, lang) => `${COPY.benAbout[lang]} ${euro(benefit, lang)}`;
+  const law = benefits && payroll;
+  return {
+    benefits: figure(
+      law ? sickPanel({ ...asked, daysOff: EXAMPLE_DAYS }) : null,
+      ({ total }, lang) => euro(total, lang, 2),
+      [COPY.navFigBenefits, COPY.navFigBenefitsFrom],
+      COPY.navFigBenefitsSource
+    ),
+    maternity: figure(
+      law ? maternityPanel(asked) : null,
+      month,
+      [COPY.navFigMaternity, COPY.navFigMaternityFrom],
+      COPY.navFigMaternitySource
+    ),
+    jobless: figure(
+      law ? unemploymentPanel({ ...asked, ownWill: false, repeat: false, band: null }) : null,
+      month,
+      [COPY.navFigJobless, COPY.navFigJoblessFrom],
+      COPY.navFigJoblessSource
+    ),
   };
 }
 
@@ -316,7 +363,8 @@ export function toolFigures(payloads, today = "") {
     prices: pricesFigure(read("hicpHeadline")),
     oldmoney: oldMoneyFigure(read("hicpHeadline")),
     salary: salaryFigure(read("payroll"), today),
-    benefits: benefitsFigure(read("benefits"), read("payroll"), today),
+    averages: averageFigure(read("sectorSalary")),
+    ...benefitFigures(read("benefits"), read("payroll"), today),
     taxback: taxbackFigure(read("taxRules"), today),
     market: marketFigure(read("nsiHousing"), payloads?.houseMarket),
     cities: citiesFigure(read("cityPrice")),
