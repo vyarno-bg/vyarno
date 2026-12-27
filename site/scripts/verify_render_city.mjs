@@ -44,7 +44,7 @@ test("a city page mounts, and its chart, sums and tables draw", { skip }, async 
   }, "/market/varna/");
 });
 
-test("the size slider moves every sum of the home, and no address", { skip }, async () => {
+test("the size moves every sum of the home, and no address", { skip }, async () => {
   // One figure left on the size the page opened at is the failure: it sits
   // among sums for another home and reads as one of them.
   const payloads = Object.fromEntries(
@@ -54,18 +54,18 @@ test("the size slider moves every sum of the home, and no address", { skip }, as
     await page.waitForFunction(LIVE);
     const read = () =>
       page.evaluate(() => ({
-        size: document.querySelector("#home output").textContent.trim(),
+        size: document.querySelector("#home-size").value,
         sums: [...document.querySelectorAll("#home .sum .v")].map((el) => el.textContent.trim()),
         said: document.querySelector("#compare .said").textContent,
       }));
     const usual = await read();
-    assert.match(usual.size, /^70\s/, "the page does not open on the home every page prices");
+    assert.equal(usual.size, "70", "the page does not open on the home every page prices");
     // The keyboard's way, which the thumb's and the pointer's both end in.
     await page.locator("#home-m2").focus();
     for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
     const moved = await read();
     const city = cityPage(payloads, "varna", sofiaDay(Date.now()), 90);
-    assert.match(moved.size, /^90\s/, "four steps right of 70 is not 90");
+    assert.equal(moved.size, "90", "four steps right of 70 is not 90");
     assert.deepEqual(moved.sums, [
       euro(city.price.homePrice, "bg"),
       euro(city.loan.downPayment, "bg"),
@@ -77,6 +77,19 @@ test("the size slider moves every sum of the home, and no address", { skip }, as
       moved.said.includes(euro(sofia.price.homePrice, "bg")),
       `the comparison still prices another home: «${moved.said.trim()}»`
     );
+    // A listing's own size, which no step of the slider stops at.
+    await page.locator("#home-size").fill("83");
+    const listing = cityPage(payloads, "varna", sofiaDay(Date.now()), 83);
+    assert.equal((await read()).sums[0], euro(listing.price.homePrice, "bg"));
+    await page.locator("#home-size").fill("8");
+    await page.locator("#home-size").blur();
+    assert.match(await page.locator("#home-size-note").innerText(), /от 10 до 500/);
+    assert.equal((await read()).sums[0], euro(listing.price.homePrice, "bg"), "8 кв. м was priced");
+    // The two pages that take it from here, with nothing of the reader's on them.
+    const ways = await page
+      .locator("#home .sums a")
+      .evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+    assert.deepEqual(ways, ["/sdelka/", "/credit/"]);
     assert.equal(new URL(page.url()).search + new URL(page.url()).hash, "", "the size is shared");
     assert.deepEqual(errors, []);
   }, "/market/varna/");

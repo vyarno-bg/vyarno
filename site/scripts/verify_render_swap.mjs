@@ -126,7 +126,7 @@ test("a control moved before the figures came answers for where it was put", { s
     (page) => page.locator("#home-m2").fill("120"),
     async (page) => {
       assert.equal(await page.locator("#home-m2").inputValue(), "120");
-      assert.match(await page.locator('output[for="home-m2"]').innerText(), /^120/);
+      assert.equal(await page.locator("#home-size").inputValue(), "120");
       assert.equal(await page.evaluate(() => document.activeElement.id), "home-m2");
     }
   );

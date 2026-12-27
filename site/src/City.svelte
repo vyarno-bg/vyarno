@@ -20,6 +20,7 @@
   import SiteHeader from "./lib/SiteHeader.svelte";
   import SeriesChart from "./lib/SeriesChart.svelte";
   import DataLate from "./components/DataLate.svelte";
+  import FieldNote from "./components/FieldNote.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
   import CityMove from "./lib/CityMove.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
@@ -29,6 +30,7 @@
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     HOME_SIZES,
+    TYPED_SIZES,
     cityCompare,
     cityGap,
     cityHead,
@@ -37,6 +39,7 @@
     cityQuarters,
     cityRoster,
     compareDefault,
+    homeSize,
   } from "./lib/view/city.js";
   import { bankInText, bankOf } from "./lib/view/lending.js";
   import {
@@ -49,6 +52,7 @@
     integer,
     number,
     ordinalDay,
+    parseAmount,
     percentShare,
     percentSigned,
     periodMonths,
@@ -74,8 +78,12 @@
     today = sofiaDay(Date.now());
   });
 
-  /** The home every sum on the page is for; the slider's, in m². */
+  /** The home every sum on the page is for, in m². */
   let m2 = $state(HOME.m2Default);
+  /** What stands in its box while that is being typed; else the size itself. */
+  let sizeText = $state(null);
+  // Said once the box is left: the «8» of 83 is a size half typed.
+  let sizeUnread = $state(false);
 
   const page = $derived(cityPage(data, code, today, m2));
   const roster = $derived(cityRoster(data.cityPrice ?? null));
@@ -254,11 +262,24 @@
 <!-- One figure of the home the slider stands at: what it is, the sum, and the
      few words without which the sum is a riddle. `next` is the sum a dated
      rule makes of it, beside today's until its day. -->
-{#snippet sum(label, value, says, next = null)}
+<!-- `way` is a page of ours that works the line out: its address, and the words
+     that lead there with the rest of their sentence, or none for the label. -->
+{#snippet sum(label, value, says, next = null, way = null)}
   <div class="sum">
-    <dt>{tight(label)}</dt>
+    <dt>
+      {#if way && !way.words}
+        <a class="act" href={href(way.path)}>{tight(label)}</a>
+      {:else}
+        {tight(label)}
+      {/if}
+    </dt>
     <dd class="v">{value}</dd>
-    {#if says}<dd class="says">{tight(says)}</dd>{/if}
+    {#if says}
+      <dd class="says">
+        {tight(says)}
+        {#if way?.words}<a class="act" href={href(way.path)}>{way.words}</a> {way.rest}{/if}
+      </dd>
+    {/if}
     {#if next}
       <dd class="next"><span>{tight(next.says)}</span> <b>{next.value}</b></dd>
     {/if}
@@ -425,10 +446,36 @@
 
       <div class="show m-card tool" id="home">
         <div class="size">
-          <label for="home-m2">
-            {t({ bg: "Жилище от", en: "A home of" }, $lang)}
-            <output for="home-m2">{size(m2)}</output>
-          </label>
+          <div class="field">
+            <label for="home-size">{t({ bg: "Жилище от", en: "A home of" }, $lang)}</label>
+            <span class="unit long" data-u={t({ bg: "кв.\u00a0м", en: "m²" }, $lang)}>
+              <input
+                id="home-size"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value={sizeText ?? m2}
+                oninput={(e) => {
+                  sizeText = e.currentTarget.value;
+                  sizeUnread = false;
+                  m2 = homeSize(parseAmount(sizeText)) ?? m2;
+                }}
+                onblur={() => {
+                  sizeUnread = sizeText !== null && homeSize(parseAmount(sizeText)) === null;
+                  if (!sizeUnread) sizeText = null;
+                }}
+                aria-invalid={sizeUnread ? "true" : undefined}
+                aria-describedby={sizeUnread ? "home-size-note" : undefined}
+              />
+            </span>
+          </div>
+          <FieldNote
+            id="home-size-note"
+            copy={sizeUnread
+              ? { bg: "Напиши число от {min} до {max}.", en: "Type a number from {min} to {max}." }
+              : null}
+            args={TYPED_SIZES}
+          />
           <input
             id="home-m2"
             type="range"
@@ -439,7 +486,11 @@
             aria-label={t(COPY.cityM2Name, $lang)}
             aria-valuetext={size(m2)}
             style="--f:{((m2 - HOME_SIZES.min) / (HOME_SIZES.max - HOME_SIZES.min)) * 100}%"
-            oninput={(e) => (m2 = Number(e.currentTarget.value))}
+            oninput={(e) => {
+              m2 = Number(e.currentTarget.value);
+              sizeText = null;
+              sizeUnread = false;
+            }}
           />
           <p class="ends" aria-hidden="true">
             <span>{size(HOME_SIZES.min)}</span><span>{size(HOME_SIZES.max)}</span>
@@ -467,8 +518,8 @@
               eur(page.loan.downPayment),
               t(
                 {
-                  bg: "самоучастието, поне {p}; останалото може да е с кредит. Данъкът и нотариусът се плащат отделно",
-                  en: "the down payment, at least {p}; the rest can be a loan. The tax and the notary come on top",
+                  bg: "самоучастието, поне {p}; останалото може да е с кредит.",
+                  en: "the down payment, at least {p}; the rest can be a loan.",
                 },
                 $lang,
                 { p: share(page.loan.downPaymentPct) }
@@ -479,6 +530,11 @@
                   p: share(soon.pct),
                 }),
                 value: eur(soon.eur),
+              },
+              {
+                path: "/sdelka/",
+                words: t({ bg: "Данъкът и нотариусът", en: "The tax and the notary" }, $lang),
+                rest: t({ bg: "се плащат отделно", en: "come on top" }, $lang),
               }
             )}
             {@render sum(
@@ -491,7 +547,9 @@
                 },
                 $lang,
                 { y: page.loan.termYears, r: `${fmt(page.loan.rate.value, 2)}%` }
-              )
+              ),
+              null,
+              { path: "/credit/" }
             )}
           {/if}
           {#if page.pay}
@@ -1247,21 +1305,26 @@
   .tool {
     margin-top: 22px;
   }
+  .size .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
   .size label {
-    display: block;
+    margin: 0;
     font-family: var(--serif);
     font-size: var(--fs-h3);
     font-weight: 700;
     line-height: 1.25;
     color: var(--ink);
   }
-  .size output {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+  .size .unit {
+    flex: 0 1 9rem;
   }
   /* The groove and the handle are the basket's (`BasketEditor.svelte` argues
      them), at a size a thumb finds without looking. */
-  .size input {
+  .size input[type="range"] {
     display: block;
     width: 100%;
     height: 44px;
@@ -1271,7 +1334,7 @@
     background: transparent;
     cursor: pointer;
   }
-  .size input::-webkit-slider-runnable-track {
+  .size input[type="range"]::-webkit-slider-runnable-track {
     height: 8px;
     border-radius: 4px;
     background: linear-gradient(
@@ -1281,7 +1344,7 @@
     );
     box-shadow: inset 0 0 0 1px var(--line);
   }
-  .size input::-webkit-slider-thumb {
+  .size input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
     box-sizing: border-box;
@@ -1292,18 +1355,18 @@
     background: var(--surface);
     border: 3px solid var(--real);
   }
-  .size input::-moz-range-track {
+  .size input[type="range"]::-moz-range-track {
     height: 8px;
     border-radius: 4px;
     background: var(--track);
     box-shadow: inset 0 0 0 1px var(--line);
   }
-  .size input::-moz-range-progress {
+  .size input[type="range"]::-moz-range-progress {
     height: 8px;
     border-radius: 4px;
     background: var(--real);
   }
-  .size input::-moz-range-thumb {
+  .size input[type="range"]::-moz-range-thumb {
     box-sizing: border-box;
     width: 28px;
     height: 28px;
@@ -1339,6 +1402,9 @@
     flex: 1 1 7rem;
     font-size: var(--fs-body);
     color: var(--ink);
+  }
+  .sum .act {
+    font-size: inherit;
   }
   .sum dd {
     margin: 0;
