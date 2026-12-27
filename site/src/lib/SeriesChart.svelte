@@ -1,0 +1,115 @@
+<!--
+  One figure's run of readings, as a line over its area or a column a period:
+  the picture on every card of `/kalendar/`, and average pay on `/salary/`.
+
+  `series` carries `points`, the `unit` its axis and readout are written in, and
+  the extent they are drawn over, which holds zero (`view/board.js#series`). The
+  caller owns the box, the count of years it has room for, and the words, a
+  `title` over the plot among them where nothing beside it says what is drawn.
+-->
+<script>
+  import { COPY, t } from "./content.js";
+  import { columnW, columnX, hitW, hitX, pathOf, plotY, yearTicks } from "./plot.js";
+  import { readout } from "./readout.js";
+  import { lang } from "./stores.js";
+  import { axisOf, forPeriod, unitText } from "./view/calendar.js";
+
+  const { series, title: over = "", w, h, years, thin = false, aria } = $props();
+
+  const columns = $derived(series.form === "columns");
+  const n = $derived(series.points.length);
+  const axis = $derived(axisOf(series, $lang));
+  const line = $derived(pathOf({ ...series, ...axis }, w, h));
+  const zero = $derived(plotY(0, axis, h));
+
+  const reading = (point) =>
+    `${forPeriod(point.period, $lang)}: ${unitText(point.value, series.unit, $lang)}`;
+</script>
+
+{#snippet title(point)}<title>{reading(point)}</title>{/snippet}
+
+<div class="chart">
+  {#if over}<p class="ctitle">{over}</p>{/if}
+  <div
+    class="plot"
+    use:readout={{
+      n,
+      text: (i) => reading(series.points[i]),
+      kind: columns ? "column" : "line",
+      hint: t(COPY.readoutHint, $lang),
+    }}
+  >
+    <div class="yaxis" aria-hidden="true">
+      {#each axis.ticks as tick (tick.value)}
+        <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
+      {/each}
+    </div>
+    <svg class="pane" viewBox="0 0 {w} {h}" role="img" aria-label={aria}>
+      {#each axis.ticks as { value } (value)}
+        {@const y = plotY(value, axis, h)}
+        <line class={value === 0 ? "plot-axis" : "plot-grid"} x1="0" y1={y} x2={w} y2={y} />
+      {/each}
+      {#if columns}
+        {#each series.points as point, i (point.period)}
+          {@const y = plotY(point.value, axis, h)}
+          <rect
+            class="plot-bar"
+            class:past={i < n - 1}
+            x={columnX(i, n, w)}
+            y={Math.min(y, zero)}
+            width={columnW(n, w)}
+            height={Math.max(Math.abs(zero - y), 1)}
+          >
+            {@render title(point)}
+          </rect>
+        {/each}
+      {:else}
+        <path class="under" d="{line} L{w} {zero} L0 {zero} Z" />
+        <path class="plot-line" d={line} />
+        <circle class="plot-last" cx={w} cy={plotY(series.points[n - 1].value, axis, h)} />
+        {#each series.points as point, i (point.period)}
+          <rect class="plot-hit" x={hitX(i, n, w)} y="0" width={hitW(n, w)} height={h}>
+            {@render title(point)}
+          </rect>
+        {/each}
+      {/if}
+    </svg>
+    <div class="xyears" class:thin aria-hidden="true">
+      {#each yearTicks(series, w, years) as tick (tick.year)}
+        <span
+          class="plot-tick"
+          style="left:{tick.at.toFixed(2)}%; transform: translateX({tick.at <= 3
+            ? '0'
+            : tick.at >= 90
+              ? '-100%'
+              : '-50%'})"
+        >
+          {tick.year}
+        </span>
+      {/each}
+    </div>
+  </div>
+</div>
+
+<style>
+  .chart {
+    margin: 0;
+  }
+  /* The new reading is the solid one; the rest are what it is read against. */
+  .plot-bar {
+    fill: var(--real);
+  }
+  .plot-bar.past {
+    opacity: 0.42;
+  }
+  .under {
+    fill: var(--real-soft);
+  }
+  /* Seven years on a phone stand shoulder to shoulder; every other one reads,
+     counted from the newest. */
+  @media (max-width: 640px) {
+    .thin .plot-tick:nth-last-child(even) {
+      display: none;
+    }
+  }
+</style>

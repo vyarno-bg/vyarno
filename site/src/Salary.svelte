@@ -33,6 +33,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
+  import SeriesChart from "./lib/SeriesChart.svelte";
   import ExampleLine from "./components/ExampleLine.svelte";
   import DataLate from "./components/DataLate.svelte";
   import WageMap from "./components/WageMap.svelte";
@@ -53,6 +54,7 @@
     payrollWithRelief,
     salaryAverages,
     salaryFlip,
+    salaryHistory,
     salaryPresets,
     salaryRates,
     salaryShown,
@@ -131,6 +133,7 @@
   const presets = $derived(
     salaryPresets({ payroll, sectorSalary: data.sectorSalary ?? null, today })
   );
+  const history = $derived(salaryHistory(data.sectorSalary ?? null));
   const minimum = $derived(minimumWageNet({ payroll: everyones, today }));
   // A month or a year of the same payslip, for the answer and the bar; the
   // tables under them stay a month's, as a payslip is.
@@ -676,8 +679,11 @@
             {@render source([{ of: null, acts: [rates.cites.minWage] }].filter((e) => e.acts[0]))}
           </section>
         {/if}
+        {@render overTime()}
       </div>
     </div>
+  {:else}
+    {@render overTime()}
   {/if}
 
   <!-- 5 ------------------------------------------------------------------ -->
@@ -775,6 +781,49 @@
 
   <NextQuestions from="salary" />
 </main>
+
+<!-- НСИ's own cells and no change in percent: the page ships built, and a figure
+     worked out from theirs may not (`docs/legal.md` §НСИ). -->
+{#snippet overTime()}
+  {#if history}
+    {@const { now, yearAgo, first } = history}
+    <section id="over-time" aria-labelledby="over-time-h">
+      <h2 id="over-time-h">
+        <span class="l-bg">{COPY.salHistoryK.bg}</span>
+        <span class="l-en">{COPY.salHistoryK.en}</span>
+      </h2>
+      <p class="intro">
+        {t(COPY.salHistorySays, $lang, {
+          period: periodMonths(now.refPeriod, $lang),
+          now: euro(now.value, $lang),
+        })}
+        {#if yearAgo && first}
+          {t(COPY.salHistoryBoth, $lang, {
+            v: euro(yearAgo.value, $lang),
+            first: euro(first.value, $lang),
+            year: yearText(first.period.slice(0, 4)),
+          })}
+        {:else if yearAgo}
+          {t(COPY.salHistoryYearAgo, $lang, { v: euro(yearAgo.value, $lang) })}
+        {/if}
+      </p>
+      <SeriesChart
+        series={history}
+        title={t(COPY.salHistoryTitle, $lang)}
+        w={540}
+        h={150}
+        years={7}
+        aria={t(COPY.newAria, $lang, {
+          name: t(COPY.salHistoryTitle, $lang),
+          from: periodMonths(history.points[0].period, $lang),
+          to: periodMonths(now.refPeriod, $lang),
+          value: euro(now.value, $lang),
+        })}
+      />
+      {@render nsiLine(averages.sectors)}
+    </section>
+  {/if}
+{/snippet}
 
 {#snippet howMade()}
   <summary class="disclose">

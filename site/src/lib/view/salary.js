@@ -16,6 +16,7 @@
  */
 
 import { bgNetSalary, BG_CONTRIB_LINES, payrollParams, round2, wageGap } from "../mirror.js";
+import { nationalQuarter, nationalRow } from "./country.js";
 import { employerCostPanel } from "./employer.js";
 import { netsOf, payrollShown, payslipPanel, SECTOR_TOTAL_KEY } from "./payroll.js";
 import { regionOptions, regionQuarter } from "./region.js";
@@ -441,6 +442,38 @@ export function salarySplit(slip, months = 1) {
     accidentMinPct: e.accidentMinPct,
     accidentMaxPct: e.accidentMaxPct,
     parts: parts.map((p, i) => ({ key: p.key, amount: m(p.amount), sharePct: shares[i] })),
+  };
+}
+
+/**
+ * НСИ's average gross pay for the whole country, quarter by quarter, with the
+ * same months a year back and in the first year they print.
+ *
+ * Read against its own quarter and never the one before: the last one of a
+ * year carries bonuses. Every figure is a cell НСИ print, so the page can ship
+ * it built, and no change in percent comes back with them.
+ *
+ * @param {object|null} sectorSalary  data.sectorSalary (sector_salary.json)
+ */
+export function salaryHistory(sectorSalary) {
+  const now = nationalQuarter(sectorSalary);
+  const cells = nationalRow(sectorSalary)?.series_by_period ?? {};
+  const points = Object.keys(cells)
+    .filter((period) => cells[period] > 0)
+    .sort()
+    .map((period) => ({ period, value: cells[period] }));
+  if (points.length < 5 || points.at(-1).period !== now.refPeriod) return null;
+  const [year, quarter] = [Number(now.refPeriod.slice(0, 4)), now.refPeriod.slice(4)];
+  const first = points.find((p) => p.period.endsWith(quarter));
+  return {
+    form: "columns",
+    unit: { kind: "euro", digits: 0 },
+    points,
+    min: 0,
+    max: Math.max(...points.map((p) => p.value)),
+    now,
+    yearAgo: points.find((p) => p.period === `${year - 1}${quarter}`) ?? null,
+    first: Number(first.period.slice(0, 4)) < year - 1 ? first : null,
   };
 }
 
