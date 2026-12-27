@@ -43,6 +43,7 @@ from vyarno_pipeline import clock, hicp_items, publish, validate
 from vyarno_pipeline.mortgage import CROSS_CHECK_TOLERANCE_PP
 from vyarno_pipeline.regions import PRICED_REGIONS, REGIONS
 from vyarno_pipeline.sources.ecb import splice_join
+from vyarno_pipeline.sources.eurostat import RATE_SINCE_YEAR
 from vyarno_pipeline.transform import COICOP_META
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -159,6 +160,16 @@ def test_every_published_file_ends_in_a_newline() -> None:
     """
     naked = sorted(p.name for p in DATA_DIR.glob("*.json") if not p.read_bytes().endswith(b"\n"))
     assert not naked, f"published without a final newline: {naked}"
+
+
+def test_every_published_file_says_when_its_figures_were_new() -> None:
+    """`/kalendar/` orders what is new by `first_read`, and falls back to the day
+    of the read where a file has none: that lists a re-read of October as news."""
+    for path in sorted(DATA_DIR.glob("*.json")):
+        payload = _published(path.stem)
+        first = payload.get("first_read", "")
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", first), f"{path.name}: first_read {first!r}"
+        assert first <= payload["as_of"], f"{path.name}: new on {first}, read on {payload['as_of']}"
 
 
 def test_write_payload_writes_lf_on_every_platform() -> None:
@@ -751,6 +762,12 @@ def _hicp_items_identities(p) -> None:
 
 _PAYLOAD_GATES = {
     "hicp_items": _hicp_items_identities,
+    "hicp_headline": lambda p: validate.validate_rate_history(
+        p("hicp_headline")["rate_by_period"],
+        RATE_SINCE_YEAR,
+        p("hicp_headline")["ref_period"],
+        p("hicp_headline")["headline_rate_pct"],
+    ),
     "house_market": lambda p: validate.validate_house_market(p("house_market")),
     "house_market_structure": lambda p: validate.validate_house_market_structure(
         p("house_market_structure")

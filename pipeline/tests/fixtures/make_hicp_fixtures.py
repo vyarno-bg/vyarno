@@ -5,13 +5,14 @@ changes:
 
     python pipeline/tests/fixtures/make_hicp_fixtures.py
 
-It writes five files next to this script, each a REAL Eurostat ND-cube
+It writes six files next to this script, each a REAL Eurostat ND-cube
 response trimmed to the codes and periods the tests need — same `id` / `size`
 / `dimension` / `value` layout the connector parses in production, so a test
 that passes against them is testing the real parser, not a hand-written stub.
 
     eurostat_hicp_iw_bg.json       ECOICOP ver.2 item weights (prc_hicp_iw)
     eurostat_hicp_rch_bg.json      ver.2 annual rates      (prc_hicp_minr RCH_A)
+    eurostat_hicp_rch_total_bg.json  the all-items rate for every month, alone
     eurostat_hicp_rch_bg_flash.json  the same cube one month on, mid-flash
     eurostat_hicp_i15_bg.json      ver.2 monthly index     (prc_hicp_minr I15)
     eurostat_hicp_inw_v1_bg.json   ARCHIVED ver.1 weights  (prc_hicp_inw)
@@ -36,7 +37,11 @@ from pathlib import Path
 import httpx
 
 from vyarno_pipeline.hicp_items import AGGREGATE_PAIRS, ITEMS_INDEX_SINCE_YEAR
-from vyarno_pipeline.sources.eurostat import EVERYDAY_CODES, HEADLINE_SINCE_YEAR
+from vyarno_pipeline.sources.eurostat import (
+    EVERYDAY_CODES,
+    HEADLINE_SINCE_YEAR,
+    RATE_SINCE_YEAR,
+)
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 HERE = Path(__file__).parent
@@ -146,7 +151,7 @@ def _write(name: str, payload: dict) -> None:
     same on every machine. Text mode writes in the locale encoding, which on a
     Bulgarian Windows box is cp1251 and turns the Cyrillic category labels
     `ensure_ascii=False` preserves into mojibake; and it translates "\\n" to
-    `os.linesep`, which rewrites all four files CRLF. Either one makes a
+    `os.linesep`, which rewrites every file CRLF. Either one makes a
     regenerated fixture differ from the committed one in every line while the
     data inside it is identical — a diff nobody can review.
     """
@@ -198,6 +203,12 @@ def main() -> None:
             _trim(rch, "coicop18", flash_codes, FLASH_RATE_PERIODS),
         )
 
+        # The all-items rate alone, as `fetch_hicp_rate_history` asks for it.
+        since = f"{RATE_SINCE_YEAR}-01"
+        every = get("prc_hicp_minr", unit="RCH_A", coicop18="TOTAL", sinceTimePeriod=since)
+        months = _months(since, RATE_PERIODS[-1])
+        _write("eurostat_hicp_rch_total_bg.json", _trim(every, "coicop18", {"TOTAL"}, months))
+
         i15 = get("prc_hicp_minr", unit="I15", sinceTimePeriod=f"{HEADLINE_SINCE_YEAR}-01")
         kept = keep | set(EVERYDAY_CODES)
         _write("eurostat_hicp_i15_bg.json", _trim(i15, "coicop18", kept, INDEX_PERIODS))
@@ -210,7 +221,7 @@ def main() -> None:
         }
         _write("eurostat_hicp_inw_v1_bg.json", _trim(inw, "coicop", keep_v1, ["2025"]))
 
-    print("wrote 5 fixtures to", HERE)
+    print("wrote 6 fixtures to", HERE)
 
 
 if __name__ == "__main__":

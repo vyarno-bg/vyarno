@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.2",
   "as_of": "2026-12-20",
+  "first_read": "2026-10-01",
+  "schema_version": "1.2",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_hsnq/default/table?lang=en",
   "notes": "Bulgaria's residential property market as Eurostat publish it, quarterly: how many dwellings households bought, what they paid, and the official house price index with Eurostat's own annual rate of change, in the money of the day AND deflated. Scope is dwellings bought by households AT MARKET PRICES — flats and houses, VAT included on new builds, notary and agency fees excluded, the land component of the dwelling included. Standalone land, garages, shops and offices are outside it, as are gifts, inheritances, court-executor sales, sales to a sitting tenant at a discount, sales between family members and self-build. НСИ also remove «сделки на държавата и общините» without saying which side of the deal that is, and Eurostat scope the universe regardless of the sector a dwelling was bought FROM, so what that line excludes is not settled here. MODIFICATION NOTICE, per Eurostat's reuse conditions: every figure under deals, value, price_index, annual_rate_pct, price_index_real, price_index_eu, price_index_real_eu, building_permits and construction_cost is Eurostat's own, unmodified, at the unit each block names; the two EU blocks are selected from the first quarter of the base year on. `avg_deal_eur` is OURS — the value cube divided by the count cube, quarter by quarter and purchase type by purchase type, published only for the quarters both cubes carry. Eurostat is not responsible for that division or for any conclusion drawn from it.",

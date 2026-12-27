@@ -183,10 +183,12 @@ from vyarno_pipeline.sources.eurostat import (
     IW_DATASET,
     MINR_DATASET,
     PAY_HISTORY,
+    RATE_SINCE_YEAR,
     EuHousePrices,
     fetch_construction_bg,
     fetch_eu_compare,
     fetch_hicp_index_bg,
+    fetch_hicp_rate_history,
     fetch_hicp_rates_bg,
     fetch_hicp_weights_bg,
     fetch_house_price_index_bg,
@@ -267,6 +269,7 @@ from vyarno_pipeline.validate import (
     validate_pay_history,
     validate_payroll,
     validate_permits_across_publishers,
+    validate_rate_history,
     validate_rates_from_index,
     validate_reconciliation,
     validate_reference_month,
@@ -864,6 +867,9 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         rate_cube = fetch_hicp_rates_bg(geo=geo, last_periods=12, codes=["CP00", *codes])
         click.echo(f"  got {len(rate_cube.rows)} rows")
 
+        click.echo(f"→ fetching the all-items rate by month (since {RATE_SINCE_YEAR})...")
+        history_cube = fetch_hicp_rate_history(geo=geo)
+
         index_since = min(since_year, HEADLINE_SINCE_YEAR)
         click.echo(f"→ fetching monthly index ({MINR_DATASET} I15, since {index_since})...")
         index_cube = fetch_hicp_index_bg(
@@ -948,6 +954,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         sys.exit(2)
     headline_rate = float(headline_row["value"])
     headline_period = str(headline_row.get("time", ""))
+    rate_by_period = {str(r["time"]): float(r["value"]) for r in history_cube.rows}
 
     # The index series keyed by PERIOD, not by year — the chain gate needs the
     # December link month itself, which a year-end map keyed by year cannot
@@ -1124,6 +1131,11 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
             everyday,
             years=_completed_years(HEADLINE_SINCE_YEAR, as_of, total_by_year),
         )
+        click.echo(
+            f"→ gate: rate history (every month {RATE_SINCE_YEAR}-01→{headline_period}, ending "
+            f"on the headline's own cell)..."
+        )
+        validate_rate_history(rate_by_period, RATE_SINCE_YEAR, headline_period, headline_rate)
         if not is_flash:
             validate_reference_month(list(cats.values()), headline_period)
         if items is not None:
@@ -1248,6 +1260,7 @@ def _refresh_hicp(out: Path, geo: str, since_year: int, skip_link_check: bool, a
         index_by_year=total_by_year,
         latest_index=total_latest,
         everyday=everyday,
+        rate_by_period=rate_by_period,
         flash=is_flash,
     )
 

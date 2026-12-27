@@ -20,8 +20,9 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from vyarno_pipeline import clock
+from vyarno_pipeline import cli, clock
 from vyarno_pipeline.cli import _completed_years, main
+from vyarno_pipeline.sources.eurostat import _to_cube
 
 FIXTURES = Path(__file__).parent / "fixtures"
 MINR_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr"
@@ -47,12 +48,35 @@ def _run_on_the_day_the_cubes_were_captured(monkeypatch):
 
 @pytest.fixture
 def cubes() -> dict[str, dict]:
-    """Fresh, independently mutable copies of the three live cubes."""
+    """Fresh, independently mutable copies of the live cubes."""
     return {
         "rch": _fixture("eurostat_hicp_rch_bg.json"),
+        "history": _fixture("eurostat_hicp_rch_total_bg.json"),
         "i15": _fixture("eurostat_hicp_i15_bg.json"),
         "iw": _fixture("eurostat_hicp_iw_bg.json"),
     }
+
+
+def _rates(request, cubes: dict[str, dict]) -> dict:
+    """The rate cube a call asks for: every code's last months, or one code's history.
+
+    Upstream both are one cube, so the history takes the all-items cells of the
+    other: a test that moves the headline moves the month drawn under it.
+    """
+    if request.url.params.get("coicop18") != "TOTAL":
+        return cubes["rch"]
+    history = json.loads(json.dumps(cubes["history"]))
+    months = history["dimension"]["time"]["category"]["index"]
+    for row in _to_cube(cubes["rch"], "prc_hicp_minr").rows:
+        if row["coicop"] == "CP00":
+            history["value"][str(months.setdefault(row["time"], len(months)))] = row["value"]
+    history["size"][history["id"].index("time")] = len(months)
+    return history
+
+
+def _link_check(request) -> bool:
+    """The gate asks for the published address, and only the connector for JSON."""
+    return "format" not in request.url.params
 
 
 def _mock(cubes: dict[str, dict], *, rate_side_effect=None) -> None:
@@ -62,7 +86,7 @@ def _mock(cubes: dict[str, dict], *, rate_side_effect=None) -> None:
         if request.url.params["unit"] == "RCH_A":
             if rate_side_effect is not None:
                 return rate_side_effect(request)
-            return httpx.Response(200, json=cubes["rch"])
+            return httpx.Response(200, json=_rates(request, cubes))
         return httpx.Response(200, json=cubes["i15"])
 
     respx.get(MINR_URL).mock(side_effect=minr)
@@ -226,6 +250,48 @@ def test_refresh_hicp_carries_the_headline_index_back_to_2000(tmp_path: Path, cu
     assert {min(c["index_by_year"]) for c in categories["categories"]} == {"2003"}
 
 
+@respx.mock
+def test_the_headline_carries_its_rate_for_every_month_since_2020(tmp_path: Path, cubes):
+    """What a new month is drawn against. September 2022, the peak, typed out."""
+    _mock(cubes)
+
+    assert _run(tmp_path, "--skip-link-check").exit_code == 0
+    headline = json.loads((tmp_path / "hicp_headline.json").read_text(encoding="utf-8"))
+    rates = headline["rate_by_period"]
+    assert (min(rates), max(rates), len(rates)) == ("2020-01", "2026-06", 78)
+    assert (rates["2022-09"], rates["2026-06"]) == (15.6, headline["headline_rate_pct"])
+    assert headline["api_url"].endswith("coicop18=TOTAL&unit=RCH_A&sinceTimePeriod=2020-01")
+
+
+@pytest.mark.parametrize(
+    ("month", "value", "said"),
+    [
+        ("2022-09", None, "is off by ['2022-09']"),
+        ("2026-06", None, "is off by ['2026-06']"),
+        ("2026-06", 5.3, "5.3% at 2026-06 and the headline 5.2%"),
+    ],
+)
+@respx.mock
+def test_a_rate_history_with_a_hole_or_from_another_release_is_not_published(
+    tmp_path: Path, cubes, monkeypatch, month: str, value: float | None, said: str
+):
+    _mock(cubes)
+    real = cli.fetch_hicp_rate_history
+
+    def fetch(**kwargs):
+        cube = real(**kwargs)
+        rows = [r for r in cube.rows if r["time"] != month]
+        gone = next(r for r in cube.rows if r["time"] == month)
+        return cube._replace(rows=rows + ([{**gone, "value": value}] if value else []))
+
+    monkeypatch.setattr(cli, "fetch_hicp_rate_history", fetch)
+    result = _run(tmp_path, "--skip-link-check")
+
+    assert result.exit_code == 3, result.output
+    assert said in result.output
+    assert not (tmp_path / "hicp_headline.json").exists()
+
+
 @pytest.mark.parametrize(
     ("code", "month", "said"),
     [
@@ -374,6 +440,7 @@ def test_refresh_publishes_a_flash_headline_and_leaves_the_categories_alone(tmp_
     # writes one without the other leaves the page stating an estimate as
     # settled while the payload explains itself to nobody who renders it.
     assert headline["is_flash"] is True
+    assert headline["rate_by_period"]["2026-07"] == headline["headline_rate_pct"]
 
     # Gates 1, 5 and 6 keep their inputs on this path; 2, 3 and 4 do not.
     assert "classification agreement" in result.output
@@ -704,9 +771,9 @@ def test_refresh_link_gate_rejects_a_200_with_an_error_body(tmp_path: Path, cube
     """
 
     def rate_side_effect(request):
-        if "coicop18" in request.url.params:  # a link-check call
+        if _link_check(request):
             return httpx.Response(200, json={"error": "Too Many Requests"})
-        return httpx.Response(200, json=cubes["rch"])
+        return httpx.Response(200, json=_rates(request, cubes))
 
     _mock(cubes, rate_side_effect=rate_side_effect)
 
@@ -741,7 +808,7 @@ def test_refresh_link_gate_covers_the_INDEX_extract_the_ui_actually_links_to(tmp
 
     def minr(request):
         if request.url.params["unit"] == "RCH_A":
-            return httpx.Response(200, json=cubes["rch"])
+            return httpx.Response(200, json=_rates(request, cubes))
         return index_only_error(request) or httpx.Response(200, json=cubes["i15"])
 
     respx.get(MINR_URL).mock(side_effect=minr)
@@ -765,7 +832,7 @@ def test_refresh_link_gate_reaches_the_group_rows_too(tmp_path: Path, cubes):
         if code.startswith("CP") and len(code) > 4:  # a group link-check, e.g. CP072
             return httpx.Response(200, json={"error": "Too Many Requests"})
         if request.url.params["unit"] == "RCH_A":
-            return httpx.Response(200, json=cubes["rch"])
+            return httpx.Response(200, json=_rates(request, cubes))
         return httpx.Response(200, json=cubes["i15"])
 
     respx.get(MINR_URL).mock(side_effect=minr)
@@ -784,10 +851,10 @@ def test_refresh_link_gate_reaches_the_headlines_own_pair(tmp_path: Path, cubes)
     group row does. Only those two link-checks fail here."""
 
     def minr(request):
-        if request.url.params.get("coicop18") == "TOTAL":
+        if _link_check(request) and request.url.params.get("coicop18") == "TOTAL":
             return httpx.Response(200, json={"error": "Too Many Requests"})
         if request.url.params["unit"] == "RCH_A":
-            return httpx.Response(200, json=cubes["rch"])
+            return httpx.Response(200, json=_rates(request, cubes))
         return httpx.Response(200, json=cubes["i15"])
 
     respx.get(MINR_URL).mock(side_effect=minr)
@@ -811,10 +878,10 @@ def test_refresh_link_gate_rejects_an_EMPTY_but_well_formed_cube(tmp_path: Path,
     """
 
     def minr(request):
-        if "coicop18" in request.url.params:  # any link-check call
+        if _link_check(request):
             return httpx.Response(200, json={"dimension": {}, "value": {}})
         if request.url.params["unit"] == "RCH_A":
-            return httpx.Response(200, json=cubes["rch"])
+            return httpx.Response(200, json=_rates(request, cubes))
         return httpx.Response(200, json=cubes["i15"])
 
     respx.get(MINR_URL).mock(side_effect=minr)

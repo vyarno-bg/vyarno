@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.0",
   "as_of": "2026-12-22",
+  "first_read": "2026-12-22",
+  "schema_version": "1.0",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
   "payload_name": "payroll_benefits",

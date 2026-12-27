@@ -72,6 +72,7 @@ fields are exactly as traceable as a division's.
 | Published field | Source | Time anchor | Local transformation |
 |---|---|---|---|
 | `hicp_headline.json.headline_rate_pct` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none — verbatim |
+| `hicp_headline.json.rate_by_period` | `prc_hicp_minr` RCH_A (TOTAL) | every month since `RATE_SINCE_YEAR` | none — verbatim |
 | `hicp_headline.json.ref_period` | `prc_hicp_minr` RCH_A (TOTAL) | latest month | none |
 | `hicp_headline.json.is_flash` | which Eurostat release the run fetched | that month | none — a fact about the release, gated against the payload's own two months |
 | `hicp_headline.json.index_by_year` | `prc_hicp_minr` I15 (TOTAL) | Dec of completed years, back to `HEADLINE_SINCE_YEAR` | none — verbatim |

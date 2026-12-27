@@ -590,7 +590,8 @@ def test_the_published_payroll_is_a_pipeline_output_and_never_behind_the_law(
         next_tzpb=_fixture_tzpb(following["effective_from"]) if following else None,
         verified=_fixture_verified(stamped, monkeypatch),
     )
-    assert p == rebuilt, (
+    # `write_payload`'s own stamp, read off the file this one replaced.
+    assert p == rebuilt | {"first_read": p["first_read"]}, (
         "data/published/payroll.json is not what `build_payroll_payload` emits "
         f"for its own as_of ({p['as_of']}) — it has been edited by hand, or "
         "BG_PAYROLL_TABLE moved under it. Re-run "

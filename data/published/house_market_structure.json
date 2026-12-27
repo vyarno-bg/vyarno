@@ -1,6 +1,7 @@
 {
-  "schema_version": "1.2",
   "as_of": "2026-12-20",
+  "first_read": "2026-08-12",
+  "schema_version": "1.2",
   "source": "eurostat",
   "source_url": "https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho02/default/table?lang=en",
   "notes": "The structure of Bulgarian housing, from seven Eurostat cubes on four different clocks: tenure, housing-cost overburden, overcrowding and young adults in the parental household are annual EU-SILC, the dwelling counts are a census snapshot, the price-to-income ratio is annual national accounts against the house price index, and the population of each област is counted on 1 January. Overcrowding, the parental household and the price-to-income ratio are for every EU member, the first two from 2015. Every figure is Eurostat's own, unmodified. Nothing here is derived — the unoccupied share and any comparison between these figures is computed in the reader's browser from the counts below.",

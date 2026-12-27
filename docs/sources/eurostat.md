@@ -16,6 +16,7 @@ Every request carries `sources.USER_AGENT`
 | Connector | Query | Notes |
 |---|---|---|
 | `fetch_hicp_rates_bg` | `geo=BG&unit=RCH_A&lastTimePeriod=12` | `RCH_A` is the published annual rate of change. The cube also carries `RCH_M`, `RCH_MV12MAVR`, `I15`, `I25` — ignored. |
+| `fetch_hicp_rate_history` | `geo=BG&coicop18=TOTAL&unit=RCH_A&sinceTimePeriod=2020-01` | The all-items rate for every month since `RATE_SINCE_YEAR`, for `hicp_headline.json#rate_by_period`. A call of its own because `fetch_hicp_rates_bg` reads each code's newest month, and a longer window would hand it the last reading of a code Eurostat has dropped. |
 | `fetch_hicp_index_bg` | `geo=BG&unit=INDEX_UNIT&sinceTimePeriod=HEADLINE_SINCE_YEAR-01` | `INDEX_UNIT` is `I15` (2015=100). Values are unscaled and every site figure is a ratio of two of them, so the unit moves no rendered number — but `INDEX_BASE_YEAR` and `api_url_index` must move with it. |
 
 - **`coicop18`** is the ver.2 dimension name; the connector normalises
