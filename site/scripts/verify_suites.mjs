@@ -30,7 +30,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PAYLOAD_FILES } from "../src/lib/payloads.js";
-import { junitHollow, tapHollow } from "./check-test-floors.mjs";
+import { addedUp, junitHollow, tapHollow, tapPassed } from "./check-test-floors.mjs";
+import { deal } from "./render-parts.mjs";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -189,6 +190,34 @@ test("a suite file that asserted nothing is reported as having passed nothing", 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the browser suites come out of the parts whole, and CI runs every part", () => {
+  // Each part runs on a machine of its own, so a suite dealt to nobody would be
+  // missed by all of them, and the count is the sum of four machines' answers.
+  const suites = namedBy("test:render").map((file) => `scripts/${file}`);
+  const ci = readFileSync(join(SITE, "..", ".github", "workflows", "ci.yml"), "utf8");
+  const matrices = [...ci.matchAll(/^ +part: \[([\d, ]+)\]$/gm)].map(([, list]) =>
+    list.split(", ")
+  );
+  const calls = [...ci.matchAll(/render-parts\.mjs --part \$\{\{ matrix\.part \}\}\/(\d+)/g)];
+  assert.ok(matrices.length > 1 && matrices.length === calls.length, "a platform lost its parts");
+  for (const [i, part] of matrices.entries()) {
+    const of = Number(calls[i][1]);
+    assert.deepEqual(
+      part.map(Number),
+      Array.from({ length: of }, (_, k) => k + 1)
+    );
+    const parts = deal(suites, of);
+    assert.deepEqual(parts.flat().sort(), [...suites].sort());
+    assert.ok(
+      parts.every((files) => files.length),
+      `one of ${of} parts has nothing to run`
+    );
+  }
+  assert.equal(addedUp("205+190+198"), 593);
+  for (const lost of ["", "205++198", "205+190+"]) assert.equal(addedUp(lost), null, lost);
+  assert.equal(tapPassed("# pass 3\n# fail 0\n# pass 4\n"), 7);
 });
 
 test("a report from the built-in reporter holds no file up", () => {

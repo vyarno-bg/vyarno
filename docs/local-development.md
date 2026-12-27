@@ -27,7 +27,7 @@ to work when one of them fails.
 | `npm run check` | `site/` | svelte-check over `jsconfig.json` |
 | `npm run verify:math` | `site/` | The SPA's maths, data contracts, copy rules, contrast and legal wiring |
 | `npm run build` | `site/` | The production bundle. `build:release` adds the release-only checks |
-| `npm run test:render` | `site/` | The built page, loaded in a browser. Needs `npm run build` first, and a Chromium — `node scripts/find-chromium.mjs` says which one it will use |
+| `npm run test:render` | `site/` | The built page, loaded in a browser, one suite after another; `make check` runs the same suites in three parts at once. Needs `npm run build` first, and a Chromium — `node scripts/find-chromium.mjs` says which one it will use |
 
 Two things follow from this list rather than from taste:
 
@@ -203,7 +203,7 @@ rather than tidy:
   filling `dist/`, any byte comparison against the previous publish — sees a
   difference the diff never shows.
 
-The `windows` job in CI runs that block on every push. It is there because all
+The `windows` check in CI runs that block on every push. It is there because all
 six of those are the kind of thing that only breaks on a platform nobody tests,
 and a Linux-only CI cannot contradict a Linux-only assumption.
 

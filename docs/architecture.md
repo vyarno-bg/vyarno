@@ -212,7 +212,11 @@ module suites, the build and the built page in a browser), `windows` (the same
 run on `windows-latest`, so the Makefile-free path stays true), `authorship`
 (no commit, commit message or branch carries a coding agent's name) and `data` (every published
 payload is committed and parses). Those five are the required checks, and
-`pipeline` and `site` each hold their suite counts to a floor. A sixth,
+`pipeline` and `site` each hold their suite counts to a floor. `site` and
+`windows` each answer for five jobs, one for the toolchain and four that share
+the browser suites (`site/scripts/render-parts.mjs`): a data refresh waits for
+these checks before a reader gets the figure, and run one after another those
+suites are most of the wait. A sixth,
 `calendar`, asks whether the payroll table has an entry for the year on the
 clock and whether any payload or `security.txt` is past its own dates, and is red
 without stopping anything: a required check that waits on one publisher, one act

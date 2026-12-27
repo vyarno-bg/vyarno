@@ -32,7 +32,9 @@
 # if the two disagree, CI is right.
 #
 # That is a statement about the jobs this reproduces, and it reproduces three of
-# the five branch protection waits for. `pipeline` and `site` are the two it runs command for command.
+# the five branch protection waits for. `pipeline` and `site` are the two it runs
+# suite for suite: CI deals the browser suites over four runners and this runs
+# them in parts at once, both through `render-parts.mjs`.
 # `data` it covers without running: that job re-asserts what `pytest` and
 # `verify:math` already assert, install-free, so it still answers on a run where
 # a toolchain failed to install — remove a payload here and both go red.

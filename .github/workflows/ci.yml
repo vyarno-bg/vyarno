@@ -106,7 +106,7 @@ jobs:
   # separator is U+00B7, not a hyphen.
   #
   # Every job below carries a `timeout-minutes`, and the reasoning is the same
-  # for all five so it is written once here.
+  # for all of them, so it is written once here.
   #
   # GitHub's default is 360 minutes. The failure that default is wrong for is
   # not a slow job, it is a HUNG one — a browser that never reaches its first
@@ -122,7 +122,7 @@ jobs:
   # infrastructure hiccup into a red branch.
   #
   # Every checkout below carries `persist-credentials: false`, and that
-  # reasoning is shared too. None of the five jobs pushes, so the token has no
+  # reasoning is shared too. No job here pushes, so the token has no
   # reason to outlive the clone. Left at its default the checkout writes it
   # into `.git/config`, where every later step can read it — and the later
   # steps run third-party code by the thousand: two dependency trees, a
@@ -182,13 +182,13 @@ jobs:
         # Node is preinstalled on the runner image; this needs no setup-node.
         run: node site/scripts/check-test-floors.mjs pytest
 
-  site:
-    name: site · lint + types + math + contracts + build
+  # What the `site` check is made of. The browser suites take many times what
+  # everything else here does, and a data refresh waits for all of it, so they
+  # are dealt over four runners and `site` answers for the five jobs together.
+  site-tools:
+    name: site tools
     runs-on: ubuntu-latest
-    # Longer than the others on this platform: it drives a browser, which is
-    # the step here that can wait forever rather than fail. Eleven minutes of
-    # its twelve go to the pages in that browser.
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -210,6 +210,45 @@ jobs:
       - name: Math, wiring, contracts and contrast
         working-directory: site
         run: npm run verify:math
+      - name: Build
+        working-directory: site
+        run: npm run build
+      - name: No suite got smaller
+        working-directory: site
+        # This job runs the suite directly rather than through `check-all.mjs`,
+        # so the floor check has to be asked for here too. Otherwise the guard
+        # exists only for people running `make check` locally.
+        run: node scripts/check-test-floors.mjs node
+
+  site-pages:
+    name: site pages ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    # It drives a browser, which is the step that can wait forever rather than
+    # fail. Several times what a part takes.
+    timeout-minutes: 25
+    strategy:
+      # One part's failure says nothing about the others, and a re-run of the
+      # failed jobs should have only that part to run.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    outputs:
+      part_1: ${{ steps.pages.outputs.part_1 }}
+      part_2: ${{ steps.pages.outputs.part_2 }}
+      part_3: ${{ steps.pages.outputs.part_3 }}
+      part_4: ${{ steps.pages.outputs.part_4 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        working-directory: site
+        run: npm ci
       - name: Build
         working-directory: site
         run: npm run build
@@ -266,33 +305,47 @@ jobs:
         #
         # A library going missing from the image fails loudly rather than
         # silently: `find-chromium.mjs` proves a candidate by launching it, one
-        # that cannot launch is not a browser, `test:render` then skips to a
-        # report of zero, and the floor check two steps below refuses that.
+        # that cannot launch is not a browser, every suite then skips, and
+        # `render-parts.mjs` refuses a part whose files passed nothing.
         run: npx playwright install chromium
       - name: The built page actually renders
+        id: pages
         working-directory: site
-        # The only suite that runs the app. Everything above it tests a module
-        # or reads a template as text, and neither can see a page that throws
-        # on render — which is how a broken `{#each}` key once shipped past a
-        # fully green build.
-        run: npm run test:render
-      - name: No suite got smaller
-        working-directory: site
-        # This job runs the suites directly rather than through
-        # `check-all.mjs`, so the floor check has to be asked for here too —
-        # otherwise the guard exists only for people running `make check`
-        # locally, which is the half of the world that already reads the
-        # output. A missing report fails: `test:render` exits 0 having
-        # asserted nothing when it finds no browser, and that is exactly the
-        # run this must not let through.
-        run: node scripts/check-test-floors.mjs node render
+        # The only suites that run the app. Everything in `site-tools` tests a
+        # module or reads a template as text, and neither can see a page that
+        # throws on render, such as a broken `{#each}` key.
+        run: node scripts/render-parts.mjs --part ${{ matrix.part }}/4
 
-  windows:
-    name: windows · both toolchains install and both suites run
+  site:
+    name: site · lint + types + math + contracts + build
+    needs: [site-tools, site-pages]
+    # Without it a red job above leaves this one skipped, and branch protection
+    # counts a skipped check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job this check stands for passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success" ]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: No suite got smaller
+        # A missing number fails: a run that found no browser exits 0 having
+        # asserted nothing, and that is exactly the run this must not let
+        # through.
+        env:
+          RAN: ${{ join(needs.site-pages.outputs.*, '+') }}
+        run: node site/scripts/check-test-floors.mjs "render=$RAN"
+
+  windows-tools:
+    name: windows tools
     runs-on: windows-latest
-    # The longest job in the run, and the one with the most to hang on: it
-    # installs both toolchains and drives a browser, on the slower runner.
-    timeout-minutes: 60
+    timeout-minutes: 30
     # PowerShell fails a step on its last command's exit code alone, so a pip
     # install ending in ResolutionImpossible passed here and the next step said
     # "ruff is not recognized", and a failing `ruff check` passed outright
@@ -378,6 +431,35 @@ jobs:
         # gets published. It fails rather than warns on an untrue identity,
         # which is the same standard `make check` holds a contributor to.
         run: npm run build:release
+
+  windows-pages:
+    name: windows pages ${{ matrix.part }}
+    runs-on: windows-latest
+    # Wider than the ubuntu limit because this runner is the slower of the two.
+    timeout-minutes: 35
+    defaults:
+      run:
+        # As in `windows-tools`, whose comment says why.
+        shell: pwsh -command "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $true; . '{0}'"
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install the site toolchain
+        working-directory: site
+        run: npm ci
+      - name: Build
+        working-directory: site
+        run: npm run build
       - name: Cache the Chromium Playwright downloads
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -387,7 +469,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('site/package-lock.json') }}
       - name: Install Chromium for the render smoke test
         working-directory: site
-        # Bounded for the reason the `site` job's copy of this step is: the
+        # Bounded for the reason `site-pages`' copy of this step is: the
         # Playwright CDN stalls rather than fails, and a stall that eats the
         # job's budget reports a cancelled job naming no step. Wider than the
         # ubuntu limit because this runner is the slower of the two.
@@ -397,14 +479,28 @@ jobs:
         run: npx playwright install chromium
       - name: The built page actually renders
         working-directory: site
-        run: npm run test:render
-      # No floor check here, unlike the `site` job, and that is on purpose. How
-      # many tests the repository has is a property of the repository, so
-      # asking twice answers the same question twice — and the second answer is
-      # not guaranteed to match: a suite that skipped a case on one platform
-      # reports fewer passes there, which would fail this job for a reason that
-      # has nothing to do with a deleted test. The `site` and `pipeline` jobs
-      # own that check between them.
+        run: node scripts/render-parts.mjs --part ${{ matrix.part }}/4
+      # No count is handed on here, unlike in `site-pages`, and that is on
+      # purpose. How many tests the repository has is a property of the
+      # repository, so asking twice answers the same question twice, and the
+      # second answer is not guaranteed to match: a suite that skipped a case on
+      # one platform reports fewer passes there, which would fail this job for a
+      # reason that has nothing to do with a deleted test.
+
+  windows:
+    name: windows · both toolchains install and both suites run
+    needs: [windows-tools, windows-pages]
+    # As on `site`: skipped would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job this check stands for passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "success success" ]
 
   authorship:
     name: authorship · every commit is signed by a person

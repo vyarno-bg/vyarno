@@ -20,9 +20,10 @@
  * which is what settled it: halving the peak lowered the odds and left the
  * ceiling where it was.
  *
- * Serial costs 78s locally against 43s at 2, and that trade is not close. A
- * suite whose failure is a coin toss is one whose green stops being evidence,
- * and every one of those failures cost more than 35s to read.
+ * A suite whose failure is a coin toss is one whose green stops being evidence,
+ * so the time is won another way: `render-parts.mjs` deals the suites over
+ * several runners in CI, each running its own one at a time, and runs three
+ * parts at once only on a machine that is not Windows and has the cores.
  *
  * **What the pool costs is measured now, and it is the number to argue this
  * flag against.** One context for the file (`sharedContext`) keeps the
@@ -36,10 +37,9 @@
  * is the connection count itself — the servers collapsed to a single instance —
  * not another number in this flag.
  *
- * It lives in the npm script rather than in the Windows job so that `make
- * check` and CI run the identical command — and because the flag is silently
- * IGNORED when appended after the file list, which is the shape a CI-only fix
- * would have taken and would have looked applied without being.
+ * It lives in the npm script and in `render-parts.mjs` rather than in the
+ * Windows job, and before the file list: the flag is silently IGNORED when
+ * appended after it, and would look applied without being.
  *
  * Requires the production build (`npm run build`) and a Chromium that
  * Playwright can launch. Where no browser is available the suites SKIP rather
