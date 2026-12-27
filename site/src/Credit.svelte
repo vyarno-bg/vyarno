@@ -1959,13 +1959,13 @@
               </strong>
               <span class="sl">
                 <span class="l-bg">
-                  имат домакинствата в банките срещу всяко евро, което дължат. През {periodLong(
+                  имат всички домакинства общо в банките на всяко евро дълг. През {periodLong(
                     savings.from,
                     "bg"
                   )} са имали {euro(savings.ratioFirst, "bg", 2)}.
                 </span>
                 <span class="l-en">
-                  is what households have in the banks for every euro they owe. In {periodLong(
+                  is what all households together have in the bank per euro owed. In {periodLong(
                     savings.from,
                     "en"
                   )} it was {euro(savings.ratioFirst, "en", 2)}.

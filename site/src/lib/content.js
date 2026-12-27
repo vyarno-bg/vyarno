@@ -4136,15 +4136,18 @@ export const COPY = {
     bg: "Колко е минималната заплата през {year} г.",
     en: "The minimum wage in {year}",
   },
-  salHistoryK: { bg: "Как расте средната заплата", en: "How the average wage has grown" },
+  salHistoryK: { bg: "Средната заплата през годините", en: "The average wage over the years" },
   salHistorySays: {
     bg: "Средната заплата за {period} е {now} бруто на месец.",
     en: "The average wage for {period} is {now} gross a month.",
   },
-  salHistoryYearAgo: { bg: "Година по-рано беше {v}.", en: "A year earlier it was {v}." },
+  salHistoryYearAgo: {
+    bg: "Средната заплата за {period} е {now} бруто, а година по-рано беше {v}. Инфлацията не е извадена.",
+    en: "The average wage for {period} is {now} gross, and {v} a year earlier. Not adjusted for inflation.",
+  },
   salHistoryBoth: {
-    bg: "Година по-рано беше {v}. През същите месеци на {year} г. беше {first}.",
-    en: "A year earlier it was {v}, and {first} in the same months of {year}.",
+    bg: "Средната заплата за {period} е {now} бруто, година по-рано {v}, а през същите месеци на {year} г. {first}. Инфлацията не е извадена.",
+    en: "The average wage for {period} is {now} gross, {v} a year earlier and {first} in the same months of {year}. Not adjusted for inflation.",
   },
   salHistoryTitle: {
     bg: "Средна брутна заплата на месец, по тримесечия",
