@@ -265,9 +265,10 @@
     text-underline-offset: 0.2em;
   }
   @media (pointer: coarse) {
+    /* «NSI» alone is narrower than a finger's 24px. */
     .from {
-      padding-block: 12px;
-      margin-block: -12px;
+      padding: 12px 4px;
+      margin: -12px -4px;
     }
   }
   .lead h2 {
