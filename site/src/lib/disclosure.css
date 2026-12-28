@@ -279,6 +279,29 @@ summary.disclose:focus-visible {
   margin-bottom: 10px;
 }
 
+/* One of a pair a desk has the room to draw both of: its heading stands over it
+   there and the fold is open for good, where closed it left half a row empty. */
+h2.spread {
+  display: none;
+}
+@supports selector(::details-content) {
+  @media screen and (min-width: 64em) {
+    h2.spread {
+      display: block;
+    }
+    .spread + .fold {
+      margin-top: 0;
+    }
+    .spread + .fold > summary {
+      display: none;
+    }
+    .spread + .fold::details-content {
+      content-visibility: visible;
+      block-size: auto;
+    }
+  }
+}
+
 /* ---------- In a receipt row ---------- */
 
 /* Each results row states one figure, one plain sentence about what it means,

@@ -2486,324 +2486,325 @@
   </div>
 
   <div class="pair">
-    <div class="col">
-      <section id="credit">
-        <h2>
-          <span class="l-bg">Лихвата по жилищните кредити</span>
-          <span class="l-en">Interest on home loans</span>
-        </h2>
-        {#if first.rate.value != null}
-          {@const rates = first.rate.series}
-          {@const ratesFrom = first.rate.banks.map((bank) => ({
-            who: bankOf(bank.source),
-            when: bank.from === bank.to ? when(bank.to) : spanned(bank),
-            href: ecbTable(bank.sourceUrl),
-          }))}
-          {@const pct2 = (v) => percentShare(v, 2, $lang)}
-          {#if rates.points.length > 12}
-            {@render lineChart({
-              what: COPY.newLoanWhat,
-              told: COPY.mktRateTold,
-              lines: [{ series: rates, key: COPY.mktTitleRate }],
-              axis: niceTicks(0, rates.max, 3),
-              show: pct2,
-              tick: (v) => (Number.isInteger(v) ? percentShare(v, 0, $lang) : pct2(v)),
-              aria: t(COPY.mktChartRate, $lang, {
-                from: at(rates.from),
-                to: at(rates.to),
-                peak: pct2(rates.peak?.value),
-                peakAt: at(rates.peak?.period),
-                low: pct2(rates.trough?.value),
-                lowAt: at(rates.trough?.period),
-                last: pct2(rates.latest?.value),
-              }),
-            })}
-          {/if}
-          {@render src(
-            ratesFrom.map(({ who, href }) => ({ who, href })),
-            null,
-            null,
-            rateCard
-          )}
-          <details class="method">
-            {@render howHead()}
-            {@render note({
-              bg:
-                `Това е средната лихва за всички банки. Банката, която е отпуснала повече кредити през месеца, тежи повече в нея. ` +
-                `Таксите на банките не са включени. До приемането на еврото се броят ` +
-                `кредитите в левове, а след това тези в евро.`,
-              en:
-                `The average over every bank, weighted by what each lent in the month. The bank's ` +
-                `fees are not included. Until the euro was adopted loans in leva are counted, and from ` +
-                `then on loans in euro.`,
-            })}
-            {@render numbersTable({
-              open: countLabel(COPY.mktOpenMonths, rates.points.length),
-              name: COPY.mktTblRateNumbers,
-              cols: [COPY.mktTitleRate],
-              rows: rowsOf({ ...rates, flags: null }),
-              format: pct2,
-              from: ratesFrom,
-            })}
-          </details>
-          <p class="onward">
-            <span class="l-bg"><a href="/credit/">Колко ще е вноската ти →</a></span>
-            <span class="l-en">
-              <a href={langHref("/credit/", "en")}>What your payment would be →</a>
-            </span>
-          </p>
-        {/if}
-      </section>
-
-      <section id="rent">
-        <h2>
-          <span class="l-bg">Наемите</span>
-          <span class="l-en">Rents</span>
-        </h2>
-        <!-- Both indices are 100 in one year, so one scale holds the pair and
-             reads in euro, the way the prices chart does. -->
-        {#if rentLines}
-          {@const { rents, homes, baseYear } = rentLines}
+    <section id="credit">
+      <h2>
+        <span class="l-bg">Лихвата по жилищните кредити</span>
+        <span class="l-en">Interest on home loans</span>
+      </h2>
+      {#if first.rate.value != null}
+        {@const rates = first.rate.series}
+        {@const ratesFrom = first.rate.banks.map((bank) => ({
+          who: bankOf(bank.source),
+          when: bank.from === bank.to ? when(bank.to) : spanned(bank),
+          href: ecbTable(bank.sourceUrl),
+        }))}
+        {@const pct2 = (v) => percentShare(v, 2, $lang)}
+        {#if rates.points.length > 12}
           {@render lineChart({
-            what: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
-            told: Number.isFinite(rent?.value)
-              ? filled(COPY.mktRentTold, (lang) => ({
-                  move: yearMove(rent.value, lang),
-                  p: periodMonths(rent.refPeriod, lang),
-                }))
-              : null,
-            lines: [
-              { series: rents, key: COPY.mktKeyRents, cls: "second" },
-              ...(homes ? [{ series: homes, key: COPY.mktKeyHomes, grid: homes.grid }] : []),
-            ],
-            axis: niceTicks(0, Math.max(rents.max, homes?.max ?? 0), 4),
-            show: per100,
-            base: 100,
-            named: true,
-            aria:
-              t(COPY.mktChartRent, $lang, {
-                base: baseYear,
-                from: at(rents.from),
-                to: at(rents.to),
-                last: per100(rents.latest.value),
-              }) +
-              (homes
-                ? t(COPY.mktChartRentHomes, $lang, {
-                    to: at(homes.to),
-                    last: per100(homes.latest.value),
-                  })
-                : ""),
+            what: COPY.newLoanWhat,
+            told: COPY.mktRateTold,
+            lines: [{ series: rates, key: COPY.mktTitleRate }],
+            axis: niceTicks(0, rates.max, 3),
+            show: pct2,
+            tick: (v) => (Number.isInteger(v) ? percentShare(v, 0, $lang) : pct2(v)),
+            aria: t(COPY.mktChartRate, $lang, {
+              from: at(rates.from),
+              to: at(rates.to),
+              peak: pct2(rates.peak?.value),
+              peakAt: at(rates.peak?.period),
+              low: pct2(rates.trough?.value),
+              lowAt: at(rates.trough?.period),
+              last: pct2(rates.latest?.value),
+            }),
           })}
-          {@render src([
-            { who: COPY.srcEurostat, href: rents.apiUrl, what: COPY.mktKeyRents },
-            ...(rent?.value != null ? [{ what: COPY.mktSrcYearMove, href: exact(rent) }] : []),
-            ...(homes ? credited(homes, exact(homes), COPY.mktKeyHomes) : []),
-          ])}
-          <details class="method">
-            {@render howHead()}
-            {@render note({
-              bg:
-                `Наемите са тези, които хората плащат, а не тези в обявите, и са по месеци. ` +
-                `Цените на жилищата са по тримесечия и излизат по-късно.`,
-              en:
-                `The rents are the ones people pay, not the ones in adverts, and come by month. ` +
-                `Home prices come by quarter and later.`,
-            })}
-            {#if homes?.carried}{@render note(
-                carriedNote(homes.carried, COPY.mktCarriedIndexNote)
-              )}{/if}
-            {@render numbersTable({
-              open: countLabel(COPY.mktOpenMonths, rents.points.length),
-              name: filled(COPY.mktTblRentNumbers, () => ({ year: baseYear })),
-              cols: [COPY.mktKeyRents],
-              rows: rowsOf(rents),
-              format: (v) => money(v, 2),
-              from: [{ who: COPY.srcEurostat, when: spanned(rents), href: rents.apiUrl }],
-            })}
-            {@render tables([
-              { what: COPY.mktKeyRents, href: rents.sourceUrl },
-              ...(homes ? [{ what: COPY.mktKeyHomes, href: homes.sourceUrl }] : []),
-            ])}
-          </details>
         {/if}
-      </section>
-    </div>
+        {@render src(
+          ratesFrom.map(({ who, href }) => ({ who, href })),
+          null,
+          null,
+          rateCard
+        )}
+        <details class="method">
+          {@render howHead()}
+          {@render note({
+            bg:
+              `Това е средната лихва за всички банки. Банката, която е отпуснала повече кредити през месеца, тежи повече в нея. ` +
+              `Таксите на банките не са включени. До приемането на еврото се броят ` +
+              `кредитите в левове, а след това тези в евро.`,
+            en:
+              `The average over every bank, weighted by what each lent in the month. The bank's ` +
+              `fees are not included. Until the euro was adopted loans in leva are counted, and from ` +
+              `then on loans in euro.`,
+          })}
+          {@render numbersTable({
+            open: countLabel(COPY.mktOpenMonths, rates.points.length),
+            name: COPY.mktTblRateNumbers,
+            cols: [COPY.mktTitleRate],
+            rows: rowsOf({ ...rates, flags: null }),
+            format: pct2,
+            from: ratesFrom,
+          })}
+        </details>
+        <p class="onward">
+          <span class="l-bg"><a href="/credit/">Колко ще е вноската ти →</a></span>
+          <span class="l-en">
+            <a href={langHref("/credit/", "en")}>What your payment would be →</a>
+          </span>
+        </p>
+      {/if}
+    </section>
 
-    <div class="col">
-      <section id="supply">
-        <h2>
-          <span class="l-bg">Колко нови жилища ще се строят</span>
-          <span class="l-en">How many new homes are on the way</span>
-        </h2>
-        {#if supply.permits.annual.points.length > 4}
-          {@const { annual, running, drawn, counted, count } = supply.permits}
-          {@const quarter = supply.permits.changePct}
-          <!-- НСИ count homes and Eurostat thousands of them, to one decimal. -->
-          {@const homes = (thousands) => fmt0(thousands * 1000)}
-          {@const inYear = (period, thousands) =>
-            homes(
-              period === running?.year || counted.years.includes(period)
-                ? thousands
-                : Math.round(thousands * 10) / 10
-            )}
-          {@const part = running ? SOFAR[running.quarters] : null}
-          {@const ofNsi = {
-            who: COPY.srcNsi,
-            when: running
-              ? filled(COPY.mktSofarOf, (lang) => ({ part: part[lang], year: running.year }))
-              : when(counted.refPeriod),
-            href: counted.sourceUrl,
-          }}
-          {@const ofEurostat = {
-            who: COPY.srcEurostat,
-            when: spanned({ from: annual.from, to: annual.refPeriod }),
-            href: exact(annual),
-          }}
-          <!-- The year so far against the same months of the one before, then
+    <section id="rent">
+      <h2>
+        <span class="l-bg">Наемите</span>
+        <span class="l-en">Rents</span>
+      </h2>
+      <!-- Both indices are 100 in one year, so one scale holds the pair and
+             reads in euro, the way the prices chart does. -->
+      {#if rentLines}
+        {@const { rents, homes, baseYear } = rentLines}
+        {@render lineChart({
+          what: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
+          told: Number.isFinite(rent?.value)
+            ? filled(COPY.mktRentTold, (lang) => ({
+                move: yearMove(rent.value, lang),
+                p: periodMonths(rent.refPeriod, lang),
+              }))
+            : null,
+          lines: [
+            { series: rents, key: COPY.mktKeyRents, cls: "second" },
+            ...(homes ? [{ series: homes, key: COPY.mktKeyHomes, grid: homes.grid }] : []),
+          ],
+          axis: niceTicks(0, Math.max(rents.max, homes?.max ?? 0), 4),
+          show: per100,
+          base: 100,
+          named: true,
+          aria:
+            t(COPY.mktChartRent, $lang, {
+              base: baseYear,
+              from: at(rents.from),
+              to: at(rents.to),
+              last: per100(rents.latest.value),
+            }) +
+            (homes
+              ? t(COPY.mktChartRentHomes, $lang, {
+                  to: at(homes.to),
+                  last: per100(homes.latest.value),
+                })
+              : ""),
+        })}
+        {@render src([
+          { who: COPY.srcEurostat, href: rents.apiUrl, what: COPY.mktKeyRents },
+          ...(rent?.value != null ? [{ what: COPY.mktSrcYearMove, href: exact(rent) }] : []),
+          ...(homes ? credited(homes, exact(homes), COPY.mktKeyHomes) : []),
+        ])}
+        <details class="method">
+          {@render howHead()}
+          {@render note({
+            bg:
+              `Наемите са тези, които хората плащат, а не тези в обявите, и са по месеци. ` +
+              `Цените на жилищата са по тримесечия и излизат по-късно.`,
+            en:
+              `The rents are the ones people pay, not the ones in adverts, and come by month. ` +
+              `Home prices come by quarter and later.`,
+          })}
+          {#if homes?.carried}{@render note(
+              carriedNote(homes.carried, COPY.mktCarriedIndexNote)
+            )}{/if}
+          {@render numbersTable({
+            open: countLabel(COPY.mktOpenMonths, rents.points.length),
+            name: filled(COPY.mktTblRentNumbers, () => ({ year: baseYear })),
+            cols: [COPY.mktKeyRents],
+            rows: rowsOf(rents),
+            format: (v) => money(v, 2),
+            from: [{ who: COPY.srcEurostat, when: spanned(rents), href: rents.apiUrl }],
+          })}
+          {@render tables([
+            { what: COPY.mktKeyRents, href: rents.sourceUrl },
+            ...(homes ? [{ what: COPY.mktKeyHomes, href: homes.sourceUrl }] : []),
+          ])}
+        </details>
+      {/if}
+    </section>
+  </div>
+
+  <div class="pair">
+    <section id="supply">
+      <h2>
+        <span class="l-bg">Колко нови жилища ще се строят</span>
+        <span class="l-en">How many new homes are on the way</span>
+      </h2>
+      {#if supply.permits.annual.points.length > 4}
+        {@const { annual, running, drawn, counted, count } = supply.permits}
+        {@const quarter = supply.permits.changePct}
+        <!-- НСИ count homes and Eurostat thousands of them, to one decimal. -->
+        {@const homes = (thousands) => fmt0(thousands * 1000)}
+        {@const inYear = (period, thousands) =>
+          homes(
+            period === running?.year || counted.years.includes(period)
+              ? thousands
+              : Math.round(thousands * 10) / 10
+          )}
+        {@const part = running ? SOFAR[running.quarters] : null}
+        {@const ofNsi = {
+          who: COPY.srcNsi,
+          when: running
+            ? filled(COPY.mktSofarOf, (lang) => ({ part: part[lang], year: running.year }))
+            : when(counted.refPeriod),
+          href: counted.sourceUrl,
+        }}
+        {@const ofEurostat = {
+          who: COPY.srcEurostat,
+          when: spanned({ from: annual.from, to: annual.refPeriod }),
+          href: exact(annual),
+        }}
+        <!-- The year so far against the same months of the one before, then
                the newest quarter alone: said first, one quarter's fall reads as
                the year's, and the year may have barely moved. -->
-          {@const told = running
-            ? said(
-                (lang) => [
-                  running.changePct != null &&
-                    t(COPY.mktPermitsPart, lang, { p: percentSigned(running.changePct, 1, lang) }),
-                  quarter.value != null &&
-                    t(COPY.mktPermitsQuarter, lang, {
-                      q: periodMonths(quarter.refPeriod, lang),
-                      n: number(count.value, 0, lang),
-                      p: percentSigned(quarter.value, 1, lang),
-                    }),
-                ],
-                ". "
-              )
-            : null}
-          {@render barChart({
-            what: COPY.mktPermitsUnit,
-            told,
-            series: drawn,
-            show: homes,
-            tick: homes,
-            sofar: running?.byYear ?? null,
-            said: running
-              ? (i) => {
-                  const { period, value } = drawn.points[i];
-                  const sofar = running.byYear[period];
-                  return {
-                    when: forPeriod(period, $lang),
-                    values: [
-                      {
-                        name: t(COPY.mktWholeYear, $lang),
-                        v: period === running.year ? null : value,
-                      },
-                      { name: t(part, $lang), v: sofar },
-                    ].flatMap(({ name, v }) =>
-                      v == null ? [] : [{ name, text: inYear(period, v) }]
-                    ),
-                  };
-                }
-              : null,
-            keys: running
-              ? [
-                  { cls: "part", label: part },
-                  { cls: "season", label: COPY.mktRestOfYear },
-                ]
-              : [],
-            aria: running
-              ? t(COPY.mktChartPermitsRunning, $lang, {
-                  from: at(drawn.from),
-                  to: at(drawn.to),
-                  part: t(part, $lang),
-                  peak: fmt(annual.peak?.value),
-                  peakAt: at(annual.peak?.period),
-                  low: fmt(annual.trough?.value),
-                  lowAt: at(annual.trough?.period),
-                  last: fmt(running.value),
-                  before: fmt(running.yearAgo),
-                })
-              : t(COPY.mktChartPermits, $lang, {
-                  from: at(annual.from),
-                  to: at(annual.to),
-                  peak: fmt(annual.peak?.value),
-                  peakAt: at(annual.peak?.period),
-                  low: fmt(annual.trough?.value),
-                  lowAt: at(annual.trough?.period),
-                  last: fmt(annual.latest?.value),
-                }),
-          })}
-          <!-- Two datasets, so two links: the yearly one does not carry the
+        {@const told = running
+          ? said(
+              (lang) => [
+                running.changePct != null &&
+                  t(COPY.mktPermitsPart, lang, { p: percentSigned(running.changePct, 1, lang) }),
+                quarter.value != null &&
+                  t(COPY.mktPermitsQuarter, lang, {
+                    q: periodMonths(quarter.refPeriod, lang),
+                    n: number(count.value, 0, lang),
+                    p: percentSigned(quarter.value, 1, lang),
+                  }),
+              ],
+              ". "
+            )
+          : null}
+        {@render barChart({
+          what: COPY.mktPermitsUnit,
+          told,
+          series: drawn,
+          show: homes,
+          tick: homes,
+          sofar: running?.byYear ?? null,
+          said: running
+            ? (i) => {
+                const { period, value } = drawn.points[i];
+                const sofar = running.byYear[period];
+                return {
+                  when: forPeriod(period, $lang),
+                  // The part every year has stands first: the running one has
+                  // nothing else, and a phone would keep it a row of its own.
+                  values: [
+                    { name: t(part, $lang), v: sofar },
+                    {
+                      name: t(COPY.mktWholeYear, $lang),
+                      v: period === running.year ? null : value,
+                    },
+                  ].flatMap(({ name, v }) =>
+                    v == null ? [] : [{ name, text: inYear(period, v) }]
+                  ),
+                };
+              }
+            : null,
+          keys: running
+            ? [
+                { cls: "part", label: part },
+                { cls: "season", label: COPY.mktRestOfYear },
+              ]
+            : [],
+          aria: running
+            ? t(COPY.mktChartPermitsRunning, $lang, {
+                from: at(drawn.from),
+                to: at(drawn.to),
+                part: t(part, $lang),
+                peak: fmt(annual.peak?.value),
+                peakAt: at(annual.peak?.period),
+                low: fmt(annual.trough?.value),
+                lowAt: at(annual.trough?.period),
+                last: fmt(running.value),
+                before: fmt(running.yearAgo),
+              })
+            : t(COPY.mktChartPermits, $lang, {
+                from: at(annual.from),
+                to: at(annual.to),
+                peak: fmt(annual.peak?.value),
+                peakAt: at(annual.peak?.period),
+                low: fmt(annual.trough?.value),
+                lowAt: at(annual.trough?.period),
+                last: fmt(annual.latest?.value),
+              }),
+        })}
+        <!-- Two datasets, so two links: the yearly one does not carry the
              quarter's change. -->
-          {@render src(
-            [
-              ...(running || counted.years.length ? [{ who: ofNsi.who, href: ofNsi.href }] : []),
-              { who: ofEurostat.who, href: ofEurostat.href },
-              ...(quarter.method ? [] : [{ what: COPY.mktSrcQuarterChange, href: exact(quarter) }]),
-            ],
-            running || counted.years.length ? COPY.mktOursSums : null,
-            takePermits
-          )}
-          <details class="method">
-            {@render howHead()}
-            {@render note({
-              bg:
-                `Разрешението е само план: жилището може да се построи години по-късно или изобщо да не се построи. ` +
-                `Броят се жилищата в жилищни сгради, без общежития и социални домове.`,
-              en:
-                `A permit is a plan: the home may be built years later or never. The count is of ` +
-                `homes in residential buildings, without halls of residence and care homes.`,
-            })}
-            {#if running}
-              {@render ourSum(
-                {
-                  bg:
-                    `Евростат дава броя чак след края на годината, а НСИ на всеки три месеца. ` +
-                    `Затова за ${running.year}\u00a0г. събираме тримесечията на НСИ. За годините, ` +
-                    `които таблицата на НСИ не показва, делим годишния брой според тримесечните данни на ` +
-                    `Евростат.`,
-                  en:
-                    `Eurostat counts the permits only once the year is over, and NSI every three ` +
-                    `months. So for ${running.year} we add up NSI's quarters. For the years NSI's table ` +
-                    `does not show, we split the yearly count by Eurostat's quarterly figures.`,
-                },
-                running.derivedFrom
-              )}
-            {/if}
-            {@render numbersTable({
-              open: countLabel(COPY.mktOpenYears, drawn.points.length),
-              name: COPY.mktTblPermitsNumbers,
-              cols: running ? [part, COPY.mktWholeYear] : [COPY.mktColPermits],
-              rows: running
-                ? [...drawn.points].reverse().map(({ period, value }) => ({
-                    period,
-                    values: [
-                      running.byYear[period] ?? null,
-                      period === running.year ? null : value,
-                    ],
-                    ahead: period === running.year || counted.years.includes(period),
-                  }))
-                : rowsOf(drawn),
-              format: (v) => fmt(v),
-              from: [...(running || counted.years.length ? [ofNsi] : []), ofEurostat],
-            })}
-            {@render tables([
-              { what: COPY.mktTblByYear, href: annual.sourceUrl },
-              { what: COPY.mktTblByQuarter, href: quarter.sourceUrl },
-            ])}
-          </details>
-        {/if}
-      </section>
+        {@render src(
+          [
+            ...(running || counted.years.length ? [{ who: ofNsi.who, href: ofNsi.href }] : []),
+            { who: ofEurostat.who, href: ofEurostat.href },
+            ...(quarter.method ? [] : [{ what: COPY.mktSrcQuarterChange, href: exact(quarter) }]),
+          ],
+          running || counted.years.length ? COPY.mktOursSums : null,
+          takePermits
+        )}
+        <details class="method">
+          {@render howHead()}
+          {@render note({
+            bg:
+              `Разрешението е само план: жилището може да се построи години по-късно или изобщо да не се построи. ` +
+              `Броят се жилищата в жилищни сгради, без общежития и социални домове.`,
+            en:
+              `A permit is a plan: the home may be built years later or never. The count is of ` +
+              `homes in residential buildings, without halls of residence and care homes.`,
+          })}
+          {#if running}
+            {@render ourSum(
+              {
+                bg:
+                  `Евростат дава броя чак след края на годината, а НСИ на всеки три месеца. ` +
+                  `Затова за ${running.year}\u00a0г. събираме тримесечията на НСИ. За годините, ` +
+                  `които таблицата на НСИ не показва, делим годишния брой според тримесечните данни на ` +
+                  `Евростат.`,
+                en:
+                  `Eurostat counts the permits only once the year is over, and NSI every three ` +
+                  `months. So for ${running.year} we add up NSI's quarters. For the years NSI's table ` +
+                  `does not show, we split the yearly count by Eurostat's quarterly figures.`,
+              },
+              running.derivedFrom
+            )}
+          {/if}
+          {@render numbersTable({
+            open: countLabel(COPY.mktOpenYears, drawn.points.length),
+            name: COPY.mktTblPermitsNumbers,
+            cols: running ? [part, COPY.mktWholeYear] : [COPY.mktColPermits],
+            rows: running
+              ? [...drawn.points].reverse().map(({ period, value }) => ({
+                  period,
+                  values: [running.byYear[period] ?? null, period === running.year ? null : value],
+                  ahead: period === running.year || counted.years.includes(period),
+                }))
+              : rowsOf(drawn),
+            format: (v) => fmt(v),
+            from: [...(running || counted.years.length ? [ofNsi] : []), ofEurostat],
+          })}
+          {@render tables([
+            { what: COPY.mktTblByYear, href: annual.sourceUrl },
+            { what: COPY.mktTblByQuarter, href: quarter.sourceUrl },
+          ])}
+        </details>
+      {/if}
+    </section>
 
-      {#if supply.costAgainstPrice.lines.every((l) => l.points.length > 4)}
-        {@const cost = supply.costAgainstPrice}
-        {@const costLine = cost.lines.find((l) => l.key === "cost")}
-        {@const priceLine = cost.lines.find((l) => l.key === "newBuildPrice")}
-        {@const costKey = statusLettersUsed([costLine.flags])}
+    {#if supply.costAgainstPrice.lines.every((l) => l.points.length > 4)}
+      {@const cost = supply.costAgainstPrice}
+      {@const costLine = cost.lines.find((l) => l.key === "cost")}
+      {@const priceLine = cost.lines.find((l) => l.key === "newBuildPrice")}
+      {@const costKey = statusLettersUsed([costLine.flags])}
+      {#snippet costHead()}
+        <span class="l-bg">Колко струва да се построи</span>
+        <span class="l-en">What it costs to build</span>
+      {/snippet}
+      <section>
+        <h2 class="spread">{@render costHead()}</h2>
         <details class="fold" id="cost">
           <summary>
             <span class="dc-caret" aria-hidden="true">›</span>
-            <h2>
-              <span class="l-bg">Колко струва да се построи</span>
-              <span class="l-en">What it costs to build</span>
-            </h2>
+            <h2>{@render costHead()}</h2>
           </summary>
           {@render lineChart({
             what: filled(COPY.mktTitleRent100, () => ({ year: cost.baseYear })),
@@ -2887,8 +2888,8 @@
             ])}
           </details>
         </details>
-      {/if}
-    </div>
+      </section>
+    {/if}
   </div>
 
   <!-- House prices across the EU, the speed of the rise and never the level. The
@@ -2986,7 +2987,7 @@
         )}
       {/if}
     </div>
-    <div class="more">
+    <div class="more across">
       {#if euShown.lines.find((l) => l.geo === "BG")?.points.length > 8}
         {@const bgLine = euShown.lines.find((l) => l.geo === "BG")}
         {@const nbLine = euShown.lines.find((l) => l.geo === eu.neighbour)}
@@ -2997,8 +2998,6 @@
           { series: euLine, key: geo("EU27_2020"), cls: "second third" },
         ].filter((l) => l.series)}
         {@render lineChart({
-          side: true,
-          h: CH_TALL,
           title: filled(COPY.mktTitlePer100, () => ({ year: euShown.baseYear })),
           lines,
           axis: niceTicks(0, euShown.scale.max, 4),
