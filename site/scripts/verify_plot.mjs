@@ -50,6 +50,7 @@ import {
   pathParts,
   naturalCuts,
   shadeOf,
+  withLevel,
 } from "../src/lib/plot.js";
 import { bandsOf, nearest, pick, placeOf } from "../src/lib/readout.js";
 import { near } from "./near.mjs";
@@ -323,6 +324,16 @@ test("a tick's height is a percentage, so the box cancels", () => {
   // The same reading, in both of the page's boxes, as a fraction of each.
   for (const h of [240, 320]) {
     assert.ok(near(tickAt(25, scale), (plotY(25, scale, h) / h) * 100));
+  }
+});
+
+test("a reader's own figure stretches the scale, and never past the run it is read on", () => {
+  const extent = { min: 0, max: 100 };
+  assert.deepEqual(withLevel(extent, 60), { min: 0, max: 100, level: 60 });
+  assert.deepEqual(withLevel(extent, 250), { min: 0, max: 250, level: 250 });
+  // Ten times the average would leave the average a line along the floor.
+  for (const left of [1000, 0, -5, null, undefined, NaN]) {
+    assert.deepEqual(withLevel(extent, left), { min: 0, max: 100, level: null }, String(left));
   }
 });
 

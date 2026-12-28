@@ -222,6 +222,7 @@ site/
 │   ├── verify_tree_dates.mjs      # no payload or security.txt is past its dates; run apart, required by nothing
 │   ├── render-dist.mjs            # dist/ readers, shared, no browser
 │   ├── render-harness.mjs         # serveDist · openApp · withApp · skip
+│   ├── render-own-level.mjs       # where the reader's own line stands on a chart
 │   ├── render-clock.mjs           # the day the browser suites run on: never past the last one the data was on time
 │   ├── render-figures.mjs         # chart readouts and offered files, every page with them
 │   ├── verify_render_prerender.mjs # the built HTML, as a crawler reads it

@@ -13,6 +13,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { COPY, t, servedText, shipped } from "./render-dist.mjs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { levelDrawn, readOffAxis } from "./render-own-level.mjs";
 import {
   bgLabourCost,
   bgNetSalary,
@@ -506,6 +507,27 @@ for (const lang of ["bg", "en"]) {
     }
   );
 }
+
+test(
+  "a typed pay stands across the average over the years, and the example does not",
+  { skip },
+  async () => {
+    await withApp(async (page, errors) => {
+      const chart = "#over-time";
+      assert.equal((await levelDrawn(page, chart)).y, null, "the example is drawn as the reader's");
+      await page.getByRole("button", { name: t(COPY.salBasisNet, "bg"), exact: true }).click();
+      await page.fill("#salPay", "1700");
+      await page.locator("#over-time .plot-own").waitFor({ state: "attached" });
+      const { gross } = bgPayslipFromNet(1700, inForce());
+      const drawn = await levelDrawn(page, chart);
+      const read = readOffAxis(drawn, whole);
+      assert.ok(Math.abs(read - gross) < 15, `the line stands at ${read} for a gross of ${gross}`);
+      assert.equal(whole(drawn.name), Math.round(gross));
+      assert.ok(drawn.aria.includes(drawn.name), "the chart does not say the line in words");
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/salary/");
+  }
+);
 
 test("the calculator and the salary page link to each other", { skip }, async () => {
   for (const [from, to] of [

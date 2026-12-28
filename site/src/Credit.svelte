@@ -98,6 +98,7 @@
     plotX,
     plotY,
     tickAt,
+    withLevel,
     yearTicks,
   } from "./lib/plot.js";
   import { typing } from "./lib/typing.js";
@@ -1061,7 +1062,10 @@
         </div>
         {#if stockHistory}
           {@const line = stockHistory.series}
-          {@const axis = niceTicks(0, line.max, 5)}
+          {@const own = withLevel({ min: 0, max: line.max }, rate.own ? rate.pct : null)}
+          {@const axis = niceTicks(0, own.max, 5)}
+          {@const ownSaid =
+            own.level === null ? "" : t(COPY.crdOwnLine, $lang, { v: pct2(own.level) })}
           <div id="stock-history">
             <figure class="chart">
               <Plot
@@ -1085,20 +1089,25 @@
                   class="pane"
                   viewBox="0 0 {CH_W} {CH_H}"
                   role="img"
-                  aria-label={t(
-                    peakWorthNaming(stockHistory.series)
-                      ? COPY.crdChartStockRate
-                      : COPY.crdChartStockRateNoPeak,
-                    $lang,
-                    {
-                      from: periodLong(line.from, $lang),
-                      to: periodLong(line.to, $lang),
-                      fromPct: number(line.first?.value, 2, $lang),
-                      toPct: number(line.latest?.value, 2, $lang),
-                      peakPct: number(stockHistory.peak.value, 2, $lang),
-                      peakAt: periodLong(stockHistory.peak.period, $lang),
-                    }
-                  )}
+                  aria-label={[
+                    t(
+                      peakWorthNaming(stockHistory.series)
+                        ? COPY.crdChartStockRate
+                        : COPY.crdChartStockRateNoPeak,
+                      $lang,
+                      {
+                        from: periodLong(line.from, $lang),
+                        to: periodLong(line.to, $lang),
+                        fromPct: number(line.first?.value, 2, $lang),
+                        toPct: number(line.latest?.value, 2, $lang),
+                        peakPct: number(stockHistory.peak.value, 2, $lang),
+                        peakAt: periodLong(stockHistory.peak.period, $lang),
+                      }
+                    ),
+                    ownSaid,
+                  ]
+                    .filter(Boolean)
+                    .join(". ")}
                 >
                   {#each axis.values as v (v)}
                     <line class="plot-grid" x1="0" y1={yOf(v, axis)} x2={CH_W} y2={yOf(v, axis)} />
@@ -1126,7 +1135,29 @@
                       <title>{periodLong(p.period, $lang)}: {number(p.value, 2, $lang)}%</title>
                     </rect>
                   {/each}
+                  {#if own.level !== null}
+                    <line
+                      class="plot-own"
+                      x1="0"
+                      y1={yOf(own.level, axis)}
+                      x2={CH_W}
+                      y2={yOf(own.level, axis)}
+                    />
+                  {/if}
                 </svg>
+                {#if own.level !== null}
+                  {@const at = tickAt(own.level, axis)}
+                  <span
+                    class="own-name"
+                    class:under={at < 12}
+                    class:right={Math.abs(own.level - line.first.value) <
+                      Math.abs(own.level - line.latest.value)}
+                    style="top:{at.toFixed(2)}%"
+                    aria-hidden="true"
+                  >
+                    <b>{ownSaid}</b>
+                  </span>
+                {/if}
                 {@render xYears(xTicks(line))}
               </Plot>
             </figure>

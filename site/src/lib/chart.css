@@ -481,6 +481,52 @@
    different colour — a threshold is a claim about what a figure OUGHT to be
    (the 30%-of-net affordability line is the shipped example, drawn in
    `HomeRow`), so it earns the accent this one gave up. */
+/* The reader's own figure across a chart of everybody's: whole and in the ink,
+   where a datum somebody picked is dashed and grey. Drawn in their tab only. */
+.plot-own {
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+/* A label laid over the drawing takes its cell, and the drawing would be placed
+   in the next row unless it is told the same one. */
+.plot:has(> .own-name) > :is(.yaxis, .pane) {
+  grid-row: 1;
+}
+.own-name {
+  grid-area: 1 / 2;
+  position: relative;
+  justify-self: start;
+  align-self: start;
+  height: 0;
+  pointer-events: none;
+}
+.own-name b {
+  position: absolute;
+  bottom: 4px;
+  left: 2px;
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    0 0 3px var(--paper),
+    0 0 3px var(--paper),
+    0 0 3px var(--paper);
+}
+.own-name.under b {
+  top: 4px;
+  bottom: auto;
+}
+/* At the end where the line it is read against has gone away from it. */
+.own-name.right {
+  justify-self: end;
+}
+.own-name.right b {
+  right: 2px;
+  left: auto;
+}
+
 .plot-base {
   stroke: var(--muted);
   stroke-width: 1.5;

@@ -86,8 +86,9 @@ function moveSays(now, then, names, digits) {
 
 /**
  * The newest reading against the one before it, in words the figures choose as
- * they are PRINTED, or null: with a month missing between them, and across a
- * break, «предишния месец» is not the reading beside it.
+ * they are PRINTED, or null: with a period missing between them, and across a
+ * break, the one before is not the reading beside it. A rate comes out by the
+ * month and a change over a year by the quarter.
  *
  * @param {{says?: "rate"|keyof typeof MOVES, unit: object, points: object[],
  *          breaks?: string[]}} card
@@ -96,15 +97,14 @@ function told({ says, unit, points, breaks = [] }) {
   const [then, now] = points.slice(-2);
   if (!says || then.period !== periodBefore(now.period) || breaks.includes(now.period)) return null;
   const { copy, move = null } =
-    unitText(now.value, unit, "bg") === unitText(then.value, unit, "bg")
-      ? { copy: COPY.newSame }
-      : says === "rate"
-        ? { copy: now.value > then.value ? COPY.newRateUp : COPY.newRateDown }
+    says === "rate"
+      ? { copy: COPY.newMonthAgo }
+      : unitText(now.value, unit, "bg") === unitText(then.value, unit, "bg")
+        ? { copy: COPY.newSame }
         : moveSays(now.value, then.value, MOVES[says], unit.digits);
-  const before = now.period.includes("Q") ? COPY.newBeforeQuarter : COPY.newBeforeMonth;
   return both((lang) =>
     t(copy, lang, {
-      before: t(before, lang),
+      before: t(COPY.newBeforeQuarter, lang),
       v: unitText(then.value, unit, lang),
       ...(move && { move: t(move, lang) }),
     })
