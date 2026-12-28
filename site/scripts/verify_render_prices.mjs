@@ -151,12 +151,12 @@ test(
 );
 
 test(
-  "a short list has no order, and a search only on a desk, where it is the whole list's",
+  "a short list has no order, and a search only where it stands beside the windows",
   { skip: noData },
   async () => {
     // Nineteen rows need neither, and on a phone the two pushed the first price
-    // to the foot of the screen. A desk has the room beside the windows, and a
-    // reader after sugar should not have to know to press «Всички» first.
+    // to the foot of the screen. A tablet has the room beside the windows, and
+    // the box there is the whole list's: sugar is not among the nineteen.
     const short = [...new Set(ROWS.map((r) => r.division))].filter((d) => !longList(ROWS, d));
     assert.ok(short.length > 0, "every division is long");
     const tools = "main.prices .finder:visible, main.prices .sorter:visible";
@@ -165,8 +165,8 @@ test(
         async (page, errors) => {
           await live(page);
           assert.equal(await page.locator(tools).count(), 0, `/ceni/${query}`);
-          await page.setViewportSize({ width: 1024, height: 768 });
-          assert.equal(await page.locator(tools).count(), 1, `/ceni/${query} on a desk`);
+          await page.setViewportSize({ width: 768, height: 768 });
+          assert.equal(await page.locator(tools).count(), 1, `/ceni/${query} on a tablet`);
           const level = await page.evaluate(() => {
             const at = (q) => document.querySelector(`main.prices ${q}`).getBoundingClientRect();
             return at(".finder").top < at(".seg").bottom;
@@ -267,7 +267,7 @@ test("search looks through every row, and says how many it found", { skip: noDat
     await page.fill("#prc-q", "zzzz");
     assert.deepEqual(await visibleRows(page), []);
     assert.match(await count.innerText(), /^Няма такава стока/);
-    await page.selectOption("main.prices select", "rise");
+    assert.equal(await page.locator("main.prices select").count(), 0, "no row has an order");
     const heads = await page
       .locator("table.plist tr.part")
       .evaluateAll((trs) => trs.filter((tr) => tr.getClientRects().length));
@@ -278,6 +278,45 @@ test("search looks through every row, and says how many it found", { skip: noDat
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/ceni/?g=all");
 });
+
+test(
+  "whoever looks for one thing sees where to type it, at every width",
+  { skip: noData },
+  async () => {
+    // Bread is a word a reader has in mind, and the menu asks them which of
+    // thirteen groups Eurostat keep it in. A phone has no row for the box over
+    // the everyday list, so there the menu opens with the way to it.
+    for (const [width, boxed] of [
+      [320, false],
+      [390, false],
+      [640, false],
+      [768, true],
+      [1000, true],
+      [1280, true],
+    ]) {
+      for (const route of ["/ceni/", "/en/ceni/"]) {
+        await withApp(
+          async (page, errors) => {
+            await live(page);
+            const at = `${route} at ${width}`;
+            const box = page.locator("#prc-q");
+            const way = boxed ? box : page.locator("main.prices .seek button");
+            assert.equal(await box.isVisible(), boxed, `${at}: the box`);
+            const { x, y, width: wide } = await way.boundingBox();
+            assert.ok(x >= 0 && x + wide <= width && y < 740, `${at}: it is off the screen`);
+            await way.click();
+            assert.equal(await page.evaluate(() => document.activeElement?.id), "prc-q", at);
+            await page.keyboard.type(route.startsWith("/en/") ? "bread" : "хляб");
+            assert.ok((await visibleRows(page)).length > 0, `${at}: it finds nothing`);
+            assert.deepEqual(errors, [], errors.join(" | "));
+          },
+          route,
+          { viewport: { width, height: 740 } }
+        );
+      }
+    }
+  }
+);
 
 test(
   "the whole list opens on its first rows, and the rest is one press away by keyboard",
@@ -588,7 +627,9 @@ test(
         await searchPrices(page, "мляко");
         const short = await page.evaluate(() => {
           const found = [];
-          const links = document.querySelectorAll("main.prices td.lnk a, main.prices .groups a");
+          const links = document.querySelectorAll(
+            "main.prices td.lnk a, main.prices .groups :is(a, button)"
+          );
           for (const el of links) {
             if (!el.getClientRects().length) continue;
             el.scrollIntoView({ block: "center" });
