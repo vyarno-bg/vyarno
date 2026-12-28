@@ -110,7 +110,10 @@ test(
         await page.waitForURL("**/market/ruse/#pay");
         const pay = page.locator("#pay");
         await pay.waitFor();
-        assert.match(await pay.innerText(), /в Русе струва колкото средната заплата за/);
+        assert.match(
+          await pay.innerText(),
+          /средна заплата на ръка струва жилище от \d+\sкв\.\sм в Русе/
+        );
       },
       "/salary/",
       { viewport: { width: 1440, height: 900 } }
