@@ -4039,6 +4039,28 @@ export const COPY = {
     bg: "Сумите отпреди 2026 г. БНБ е превърнала в евро.",
     en: "Sums from before 2026 were converted into euro by BNB.",
   },
+  // The same figure off the page, for a reader who has not seen the chart.
+  crdSentStock: {
+    bg: "Лихва по вече взети жилищни кредити",
+    en: "Rate on home loans already taken",
+  },
+  crdSentStockWhat: {
+    bg: "средно по всички, които се изплащат",
+    en: "average over all being repaid",
+  },
+  crdSentStockDraws: {
+    bg: "Средната лихва по кредитите, които се изплащат, по месеци",
+    en: "The average rate on loans being repaid, by month",
+  },
+  crdFileStock: {
+    bg: "Средна лихва по жилищните кредити, които се изплащат",
+    en: "Average rate on home loans being repaid",
+  },
+  crdFileNew: {
+    bg: "Лихви по нови кредити, до края на 2025 г. в левове, след това в евро",
+    en: "Rates on new loans, in leva until 2026 and in euro since",
+  },
+  crdFileRate: { bg: "лихва", en: "rate" },
   crdStockSaid: { bg: "През {from} беше {a}%.", en: "In {from} it was {a}%." },
   crdOwnLine: { bg: "твоята лихва {v}", en: "your rate {v}" },
 

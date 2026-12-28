@@ -1,6 +1,6 @@
 <!--
   The figure as a file and as a line to cite it by, at the end of the source line
-  it belongs to (`reuse.js` decides which figures may go, and `eurostatFile`
+  it belongs to (`reuse.js` decides which figures may go, and `tableFile`
   there builds the file and the line from the page's description of its table).
   The citation shows once asked for and stays on the page, since a refused
   clipboard leaves the reader nothing to paste; it is a live region, so the copy

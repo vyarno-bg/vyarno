@@ -121,6 +121,12 @@
     color: inherit;
     text-decoration: none;
   }
+  /* The site's own sign of a way onward, on a title that looks like nothing else
+     to press. The «/ ""» keeps it out of the link's name. */
+  h2 a::after {
+    content: "\00a0→" / "";
+    color: var(--real-ink);
+  }
   h2 a:hover {
     color: var(--real-ink);
     text-decoration: underline;

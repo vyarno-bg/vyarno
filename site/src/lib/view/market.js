@@ -43,6 +43,7 @@ import {
 // A second constant here would be a second answer to "how big", differing from
 // the one a reader has already been shown, with nothing on either page saying so.
 import { HOME } from "../content.js";
+import { ecbTable } from "../format.js";
 import { imotDay } from "../payloads.js";
 import { divisionRateState } from "./basket.js";
 import { payIsPreliminary, regionDisplayName, SOFIA_CITY_CODE } from "./region.js";
@@ -930,6 +931,7 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
 
   const volume = mortgage?.new_business?.monthly_volume ?? null;
   const split = mortgage?.new_business_split ?? null;
+  const lentTable = ecbTable(volume?.source_url) || null;
   // Read only when the payload says it is euro throughout: ЕЦБ publish the
   // months before the changeover in leva, and a series that still carried them
   // would draw that half 1.96 times too high against a euro denominator.
@@ -980,10 +982,10 @@ export function marketBorrowedShare(houseMarket, credit, mortgage) {
       value?.api_url,
       paid[value?.carried?.to ?? ""] ? value.carried.url : null,
       book?.source_url,
-      volume?.source_url,
-      split?.source_url,
+      lentTable,
+      ecbTable(split?.source_url),
     ].filter(Boolean),
-    lenderUrls: { net: book?.source_url ?? null, gross: volume?.source_url ?? null },
+    lenderUrls: { net: book?.source_url ?? null, gross: lentTable },
     // The changeover the copy names, from the payload that did the converting.
     convertedBefore: inEuro ? (volume.converted_before ?? null) : null,
   };

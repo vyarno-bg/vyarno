@@ -22,7 +22,7 @@
   import { COPY, t } from "./lib/content.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { readout } from "./lib/readout.js";
-  import { eurostatFile } from "./lib/reuse.js";
+  import { tableFile } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/flags.js";
@@ -163,12 +163,12 @@
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
   const flagsOf = (r) => statusLettersUsed(r.table.map((row) => ({ f: row.flag ?? "" })));
 
-  // Each table as a file (`lib/reuse.js#eurostatFile`): the place is ours and
+  // Each table as a file (`lib/reuse.js#tableFile`): the place is ours and
   // says so; the figure is Eurostat's cell as published.
   const PLACE = COPY.mktColRank;
   const CODE = { bg: "код", en: "code" };
   const fileOf = (r) =>
-    eurostatFile(
+    tableFile(
       {
         file: `vyarno-eu-${r.anchor}${r.unit === "pps" ? "-pps" : ""}`,
         anchor: r.anchor,
@@ -319,10 +319,9 @@
 {/snippet}
 
 <!-- The numbers as a table, the EU placed where its figure falls and given no
-     place, then Eurostat's notes on them and the table as a file. -->
+     place, then Eurostat's notes on them. -->
 {#snippet numbers(r)}
   {@const letters = flagsOf(r)}
-  {@const file = fileOf(r)}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="scroll"
@@ -374,7 +373,6 @@
       <span class="l-bg">{source(r.period, "bg")}</span>
       <span class="l-en">{source(r.period, "en")}</span>
     </a>
-    <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
   </p>
   <p class="note">
     <span class="l-bg">
@@ -569,6 +567,7 @@
       {@const r = view.rankings[spec.key]}
       {#if r}
         {@const said = euSaid(r, newerOf(r))}
+        {@const file = fileOf(r)}
         <section id={r.anchor}>
           <div class="said-first">
             <h2>
@@ -612,6 +611,7 @@
                 {@render both(COPY.srcEurostat)}
               </a>
               <SendFigure card={euPlace(r, newerOf(r))} />
+              <TakeAway file={file.file} csv={file.csv} cite={file.cite} />
             </p>
 
             <details class="method" id="{r.anchor}-how">

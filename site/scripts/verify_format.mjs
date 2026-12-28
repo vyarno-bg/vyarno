@@ -41,6 +41,7 @@ import {
   unreadable,
   bnbRelease,
   ecbPage,
+  ecbTable,
   decimalText,
   amountText,
   bgIn,
@@ -152,6 +153,13 @@ test("every ЕЦБ series the payloads carry has a page to open, and nothing els
   const bnb = "https://www.bnb.bg/Statistics/index.htm";
   assert.equal(ecbPage(bnb), bnb);
   assert.equal(ecbPage(null), "");
+  // The same query as a table, for a series over years.
+  assert.equal(
+    ecbTable(`${api}MIR/K?format=jsondata&startPeriod=2020-01`),
+    `${api}MIR/K?format=csvdata&startPeriod=2020-01`
+  );
+  assert.equal(ecbTable(bnb), bnb);
+  assert.equal(ecbTable(null), "");
 });
 
 test("integer() rounds rather than truncating", () => {

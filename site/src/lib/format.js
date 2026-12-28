@@ -585,6 +585,15 @@ export function ecbPage(url) {
 }
 
 /**
+ * The same query as a table a spreadsheet opens, a month to a row. It is what a
+ * series over years has in place of `ecbPage`: the query a payload carries
+ * downloads as `data.json`, which nobody reads.
+ *
+ * @param {string|null} url
+ */
+export const ecbTable = (url) => String(url ?? "").replace("format=jsondata", "format=csvdata");
+
+/**
  * An ISO date as "17 юли 2026" / "17 Jul 2026".
  *
  * **Formatted in UTC, because every value here is a DAY and not a moment.**

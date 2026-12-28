@@ -44,7 +44,7 @@
   import { Calculator } from "./lib/calculator.svelte.js";
   import { COPY, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { eurostatFile, inUnit } from "./lib/reuse.js";
+  import { tableFile, inUnit } from "./lib/reuse.js";
   import Plot from "./lib/Plot.svelte";
   import Reading from "./lib/Reading.svelte";
   import { readingAt } from "./lib/view/reading.js";
@@ -88,6 +88,7 @@
     periodMonths,
     quarterMonths,
     dateShort,
+    ecbPage,
     httpUrl,
     provisionText,
     yearText,
@@ -213,19 +214,9 @@
   /** A period that is already language-independent — a year, an ISO effective date. */
   const asIs = (v) => ({ bg: String(v ?? ""), en: String(v ?? "") });
 
-  // The two Eurostat extracts this page cites for figures that are not
-  // per-category: the all-items headline and unemployment. Same reasoning as
-  // the strip's — they point at the exact dissemination query behind the
-  // number rather than the Data Browser table, which silently defaults to
-  // CP01/Food for the first and to the dataset's default geo for the second.
+  // The exact query behind the all-items rate, for `NationalStrip.svelte`'s reason.
   const ESTAT_HEADLINE_URL =
     "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12";
-  // The `sinceTimePeriod` is the connector's own — `sources/eurostat.py#UNEMPLOYMENT_SINCE_PERIOD`
-  // — so the extract returns the window the chart below was drawn from. A
-  // shorter one would answer a reader checking the peak with a series that does
-  // not contain it.
-  const ESTAT_UNEMPLOYMENT_URL =
-    "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
   const DV_URL = "https://dv.parliament.bg/";
   // No one issue of the gazette prints the contributions, so they link the two
   // codes as in force: НОИ's edition and НЗОК's page of the health acts, the
@@ -414,7 +405,7 @@
     return readingAt(i, { lines: [line], axis, show: shareOf, lang: $lang });
   };
 
-  // The three Eurostat tables offered as files (`lib/reuse.js#eurostatFile`).
+  // The three Eurostat tables offered as files (`lib/reuse.js#tableFile`).
   // A rate of ours goes at the precision the page prints it; a published cell
   // goes as published.
   const PERIOD = { bg: "период", en: "period" };
@@ -428,7 +419,7 @@
   });
   const fileYears = $derived(
     years &&
-      eurostatFile(
+      tableFile(
         {
           file: "vyarno-inflation-by-year",
           anchor: "inflation",
@@ -445,7 +436,7 @@
       )
   );
   const fileBasket = $derived(
-    eurostatFile(
+    tableFile(
       {
         file: "vyarno-basket",
         anchor: "basket",
@@ -471,7 +462,7 @@
   );
   const fileWork = $derived(
     unemployment &&
-      eurostatFile(
+      tableFile(
         {
           file: "vyarno-unemployment",
           anchor: "work",
@@ -1822,8 +1813,8 @@
           {/if}
         </figure>
         <p class="src">
-          {@render link(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL)}
-          <SendFigure card={jobless(calc.data)[0]} />
+          {@render link(COPY.srcEurostat, unemployment.sourceUrl)}
+          <SendFigure card={jobless(calc.data, "2000")[0]} />
           <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
         </p>
       </div>
@@ -1912,7 +1903,7 @@
             `${fmt(calc.mortgageRateData.pct, 2)}%`,
             COPY.howKAar,
             bankOf(calc.mortgageRateData.source),
-            calc.data.mortgage.new_business.source_url,
+            ecbPage(calc.data.mortgage.new_business.source_url),
             when(calc.mortgageRateData.refPeriod)
           )}
         {/if}

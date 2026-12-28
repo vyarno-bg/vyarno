@@ -9,12 +9,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { COPY } from "../src/lib/content.js";
-import { euPrices, homes } from "../src/lib/view/housing.js";
+import { euPrices, homes, oldHomeLoans } from "../src/lib/view/housing.js";
 import { EU_HORIZONS, marketEuComparison } from "../src/lib/view/market.js";
 import { published } from "./published-payload.mjs";
 
 const nsiHousing = published("nsi_housing");
 const houseMarket = published("house_market");
+const mortgage = published("mortgage");
 
 test("what НСИ may still correct says so on its card, as it does on /market/", () => {
   const [prices, sales, permits] = homes({ nsiHousing, houseMarket });
@@ -25,6 +26,15 @@ test("what НСИ may still correct says so on its card, as it does on /market/"
   assert.equal(permits.since, nsiHousing.building_permits.released_on);
   // A spring beside a winter is the weather: the line over these says a year before.
   assert.equal(permits.told, null);
+});
+
+test("the rate on the loans being repaid is sent over the whole of БНБ's record", () => {
+  const { points, told, href } = oldHomeLoans({ mortgage });
+  const months = Object.keys(mortgage.outstanding_stock.series_by_period).sort();
+  assert.equal(points.length, months.length, "the picture starts later than the chart it is of");
+  assert.ok(told.bg.includes(months[0].slice(0, 4)), told.bg);
+  assert.equal(href, "/credit/#stock-history");
+  assert.equal(oldHomeLoans({}), null);
 });
 
 test("a ranking is sent as its switches have it, and says when a member is worked out", () => {
