@@ -87,8 +87,8 @@ test(
     // Led by whatever moved most, the page showed gas and plane tickets to
     // somebody looking for bread.
     for (const [route, l, note] of [
-      ["/ceni/", "bg", "не колко струват нещата в магазина"],
-      ["/en/ceni/", "en", "not what things cost in the shops"],
+      ["/ceni/", "bg", "а не цената в магазина"],
+      ["/en/ceni/", "en", "not the price in the shop"],
     ]) {
       await withApp(async (page, errors) => {
         await live(page);
