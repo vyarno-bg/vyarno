@@ -13,6 +13,7 @@
  *
  * Built at build time like the rows it hangs on, so the page ships its answers
  * and not the modules they are chosen through; `view/calendar.js` says them.
+ * `/market/` takes three of its makers, for the figures it lets a reader send.
  *
  * One of the modules under `src/lib/view/`, paired with
  * `scripts/verify_view_board.mjs`.
@@ -20,7 +21,7 @@
 import { COPY, t } from "../content.js";
 import { PRICE_NAMES } from "../price-names.js";
 import { nsiPages } from "../data.js";
-import { dateShort, ecbPage } from "../format.js";
+import { dateShort, ecbPage, ordinalDay, periodMonths } from "../format.js";
 import { atMonth } from "./basket.js";
 import { forPeriod, unitText } from "./calendar.js";
 import { euGeo, euRanking } from "./europe.js";
@@ -168,7 +169,7 @@ function ranks({ unit, rows, own = rows[0], average = null, ...rest }) {
 }
 
 /** НСИ's housing quarter: what homes cost, how many were sold, how many are coming. */
-function homes({ nsiHousing = null, houseMarket = null }) {
+export function homes({ nsiHousing = null, houseMarket = null }) {
   const total = (cell) => cell?.total;
   const prices = nsiHousing?.national_price_index_yoy;
   const sales = nsiHousing?.national_deals_yoy;
@@ -291,6 +292,43 @@ function europe({ euCompare = null }) {
   ];
 }
 
+/**
+ * Where Bulgaria's home prices stand among the members', as the two switches of
+ * `/market/#eu` have the ranking, or null where Eurostat have no rate for us.
+ *
+ * @param {ReturnType<typeof import("./market.js").marketEuComparison>} eu
+ * @param {"nominal"|"real"} side
+ * @param {string} span  one of `view/market.js#EU_HORIZONS`
+ */
+export function euPrices(eu, side, span) {
+  const { rankings, baseYear } = eu[side];
+  const ranking = rankings[span];
+  if (!ranking?.bg) return null;
+  const rows = ranking.rows.map((r) => ({ name: euGeo(r.geo), value: r.value, geo: r.geo }));
+  return ranks({
+    name: COPY.mktEuSentName,
+    value: both((lang) => unitText(ranking.bg.value, UNITS.change, lang)),
+    what: both((lang) =>
+      t(COPY.mktEuSentWhat, lang, {
+        span: t(COPY.mktEuSpans[span], lang, { year: baseYear }),
+        real: side === "real" ? `, ${t(COPY.mktKeyReal, lang)}` : "",
+        n: ordinalDay(ranking.bg.rank, lang),
+        of: ranking.of,
+      })
+    ),
+    over: COPY.mktEuSentDraws,
+    href: "/market/#eu",
+    // The other two spans end on the quarter this one is for.
+    when: both((lang) => periodMonths(ranking.to, lang)),
+    unit: UNITS.change,
+    rows,
+    own: rows.find((r) => r.geo === "BG"),
+    average: ranking.eu && { name: COPY.geoEU, value: ranking.eu.value },
+    ours: Boolean(ranking.method),
+    from: { who: COPY.srcEurostat },
+  });
+}
+
 /** What a square metre is asked for, city by city. */
 function cities({ cityPrice = null }) {
   const rows = (cityPrice?.cities ?? [])
@@ -334,7 +372,7 @@ const loan = (id, name, draws, href, block) =>
     from: { who: bankOf(block?.source), href: ecbPage(block?.source_url) },
   });
 
-const homeLoan = ({ mortgage = null }) => [
+export const homeLoan = ({ mortgage = null }) => [
   loan(
     "mortgage",
     COPY.newMortgage,

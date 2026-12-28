@@ -690,6 +690,56 @@ test(
 );
 
 test(
+  "/market/ sends the figures that are their publisher's own, and no other",
+  { skip },
+  async () => {
+    for (const at of ["/market/", "/en/market/"]) {
+      await withApp(
+        async (page, errors) => {
+          await page.locator(".send:enabled").first().waitFor();
+          await page.waitForLoadState("networkidle");
+          const asked = asking(page);
+          // A quarter worked out from НСИ's change is not ours to hand on, so the
+          // sections that draw one have no button (`Market.svelte#src`).
+          const of = await page
+            .locator(".send")
+            .evaluateAll((all) => all.map((el) => el.closest("section[id]")?.id ?? ""));
+          assert.deepEqual(of, ["", "credit", "eu"]);
+          const send = async (where) => {
+            await page.locator(`${where} .send`).first().tap();
+            await page.waitForFunction(() => window.sent.length);
+            return page.evaluate(() => window.sent.pop());
+          };
+          const figure = async (where) =>
+            words(await page.locator(`${where} .reads b`).first().innerText());
+          for (const [where, hash] of [
+            ["main", "#prices"],
+            ["#credit", "#credit"],
+          ]) {
+            const { text, bytes } = await send(where);
+            const value = await figure(where);
+            assert.ok(words(text).includes(value), `${value} is not in ${text}`);
+            assert.ok(text.endsWith(`https://vyarno.bg${at}${hash}`), text);
+            assert.ok(bytes?.length, `${where} goes without its picture`);
+          }
+          // The ranking sends the side and the years it is showing.
+          const before = await send("#eu");
+          await page.locator("#eu .segbtn[aria-pressed='false']").first().tap();
+          const after = await send("#eu");
+          assert.notEqual(before.text, after.text);
+          assert.notDeepEqual(before.bytes, after.bytes);
+          assert.deepEqual(asked, [], "sharing made a request");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        at,
+        PHONE,
+        sharing(true)
+      );
+    }
+  }
+);
+
+test(
   "a card's panel stands over the page, and leaves by the key, the button or a press beside it",
   {
     skip,

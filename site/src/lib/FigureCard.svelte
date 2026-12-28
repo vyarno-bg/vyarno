@@ -9,67 +9,20 @@
   is in, whether the figure is still news.
 -->
 <script>
-  import { COPY, t } from "./content.js";
+  import { COPY } from "./content.js";
   import Reading from "./Reading.svelte";
   import Send from "./Send.svelte";
-  import SeriesChart from "./SeriesChart.svelte";
+  import FigureRun from "./FigureRun.svelte";
   import { figureSent } from "./sheets/figure.js";
   import { lang, langHref } from "./stores.js";
-  import { dayWords, forPeriod, isNews } from "./view/calendar.js";
+  import { dayWords, isNews } from "./view/calendar.js";
 
   const { card, lead = false, today = "" } = $props();
 
   const LANGS = ["bg", "en"];
 </script>
 
-{#snippet ranking()}
-  {#if card.over}
-    <p class="over">{card.over[$lang]}</p>
-  {/if}
-  <ol class="order">
-    {#each card.rows as row (row.name.bg)}
-      <li class:own={row.own} class:average={row.average}>
-        <span class="who">
-          <span class="l-bg">{row.name.bg}</span>
-          <span class="l-en">{row.name.en}</span>
-        </span>
-        <span class="much">
-          <span class="l-bg">{row.text.bg}</span>
-          <span class="l-en">{row.text.en}</span>
-        </span>
-        <span class="bar" aria-hidden="true"><i style="width:{row.width}%"></i></span>
-      </li>
-    {/each}
-  </ol>
-{/snippet}
-
-{#snippet run({ w, h, years, thin = false, bare = false })}
-  <SeriesChart
-    series={card}
-    {w}
-    {h}
-    {years}
-    {thin}
-    {bare}
-    aria={t(COPY.newAria, $lang, {
-      name: card.draws[$lang],
-      from: forPeriod(card.points[0].period, $lang),
-      to: card.when[$lang],
-      value: card.value[$lang],
-    })}
-  />
-{/snippet}
-
-<!-- The card's own drawing at the size a phone shows a picture at. -->
-{#snippet art()}
-  <div class={["art", card.of && `of-${card.of}`]}>
-    {#if card.form === "ranks"}
-      {@render ranking()}
-    {:else}
-      {@render run({ w: 400, h: 220, years: 5, bare: true })}
-    {/if}
-  </div>
-{/snippet}
+{#snippet art()}<FigureRun {card} sheet />{/snippet}
 
 <li class={["card", card.of && `of-${card.of}`]} class:lead data-figure={card.id}>
   <div class="came">
@@ -100,9 +53,12 @@
       said={{ values: [{ text: card.value[$lang] }], when: card.when[$lang] }}
       what={card.what}
     />
-    {@render ranking()}
+    <FigureRun {card} />
   {:else}
-    {@render run(lead ? { w: 640, h: 340, years: 7, thin: true } : { w: 300, h: 150, years: 4 })}
+    <FigureRun
+      {card}
+      {...lead ? { w: 640, h: 340, years: 7, thin: true } : { w: 300, h: 150, years: 4 }}
+    />
   {/if}
 
   {#if card.note}
@@ -186,78 +142,20 @@
   .card :global(.plot) {
     margin-top: auto;
   }
-  .over,
   .note {
-    margin: 0;
+    margin: 12px 0 0;
     font-size: var(--fs-small);
     line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .over {
-    margin-bottom: 8px;
-  }
-  .note {
-    margin-top: 12px;
     color: var(--muted);
   }
   .foot {
     margin: 10px 0 0;
   }
-  /* It answers nothing without a script. */
+  /* Its one button answers nothing without a script (`Send.svelte`). */
   @media (scripting: none) {
     .foot {
       display: none;
     }
-  }
-  .art {
-    margin-top: 14px;
-  }
-  /* Beside a taller card the rows share its height and their bars thicken. */
-  .order {
-    display: grid;
-    flex: 1;
-    gap: 9px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .order li {
-    display: grid;
-    grid-template-rows: min-content minmax(5px, auto);
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3px 12px;
-    align-items: baseline;
-    font-size: var(--fs-small);
-    line-height: 1.3;
-    color: var(--ink-2);
-  }
-  .much {
-    font-variant-numeric: tabular-nums;
-  }
-  .own {
-    font-weight: 600;
-  }
-  .order .own {
-    color: var(--ink);
-  }
-  .bar {
-    display: grid;
-    grid-column: 1 / -1;
-    align-self: stretch;
-    min-height: 5px;
-    max-height: 14px;
-  }
-  .bar i {
-    border-radius: 0 3px 3px 0;
-    background: var(--tone);
-    opacity: 0.42;
-  }
-  .own .bar i {
-    opacity: 1;
-  }
-  .average .bar i {
-    background: var(--ink);
-    opacity: 1;
   }
   .lead h2 {
     font-size: var(--fs-h2);

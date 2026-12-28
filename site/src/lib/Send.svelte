@@ -223,6 +223,12 @@
 {/if}
 
 <style>
+  /* It answers nothing without a script. */
+  @media (scripting: none) {
+    .send {
+      display: none;
+    }
+  }
   .panel {
     order: 1;
   }

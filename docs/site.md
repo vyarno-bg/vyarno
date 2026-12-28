@@ -380,6 +380,7 @@ site/
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
+        ├── FigureRun.svelte  # a figure's picture, on its card and where it is sent
         ├── Plot.svelte        # a plot and the line over it that reads one point
         ├── Reading.svelte     # that line as a block's big figure: the number, what
         │                      # it is, its period, one sentence

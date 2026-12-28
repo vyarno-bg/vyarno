@@ -785,7 +785,7 @@ summary.disclose::after {
 }
 /* Two sources on two lines are two taps. */
 @media (pointer: coarse) {
-  .src:has(a ~ a) {
+  .src:has(a:not(.btn) ~ a) {
     line-height: 1.6875rem;
   }
   /* «ECB» is 22px of word, and the least a tap may be is 24. */

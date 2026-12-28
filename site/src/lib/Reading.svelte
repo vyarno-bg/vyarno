@@ -45,7 +45,7 @@
   {#if told || room.aside}
     <span class="told" class:moved>
       {#if told}<span class="sentence">{@render both(told)}</span>{/if}
-      {#if room.aside}<span class="aside">{said.aside ?? ""}</span>{/if}
+      {#if room.aside}<span class="aside">{said.aside ? `${said.aside}.` : ""}</span>{/if}
     </span>
   {/if}
 </p>

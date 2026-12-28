@@ -15,9 +15,12 @@
   grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
+/* A panel opened off a source line is inside it, and its chats are no sources. */
 .panel .row .btn {
+  margin-inline: 0;
   padding-inline: 5px;
   text-align: center;
+  text-decoration: none;
 }
 .panel .row.chats {
   grid: auto-flow / 1fr 1fr;
