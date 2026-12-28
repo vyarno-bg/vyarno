@@ -87,6 +87,7 @@
           net: calc.householdNet,
           paid: calc.earnersDirty,
           rent: calc.rent,
+          extra: calc.extra,
           rentExtra: calc.rentExtra,
           ranked: calc.ranked,
           preset,

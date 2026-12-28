@@ -19,6 +19,7 @@
     ranked={calc.ranked}
     enteredTotal={calc.enteredTotal}
     householdNet={calc.householdNet}
+    extra={calc.extra}
     rentExtra={calc.rentExtra}
     estatCatUrl={calc.estatCatUrl}
   />

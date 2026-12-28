@@ -824,7 +824,8 @@ test("the ranked column draws the remainder its sentence promises", () => {
   // `rankLead` tells the reader to add the rows up, and the list is folded, so
   // without the rest the column stops short of the sum over it. The arithmetic
   // is `view/results.js#rankedSplit`'s, and the template does none of its own.
-  assert.match(LIVE, /rankedSplit\(ranked, expanded \? ranked\.length : undefined\)/);
+  assert.match(LIVE, /limit = expanded \? ranked\.length : undefined/);
+  assert.match(LIVE, /rankedSplit\(ranked, limit, \{ extra, rentExtra \}\)/);
   const slicing = [...LIVE.matchAll(/\b(ranked|shown|rows)\s*\.\s*slice\(/g)].map((m) => m[0]);
   assert.deepEqual(
     slicing,

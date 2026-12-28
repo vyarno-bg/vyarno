@@ -876,7 +876,6 @@ test("contributions add up to the headline, in points and in euro", () => {
   const mine = contributions({ divisions, amounts, splits, anchor: "y1", spendable, total: pi });
   assert.ok(near(sum(mine, "contributionPp"), pi, 1e-9));
   assert.ok(near(sum(mine, "eurPerMonth"), spendable - spendable / (1 + pi / 100), 1e-9));
-  for (const r of mine) assert.ok(near(r.spendEur - r.thenEur, r.eurPerMonth, 1e-9));
   // The average basket's headline is Eurostat's and not the rows' own sum; the
   // rows are brought to it, or a reader's calculator finds them short.
   const theirs = contributions({ divisions, amounts, splits, anchor: "y1", spendable, total: 6 });

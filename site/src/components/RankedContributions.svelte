@@ -19,7 +19,8 @@
     enteredTotal = 0,
     /** Monthly take-home; without it a row has nothing to be a sum of. */
     householdNet = 0,
-    /** The rent's own part of the amount at the top, and 0 without one. */
+    /** The amount at the top, signed, and the rent's own part of it. */
+    extra = 0,
     rentExtra = 0,
     /** Builds a category's Eurostat verify link. */
     estatCatUrl,
@@ -31,8 +32,8 @@
   let expanded = $state(false);
   let whyOpen = $state(false);
 
-  // Whole euros, and a row that rounds to none says so under either sign.
-  const amount = (eur) => (Math.round(eur) === 0 ? "≈ " : "") + euro(eur, $lang);
+  // A row that rounds to nothing says so.
+  const amount = (eur) => (eur === 0 ? "≈ " : "") + euro(eur, $lang);
 
   /**
    * The row's own name, as the route to the slider behind it: the list answers
@@ -52,7 +53,8 @@
 </script>
 
 {#if ranked.length > 0 && enteredTotal > 0 && householdNet > 0}
-  {@const { shown, count, rest } = rankedSplit(ranked, expanded ? ranked.length : undefined)}
+  {@const limit = expanded ? ranked.length : undefined}
+  {@const { shown, count, rest, rentEur } = rankedSplit(ranked, limit, { extra, rentExtra })}
   {@const span = Math.max(...ranked.map((r) => Math.abs(r.eurPerMonth)), Math.abs(rentExtra), 0.1)}
   <section class="rank" aria-labelledby="rank-h">
     <div class="rank-top">
@@ -91,7 +93,7 @@
             </span>
           </button>
           <span class="rk-end">
-            <span class="rv">{amount(r.eurPerMonth)}</span>
+            <span class="rv">{amount(r.eur)}</span>
             <a
               class="vlink tap"
               href={estatCatUrl(r.division)}
@@ -116,15 +118,15 @@
           <div class="rankwhy">
             <span class="l-bg">
               {@html t(COPY.rankRow, "bg", {
-                s: fmt0(r.spendEur),
-                b: fmt0(r.thenEur),
+                s: fmt0(r.now),
+                b: fmt0(r.was),
                 r: signedPct(r.rate),
               })}
             </span>
             <span class="l-en">
               {@html t(COPY.rankRow, "en", {
-                s: fmt0(r.spendEur),
-                b: fmt0(r.thenEur),
+                s: fmt0(r.now),
+                b: fmt0(r.was),
                 r: signedPct(r.rate),
               })}
             </span>
@@ -133,13 +135,13 @@
       </div>
     {/each}
     {#if rest.n > 0}
-      <div class="rankrow rankrest" class:down={rest.eurPerMonth < 0}>
+      <div class="rankrow rankrest" class:down={rest.eur < 0}>
         <div class="rankhead">
           <span class="rk-name">
             <span class="l-bg">{t(COPY.rankRest, "bg", { n: rest.n })}</span>
             <span class="l-en">{t(COPY.rankRest, "en", { n: rest.n })}</span>
           </span>
-          <span class="rv">{amount(rest.eurPerMonth)}</span>
+          <span class="rv">{amount(rest.eur)}</span>
         </div>
       </div>
     {/if}
@@ -156,7 +158,7 @@
             <span class="l-bg">{COPY.rankRent.bg}</span>
             <span class="l-en">{COPY.rankRent.en}</span>
           </button>
-          <span class="rv">{amount(rentExtra)}</span>
+          <span class="rv">{amount(rentEur)}</span>
         </div>
         <div class="track">
           <div class="fill" style="width:{Math.max(1, (100 * Math.abs(rentExtra)) / span)}%"></div>
