@@ -776,4 +776,34 @@ test("each source line opens, for each figure, the act that prints it", { skip }
   }
 });
 
+test(
+  "the four sections under the answer end together in two columns on a desk",
+  { skip },
+  async () => {
+    // The payslip alone on the left ended 360px above the three beside it.
+    await withApp(
+      async (page, errors) => {
+        const foot = await page.evaluate(() =>
+          Object.fromEntries(
+            ["payslip", "employer", "min-wage", "over-time", "averages"].map((id) => {
+              const { left, top, bottom } = document.getElementById(id).getBoundingClientRect();
+              return [id, { left, top, bottom }];
+            })
+          )
+        );
+        assert.equal(foot.payslip.left, foot["min-wage"].left);
+        assert.equal(foot.employer.left, foot["over-time"].left);
+        for (const id of ["min-wage", "over-time"]) {
+          const empty = foot.averages.top - foot[id].bottom;
+          assert.ok(empty < 160, `${Math.round(empty)}px of nothing under #${id}`);
+        }
+        assert.ok(foot["over-time"].top >= foot.employer.bottom, "the chart is over the table");
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/salary/",
+      { viewport: { width: 1280, height: 900 } }
+    );
+  }
+);
+
 test.after(shutdown);

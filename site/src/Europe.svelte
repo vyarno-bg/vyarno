@@ -407,25 +407,23 @@
     {@const wp = (l) => euPeriodText(first.pay.period, l)}
     {@const here = { prices: first.prices.value, pay: first.pay.value }}
     {@const wide = (v) => euHundredWidth(v, Object.values(here))}
-    <div class="pair opening">
-      <div>
-        <h1>
-          <span class="l-bg">Къде сме спрямо Европа?</span>
-          <span class="l-en">Where does Bulgaria stand in Europe?</span>
-        </h1>
-        <p class="lead">
-          <span class="l-bg">
-            Ако средното за ЕС е 100&nbsp;€, в България същите покупки струват
-            <b>{euro(first.prices.value, "bg")}</b>, а средната заплата на ръка е
-            <b>{euro(first.pay.value, "bg")}</b>.
-          </span>
-          <span class="l-en">
-            If the EU average is €100, the same shopping costs
-            <b>{euro(first.prices.value, "en")}</b> in Bulgaria and average take-home pay is
-            <b>{euro(first.pay.value, "en")}</b>.
-          </span>
-        </p>
-      </div>
+    <div>
+      <h1>
+        <span class="l-bg">Къде сме спрямо Европа?</span>
+        <span class="l-en">Where does Bulgaria stand in Europe?</span>
+      </h1>
+      <p class="lead">
+        <span class="l-bg">
+          Ако средното за ЕС е 100&nbsp;€, в България същите покупки струват
+          <b>{euro(first.prices.value, "bg")}</b>, а средната заплата на ръка е
+          <b>{euro(first.pay.value, "bg")}</b>.
+        </span>
+        <span class="l-en">
+          If the EU average is €100, the same shopping costs
+          <b>{euro(first.prices.value, "en")}</b> in Bulgaria and average take-home pay is
+          <b>{euro(first.pay.value, "en")}</b>.
+        </span>
+      </p>
       <figure class="hundred">
         {#each HUNDRED as [key, title] (key)}
           <div class={key === "pay" ? "of-pay" : null}>
@@ -773,6 +771,17 @@
   .hundred .bars {
     --thick: 1.5rem;
   }
+  /* The two answers side by side under the sentence that says them, wherever a
+     bar still has a hand's width. */
+  @media screen and (min-width: 48em) {
+    .hundred {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 3rem;
+    }
+    .hundred > :is(.src, .method) {
+      grid-column: 1 / -1;
+    }
+  }
   .hundred .said {
     font-size: var(--fs-h3);
     font-weight: 600;
@@ -903,9 +912,6 @@
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   @media screen and (min-width: 64em) {
-    .hundred {
-      margin-top: 4px;
-    }
     .ask {
       display: flex;
       flex-wrap: wrap;

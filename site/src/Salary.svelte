@@ -456,7 +456,7 @@
       </div>
     </section>
 
-    <div class="pair">
+    <div class="pair four">
       <!-- 2 -------------------------------------------------------------- -->
       <section id="payslip" aria-labelledby="payslip-h">
         <h2 id="payslip-h">
@@ -597,101 +597,99 @@
         </p>
       </section>
 
-      <div>
-        <!-- 3 ------------------------------------------------------------ -->
-        <section id="employer" aria-labelledby="employer-h">
-          <h2 id="employer-h">
-            <span class="l-bg">{COPY.salEmployerK.bg}</span>
-            <span class="l-en">{COPY.salEmployerK.en}</span>
-          </h2>
-          <p class="intro">
-            <span class="l-bg">{COPY.salEmployerIntro.bg}</span>
-            <span class="l-en">{COPY.salEmployerIntro.en}</span>
-          </p>
-          <div
-            class="scroll"
-            role="region"
-            tabindex="0"
-            aria-label={t(COPY.salTableOf, $lang, { what: t(COPY.salEmployerK, $lang) })}
-            use:scrollCue
-          >
-            <table class="fig-table">
-              {@render columns()}
-              <tbody>
-                {@render grossRow()}
-                <tr>
-                  <th scope="row">
-                    {t(COPY.salEmployerSocial, $lang)}
-                    <span class="aside">{t(COPY.salEmployerSocialLaw, $lang)}</span>
-                  </th>
-                  <td class="num">{pct2(rates.employerTotalPct)}</td>
-                  {#if slip}<td class="num">{cents(slip.employer.social)}</td>{/if}
-                </tr>
-                <tr>
-                  <th scope="row">
-                    {t(COPY.salWorkAccident, $lang)}
-                    <span class="aside">{t(COPY.salWorkAccidentLaw, $lang)}</span>
-                  </th>
-                  <td class="num wrap">
-                    {pctRange(rates.workAccident.minPct, rates.workAccident.maxPct, pct2)}
-                  </td>
-                  {#if slip}
-                    <td class="num wrap">
-                      {euroSpan(slip.employer.accidentLow, slip.employer.accidentHigh, $lang, 2)}
-                    </td>
-                  {/if}
-                </tr>
+      <!-- 3 ------------------------------------------------------------ -->
+      <section id="employer" aria-labelledby="employer-h">
+        <h2 id="employer-h">
+          <span class="l-bg">{COPY.salEmployerK.bg}</span>
+          <span class="l-en">{COPY.salEmployerK.en}</span>
+        </h2>
+        <p class="intro">
+          <span class="l-bg">{COPY.salEmployerIntro.bg}</span>
+          <span class="l-en">{COPY.salEmployerIntro.en}</span>
+        </p>
+        <div
+          class="scroll"
+          role="region"
+          tabindex="0"
+          aria-label={t(COPY.salTableOf, $lang, { what: t(COPY.salEmployerK, $lang) })}
+          use:scrollCue
+        >
+          <table class="fig-table">
+            {@render columns()}
+            <tbody>
+              {@render grossRow()}
+              <tr>
+                <th scope="row">
+                  {t(COPY.salEmployerSocial, $lang)}
+                  <span class="aside">{t(COPY.salEmployerSocialLaw, $lang)}</span>
+                </th>
+                <td class="num">{pct2(rates.employerTotalPct)}</td>
+                {#if slip}<td class="num">{cents(slip.employer.social)}</td>{/if}
+              </tr>
+              <tr>
+                <th scope="row">
+                  {t(COPY.salWorkAccident, $lang)}
+                  <span class="aside">{t(COPY.salWorkAccidentLaw, $lang)}</span>
+                </th>
+                <td class="num wrap">
+                  {pctRange(rates.workAccident.minPct, rates.workAccident.maxPct, pct2)}
+                </td>
                 {#if slip}
-                  <tr class="sum">
-                    <th scope="row">
-                      {t(COPY.salLabourCost, $lang)}
-                      {@render upTo(
-                        slip.employer.labourCostLow,
-                        slip.employer.labourCostHigh,
-                        "aside"
-                      )}
-                    </th>
-                    <td class="num"></td>
-                    <td class="num">{cents(slip.employer.labourCostLow)}</td>
-                  </tr>
-                  <tr class="mark">
-                    <th scope="row">{t(COPY.salNetShare, $lang)}</th>
-                    <td class="num wrap">
-                      {pctRange(slip.employer.netShareLowPct, slip.employer.netShareHighPct, pct1)}
-                    </td>
-                    <td class="num">{cents(slip.net)}</td>
-                  </tr>
+                  <td class="num wrap">
+                    {euroSpan(slip.employer.accidentLow, slip.employer.accidentHigh, $lang, 2)}
+                  </td>
                 {/if}
-              </tbody>
-            </table>
-          </div>
-          {@render source(sources.employer)}
-        </section>
+              </tr>
+              {#if slip}
+                <tr class="sum">
+                  <th scope="row">
+                    {t(COPY.salLabourCost, $lang)}
+                    {@render upTo(
+                      slip.employer.labourCostLow,
+                      slip.employer.labourCostHigh,
+                      "aside"
+                    )}
+                  </th>
+                  <td class="num"></td>
+                  <td class="num">{cents(slip.employer.labourCostLow)}</td>
+                </tr>
+                <tr class="mark">
+                  <th scope="row">{t(COPY.salNetShare, $lang)}</th>
+                  <td class="num wrap">
+                    {pctRange(slip.employer.netShareLowPct, slip.employer.netShareHighPct, pct1)}
+                  </td>
+                  <td class="num">{cents(slip.net)}</td>
+                </tr>
+              {/if}
+            </tbody>
+          </table>
+        </div>
+        {@render source(sources.employer)}
+      </section>
 
-        <!-- 4 ------------------------------------------------------------ -->
-        {#if minimum}
-          <section id="min-wage" aria-labelledby="min-wage-h">
-            <h2 id="min-wage-h">
-              <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
-              <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
-            </h2>
-            <Reading
-              said={{ values: [{ text: sum(minimum.gross) }] }}
-              what={COPY.salMinWageWhat}
-              told={bothWays((l) =>
-                [
-                  t(COPY.salMinWageNet, l, { net: cents(minimum.net, l) }),
-                  telk && t(COPY.salMinWageNoTelk, l),
-                ]
-                  .filter(Boolean)
-                  .join(" ")
-              )}
-            />
-            {@render source([{ of: null, acts: [rates.cites.minWage] }].filter((e) => e.acts[0]))}
-          </section>
-        {/if}
-        {@render overTime()}
-      </div>
+      <!-- 4 ------------------------------------------------------------ -->
+      {#if minimum}
+        <section id="min-wage" aria-labelledby="min-wage-h">
+          <h2 id="min-wage-h">
+            <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
+            <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
+          </h2>
+          <Reading
+            said={{ values: [{ text: sum(minimum.gross) }] }}
+            what={COPY.salMinWageWhat}
+            told={bothWays((l) =>
+              [
+                t(COPY.salMinWageNet, l, { net: cents(minimum.net, l) }),
+                telk && t(COPY.salMinWageNoTelk, l),
+              ]
+                .filter(Boolean)
+                .join(" ")
+            )}
+          />
+          {@render source([{ of: null, acts: [rates.cites.minWage] }].filter((e) => e.acts[0]))}
+        </section>
+      {/if}
+      {@render overTime()}
     </div>
   {:else}
     {@render overTime()}
@@ -1088,6 +1086,26 @@
     margin-top: 40px;
     /* A link to a section lands it under the stuck masthead, not behind it. */
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
+  }
+  /* Four sections of unlike heights in two columns, in the order a phone reads
+     them. The middle row takes what the payslip needs past the employer's table,
+     so neither column waits for the other. */
+  @media screen and (min-width: 64em) {
+    .four {
+      grid-template-rows: auto 1fr auto;
+    }
+    #payslip {
+      grid-area: 1 / 1 / span 2;
+    }
+    #employer {
+      grid-area: 1 / 2;
+    }
+    #min-wage {
+      grid-area: 3 / 1;
+    }
+    .four > :global(#over-time) {
+      grid-area: 2 / 2 / span 2;
+    }
   }
   #calc {
     margin-top: 0;
