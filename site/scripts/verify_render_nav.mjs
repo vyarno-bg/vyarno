@@ -481,11 +481,8 @@ test("the tab bar is never over the page's last line, a field or a stop", { skip
         const kept = await page.evaluate(() => `#${document.activeElement.id}`);
         assert.equal(kept, field, `${url}: a finger in ${field} put the keyboard away`);
         await drag("main h1");
-        await page.waitForTimeout(300);
-        const back = await page.evaluate(
-          () => getComputedStyle(document.querySelector("header.site nav.routes")).visibility
-        );
-        assert.equal(back, "visible", `${url}: the tab bar did not come back`);
+        const back = page.locator("header.site nav.routes").waitFor({ timeout: 2000 });
+        await assert.doesNotReject(back, `${url}: the tab bar did not come back`);
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       url,
@@ -665,7 +662,10 @@ test(
     await withApp(
       async (page, errors) => {
         await page.locator("#inSalary").fill("1500");
+        const tabs = page.locator("header.site nav.routes");
+        await tabs.waitFor({ state: "hidden" });
         await page.locator("#inSalary").blur();
+        await tabs.waitFor();
         await page.locator('nav.sub a.l-bg[href="/"]').click();
         await page.waitForTimeout(200);
         assert.equal(await page.locator("#inSalary").inputValue(), "1500", "the page loaded again");
