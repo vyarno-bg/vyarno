@@ -289,7 +289,9 @@ h2.spread {
     h2.spread {
       display: block;
     }
-    .spread + .fold {
+    .spread + .fold,
+    .spread + .fold > .chart,
+    .spread + .fold > .chart > .plotted > .reads {
       margin-top: 0;
     }
     .spread + .fold > summary {
