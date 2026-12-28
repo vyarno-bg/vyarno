@@ -1399,7 +1399,7 @@ nobody took.
 years = avg_deal_eur / (nsi_monthly_gross_eur × 12)
 ```
 
-**A cross-publisher figure**, and the reason it is computed in the reader's tab:
+**A cross-publisher figure**, and the reason it is worked out by the page:
 the numerator is Eurostat's and the denominator is НСИ's, and `docs/legal.md`
 §НСИ forbids distributing производни и сборни произведения — so neither
 published file may carry the other's number. The two stay apart all the way to
@@ -1429,9 +1429,9 @@ average[q]  = carried value / carried count                    from the unrounde
 before Eurostat load the counts and a week more before the sums, and the news
 quotes them that day.
 `view/market.js#newestHousing` puts that quarter on the end of Eurostat's series
-in the reader's tab, for the count, the sum, the average deal and the index, and
-every part of the page that reads those reads it there. Eurostat's own cell takes
-its place on the refresh that brings it.
+on the page and in no published file, for the count, the sum, the average deal
+and the index, and every part of the page that reads those reads it there.
+Eurostat's own cell takes its place on the refresh that brings it.
 
 - **The base is Eurostat's own quarter a year earlier**, never a quarter carried
   before it, so no error is carried into the next one.
@@ -1482,7 +1482,7 @@ quarter's figure back until the following April.
 **Nobody publishes this and both sides of it are published**, which is P11's
 case rather than a gap: Eurostat carry what households paid for dwellings,
 БНБ carry the housing loan book and ЕЦБ the monthly new business. The division
-happens in the reader's tab for the reason the years-of-pay figure does, and
+happens on the page for the reason the years-of-pay figure does, and
 `docs/legal.md` §БНБ is the half of it that governs a derivation from theirs.
 
 **Two ways of counting, and the page captions neither as the true one.** The net

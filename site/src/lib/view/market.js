@@ -165,7 +165,7 @@ function withCarried(block, rows, step, url) {
 /**
  * Eurostat's sales, sums paid and price index, up to the newest quarter НСИ
  * have announced (`docs/math.md` §"The quarter НСИ have announced"), in
- * `house_market.json`'s own shape. **In the reader's tab and in no file**:
+ * `house_market.json`'s own shape. **On the page and in no file**:
  * НСИ's terms forbid passing on a figure worked out from theirs, so a download
  * is built from the payload as it came (`docs/legal.md` §НСИ).
  *
@@ -924,7 +924,7 @@ export function marketAverageDealSeries(houseMarket, purchase = "existing") {
  *
  * **Nobody publishes this and every half of it is published** (P11): Eurostat
  * carry what households paid for dwellings, БНБ the housing loan book and ЕЦБ
- * the monthly new business. The division happens in the reader's own tab
+ * the monthly new business. The division happens on the page
  * because no file here may hold a second publisher's number (`docs/legal.md`).
  *
  * `net` is БНБ's book at one month-end against the same month a year before, so
@@ -1168,9 +1168,9 @@ const SOFIA_REGION_CODE = "sofia-oblast";
  * is ours over their district averages; the wage is НСИ's cell, unmodified.
  * НСИ's licence §2.1.1 forbids distributing производни и сборни произведения,
  * so no file this repository publishes may carry a figure computed over their
- * cells — the division exists in the reader's tab and nowhere else, exactly as
- * `view/payroll.js#regionGap` does it (docs/legal.md §НСИ). Moving this into
- * the pipeline to simplify the wiring would breach the licence.
+ * cells: the division is made on the page, which says «наша сметка» beside it
+ * (docs/legal.md §НСИ). Moving this into the pipeline to simplify the wiring
+ * would breach the licence.
  *
  * **The wage is SELECTED at one quarter, never averaged over the year.** НСИ
  * publish quarters; a year's mean is a figure they did not print, and the newest
