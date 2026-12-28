@@ -254,6 +254,47 @@ for (const path of BAR_ROUTES) {
   });
 }
 
+test("a source line's button that starts a line starts at its edge", { skip }, async () => {
+  // «Свали таблицата» stood 15px in at 360px and «Сподели» 12px at 430px: the
+  // space that holds it off the source went to the next line with it.
+  let seen = 0;
+  for (const width of [320, 360, 390, 430]) {
+    await withApp(
+      async (page, errors) => {
+        await page.waitForSelector(".sendfig .send:not([disabled])");
+        const found = await page.evaluate(() => {
+          const textOf = (el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [...range.getClientRects()].filter((r) => r.width > 4 && r.height);
+          };
+          return [...document.querySelectorAll("main .src:has(.act)")]
+            .filter((line) => line.checkVisibility())
+            .flatMap((line) => {
+              const edge = line.getBoundingClientRect().left;
+              const parts = [...line.querySelectorAll("a span, a, .act span")].flatMap(textOf);
+              return [...line.querySelectorAll(".sendfig .act, .takeaway .act")].map((act) => {
+                const [own] = [...act.querySelectorAll("span")].flatMap(textOf);
+                const before = parts.some(
+                  (r) => r.right <= own.left && r.bottom > own.top + 4 && r.top < own.bottom - 4
+                );
+                return { says: act.innerText.trim(), off: before ? null : own.left - edge };
+              });
+            });
+        });
+        for (const { says, off } of found) {
+          seen += off === null ? 0 : 1;
+          assert.ok(off === null || Math.abs(off) < 1, `${width}px: «${says}» is ${off}px in`);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/how/",
+      { viewport: { width, height: 800 }, hasTouch: true, isMobile: true }
+    );
+  }
+  assert.ok(seen > 3, `only ${seen} buttons start a line`);
+});
+
 test("two years under one chart never run together on a phone", { skip }, async () => {
   // «20202021»: how many labels a chart is given is chosen for its drawing, and
   // the box it is drawn in is the phone's.

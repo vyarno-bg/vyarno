@@ -33,9 +33,11 @@
 {/if}
 
 <style>
-  /* Off the source before it by the em space `TakeAway.svelte` has, for its reason. */
+  /* Off the source before it by the space `TakeAway.svelte` has, for its reason. */
   .sendfig:not(:only-child)::before {
-    content: "\2003";
+    content: " ";
+    white-space: pre-wrap;
+    word-spacing: 0.7em;
   }
   /* A thumb's room over the disclosure under it. The file's buttons, where they
      stand after it, bring their own. */
