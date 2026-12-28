@@ -12,7 +12,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
+import { openRows, searchPrices, settled, shutdown, skip, withApp } from "./render-harness.mjs";
 import { shipped } from "./render-dist.mjs";
 import { COPY } from "../src/lib/content.js";
 import { AMOUNT_MAX } from "../src/lib/format.js";
@@ -606,7 +606,7 @@ for (const path of ["/", "/en/"]) {
         // a pay reads as a page that did nothing with it.
         await page.locator("#inSalary").fill("1200");
         await page.locator("#inSalary").blur();
-        await page.waitForTimeout(400);
+        await settled(page);
         const told = await box(".r-eur");
         const bar = await box("header.site .routes");
         assert.ok(
@@ -802,7 +802,7 @@ for (const [route, typed, answer, several] of TYPED) {
           if (!several) await seen(KEYBOARD_TOP, "while it is typed for");
 
           await page.keyboard.press("Enter");
-          await page.waitForTimeout(300);
+          await settled(page);
           assert.equal(
             await page.evaluate(() => document.activeElement.tagName),
             "BODY",
@@ -1431,6 +1431,9 @@ test("every control on every page takes a thumb", { skip }, async () => {
           await page.locator("#inSalary").fill("1500");
           await page.locator(".remember input").check();
         }
+        // A field typed into sends the tab bar out of the keyboard's way.
+        await page.evaluate(() => document.activeElement?.blur());
+        await settled(page);
         const { found, measured, arrows } = await page.evaluate(async () => {
           for (const d of document.querySelectorAll("details")) d.open = true;
           const shut = '[aria-expanded="false"]:not([aria-haspopup="dialog"])';
@@ -1438,13 +1441,6 @@ test("every control on every page takes a thumb", { skip }, async () => {
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           await frame();
           await frame();
-          // A field typed into sends the tab bar out of the keyboard's way
-          // (`SiteHeader.svelte`), so it is measured once it is back at rest.
-          document.activeElement?.blur();
-          // The end of its wait is what starts its way back, hence more than once.
-          const moving = () => document.getAnimations().filter((a) => a instanceof CSSTransition);
-          while (moving().length)
-            await Promise.all(moving().map((a) => a.finished.catch(() => {})));
           // The top bar scrolls away on a one-column screen, so its controls
           // are measured where a finger reaches them: at the top of the page.
           const masthead = document.querySelector("header.site");

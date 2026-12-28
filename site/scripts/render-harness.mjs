@@ -568,6 +568,20 @@ export async function openRows(page) {
   if (await fold.isVisible()) await fold.click();
 }
 
+/**
+ * The page once nothing on it is still moving or waiting to. The tab bar comes
+ * back over the page's last lines a while after the typing ends
+ * (`SiteHeader.svelte`), and what is measured before that is measured without it.
+ */
+export async function settled(page) {
+  await page.waitForFunction(async () => {
+    const moving = () => document.getAnimations().filter((a) => a instanceof CSSTransition);
+    // The end of the bar's wait is what starts its way back, hence more than once.
+    while (moving().length) await Promise.all(moving().map((a) => a.finished.catch(() => {})));
+    return true;
+  });
+}
+
 export const skip = !built
   ? "no dist/ — run `npm run build` first"
   : !browser
