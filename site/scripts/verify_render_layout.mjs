@@ -16,6 +16,7 @@ import { openRows, searchPrices, settled, shutdown, skip, withApp } from "./rend
 import { shipped } from "./render-dist.mjs";
 import { COPY } from "../src/lib/content.js";
 import { AMOUNT_MAX } from "../src/lib/format.js";
+import { langHref } from "../src/lib/stores.js";
 
 test("the country page is reachable from the masthead and from the footer", { skip }, async () => {
   // `/how/` carries every figure the site runs on, with its publisher and its
@@ -1765,6 +1766,35 @@ test("the footer marks the answer the reader is on, as the menu does", { skip },
     }, path);
   }
 });
+
+test(
+  "the list of every page ends on its lists, and does not lead to itself",
+  { skip },
+  async () => {
+    // «Колко души ползват Вярно» hung under the last tab with no name over it, and
+    // the footer's one link to the site's pages opened the page it stood on.
+    for (const [path, width] of [
+      ["/vsichko/", 390],
+      ["/en/vsichko/", 1440],
+    ]) {
+      await withApp(
+        async (page, errors) => {
+          const lang = path.startsWith("/en/") ? "en" : "bg";
+          const links = page.locator("footer.site a:visible");
+          const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute("href")));
+          assert.ok(!hrefs.includes(path), `${path} at ${width}px leads to itself`);
+          // With no counter to answer, the line that holds its number is the name.
+          assert.equal(hrefs.at(-1), langHref("/posetiteli/", lang));
+          assert.equal((await links.last().innerText()).trim(), COPY.visitsH1[lang]);
+          assert.equal(await page.locator("main > :not(h1, section)").count(), 0, "under no name");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        path,
+        { viewport: { width, height: 800 } }
+      );
+    }
+  }
+);
 
 test("a table folded on a desk opens whole, and moves nothing above it", { skip }, async () => {
   // The words' 20rem cuts a table of cities and scrolls it sideways, with an
