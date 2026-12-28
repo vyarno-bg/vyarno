@@ -163,6 +163,30 @@ export const hitW = (n, w) => (n > 1 ? w / (n - 1) : w);
  */
 export const tickAt = (value, scale) => (1 - (value - scale.min) / span(scale)) * 100;
 
+/** The steps a reader adds in their head, times a power of ten. */
+const MULTIPLES = [1, 2, 2.5, 5, 10];
+
+/**
+ * The axis one step makes, its ends moved outward onto whole steps.
+ *
+ * Binary floating point holds neither 0.1 nor 0.2, so `0 + 3 * 0.2` is
+ * 0.6000000000000001 however it is reached, and that is a tick LABEL. A tick has
+ * as many decimals as its step, so rounding back onto that grid is exact.
+ */
+const axisOn = (min, max, { exponent, multiple }) => {
+  const step = 10 ** exponent * multiple;
+  const decimals = Math.min(100, Math.max(0, (multiple === 2.5 ? 1 : 0) - exponent));
+  const exact = (v) => Number(v.toFixed(decimals));
+  const lo = exact(Math.floor(min / step) * step);
+  const hi = exact(Math.ceil(max / step) * step);
+  const values = [];
+  for (let i = 0; lo + i * step <= hi + step / 1000; i += 1) {
+    const v = exact(lo + i * step);
+    values.push(Math.abs(v) < step / 1000 ? 0 : v);
+  }
+  return { min: lo, max: hi, values, decimals };
+};
+
 /**
  * An axis that ends on round numbers, and the values to label along it.
  *
@@ -173,10 +197,10 @@ export const tickAt = (value, scale) => (1 - (value - scale.min) / span(scale)) 
  * against a number that was not round and did not repeat.
  *
  * So the axis is rounded OUTWARD to the step and the step is one a reader adds
- * in their head: 1, 2, 2.5 or 5 times a power of ten. Rounding out costs a
- * little of the box — an axis to 80% over a series that reaches 65.7% draws the
- * columns slightly shorter — and it buys gridlines that mean something at every
- * height rather than only at three of them.
+ * in their head (`MULTIPLES`). Rounding out costs a little of the box — an axis
+ * to 80% over a series that reaches 65.7% draws the columns slightly shorter —
+ * and it buys gridlines that mean something at every height rather than only at
+ * three of them.
  *
  * **Zero is a tick by construction and stays one.** `plotSeries` guarantees the
  * range contains zero and every step here divides it, so the rule at the foot of
@@ -192,43 +216,24 @@ export const niceTicks = (min, max, want = 5) => {
   const range = max - min || 1;
   const raw = range / want;
   const exponent = Math.floor(Math.log10(raw));
-  const magnitude = 10 ** exponent;
-  const normalised = raw / magnitude;
-  const multiple =
-    normalised <= 1 ? 1 : normalised <= 2 ? 2 : normalised <= 2.5 ? 2.5 : normalised <= 5 ? 5 : 10;
-  const step = magnitude * multiple;
-  /**
-   * How many decimals a tick can legitimately carry, and the whole of the
-   * arithmetic's precision.
-   *
-   * A tick is a whole number of steps, so its exact value needs exactly as many
-   * decimals as the step does — no computation over it may produce more. The
-   * step is a power of ten times 1, 2, 2.5, 5 or 10, so that count is the
-   * exponent, plus one where the multiple is the only fractional one.
-   *
-   * **Neither `lo + i * step` nor `v += step` is exact, and the difference
-   * between them is not the point.** Multiplying is better than accumulating —
-   * the error stops growing with `i` — but binary floating point cannot hold
-   * 0.1, 0.2 or 2.5 at all, so `0 + 3 * 0.2` is 0.6000000000000001 whichever
-   * way it is reached. That is a tick LABEL on an axis whose entire purpose is
-   * round numbers, and formatting downstream is not a defence: the page happens
-   * to write these through `percentSigned(x, 0)` today, so a caller writing one
-   * decimal would print it, and nothing would say so.
-   *
-   * So each value is rounded back onto the decimal grid its own step defines.
-   * That is exact rather than approximate — the rounded value IS the tick's
-   * mathematical value, to the last digit it can have.
-   */
-  const decimals = Math.min(100, Math.max(0, -exponent) + (multiple === 2.5 ? 1 : 0));
-  const exact = (v) => Number(v.toFixed(decimals));
-  const lo = exact(Math.floor(min / step) * step);
-  const hi = exact(Math.ceil(max / step) * step);
-  const values = [];
-  for (let i = 0; lo + i * step <= hi + step / 1000; i += 1) {
-    const v = exact(lo + i * step);
-    values.push(Math.abs(v) < step / 1000 ? 0 : v);
+  const rung = MULTIPLES.filter((m) => m < 10 && m < raw / 10 ** exponent).length;
+  const first = axisOn(min, max, { exponent, multiple: MULTIPLES[rung] });
+  const empty = (axis) => 1 - range / (axis.max - axis.min);
+  // The step for `want` intervals can round a high of 20.1 out to 30 and leave a
+  // third of the box to nothing. The next steps down are tried until under a
+  // quarter is empty, for two more gridlines at most and never for a decimal the
+  // first step did not have: the page prints a tick with as many as it chose.
+  let axis = first;
+  for (let i = rung - 1; i > rung - 4 && empty(axis) > 1 / 4; i -= 1) {
+    const step =
+      i < 0
+        ? { exponent: exponent - 1, multiple: MULTIPLES.at(i - 1) }
+        : { exponent, multiple: MULTIPLES[i] };
+    const finer = axisOn(min, max, step);
+    if (finer.values.length - 1 > want + 2) break;
+    if (finer.decimals <= first.decimals && empty(finer) < empty(axis)) axis = finer;
   }
-  return { min: lo, max: hi, values };
+  return { min: axis.min, max: axis.max, values: axis.values };
 };
 
 /**
