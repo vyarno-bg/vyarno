@@ -7,9 +7,9 @@
  * three pieces of news, prices, sales and permits, on one day. A payload with
  * nothing here keeps its row among the other data (`view/releases.js#LEADS`).
  *
- * **Every point is a cell its publisher printed.** These are built into the
- * page and НСИ's terms leave a derived figure to the reader's own tab, so the
- * sales are their change over a year and never the count `/market/` works out.
+ * **Every point is a cell its publisher printed**, because a card is what gets
+ * quoted: the sales are НСИ's own change over a year and never the count
+ * `/market/` works out from it.
  *
  * Built at build time like the rows it hangs on, so the page ships its answers
  * and not the modules they are chosen through; `view/calendar.js` says them.
