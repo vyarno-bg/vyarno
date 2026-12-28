@@ -44,8 +44,8 @@
       margin-bottom: var(--under-send, 14px);
     }
   }
-  /* It answers nothing without a script. */
-  @media (scripting: none) {
+  /* It answers nothing without a script, or on paper. */
+  @media print, (scripting: none) {
     .sendfig {
       display: none;
     }

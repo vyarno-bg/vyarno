@@ -2457,15 +2457,9 @@
     color: var(--real-ink);
   }
 
-  /* A printer drops backgrounds, and these pictures are made of them. The
-     basket's last column carries an address on paper, which at a thumb's width
-     printed one letter-pair to a line and a row to a quarter of the sheet. */
+  /* The basket's last column carries an address on paper, which at a thumb's
+     width printed one letter-pair to a line and a row to a quarter of the sheet. */
   @media print {
-    .rises,
-    .ten {
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
     .rises .rise {
       width: 28%;
     }

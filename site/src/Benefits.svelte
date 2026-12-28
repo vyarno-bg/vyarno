@@ -923,11 +923,6 @@
   }
   /* Who pays which day. НОИ's are solid and the employer's hatched, so the two
      differ without colour; a sum that is one for everybody is a third fill. */
-  .swatch,
-  .days i,
-  .span i {
-    print-color-adjust: exact;
-  }
   .swatch {
     display: inline-block;
     width: 12px;

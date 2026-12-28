@@ -1416,7 +1416,6 @@
     height: 10px;
     background: var(--control-line);
     border-radius: 0 2px 2px 0;
-    print-color-adjust: exact;
   }
   .bars .bar.up {
     background: var(--erode);

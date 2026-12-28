@@ -2819,8 +2819,6 @@
     display: block;
     height: 100%;
     background: var(--real);
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
   .meter .fill.over {
     background: var(--erode);
@@ -2883,10 +2881,6 @@
     display: flex;
     height: 10px;
     background: var(--paper-2);
-  }
-  .rise .bar span {
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
   .rise .base {
     background: var(--muted);
