@@ -13,7 +13,7 @@
   import { lang } from "./stores.js";
   import { forPeriod } from "./view/calendar.js";
 
-  const { card, sheet = false, w = 400, h = 220, years = 5, thin = false } = $props();
+  const { card, sheet = false, w = 400, h = 220, years = 5 } = $props();
 </script>
 
 {#snippet drawn()}
@@ -42,7 +42,6 @@
       {w}
       {h}
       {years}
-      {thin}
       bare={sheet}
       aria={t(COPY.newAria, $lang, {
         name: card.draws[$lang],

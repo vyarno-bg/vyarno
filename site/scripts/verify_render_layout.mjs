@@ -254,6 +254,46 @@ for (const path of BAR_ROUTES) {
   });
 }
 
+test("two years under one chart never run together on a phone", { skip }, async () => {
+  // «20202021»: how many labels a chart is given is chosen for its drawing, and
+  // the box it is drawn in is the phone's.
+  let charts = 0;
+  for (const path of [
+    "/how/",
+    "/market/",
+    "/market/varna/",
+    "/credit/",
+    "/salary/",
+    "/kalendar/",
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        const axes = await page.evaluate(() => {
+          document.querySelectorAll("details").forEach((d) => (d.open = true));
+          return [...document.querySelectorAll(".xyears")].map((axis) =>
+            [...axis.children]
+              .map((el) => ({ year: el.textContent, box: el.getBoundingClientRect() }))
+              .filter(({ box }) => box.width)
+              .map(({ year, box }) => ({ year, left: box.left, right: box.right }))
+          );
+        });
+        for (const axis of axes) {
+          assert.ok(axis.length >= 2, `${path}: ${axis.map((tick) => tick.year)}`);
+          for (const [i, tick] of axis.slice(1).entries()) {
+            const gap = tick.left - axis[i].right;
+            assert.ok(gap >= 6, `${path}: ${axis[i].year} and ${tick.year} are ${gap}px apart`);
+          }
+        }
+        charts += axes.length;
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      path,
+      { viewport: { width: 320, height: 800 } }
+    );
+  }
+  assert.ok(charts > 20, `only ${charts} charts measured`);
+});
+
 /**
  * Emptying the prerendered page before its payloads land moves everything
  * under the gap (CLS 0.89 on `/`). CLS weighs a move by the area it covers, so

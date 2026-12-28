@@ -52,10 +52,7 @@
     />
     <FigureRun {card} />
   {:else}
-    <FigureRun
-      {card}
-      {...lead ? { w: 640, h: 340, years: 7, thin: true } : { w: 300, h: 150, years: 4 }}
-    />
+    <FigureRun {card} {...lead ? { w: 640, h: 340, years: 7 } : { w: 300, h: 150, years: 4 }} />
   {/if}
 
   {#if card.note}
