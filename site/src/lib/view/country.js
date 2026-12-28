@@ -16,6 +16,7 @@
  * module per subject" says which one a new derived value goes in.
  */
 
+import { COPY, t } from "../content.js";
 import { nsiPages } from "../data.js";
 import {
   SALARY_LADDER_CUTS,
@@ -29,9 +30,10 @@ import {
   payrollParams,
   rateFor,
 } from "../mirror.js";
-import { EURO_BASE_YEAR, euroWindow } from "./basket.js";
+import { EURO_BASE_YEAR, atMonth, euroWindow } from "./basket.js";
+import { UNITS, both, pointsOf, ranks, series } from "./card.js";
 import { SECTOR_TOTAL_KEY } from "./payroll.js";
-import { yearBefore } from "./reading.js";
+import { breaksIn, yearBefore } from "./reading.js";
 import { cityRow, payIsPreliminary, regionQuarter } from "./region.js";
 
 /**
@@ -831,4 +833,59 @@ export function hundredOfPay(payroll) {
     employer,
     employerAbout: Math.round((employer.min + employer.max) / 2),
   };
+}
+
+/** The rate everybody asks for, as a card: `/kalendar/`'s, and what `/how/` sends. */
+export const inflation = ({ hicpHeadline = null }) => [
+  series({
+    id: "inflation",
+    name: COPY.navInflation,
+    what: COPY.calFigYear,
+    draws: COPY.newInflationDraws,
+    of: "prices",
+    says: "rate",
+    yearly: true,
+    href: "/how/#inflation",
+    mark: hicpHeadline?.is_flash ? COPY.srcFlash : null,
+    unit: UNITS.share,
+    points: pointsOf(hicpHeadline?.rate_by_period),
+    from: {
+      who: COPY.navWhoEurostat,
+      href: atMonth(hicpHeadline?.api_url, hicpHeadline?.ref_period),
+    },
+  }),
+];
+
+/** The share of people out of work, the same way. */
+export const jobless = ({ unemployment = null }) => [
+  series({
+    id: "jobless",
+    name: COPY.newJobless,
+    what: COPY.howKUnempShare,
+    draws: COPY.newJoblessDraws,
+    says: "rate",
+    href: "/how/#work",
+    unit: UNITS.share,
+    points: pointsOf(unemployment?.series_by_period),
+    breaks: breaksIn(unemployment?.status_by_period),
+    from: { who: COPY.navWhoEurostat, href: unemployment?.source_url },
+  }),
+];
+
+/** The group of spending that rose most, over the four behind it. */
+export function groupsUp(categories, period) {
+  const rows = categories
+    .filter((c) => c.annual_rate_pct > 0)
+    .map((c) => ({ name: { bg: c.bg_name, en: c.en_name }, value: c.annual_rate_pct }))
+    .sort((a, b) => b.value - a.value);
+  return ranks({
+    name: COPY.howSentGroups,
+    of: "prices",
+    what: both((lang) => t(COPY.howSentGroupsWhat, lang, { name: rows[0]?.name[lang] })),
+    href: "/how/#basket",
+    period,
+    unit: UNITS.change,
+    rows,
+    from: { who: COPY.srcEurostat },
+  });
 }

@@ -34,6 +34,7 @@ import {
   pricesSinceEuro,
   countryFirstScreen,
   datasetIds,
+  groupsUp,
   hundredAYearOn,
   hundredOfPay,
   tenPeople,
@@ -1148,4 +1149,17 @@ test("with no payroll.json the page keeps НСИ's gross and says nothing after 
   assert.equal(ladder.anchorGross, nationalQuarter(sectorSalary).value);
   assert.ok(ladder.rungs.every((r) => r.net === 0 && r.gross === 0));
   assert.equal(tenPeople({ ladder, payroll }), null);
+});
+
+test("the groups are sent highest first, and none that fell is among what rose", () => {
+  const group = (en, rate) => ({ bg_name: en, en_name: en, annual_rate_pct: rate });
+  const categories = [group("fell", -2), group("a", 1), group("b", 9), group("flat", 0)];
+  const card = groupsUp(categories, "2026-11");
+  assert.deepEqual(
+    card.rows.map((r) => r.name.en),
+    ["b", "a"]
+  );
+  assert.equal(card.value.en, "+9.0%");
+  assert.match(card.what.en, /^b\b/);
+  assert.equal(groupsUp([group("fell", -2)], "2026-11"), null);
 });

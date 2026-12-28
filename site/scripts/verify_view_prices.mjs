@@ -39,6 +39,7 @@ import {
   moneyAfter,
   priceGroups,
   priceList,
+  priceOf,
   priceRows,
   priceSheet,
   priceStory,
@@ -1063,4 +1064,26 @@ test("dottedCode writes the code the way the regulation prints it", () => {
   assert.equal(dottedCode("CP011131"), "01.1.1.3.1");
   assert.equal(dottedCode("CP07"), "07");
   assert.equal(dottedCode("GD"), "");
+});
+
+test("an item is sent over the window its reader has it on, and the euro by its month", () => {
+  if (!ITEMS) return;
+  const { rows, windows } = priceList({ hicpItems: ITEMS }, PRICE_NAMES);
+  for (const row of rows.filter((r) => EVERYDAY_ITEMS.includes(r.code))) {
+    for (const win of WINDOWS) {
+      const card = priceOf(row, windows, win);
+      if (!Number.isFinite(row.change[win])) {
+        assert.equal(card, null, `${row.code} has no ${win}`);
+        continue;
+      }
+      assert.equal(card.value.bg, `${signed(row.change[win], 1, "bg")}%`, row.code);
+      // «От еврото насам» on a picture alone reads as «заради еврото».
+      assert.doesNotMatch(`${card.what.bg} ${card.what.en}`, /евро|euro/i);
+      if (win === "euro") assert.ok(card.what.en.includes(String(EURO_BASE_YEAR)), card.what.en);
+      const { history } = priceStory(row, windows);
+      assert.equal(card.rows?.length, history?.length, row.code);
+      if (history) assert.equal(card.of, history.at(-1).value > 100 ? "prices" : "pay", row.code);
+    }
+  }
+  assert.equal(priceOf(rows[0], { ...windows, euro: null }, "euro"), null);
 });

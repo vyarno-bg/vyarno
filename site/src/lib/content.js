@@ -2520,6 +2520,8 @@ export const COPY = {
   },
   // The country page's own pictures: ten people in a row for the pay, 100 €
   // for the tax. Each line over a picture says what one mark in it stands for.
+  howSentGroups: { bg: "Какво поскъпна най-много", en: "What rose most" },
+  howSentGroupsWhat: { bg: "{name}, за 12 месеца", en: "{name}, over 12 months" },
   howWhatYear: { bg: "промяна на цените за 12 месеца", en: "change in prices over 12 months" },
   howToldHundred: {
     bg: "Каквото преди година струваше 100 €, сега струва {v}.",
@@ -2708,6 +2710,9 @@ export const COPY = {
     bg: "Цени на имоти {in}{year}: цена на кв. м | Вярно",
     en: "Property prices {in}{year}: price per m² | Vyarno",
   },
+  citySentAsked: { bg: "искат за кв.\u00a0м", en: "asked per m²" },
+  citySentSold: { bg: "Продадени жилища {w}", en: "Homes sold {w}" },
+  citySentPaid: { bg: "Платени цени на жилищата {w}", en: "Prices paid for homes {w}" },
   cityHeading: {
     bg: "Цени на имоти {in}",
     en: "Property prices {in}",
@@ -5525,6 +5530,10 @@ export const COPY = {
     bg: "Това, което струваше 100 € през {from}, през {to} струва {v}.",
     en: "What cost €100 in {from} costs {v} in {to}.",
   },
+  // On the picture of one item: the euro window goes by its month, or a reader
+  // with no page round it takes «от еврото» for a cause.
+  prcSentYear: { bg: "промяна на цената за 12 месеца", en: "change in price over 12 months" },
+  prcSentSince: { bg: "промяна на цената от {from} насам", en: "change in price since {from}" },
   prcHistHead: {
     bg: "Цената всеки декември, ако през {from} е била 100 €",
     en: "The price each December, if it was €100 in {from}",
@@ -5728,6 +5737,31 @@ export const COPY = {
     en: "of the EU average, adjusted for prices",
   },
   euToldEu: { bg: "Средно за ЕС: {v}.", en: "EU average: {v}." },
+  // What the page's figures say to somebody they are sent to.
+  euSentDraws: {
+    bg: "Държавите с най-високо число, България и средното за ЕС",
+    en: "The highest figures, with Bulgaria and the EU average",
+  },
+  euSentDrawsNoEu: {
+    bg: "Държавите с най-високо число и България",
+    en: "The highest figures, and Bulgaria",
+  },
+  euSentJobless: {
+    bg: "от работещите и търсещите работа",
+    en: "of everyone working or looking for work",
+  },
+  euSentMinimumPps: {
+    bg: "бруто на месец, по средните за ЕС цени",
+    en: "gross a month, at average EU prices",
+  },
+  euSentHundred: { bg: "България спрямо ЕС", en: "Bulgaria against the EU" },
+  euSentHundredWhat: {
+    bg: "цените и средната заплата на ръка, ако средното за ЕС е 100\u00a0€",
+    en: "prices and average take-home pay, if the EU average is €100",
+  },
+  euSentPair: { bg: "{a} и {b}", en: "{a} and {b}" },
+  euSentPrices: { bg: "Едни и същи покупки", en: "The same shopping" },
+  euSentPay: { bg: "Средна заплата на ръка", en: "Average take-home pay" },
   euToldTop: { bg: "Най-скъпо е {in} {name}: {v}.", en: "Prices are highest in {name}: {v}." },
   // Whom the pay leaves out: beside НСИ's average it is another wage.
   euToldPay: {

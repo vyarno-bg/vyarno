@@ -73,7 +73,9 @@
   .who {
     display: block;
   }
-  b {
+  /* Named by its parent, or `chart.css#.reads b` wins on the pages whose
+     stylesheets arrive in the other order, and the figure is as small as text. */
+  .figure b {
     font-size: var(--fs-figure);
     font-weight: 600;
     line-height: 1.2;

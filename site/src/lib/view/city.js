@@ -17,9 +17,11 @@
 
 import { COPY, HOME, t } from "../content.js";
 import { mortgageLendingLimits } from "../data.js";
-import { bgIn, dateShort, euro, ordinalDay } from "../format.js";
+import { bgIn, dateShort, euro, ordinalDay, percentSigned } from "../format.js";
 import { payrollParams } from "../mirror.js";
 import { imotDay } from "../payloads.js";
+import { forPeriod } from "./calendar.js";
+import { both } from "./card.js";
 import { creditRates } from "./credit.js";
 import { payrollShown } from "./payroll.js";
 import {
@@ -667,5 +669,56 @@ export function cityTable(payloads) {
     wageUrlBg: afford.wageUrlBg,
     nsiPriceUrl: nsi.priceUrl,
     nsiDealsUrl: nsi.dealsUrl,
+  };
+}
+
+/**
+ * The figures of a city's page that may be sent on: what a square metre is
+ * asked for, and НСИ's two changes over a year as they published them.
+ *
+ * @param {ReturnType<typeof cityPage>} page
+ * @param {string} code
+ */
+export function cityCards(page, code) {
+  const { nsi, price } = page;
+  const past = cityQuarters(nsi);
+  const moved = (name, series, value, period, preliminary) => {
+    if (!Number.isFinite(value)) return null;
+    const named = both((lang) => t(name, lang, { w: page.in[lang] }));
+    return {
+      ...series,
+      name: named,
+      draws: named,
+      value: both((lang) => percentSigned(value, 1, lang)),
+      what: COPY.calFigYear,
+      when: both((lang) => forPeriod(period, lang)),
+      href: `${cityHref(code)}#nsi`,
+      mark: preliminary ? COPY.srcPrelim : null,
+      from: { who: COPY.srcNsi },
+    };
+  };
+  return {
+    asked: price && {
+      name: both((lang) => cityHead(page, lang).heading),
+      value: both((lang) => euro(price.eurPerM2, lang)),
+      what: COPY.citySentAsked,
+      when: both((lang) => dateShort(price.pageDate, lang)),
+      href: cityHref(code),
+      from: { who: COPY.navWhoImot },
+    },
+    sales: moved(
+      COPY.citySentSold,
+      past?.sales,
+      nsi?.dealsPct,
+      nsi?.dealsPeriod,
+      nsi?.dealsPreliminary
+    ),
+    paid: moved(
+      COPY.citySentPaid,
+      past?.paid,
+      nsi?.pricePct,
+      nsi?.pricePeriod,
+      nsi?.pricePreliminary
+    ),
   };
 }

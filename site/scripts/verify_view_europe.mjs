@@ -18,10 +18,13 @@ import {
   EU_FIGURES,
   EU_FIRST_ASKED,
   euFigureText,
+  euHundred,
   euHundredWidth,
   euOthers,
   euPeriodText,
+  euPlace,
   euRanking,
+  euSaid,
   euSideBySide,
   euStanding,
   euStandingText,
@@ -29,6 +32,7 @@ import {
   europeView,
   halfYearDay,
   minimumWageSince,
+  rankedWithAverages,
 } from "../src/lib/view/europe.js";
 import { payrollInForce } from "../src/lib/view/payroll.js";
 import { COPY } from "../src/lib/content.js";
@@ -480,4 +484,92 @@ test("Bulgaria's minimum wage is the law's of the same day, in whole euro", () =
   if (!day || !payroll || day < `${payroll.effective_year}-01-01`) return;
   const law = payrollInForce(payroll, day).min_wage_gross_eur;
   assert.equal(block.values.BG, Math.round(law), `the law says €${law} on ${day}`);
+});
+
+test("an average sits where its own figure falls in the table, and is never ranked", () => {
+  // Both averages over every member, so a table that ranked them would put
+  // Bulgaria third rather than first.
+  const table = rankedWithAverages({
+    rows: [
+      { geo: "BG", value: 180, rank: 1 },
+      { geo: "RO", value: 150, rank: 2 },
+      { geo: "PT", value: 120, rank: 3 },
+    ],
+    eu: { geo: "EU27_2020", value: 200 },
+    euroArea: { geo: "EA21", value: 190 },
+  });
+  assert.deepEqual(
+    table.rows.map((r) => [r.geo, r.rank]),
+    [
+      ["EU27_2020", null],
+      ["EA21", null],
+      ["BG", 1],
+      ["RO", 2],
+      ["PT", 3],
+    ]
+  );
+  assert.equal(table.scale.min, 0, "a bar is drawn from zero");
+  assert.equal(table.scale.max, 200);
+
+  // Level with a member, an average goes under it rather than displacing it.
+  const level = rankedWithAverages({
+    rows: [{ geo: "BG", value: 4.7, rank: 1 }],
+    eu: { geo: "EU27_2020", value: 4.7 },
+  });
+  assert.deepEqual(
+    level.rows.map((r) => r.geo),
+    ["BG", "EU27_2020"]
+  );
+  assert.deepEqual(rankedWithAverages(null).rows, []);
+});
+
+test("the line under a figure says what the bars beside it do not", () => {
+  const plain = (text) => text?.replaceAll(NBSP, " ") ?? null;
+  const told = (key, { unit = "eur", newer = null, drawn = false } = {}) =>
+    plain(euSaid(euRanking(PAYLOAD, key, unit), newer, drawn).told?.bg);
+  assert.equal(told("inflation"), "Средно за ЕС: +3,7%.");
+  // A picture draws the EU's bar, and a figure said twice there is one too many.
+  assert.equal(told("inflation", { drawn: true }), null);
+  assert.equal(told("price_level"), "Най-скъпо е в Дания: 141,8%.");
+  // The newer minimum wage is in euro, so it is told beside euro alone.
+  const newer = { from: "2027-01-01", wage: 660 };
+  assert.match(told("minimum_wage", { newer }), /1 януари 2027.*660/);
+  assert.equal(told("minimum_wage", { newer, unit: "pps" }), null);
+  assert.equal(told("minimum_wage"), null);
+});
+
+test("a figure is sent by its place, with Bulgaria and the EU among the ones drawn", () => {
+  const card = euPlace(euRanking(PAYLOAD, "inflation"));
+  assert.equal(card.name.bg, euStandingText(euRanking(PAYLOAD, "inflation"), "bg"));
+  assert.equal(card.value.bg, "+6,0%");
+  assert.equal(card.href, "/evropa/#inflation");
+  assert.deepEqual(
+    card.rows.map((r) => [r.name.en, r.own, r.average]),
+    [
+      ["Romania", false, false],
+      ["Lithuania", false, false],
+      ["Bulgaria", true, false],
+      ["EU average", false, true],
+      ["Germany", false, false],
+      ["France", false, false],
+    ]
+  );
+  // Eurostat calculate no EU minimum wage, so none is drawn or spoken of.
+  const wage = euPlace(euRanking(PAYLOAD, "minimum_wage", "pps"));
+  assert.ok(!wage.rows.some((r) => r.average));
+  assert.ok(!wage.over.bg.includes("ЕС"), wage.over.bg);
+});
+
+test("the opening pair is sent as the sentence prints it, against the EU's hundred", () => {
+  const first = europeFirstScreen(PAYLOAD);
+  const card = euHundred(first);
+  assert.equal(card.value.bg.replaceAll(NBSP, " "), "63 € и 48 €");
+  assert.deepEqual(
+    card.rows.map((r) => Math.round(r.width)),
+    [100, 63, 48]
+  );
+  // Two years, and each is named: the prices are 2025's and the pay is 2024's.
+  assert.match(card.when.bg, /2025.*2024/);
+  assert.equal(card.ours, true, "the pay is a share we worked out");
+  assert.equal(euHundred({ ...first, pay: null }), null);
 });

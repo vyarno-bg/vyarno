@@ -18,9 +18,18 @@
  */
 import { COPY, t } from "../content.js";
 import { rankDescending } from "../mirror.js";
-import { euro, integer, percentShare, periodLong } from "../format.js";
+import {
+  bgIn,
+  dateLong,
+  euro,
+  integer,
+  moneyExact,
+  percentShare,
+  percentSigned,
+  periodLong,
+} from "../format.js";
 import { listed } from "../words.js";
-import { rankedWithAverages } from "./market.js";
+import { both, ranks } from "./card.js";
 import { payrollShown } from "./payroll.js";
 
 export const EU_AGGREGATE = "EU27_2020";
@@ -110,13 +119,34 @@ export function halfYearDay(period) {
 }
 
 /**
+ * A ranking of the members as the table the page draws it: the members in rank
+ * order, and the EU and euro-area averages placed where their own figure falls
+ * but never given a rank (the head of this file says why they are not in it). `scale`
+ * spans every row and zero, so each row's bar is read from the same baseline.
+ *
+ * @param {{rows?: Array<{geo: string, value: number, rank: number}>,
+ *          eu?: {geo: string, value: number}|null,
+ *          euroArea?: {geo: string, value: number}|null}|null} ranking
+ */
+export function rankedWithAverages(ranking) {
+  const averages = [ranking?.eu, ranking?.euroArea]
+    .filter((a) => a && Number.isFinite(a.value))
+    .map((a) => ({ ...a, rank: null }));
+  // A stable sort over members-then-averages: an average level with a member
+  // sits under it, so the ranked row is never the one displaced.
+  const rows = [...(ranking?.rows ?? []), ...averages].sort((a, b) => b.value - a.value);
+  const values = rows.map((r) => r.value);
+  return { rows, scale: { min: Math.min(0, ...values), max: Math.max(0, ...values) } };
+}
+
+/**
  * One figure's ranking of the members, highest first.
  *
  * `unit` is "pps" only for the minimum wage, the one block carrying a second
  * column; there is no EU figure in either. `ties` names the members sharing
  * Bulgaria's place, so a sentence can say so rather than leave a reader to
  * find two equal bars. `table` is the ranking with the EU placed where its
- * figure falls and unranked (`view/market.js#rankedWithAverages`), and `scale`
+ * figure falls and unranked (`rankedWithAverages`), and `scale`
  * spans every bar, the EU's mark and zero.
  *
  * @param {object|null} euCompare
@@ -252,6 +282,136 @@ export function euStandingText(ranking, lang) {
       ? t(COPY.euLevelMany, lang, { n: at.ties.length })
       : t(COPY.euLevel, lang, { names: euNames(at.ties, lang) });
   return capital(`${said} ${scope}${level}`);
+}
+
+/** What Bulgaria's figure over each ranking counts, by the unit it is shown in. */
+const WHAT = Object.freeze({
+  price_level: { eur: COPY.euWhatPriceLevel },
+  net_earnings: { eur: COPY.euWhatNetEarnings },
+  minimum_wage: { eur: COPY.euWhatMinimumWage, pps: COPY.euWhatMinimumPps },
+  inflation: { eur: COPY.howWhatYear },
+  unemployment: { eur: COPY.howKUnempShare },
+  gdp_per_head: { eur: COPY.euWhatGdp },
+});
+
+/** The same where the page's words are a sentence, too long for a message. */
+const SENT_WHAT = Object.freeze({
+  minimum_wage: { pps: COPY.euSentMinimumPps },
+  unemployment: { eur: COPY.euSentJobless },
+});
+
+/** Which of them are money that comes in, or prices that rise (`tokens.css#--tone`). */
+const TONE = Object.freeze({ net_earnings: "pay", minimum_wage: "pay", inflation: "prices" });
+export const euTone = (key) => TONE[key] ?? null;
+
+/**
+ * Bulgaria's figure over a ranking: the number, what it counts, the day or year
+ * it is for, and the one line under it, which is what the bars cannot say. That
+ * is the EU's figure, or what stops the number being taken for another. Prices
+ * name the dearest country instead, every one level at the top, and none when
+ * Bulgaria is one.
+ *
+ * @param {object} r  one of `europeView`'s rankings
+ * @param {{from: string, wage: number}|null} newer  a minimum wage in force since
+ * @param {boolean} drawn  whether the EU's figure is drawn beside it, as a bar
+ */
+export function euSaid(r, newer = null, drawn = false) {
+  // A change over a year carries its sign here, as on `/how/`.
+  const show = (v, l) =>
+    r.key === "inflation"
+      ? percentSigned(v, 1, l)
+      : r.unit === "pps"
+        ? euro(v, l)
+        : euFigureText(r.key, v, l, r.unit);
+  const line = (l) => {
+    if (r.key === "gdp_per_head") return t(COPY.euToldGdp, l);
+    if (r.key === "minimum_wage") {
+      return newer && r.unit === "eur"
+        ? t(COPY.euToldNewer, l, { d: dateLong(newer.from, l), v: moneyExact(newer.wage, l) })
+        : "";
+    }
+    if (r.key === "price_level") {
+      const top = r.bg.rank > 1 ? r.rows.filter((row) => row.rank === 1) : [];
+      const name = euNames(
+        top.map((row) => row.geo),
+        l
+      );
+      return top.length
+        ? t(COPY.euToldTop, l, { in: bgIn(name), name, v: show(top[0].value, l) })
+        : "";
+    }
+    const eu = r.eu && !drawn ? t(COPY.euToldEu, l, { v: show(r.eu.value, l) }) : "";
+    return r.key === "net_earnings" ? `${eu} ${t(COPY.euToldPay, l)}`.trim() : eu;
+  };
+  const told = both(line);
+  const day = (l) => euPeriodText(r.period, l);
+  return {
+    value: both((l) => show(r.bg.value, l)),
+    what: WHAT[r.key][r.unit],
+    when: both((l) => (r.key === "minimum_wage" ? t(COPY.euAsOf, l, { d: day(l) }) : day(l))),
+    told: told.bg ? told : null,
+    of: euTone(r.key),
+    show,
+  };
+}
+
+/** A ranking's rows as `ranks` takes them, with Bulgaria's and the EU's named. */
+export function euMembers({ rows, eu }) {
+  const named = rows.map((r) => ({ name: euGeo(r.geo), value: r.value, geo: r.geo }));
+  return {
+    rows: named,
+    own: named.find((r) => r.geo === "BG"),
+    average: eu && { name: COPY.geoEU, value: eu.value },
+  };
+}
+
+/**
+ * Bulgaria's place on one of the six figures of `/evropa/`, in the words the
+ * page has over that ranking.
+ *
+ * @param {object} ranking  `view/europe.js#europeView`
+ * @param {object|null} newer  the minimum wage in force, where it is a newer one
+ */
+export function euPlace(ranking, newer = null) {
+  const said = euSaid(ranking, newer, true);
+  return ranks({
+    ...said,
+    what: SENT_WHAT[ranking.key]?.[ranking.unit] ?? said.what,
+    name: both((lang) => euStandingText(ranking, lang)),
+    over: ranking.eu ? COPY.euSentDraws : COPY.euSentDrawsNoEu,
+    href: `/evropa/#${ranking.anchor}`,
+    ...euMembers(ranking),
+    from: { who: COPY.srcEurostat },
+  });
+}
+
+/** The two figures `/evropa/` opens on, each out of the EU's hundred euro. */
+export function euHundred({ prices, pay }) {
+  if (!prices || !pay) return null;
+  const of = (name, value, rest) => ({
+    name,
+    text: both((lang) => euro(value, lang)),
+    width: (100 * value) / Math.max(100, prices.value, pay.value),
+    ...rest,
+  });
+  const years = [...new Set([prices.period, pay.period])];
+  return {
+    form: "ranks",
+    name: COPY.euSentHundred,
+    value: both((lang) =>
+      t(COPY.euSentPair, lang, { a: euro(prices.value, lang), b: euro(pay.value, lang) })
+    ),
+    what: COPY.euSentHundredWhat,
+    when: both((lang) => years.map((year) => euPeriodText(year, lang)).join(", ")),
+    href: "/evropa/",
+    rows: [
+      of(COPY.geoEU, 100, { average: true }),
+      of(COPY.euSentPrices, prices.value, { own: true }),
+      of(COPY.euSentPay, pay.value, { own: true }),
+    ],
+    ours: true,
+    from: { who: COPY.srcEurostat },
+  };
 }
 
 /**

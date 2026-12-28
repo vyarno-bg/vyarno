@@ -16,6 +16,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
+  import SendFigure from "./lib/SendFigure.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -31,25 +32,20 @@
     EU_FIGURES,
     EU_FIRST_ASKED,
     euFigureText,
+    euHundred,
     euHundredWidth,
     euGeo as geo,
     euNames as names,
     euOthers,
     euPeriodText,
+    euPlace,
+    euSaid,
     euSideBySide,
     euStandingText,
+    euTone,
     europeView,
   } from "./lib/view/europe.js";
-  import {
-    bgIn,
-    dateLong,
-    euro,
-    httpUrl,
-    integer,
-    moneyExact,
-    number,
-    percentSigned,
-  } from "./lib/format.js";
+  import { euro, httpUrl, integer, number } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -85,45 +81,35 @@
 
   /**
    * How each figure is named: `label` over its bars and in its chart's name,
-   * `file` where a table that leaves the page needs a plainer one, `what` for
-   * Bulgaria's figure over its ranking, `axis` where the bars are in a unit that
-   * figure is not, `col` for the table's unit, `of` for the class that colours
-   * what is drawn (`tokens.css#--tone`), where it is not neutral.
+   * `file` where a table that leaves the page needs a plainer one, `axis` where the
+   * bars are in a unit the figure over them is not, `col` for the table's unit.
+   * That figure's own words are `view/europe.js#euSaid`'s.
    */
   const FIG = {
     price_level: {
       label: COPY.euFigPriceLevel,
       file: { bg: "Цени спрямо средните за ЕС", en: "Prices against the EU average" },
-      what: { eur: COPY.euWhatPriceLevel },
       col: { eur: COPY.euColShareEu },
     },
     net_earnings: {
-      of: "of-pay",
       label: COPY.euFigNetEarnings,
-      what: { eur: COPY.euWhatNetEarnings },
       col: { eur: COPY.euColEurYear },
     },
     minimum_wage: {
-      of: "of-pay",
       label: COPY.euFigMinimumWage,
-      what: { eur: COPY.euWhatMinimumWage, pps: COPY.euWhatMinimumPps },
       axis: COPY.euAxisMinimumPps,
       col: { eur: COPY.euColEurMonth, pps: COPY.euColPpsMonth },
     },
     inflation: {
-      of: "of-prices",
       label: COPY.euFigInflation,
-      what: { eur: COPY.howWhatYear },
       col: { eur: COPY.euColRateYear },
     },
     unemployment: {
       label: COPY.euFigUnemployment,
-      what: { eur: COPY.howKUnempShare },
       col: { eur: COPY.euColLabour },
     },
     gdp_per_head: {
       label: COPY.euFigGdp,
-      what: { eur: COPY.euWhatGdp },
       col: { eur: COPY.euColGdp },
     },
   };
@@ -142,48 +128,13 @@
   const source = (period, l) => `${COPY.srcEurostat[l]}, ${euPeriodText(period, l)}`;
   const when = (r, l) => euPeriodText(r.period, l);
 
-  /** A change over a year carries its sign over the ranking, as on `/how/`. */
-  const lead = (r, v, l) =>
-    r.key === "inflation" ? percentSigned(v, 1, l) : r.unit === "pps" ? euro(v, l) : fig(r, v, l);
-
-  /** Bulgaria's figure over a ranking: the number and the day or year it is for. */
-  const figureOf = (r) => ({
-    values: [{ text: lead(r, r.bg.value, $lang) }],
-    when: r.key === "minimum_wage" ? t(COPY.euAsOf, $lang, { d: when(r, $lang) }) : when(r, $lang),
-  });
-
-  /**
-   * The one line under it, which is what the bars cannot say: the EU's figure,
-   * and what stops the number being taken for another. Prices name the dearest
-   * country instead, every one level at the top, and none when Bulgaria is one.
-   */
-  const toldOf = (r, l) => {
-    if (r.key === "gdp_per_head") return t(COPY.euToldGdp, l);
-    if (r.key === "minimum_wage") {
-      const since = r.unit === "eur" ? view.minimumWage : null;
-      return since
-        ? t(COPY.euToldNewer, l, { d: dateLong(since.from, l), v: moneyExact(since.wage, l) })
-        : "";
-    }
-    if (r.key === "price_level") {
-      const top = r.bg.rank > 1 ? r.rows.filter((row) => row.rank === 1) : [];
-      const name = names(
-        top.map((row) => row.geo),
-        l
-      );
-      return top.length
-        ? t(COPY.euToldTop, l, { in: bgIn(name), name, v: fig(r, top[0].value, l) })
-        : "";
-    }
-    const eu = r.eu ? t(COPY.euToldEu, l, { v: lead(r, r.eu.value, l) }) : "";
-    return r.key === "net_earnings" ? `${eu} ${t(COPY.euToldPay, l)}`.trim() : eu;
-  };
-  const told = (r) => (toldOf(r, "bg") ? { bg: toldOf(r, "bg"), en: toldOf(r, "en") } : null);
+  /** Bulgaria's figure over a ranking, and the same as it may be sent. */
+  const newerOf = (r) => (r.key === "minimum_wage" ? view.minimumWage : null);
 
   /** The page's picture: a hundred in the EU, and what stands for it here. */
   const HUNDRED = [
-    ["prices", { bg: "Едни и същи покупки", en: "The same shopping" }],
-    ["pay", { bg: "Средна заплата на ръка", en: "Average take-home pay" }],
+    ["prices", COPY.euSentPrices],
+    ["pay", COPY.euSentPay],
   ];
 
   // The box each ranking is drawn in: a hundred units across, one unit a row.
@@ -272,7 +223,7 @@
 {#snippet ranking(r)}
   {@const top = r.rows[0]}
   {@const bottom = r.rows.at(-1)}
-  <figure class={["chart rank", FIG[r.key].of]}>
+  <figure class={["chart rank", euTone(r.key) && `of-${euTone(r.key)}`]}>
     {#if r.unit === "pps"}
       <p class="axis">
         {@render both(FIG[r.key].axis)}
@@ -492,6 +443,7 @@
             </ul>
           </div>
         {/each}
+        <p class="src"><SendFigure card={euHundred(first)} /></p>
         <details class="method" id="opening-how">
           <summary class="disclose">
             <span class="dc-caret" aria-hidden="true">›</span>
@@ -588,7 +540,7 @@
       </div>
       <ul class="tiles">
         {#each besides as f (f.key)}
-          <li class={FIG[f.key].of}>
+          <li class={euTone(f.key) && `of-${euTone(f.key)}`}>
             <a class="tile" href="#{f.anchor}">
               <span class="l-bg">{FIG[f.key].label.bg}</span>
               <span class="l-en">{FIG[f.key].label.en}</span>
@@ -618,13 +570,18 @@
     {#each EU_FIGURES as spec (spec.key)}
       {@const r = view.rankings[spec.key]}
       {#if r}
+        {@const said = euSaid(r, newerOf(r))}
         <section id={r.anchor}>
           <div class="said-first">
             <h2>
               <span class="l-bg">{@render whole(euStandingText(r, "bg"))}</span>
               <span class="l-en">{@render whole(euStandingText(r, "en"))}</span>
             </h2>
-            <Reading said={figureOf(r)} what={FIG[r.key].what[r.unit]} told={told(r)} />
+            <Reading
+              said={{ values: [{ text: said.value[$lang] }], when: said.when[$lang] }}
+              what={said.what}
+              told={said.told}
+            />
 
             {#if r.key === "minimum_wage"}
               <div class="seg unit" role="group" aria-label={t(COPY.euUnitK, $lang)}>
@@ -656,6 +613,7 @@
               <a href={httpUrl(r.pageUrl)} target="_blank" rel="noopener">
                 {@render both(COPY.srcEurostat)}
               </a>
+              <SendFigure card={euPlace(r, newerOf(r))} />
             </p>
 
             <details class="method" id="{r.anchor}-how">

@@ -6,7 +6,7 @@
 import { COPY } from "../content.js";
 import { REUSE, mayOffer } from "../reuse.js";
 import { dateLong } from "../format.js";
-import { sendable } from "../view/sheet.js";
+import { MESSAGE_MAX, sendable } from "../view/sheet.js";
 
 /** The publisher's key in `reuse.js`, by the name the page prints. */
 const keyOf = (who) =>
@@ -28,11 +28,13 @@ export function figureSent(card, lang) {
   const key = keyOf(card.from.who);
   const ours = Boolean(card.ours);
   const credit = [whose, card.since && dateLong(card.since, lang), ours && say(COPY.mktOurs)];
-  return sendable({
+  const said = (what) =>
+    `${say(card.name)}, ${say(card.when)}: ${say(card.value)}${what}. ${whose}.`;
+  const sent = {
     path,
     hash: anchor ? `#${anchor}` : "",
     lang,
-    says: `${say(card.name)}, ${say(card.when)}: ${say(card.value)} (${say(card.what)}). ${whose}.`,
+    says: said(` (${say(card.what)})`),
     // As far as the publisher's terms let a picture of their numbers go.
     sheet: mayOffer(key ? [key] : [], ours)
       ? {
@@ -46,5 +48,10 @@ export function figureSent(card, lang) {
           ],
         }
       : null,
-  });
+  };
+  const out = sendable(sent);
+  // A release can lengthen a name (three countries level with ours), and Viber
+  // cuts the address off the end of what is too long: what the number counts
+  // goes first, since the page and the picture say it.
+  return out.message.length > MESSAGE_MAX ? sendable({ ...sent, says: said("") }) : out;
 }

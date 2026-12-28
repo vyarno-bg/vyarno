@@ -14,9 +14,11 @@
  */
 
 import { COPY, t } from "../content.js";
-import { euro, number } from "../format.js";
+import { euro, monthShort, number, percentSigned } from "../format.js";
 import { rateFor } from "../mirror.js";
 import { EURO_BASE_YEAR, euroWindow, isAYear, verifyUrl } from "./basket.js";
+import { forPeriod } from "./calendar.js";
+import { both } from "./card.js";
 import { statusLettersUsed } from "./flags.js";
 
 /**
@@ -737,6 +739,49 @@ export function priceStory(row, windows) {
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([at, value]) => ({ at, value }));
   return { money, history, late, inputs };
+}
+
+/**
+ * One line of the price list over the window its reader has it on, with every
+ * December since the long one's start where Eurostat have them all.
+ *
+ * The window that opens on the euro is said by its month: «от еврото насам» on a
+ * picture, with no page to say otherwise, reads as «заради еврото».
+ *
+ * @param {object} row  `view/prices.js#priceList`
+ * @param {object} windows
+ * @param {string} win  one of `WINDOWS`
+ */
+export function priceOf(row, windows, win) {
+  const change = row.change[win];
+  const { from, to } = windows[win] ?? {};
+  if (!Number.isFinite(change) || !to) return null;
+  const { history } = priceStory(row, windows);
+  return {
+    form: "ranks",
+    name: row.name,
+    value: both((lang) => percentSigned(change, 1, lang)),
+    what: both((lang) =>
+      win === "y1"
+        ? t(COPY.prcSentYear, lang)
+        : t(COPY.prcSentSince, lang, { from: forPeriod(from, lang) })
+    ),
+    when: both((lang) => forPeriod(to, lang)),
+    href: `/ceni/#${rowId(row.code)}`,
+    ...(history && {
+      // The picture's own way, which over twelve months can be the other one.
+      of: history.at(-1).value > 100 ? "prices" : "pay",
+      over: both((lang) => t(COPY.prcHistHead, lang, { from: forPeriod(history[0].at, lang) })),
+      rows: history.map(({ at, value, share, latest }) => ({
+        name: both((lang) => (at.endsWith("-12") ? at.slice(0, 4) : monthShort(at, lang))),
+        text: both((lang) => euro(value, lang)),
+        width: 100 * share,
+        own: latest,
+      })),
+    }),
+    ours: true,
+    from: { who: COPY.srcEurostat },
+  };
 }
 
 // ---------------------------------------------------------------------------

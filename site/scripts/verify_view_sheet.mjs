@@ -15,9 +15,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { COPY } from "../src/lib/content.js";
 import { MESSAGE_MAX, linesOf, sendable, sheetOf } from "../src/lib/view/sheet.js";
 import { contractsSheet } from "../src/lib/sheets/contracts.js";
 import { dealSheet } from "../src/lib/sheets/deal.js";
+import { figureSent } from "../src/lib/sheets/figure.js";
 import { contractAnswers, contractRules } from "../src/lib/view/contracts.js";
 import { buyerPanel, sellerPanel } from "../src/lib/view/deal.js";
 import { blankComments } from "./live-copy.mjs";
@@ -32,7 +34,7 @@ const files = (dir, ending) => readdirSync(join(SRC, dir)).filter((name) => name
 const PUBLISHED = {
   basis: "the published rate and БНБ's limits (`view/credit.js#creditLoanBasis`)",
   benefits: "the payload",
-  card: "a figure of `/kalendar/` or `/market/`, out of the payloads (`view/board.js`)",
+  card: "a published figure, out of the payloads (`view/card.js`)",
   headline: "the payload",
   home: "the average home, as `scripts/loan-example.mjs` reads it",
   housing: "the average sale, off two payloads (`view/market.js#newestHousing`)",
@@ -108,6 +110,23 @@ test("every page that has a result sends one, and its message is read whole", as
       }
     }
   }
+});
+
+test("a figure whose name a release made longer still goes with its address whole", () => {
+  const pair = (text) => ({ bg: text, en: text });
+  const card = {
+    name: pair("Име".repeat(30)),
+    value: pair("6,0%"),
+    what: pair("дума ".repeat(12).trim()),
+    when: pair("ноември 2026 г."),
+    href: "/evropa/#inflation",
+    from: { who: COPY.srcEurostat },
+  };
+  const { message, sheet } = figureSent(card, "bg");
+  assert.ok(message.length <= MESSAGE_MAX, message);
+  assert.ok(message.endsWith("https://vyarno.bg/evropa/#inflation"));
+  assert.ok(message.includes("6,0%") && !message.includes("дума"), message);
+  assert.ok(sheet.says.includes("дума"), "the picture has the room to say what it counts");
 });
 
 test("what saves the reader's own result cannot reach what sends", () => {

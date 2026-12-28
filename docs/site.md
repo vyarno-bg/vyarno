@@ -183,6 +183,8 @@ site/
 │   ├── verify_view_oldmoney.mjs   # which readings answer for which year, and what is sent
 │   ├── verify_view_releases.mjs   # each payload's page, figure, next period and window
 │   ├── verify_view_board.mjs      # /kalendar/'s cards: the publisher's cells, ending on the newest
+│   ├── verify_view_card.mjs       # a figure beside the one before it, and the rows a ranking draws
+│   ├── verify_view_housing.mjs    # homes as cards: what may still change, and our place in the EU
 │   ├── verify_view_reading.mjs    # the line over a chart: the period, the year before, across no break
 │   ├── verify_view_calendar.mjs   # what /kalendar/ orders, merges, marks new or late and says
 │   ├── verify_view_visits.mjs     # what /posetiteli/ may say of a day, and of a missing one
@@ -318,7 +320,9 @@ site/
         │   ├── europe.js     # …and on /evropa/, each member's place
         │   ├── oldmoney.js   # …and on /inflacia/, a sum from an earlier year
         │   ├── nav.js        # which live figure a menu entry may quote
-        │   ├── board.js      # /kalendar/'s cards: a new figure and the picture it is read in
+        │   ├── board.js      # /kalendar/'s cards: which new figures get one
+        │   ├── card.js       # …and what a figure's card is: its number, its picture, its words
+        │   ├── housing.js    # what homes cost, as cards for /kalendar/ and /market/
         │   ├── releases.js   # …and its rows: page, figure, next period, its days
         │   ├── calendar.js   # …and what the page does with them in the reader's tab
         │   ├── reading.js    # what the line over a chart says at one of its points
@@ -335,7 +339,7 @@ site/
         ├── sheets/       # what each calculator puts on one sheet: the reader's
         │                 # own, and the example it sends. A file a page, so
         │                 # that none loads another's words
-        │   └── figure.js   # …and what a card on /kalendar/ sends
+        │   └── figure.js   # …and what a published figure's card sends
         ├── format.js     # how a number or a date is written
         ├── words.js      # …and the words a figure chooses: up, down or neither
         ├── fragment.js   # the answer a URL names: opened, pressed, landed on
@@ -381,6 +385,8 @@ site/
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
         ├── FigureRun.svelte  # a figure's picture, on its card and where it is sent
+        ├── SendFigure.svelte  # the same button under one published figure…
+        ├── SendCard.svelte    # …and what it opens, fetched behind it
         ├── Plot.svelte        # a plot and the line over it that reads one point
         ├── Reading.svelte     # that line as a block's big figure: the number, what
         │                      # it is, its period, one sentence
@@ -913,6 +919,8 @@ holds the pairing in both directions, so neither half can be added alone.
 | `oldmoney.js`  | What is a sum from an earlier year worth today, by which two readings?                           | `verify_view_oldmoney.mjs`  |
 | `nav.js`       | Which live figure may a menu entry quote, and from which publisher and period?                   | `verify_view_nav.mjs`       |
 | `board.js`     | Which new figures get a card on `/kalendar/`, and what is each read against?                     | `verify_view_board.mjs`     |
+| `card.js`      | What is on one published figure's card, wherever it is shown or sent?                            | `verify_view_card.mjs`      |
+| `housing.js`   | Which figure of what homes cost gets a card on `/kalendar/` or `/market/`?                       | `verify_view_housing.mjs`   |
 | `releases.js`  | Which page and figure does each payload lead with, and which window is its next due in?          | `verify_view_releases.mjs`  |
 | `calendar.js`  | What is newest on `/kalendar/`, what comes next, and how is each said on the reader's day?       | `verify_view_calendar.mjs`  |
 | `reading.js`   | What does the line over a chart say at a point, and what was it a year before?                   | `verify_view_reading.mjs`   |
@@ -944,8 +952,11 @@ draws, `releases.js` reads those, `board.js` and `nav.js`, and nothing reads
 (`data.js`, `read-payloads.mjs`), so every module is handed the same newest
 month of a loan's rate. `calendar.js` reads none of them, because it is the one
 `/kalendar/` ships and they are what it leaves at build time. `reading.js` reads
-it for how a period is written, and `country.js` and `board.js` read `reading.js`
-for the year before and the breaks. `feed.js`
+it for how a period is written, and `country.js` reads `reading.js`
+for the year before and the breaks. `card.js` reads `calendar.js` alone, and
+every subject with a figure to send reads `card.js`: a page's own cards are
+beside the rest of its module, because `board.js` has all of them and would
+bring every page's words to each. `feed.js`
 reads `calendar.js` and `share.js`, and only the build reads it. **A
 cycle appearing here is the split telling you two subjects are one**, and the
 fix is to move the shared thing into whichever subject the tests already treat
