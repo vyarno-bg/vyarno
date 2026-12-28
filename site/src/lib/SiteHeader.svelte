@@ -178,7 +178,8 @@
    * only that row, because its bar scrolls away and the tab bar is at
    * the other edge. **Over a fifth of the window nothing sticks** (200% text, a
    * phone on its side): what was there to be reachable would cover what it is
-   * there for. The row goes first, then the bar.
+   * there for. The row goes first, then the bar. On a phone the row and the tab
+   * bar hold both edges, and past a quarter of the screen the row lets go.
    */
   let bar = $state();
   let sub = $state();
@@ -195,8 +196,9 @@
       const room = innerHeight / 5;
       const barH = wide.matches ? el.offsetHeight : 0;
       const subH = row ? row.offsetHeight : 0;
+      const tabs = wide.matches ? 0 : el.querySelector(".routes").offsetHeight;
       barLoose = barH > room;
-      subLoose = barLoose || barH + subH > room;
+      subLoose = barLoose || barH + subH > room || (tabs && subH + tabs > innerHeight / 4);
       const stuck = barLoose ? 0 : barH;
       if (row) row.style.top = `${stuck}px`;
       root.style.setProperty("--masthead-h", `${stuck + (subLoose ? 0 : subH)}px`);

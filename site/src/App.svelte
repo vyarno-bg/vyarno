@@ -84,8 +84,8 @@
    */
   if (servedLang) lang.set(servedLang);
 
-  // The width `card.css` turns to one column at.
-  const phone = new MediaQuery("max-width: 820px");
+  // The width `card.css` turns to one column at, or a phone on its side.
+  const phone = new MediaQuery("(max-width: 820px), (max-height: 500px)");
 
   // svelte-ignore state_referenced_locally
   // Reading the initial value is the whole intent: `payloads` is set once, at
@@ -213,12 +213,13 @@
 
 <SiteHeader page="/" tagline={COPY.brandSmall} />
 
-<!-- What is new and what dates the page, in one of two places: over the calculator where the page is wide,
-     and on a phone under the answer, so that nothing stands between a stranger
-     and the page's one question. Not beside the answer on a wide page: that
-     column is stuck to the window, and the open panel is taller than one. The
-     served page cannot know which, so a phone hides the one it was sent until
-     the scripts have put it in its place. -->
+<!-- What is new and what dates the page, in one of two places: over the
+     calculator where the page is wide, and under the answer on a phone, upright
+     or on its side, so that nothing stands between a stranger and the page's one
+     question. Not beside the answer on a wide page: that column is stuck to the
+     window, and the open panel is taller than one. The served page cannot know
+     which, so a phone hides the one it was sent until the scripts have put it in
+     its place. -->
 {#snippet dated()}
   <NewStrip />
   <DataBanner
@@ -384,7 +385,7 @@
   .on-wide {
     margin-bottom: 14px;
   }
-  @media (max-width: 820px) and (scripting: enabled) {
+  @media ((max-width: 820px) or (max-height: 500px)) and (scripting: enabled) {
     .on-wide {
       display: none;
     }
@@ -440,8 +441,9 @@
     color: var(--ink-2);
   }
   /* A 360x740 phone has to reach the salary field AND the first answer under
-     it without a scroll, so the gap above the title is the one to give up. */
-  @media (max-width: 820px) {
+     it without a scroll, so the gap above the title is the one to give up, and
+     a phone on its side has less to give. */
+  @media (max-width: 820px) or (max-height: 500px) {
     .calc {
       padding-top: 12px;
     }

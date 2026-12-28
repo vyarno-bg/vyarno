@@ -70,8 +70,9 @@
     font-size: var(--fs-lead);
     color: var(--real-ink);
   }
-  /* Under the answer on a phone: a list, its figures down the right. */
-  @media (max-width: 820px) {
+  /* Under the answer on a phone, upright or on its side (`App.svelte`): a list,
+     its figures down the right. */
+  @media (max-width: 820px) or (max-height: 500px) {
     .fresh {
       grid-template-columns: minmax(0, 1fr) auto;
       margin-bottom: 0;
