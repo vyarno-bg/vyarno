@@ -64,6 +64,22 @@ test("a different sum changes every figure and no shade", () => {
   assert.deepEqual([list[0].shade, list.at(-1).shade], [4, 0]);
 });
 
+test("the key under the map parts the printed figures as the shades do, at any sum", () => {
+  // Read against the list by eye, so a city whose figure is on one side of a
+  // number and whose shade is on the other is a key that lies.
+  for (const sum of [null, 900, 10_000, 85_000, 137_000, SQUARES_MAX]) {
+    const { list, cuts } = squaresPage(PAYLOADS, sum);
+    assert.equal(cuts.length, 4, `for ${sum}`);
+    for (const { code, value, shade } of list) {
+      const m2 = printedM2(value);
+      const from = cuts[shade - 1] ?? 0;
+      const to = cuts[shade] ?? Infinity;
+      assert.ok(m2 >= from && m2 <= to, `${code}: ${m2} in the shade from ${from} to ${to}`);
+    }
+    for (const cut of cuts) assert.equal(cut, Number(cut.toFixed(1)), `${cut} has two decimals`);
+  }
+});
+
 test("the reader's own city is counted against the figures they can see", () => {
   for (const { code } of PAYLOADS.cityPrice.cities) {
     const { mine, list } = squaresPage(PAYLOADS, 100_000, code);

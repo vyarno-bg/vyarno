@@ -20,7 +20,7 @@
  * Paired with `scripts/verify_view_squares.mjs`.
  */
 import { printedM2 } from "../format.js";
-import { naturalCuts, shadeOf } from "../plot.js";
+import { naturalCuts, roundBetween, shadeOf } from "../plot.js";
 import { SQUARES_EXAMPLE, cityPriceNow } from "./city.js";
 import { priceMap } from "./map.js";
 
@@ -42,17 +42,21 @@ export const SQUARES_MAX = 5_000_000;
 const rowsFor = (payloads, amount) => {
   const prices = priceMap(payloads);
   const at = (sum) => (row) => (row.value === null ? null : sum / row.value);
-  const cuts = naturalCuts(prices.rows.map(at(SQUARES_EXAMPLE)));
-  return {
-    cuts,
-    asOf: prices.asOf,
-    rows: prices.rows.map((row) => ({
-      ...row,
-      eurPerM2: row.value,
-      value: at(amount)(row),
-      shade: shadeOf(at(SQUARES_EXAMPLE)(row), cuts),
-    })),
-  };
+  const groups = naturalCuts(prices.rows.map(at(SQUARES_EXAMPLE)));
+  const rows = prices.rows.map((row) => ({
+    ...row,
+    eurPerM2: row.value,
+    value: at(amount)(row),
+    shade: shadeOf(at(SQUARES_EXAMPLE)(row), groups),
+  }));
+  // Twice the money is twice the metres everywhere, so the shades are the
+  // example's at any sum, and the key takes a round figure between two of them.
+  const printed = (shade) =>
+    rows.filter((row) => row.shade === shade).map((row) => printedM2(row.value));
+  const cuts = groups.map((_, i) =>
+    roundBetween(Math.max(...printed(i)), Math.min(...printed(i + 1)))
+  );
+  return { cuts, asOf: prices.asOf, rows };
 };
 
 /**

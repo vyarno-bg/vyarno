@@ -405,7 +405,7 @@ export function pathParts(series, w, h, { n = series.points.length, offset = 0 }
  * @param {number} below
  * @param {number} above
  */
-const roundBetween = (below, above) => {
+export const roundBetween = (below, above) => {
   const middle = (below + above) / 2;
   for (let exponent = Math.ceil(Math.log10(above)); exponent > -4; exponent -= 1) {
     for (const multiple of [5, 2, 1]) {
