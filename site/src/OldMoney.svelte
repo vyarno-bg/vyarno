@@ -104,13 +104,15 @@
     const axis = niceTicks(0, Math.max(...path.map((p) => p.value)), 3);
     const at = path.findIndex((p) => p.year === year);
     const across = (i) => 100 * placeOf(i, n, "column");
+    // The label is some five bars wide on a phone, and at the ends of the run it
+    // stops at the plot's edge, so it stands over the highest of the five it hides.
+    const mid = Math.min(Math.max(at, 2), n - 3);
     return {
       n,
       axis,
       at,
       x: across(at),
-      // Over the two bars on each side, which its words are wide enough to hide.
-      y: tickAt(Math.max(...path.slice(Math.max(0, at - 2), at + 3).map((p) => p.value)), axis),
+      y: tickAt(Math.max(...path.slice(mid - 2, mid + 3).map((p) => p.value)), axis),
       value: path[at].value,
       bars: path.map((p, i) => ({ ...p, x: columnX(i, n, W), y: plotY(p.value, axis, H) })),
       // Every fifth year, and none under the chosen one's own label.
@@ -119,7 +121,6 @@
         .filter((p) => p.year % 5 === 0 && Math.abs(p.i - at) > 4),
     };
   });
-  const shift = (at) => (at < 6 ? 0 : at > 94 ? -100 : -50);
   /** A year stands under its bar: the axis' own gutter takes the first one's half. */
   const under = (at) => (at > 94 ? -75 : -50);
 
@@ -219,12 +220,7 @@
       <rect class="plot-hit" x="0" y="0" width={W} height={H} />
     </svg>
     <div class="over" aria-hidden="true">
-      <span
-        class="tip"
-        style="left:{chart.x}%;top:{chart.y}%;transform:translate({shift(chart.x)}%,-100%)"
-      >
-        {euro(chart.value, $lang)}
-      </span>
+      <span class="tip" style="--at:{chart.x}%;top:{chart.y}%">{euro(chart.value, $lang)}</span>
     </div>
     <div class="xyears" aria-hidden="true">
       {#each chart.ticks as tick (tick.year)}
@@ -672,15 +668,21 @@
     position: relative;
     pointer-events: none;
   }
+  /* Centred on its bar and never past the plot: `--reach` is half its length. On
+     the card's own ground, or a gridline runs through the figure. */
   .tip {
+    --reach: 2.6ch;
     position: absolute;
-    padding-bottom: 4px;
+    left: clamp(var(--reach), var(--at), 100% - var(--reach));
+    transform: translate(-50%, calc(-100% - 4px));
+    padding-inline: 2px;
     font-size: var(--fs-meta);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
     white-space: nowrap;
     color: var(--ink);
+    background: var(--surface);
   }
   .xyears .chosen {
     font-weight: 600;
@@ -733,8 +735,15 @@
     border-top: 1px solid var(--line);
   }
   article > div {
-    flex: 1 1 8rem;
+    flex: 1 1 100%;
     min-width: 0;
+  }
+  /* Beside the name in all four or in none: under this the pay's two figures
+     have no room there and the bread's have. */
+  @media (min-width: 22.5em) {
+    article > div {
+      flex-basis: 8rem;
+    }
   }
   article .src {
     margin: 0;

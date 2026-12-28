@@ -1245,6 +1245,12 @@ test(
               a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
             const labels = [...figure.querySelectorAll(".marks span")].map((el) => ({
               text: el.textContent.trim(),
+              // A line of the grid through the figure, with no ground to stop it.
+              struck:
+                getComputedStyle(el).backgroundColor === "rgba(0, 0, 0, 0)" &&
+                [...figure.querySelectorAll(".plot-grid")].some((line) =>
+                  over(el.getBoundingClientRect(), line.getBoundingClientRect())
+                ),
               on: bars.filter((b) => over(el.getBoundingClientRect(), b.box)).map((b) => b.year),
             }));
             const when = figure.querySelector(".figure .when").textContent;
@@ -1252,9 +1258,10 @@ test(
           });
           assert.ok(seen.labels.length, "the plot has no figure of its own written on it");
           assert.ok(seen.when.includes(seen.newest), JSON.stringify(seen));
-          for (const { text, on } of seen.labels) {
+          for (const { text, on, struck } of seen.labels) {
             assert.match(text, /^\d{4}: [+−-]/, `«${text}» names no year`);
             assert.deepEqual(on, [], `at ${width}px «${text}» lies on the column of ${on}`);
+            assert.equal(struck, false, `at ${width}px a gridline runs through «${text}»`);
           }
           assert.deepEqual(errors, [], errors.join(" | "));
         },

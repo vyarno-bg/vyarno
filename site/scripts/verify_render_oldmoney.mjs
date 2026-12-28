@@ -130,6 +130,37 @@ test(
 );
 
 test(
+  "the chosen year's figure is written over the columns and inside the plot, for every year",
+  { skip: noData },
+  async () => {
+    // On a phone it is as wide as five of them, and at either end of the run it
+    // has to stop at the plot's edge: 2024's lay across 2020 and 2021.
+    for (const width of [320, 390, 1024]) {
+      await withApp(
+        async (page, errors) => {
+          for (const year of YEARS) {
+            await page.selectOption("#omYear", String(year));
+            const at = await page.locator(".path").evaluate((path) => {
+              const tip = path.querySelector(".tip").getBoundingClientRect();
+              const plot = path.querySelector(".pane").getBoundingClientRect();
+              const on = [...path.querySelectorAll(".bar")].filter((bar) => {
+                const { left, right, top } = bar.getBoundingClientRect();
+                return left < tip.right && right > tip.left && top < tip.bottom;
+              });
+              return { on: on.length, out: tip.left < plot.left - 1 || tip.right > plot.right + 1 };
+            });
+            assert.deepEqual(at, { on: 0, out: false }, `${year} at ${width}px`);
+          }
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        "/inflacia/",
+        { viewport: { width, height: 844 } }
+      );
+    }
+  }
+);
+
+test(
   "beside the year stand only the things that year has a figure for",
   { skip: noData },
   async () => {

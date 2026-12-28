@@ -2073,8 +2073,9 @@
     pointer-events: none;
   }
   /* A label near the right edge stops there: `--reach` is how far one of its
-     length runs past its own point. The halo keeps it readable over the bar
-     beside its own, where a phone's bars are narrower than the figure. */
+     length runs past its own point. It stands over the highest point, so only
+     the grid is behind it, and the page's own ground keeps a line out of the
+     words. */
   .marks span {
     --reach: 2.5ch;
     position: absolute;
@@ -2084,11 +2085,9 @@
     font-weight: 600;
     line-height: 1;
     white-space: nowrap;
-    color: var(--real-ink);
-    text-shadow:
-      0 0 2px var(--paper),
-      0 0 2px var(--paper),
-      0 0 3px var(--paper);
+    padding: 1px 4px;
+    color: var(--ink);
+    background: var(--paper);
   }
   .marks .dated {
     --reach: 6ch;
