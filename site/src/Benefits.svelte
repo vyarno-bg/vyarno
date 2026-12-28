@@ -266,6 +266,7 @@
 {#snippet hand()}
   <div class="hand">
     <Send
+      mine={!example}
       sent={(l) => benefitsSent(now.benefits, now.payroll, kind, today, l)}
       served={prerender}
     />

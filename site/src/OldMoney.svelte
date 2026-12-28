@@ -343,7 +343,7 @@
           </p>
         </div>
         <div class="hand">
-          <Send sent={(l) => oldmoneySent(headline, year, l)} served={prerender}>
+          <Send mine={!!mine} sent={(l) => oldmoneySent(headline, year, l)} served={prerender}>
             {#snippet art()}
               <figure class="chart path">
                 <p class="ctitle">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>

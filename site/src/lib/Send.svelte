@@ -27,17 +27,26 @@
   /**
    * @type {{
    *   sent: (lang: "bg"|"en") => ReturnType<typeof import("./view/sheet.js").sendable> | null,
+   *   mine?: boolean,
    *   note?: {bg: string, en: string},
    *   art?: import("svelte").Snippet | null,
    *   served?: boolean,
    *   line?: boolean,
    * }}
-   *   `served` draws the button before the page can press it, so that nothing
+   *   `mine` says the reader's own figures are on the page, which is when `note`
+   *   is news: over an example the card already says so. `served` draws the button before the page can press it, so that nothing
    *   under it moves when it can. `line` is a figure's own foot, where the button
    *   is one word: whose figures go is already said beside it, and the panel is
    *   over the page, since a card has no room for it and its row would stretch.
    */
-  const { sent, note = COPY.sendNote, art = null, served = false, line = false } = $props();
+  const {
+    sent,
+    mine = false,
+    note = COPY.sendNote,
+    art = null,
+    served = false,
+    line = false,
+  } = $props();
 
   const what = $derived(sent($lang));
   const uid = $props.id();
@@ -162,7 +171,7 @@
     <span class="l-bg">{COPY.send.bg}</span>
     <span class="l-en">{COPY.send.en}</span>
   </button>
-  {#if !line}
+  {#if mine}
     <p class="sends">
       <span class="l-bg">{note.bg}</span>
       <span class="l-en">{note.en}</span>

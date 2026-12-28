@@ -582,7 +582,7 @@
             {t(COPY.rbNoSelling, $lang)}
           </p>
           <div class="hand">
-            <Send sent={(l) => rentbuySent(housing, basis, today, l)} />
+            <Send mine={!example} sent={(l) => rentbuySent(housing, basis, today, l)} />
             <Keep
               page="rentbuy"
               day={today}
