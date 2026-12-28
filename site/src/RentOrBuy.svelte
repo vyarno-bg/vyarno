@@ -16,7 +16,6 @@
    * the price and the reader's money are typed it works a named example, and
    * the boxes stay empty (P7).
    */
-  import { onMount } from "svelte";
   import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
@@ -28,7 +27,6 @@
   import JumpTo from "./components/JumpTo.svelte";
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import {
     assumed,
@@ -79,17 +77,13 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("rentbuy")), ready: !prerender })
   );
   // Empty at build, which has no reader: which БНБ limits bind is a function of
   // it (`view/home.js#mortgageInForce`).
   const today = prerender ? "" : sofiaDay(Date.now());
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("rentbuy");
-  });
 
   // ---- the boxes ------------------------------------------------------------
   let rentText = $state("");

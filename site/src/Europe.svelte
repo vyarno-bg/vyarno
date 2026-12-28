@@ -20,7 +20,6 @@
   import TakeAway from "./lib/TakeAway.svelte";
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { readout } from "./lib/readout.js";
   import { eurostatFile } from "./lib/reuse.js";
@@ -54,7 +53,7 @@
   if (servedLang) lang.set(servedLang);
 
   // svelte-ignore state_referenced_locally
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Which payloads are late is the reader's clock to decide, never the build's.
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("europe")), ready: !prerender })
@@ -62,9 +61,8 @@
   // Which minimum wage is the newer one is, too.
   let today = $state("");
 
-  onMount(async () => {
+  onMount(() => {
     today = sofiaDay(Date.now());
-    if (!payloads) data = await loadAll("europe");
   });
 
   /** The minimum wage's column: euro as paid, or Eurostat's purchasing power. */

@@ -15,7 +15,6 @@
    * be filed, is one line with no amount (`docs/math.md` §"The child tax
    * relief").
    */
-  import { onMount } from "svelte";
   import {
     keepPay,
     keptPay,
@@ -37,7 +36,6 @@
   import RememberInputs from "./components/RememberInputs.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { taxbackSent, taxbackSheet } from "./lib/sheets/taxback.js";
@@ -69,16 +67,12 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Which payload is late and which day it is are the reader's clock to say.
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("taxback")), ready: !prerender })
   );
   const today = prerender ? "" : sofiaDay(Date.now());
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("taxback");
-  });
 
   let children = $state(1);
   let disability = $state(false);

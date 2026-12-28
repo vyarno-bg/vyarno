@@ -36,7 +36,6 @@
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
@@ -66,13 +65,12 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Which payload is late and which day it is are the reader's clock to say.
   let notice = $state(null);
   const today = prerender ? "" : sofiaDay(Date.now());
 
-  onMount(async () => {
-    if (!payloads) data = await loadAll("contracts");
+  onMount(() => {
     notice = dataNotice({ age: dataAge(data, payloadsFor("contracts")), ready: true });
     recall(keptPay());
   });

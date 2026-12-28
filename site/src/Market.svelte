@@ -34,7 +34,6 @@
   import DataLate from "./components/DataLate.svelte";
   import { COPY, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice } from "./lib/view/freshness.js";
   import { bankOf } from "./lib/view/lending.js";
@@ -122,7 +121,7 @@
    * and percentile ladder render nothing here, and `payloadsFor` is what stops
    * a reader of this page paying for them (`payloads.js`).
    */
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   /**
    * Which of this page's payloads are overdue, and which are not here; judged
    * again when a late one lands (`data.js#loadSoon`).
@@ -137,13 +136,6 @@
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("market")), ready: !prerender })
   );
-  // `market-main.js` fetches before it mounts and hands the payloads in, so
-  // the page's first frame carries its figures; fetching here too would ask
-  // for every file twice.
-  onMount(async () => {
-    if (!payloads) data = await loadAll("market");
-  });
-
   /**
    * Whether the tables under the charts have their rows: 355 of them, folded
    * twice. The build writes them; a browser draws the page without, then fills
