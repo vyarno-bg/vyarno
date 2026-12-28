@@ -213,6 +213,16 @@ export function number(x, digits = 1, lang = "bg") {
   return minus(shape.format(x));
 }
 
+/** Under this many square metres a figure keeps its first decimal. */
+const SMALL_M2 = 10;
+
+/** What a sum of money buys, as every page prints it: down, never more than it pays for. */
+export const printedM2 = (m2) => (m2 < SMALL_M2 ? Math.floor(m2 * 10) / 10 : Math.floor(m2));
+
+/** The same, written: whole square metres, or one decimal when small. */
+export const metres = (m2, lang = "bg") =>
+  number(printedM2(m2), printedM2(m2) < SMALL_M2 ? 1 : 0, lang);
+
 /** `x` rounded to whole units — every € amount on the page. */
 export function integer(x, lang = "bg") {
   if (x === null || x === undefined || !Number.isFinite(x)) return "—";

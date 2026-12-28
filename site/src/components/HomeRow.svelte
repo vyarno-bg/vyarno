@@ -15,6 +15,7 @@
     bgIn,
     dateLong,
     euro,
+    metres,
     number,
     integer,
     safeText,
@@ -145,7 +146,7 @@
         })}
         {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "bg", {
             city: safeText(cityNameBg),
-            m: fmt0(maxAffordM2),
+            m: metres(maxAffordM2, $lang),
           })}{/if}
       </span>
       <span class="l-en">
@@ -157,7 +158,7 @@
         })}
         {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "en", {
             city: safeText(cityNameEn),
-            m: fmt0(maxAffordM2),
+            m: metres(maxAffordM2, $lang),
           })}{/if}
       </span>
     </div>
@@ -393,7 +394,7 @@
           <span class="l-bg">
             Вноска колкото границата стига за жилище до
             <b>{fmt0(maxAffordPrice)}&nbsp;€</b>{#if maxAffordM2 > 0}&nbsp;или
-              <b>{fmt0(maxAffordM2)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
+              <b>{metres(maxAffordM2, $lang)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
                 v: bgIn(cityNameBg),
                 city: cityNameBg,
               })}{:else}.{/if}
@@ -401,7 +402,7 @@
           <span class="l-en">
             A payment right at the line pays for a home of up to
             <b>{money(maxAffordPrice)}</b>{#if maxAffordM2 > 0}, or
-              <b>{fmt0(maxAffordM2)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
+              <b>{metres(maxAffordM2, $lang)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
                 city: cityNameEn,
               })}{:else}.{/if}
           </span>

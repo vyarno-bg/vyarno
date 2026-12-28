@@ -10,16 +10,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { SQUARES_EXAMPLE, cityPage } from "../src/lib/view/city.js";
-import {
-  QUICK_SUMS,
-  SQUARES_MAX,
-  m2Digits,
-  pictureRows,
-  printedM2,
-  squaresPage,
-} from "../src/lib/view/squares.js";
+import { QUICK_SUMS, SQUARES_MAX, pictureRows, squaresPage } from "../src/lib/view/squares.js";
 import { squaresSent, squaresSheet } from "../src/lib/sheets/squares.js";
-import { dateShort } from "../src/lib/format.js";
+import { dateShort, metres, printedM2 } from "../src/lib/format.js";
 import { imotDay } from "../src/lib/payloads.js";
 import { published } from "./published-payload.mjs";
 
@@ -86,12 +79,11 @@ test("the reader's own city is counted against the figures they can see", () => 
 });
 
 test("a figure is whole from ten square metres up and keeps a decimal under it", () => {
-  const said = (m2) => [printedM2(m2), m2Digits(m2)];
-  assert.deepEqual(said(39.92), [39, 0]);
-  assert.deepEqual(said(10.4), [10, 0]);
-  assert.deepEqual(said(9.97), [9.9, 1]);
-  assert.deepEqual(said(3.99), [3.9, 1]);
-  assert.deepEqual(said(0.42), [0.4, 1]);
+  assert.equal(metres(39.92), "39");
+  assert.equal(metres(10.4), "10");
+  assert.equal(metres(9.97), "9,9");
+  assert.equal(metres(3.99, "en"), "3.9");
+  assert.equal(metres(0.42), "0,4");
 });
 
 test("no city is said to give more metres than the sum pays for", () => {
