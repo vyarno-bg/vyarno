@@ -179,6 +179,8 @@ const HOLES = [
   /\{[a-z]\w*\}/i,
   /\p{L}{2}[^—]*—|—[^—]*\p{L}{2}/u,
   /(?<!колко|what)(?<=\p{L}|[,:(])\s+(?:%|€(?![\d/]))|\(\s*\)|„\s*“|\s,(?!\d)|\s\.(?=\s|$)/u,
+  // A dot between two things with room before it and none after.
+  /\s·(?=[\p{L}\d])/u,
   // A year that was not there: «през г.».
   /\p{L}\s+г\.(?!\p{L})/u,
   // A list counted before its file came: «0 стоки и сметки».

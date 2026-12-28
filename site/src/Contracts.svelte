@@ -363,8 +363,7 @@
           <p class="src">
             {says(COPY.tbkActs)}:
             {#each [law.amountsSource, ...(data.taxRules.sources ?? [])].filter(Boolean) as c, i (i)}
-              {#if i}&nbsp;·
-              {/if}{@render cite(c)}
+              {i ? "\u00a0· " : ""}{@render cite(c)}
             {/each}
           </p>
         </details>
@@ -548,7 +547,21 @@
     h1 {
       margin-bottom: 14px;
     }
-    .box > div,
+    /* The question, the switch and the box each stand over a card: the space
+       between two of them is the cards' own and both their edges. */
+    .box > .field {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: calc(18px + 2 * var(--card-x));
+      align-items: center;
+    }
+    .box .seg {
+      margin: 0;
+    }
+    .box .field > .note,
+    .box .field > :global(.field-note) {
+      grid-column: 3;
+    }
     .nojs {
       max-width: 34rem;
     }
