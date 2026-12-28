@@ -102,7 +102,7 @@ test("every page that has a result sends one, and its message is read whole", as
           continue;
         }
         assert.ok(sheet.sources.length && sheet.value, `${name}: ${JSON.stringify(sheet)}`);
-        assert.ok(`https://${sheet.address}`.startsWith("https://vyarno.bg"), sheet.address);
+        assert.equal(new URL(`https://${sheet.address}`).host, "vyarno.bg", sheet.address);
       }
     }
   }

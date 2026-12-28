@@ -727,8 +727,9 @@ test(
         });
         assert.ok(reach > 0.85, `the chart ends at ${Math.round(reach * 100)}% of the picture`);
         await leave();
-        await page.waitForFunction(() => !document.querySelector(".panel:popover-open"));
-        assert.equal(await button.getAttribute("aria-expanded"), "false");
+        await open.waitFor({ state: "detached" });
+        // The browser tells the page in a task of its own, once the panel has gone.
+        await card.locator('.send[aria-expanded="false"]').waitFor();
       }
       assert.deepEqual(errors, [], errors.join(" | "));
     }, "/kalendar/");
