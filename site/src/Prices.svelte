@@ -9,7 +9,7 @@
    * list; the bundle adds the menu's narrowing, the search, the orders and each
    * row's story in money. The wiring is `view/prices.js`.
    */
-  import { onMount, tick } from "svelte";
+  import { flushSync, onMount, tick } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SendFigure from "./lib/SendFigure.svelte";
@@ -85,7 +85,7 @@
     notice = dataNotice({ age: dataAge(data, payloadsFor("prices")), ready: true });
     // A division far along the row is off a phone's screen until brought in.
     const chosen = menu?.querySelector("[aria-current]");
-    if (chosen && group)
+    if (chosen && chosen.offsetLeft + chosen.offsetWidth > menu.clientWidth)
       menu.scrollLeft = chosen.offsetLeft - (menu.clientWidth - chosen.offsetWidth) / 2;
   });
 
@@ -117,8 +117,8 @@
   // Counted off the rows, so it is what the list holds when an item leaves it.
   const boughtDaily = $derived(list.rows.filter((r) => inGroup(r, EVERYDAY)).length);
   // Whether this list has a search and an order (`view/prices.js#longList`).
-  // A desk draws the box over a short one too: it has the room beside the
-  // windows, and there the box looks through the whole list.
+  // A tablet and a desk draw the box over a short one too: they have the room
+  // beside the windows, and there the box looks through the whole list.
   const tools = $derived(longList(list.rows, group));
   const ordered = $derived(sortedRows(list.rows, sort, win));
   const parts = $derived(
@@ -174,9 +174,10 @@
   const FLAG = { b: COPY.mktFlagB, e: COPY.mktFlagE, p: COPY.mktFlagP, d: COPY.mktFlagD };
   const MONEY = { euro: COPY.prcMoneyEuro, long: COPY.prcMoneyLong };
 
-  // One drawing per division, to `Icon.svelte`'s rules: 24 units, a 1.75
+  // One drawing per entry of the menu, to `Icon.svelte`'s rules: 24 units, a 1.75
   // stroke, round ends and no fill. Here rather than there because no other
   // page draws a division.
+  const SEARCH = ["M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z", "M15.2 15.2 20 20"];
   const ICON = {
     everyday: [
       "M5.6 8.5h12.8l1 9.9a1.5 1.5 0 0 1-1.5 1.6H6.1a1.5 1.5 0 0 1-1.5-1.6z",
@@ -272,7 +273,7 @@
    */
   function choose(code) {
     group = code;
-    // A short list draws no box, and a search nobody can see hides its rows.
+    // On a phone a short list draws no box, and an unseen search hides rows.
     if (!longList(list.rows, code)) forget();
     sort = code === null ? "rise" : "tree";
     mark = "";
@@ -281,6 +282,14 @@
   /** A search over a list too short to need one is for something not on it. */
   function searchAll() {
     if (terms.length && !tools) choose(null);
+  }
+  /**
+   * The box from the menu, on a phone, where a short list draws none. Flushed
+   * and not awaited: Safari opens the keyboard only for a focus the tap makes.
+   */
+  function seek() {
+    if (!tools) flushSync(() => choose(null));
+    field.focus();
   }
   /** A plain click narrows in place; a modified one opens the address it names. */
   function pick(event, code) {
@@ -525,6 +534,12 @@
   <b class={tone(row.change[win])}>{pct(row.change[win])}</b>.
 {/snippet}
 
+{#snippet drawing(paths)}
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+    {#each paths as d (d)}<path {d} />{/each}
+  </svg>
+{/snippet}
+
 <svelte:window onhashchange={follow} />
 
 <SiteHeader page="/ceni/" tagline={COPY.prcTagline} query={groupQuery(group)} />
@@ -559,6 +574,12 @@
         use:scrollCue
       >
         <ul>
+          <li class="seek">
+            <button type="button" disabled={prerender} onclick={seek}>
+              {@render drawing(SEARCH)}
+              <span>{t(COPY.prcSearchLabel, $lang)}</span>
+            </button>
+          </li>
           {#each [EVERYDAY, null, ...groups.map((g) => g.code)] as code (code ?? "all")}
             <li>
               <a
@@ -566,15 +587,7 @@
                 aria-current={group === code ? "page" : undefined}
                 onclick={(event) => pick(event, code)}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  {#each ICON[code ?? "all"] ?? [] as d (d)}<path {d} />{/each}
-                </svg>
+                {@render drawing(ICON[code ?? "all"] ?? [])}
                 <span>{groupName(code)}</span>
               </a>
             </li>
@@ -668,8 +681,9 @@
           {/if}
         </p>
         <!-- A list rather than four buttons: the order is one choice of four, and
-             on a phone four buttons are a row of the first screen the list needs. -->
-        {#if tools}
+             on a phone four buttons are a row of the first screen the list needs.
+             A search that found nothing has nothing to put in order. -->
+        {#if tools && shown.size}
           <label class="sorter">
             {t(COPY.prcSortLabel, $lang)}
             <select bind:value={sort}>
@@ -977,7 +991,7 @@
     scrollbar-width: none;
   }
   /* Inside the pill: drawn outside it, the box would clip the ring. */
-  .groups a:focus-visible {
+  .groups :is(a, button):focus-visible {
     outline-offset: -4px;
   }
   .groups ul {
@@ -991,7 +1005,7 @@
   .groups li {
     display: flex;
   }
-  .groups a {
+  .groups :is(a, button) {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -1003,11 +1017,13 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     color: var(--ink-2);
+    font: inherit;
     font-size: var(--fs-fine);
     line-height: 1.2;
     text-decoration: none;
+    cursor: pointer;
   }
-  .groups a:hover {
+  .groups :is(a, button):hover {
     color: var(--ink);
     background: var(--wash);
     border-color: var(--control-line);
@@ -1081,13 +1097,17 @@
     font-weight: 600;
   }
   /* Over a short list, only where it stands beside the windows: on a phone it
-     is a row of its own, and what it pushes off the screen is the first price. */
+     is a row of its own, and what it pushes off the screen is the first price.
+     There the menu opens with a way to it. */
   .finder.beside {
     display: none;
   }
-  @media screen and (min-width: 64em) {
+  @media screen and (min-width: 48em) {
     .finder.beside {
       display: flex;
+    }
+    .groups .seek {
+      display: none;
     }
   }
   .finder .box {

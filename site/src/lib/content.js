@@ -5480,7 +5480,7 @@ export const COPY = {
     bg: "Списъкът е пълен, но търсенето и смяната на периода не се заредиха. Презареди страницата.",
     en: "The list is complete, but the search and the choice of period did not load. Reload the page.",
   },
-  prcSearchHint: { bg: "хляб, ток, нафта, сирене", en: "bread, electricity, diesel" },
+  prcSearchHint: { bg: "хляб, ток, нафта", en: "bread, electricity, diesel" },
   // The rows on screen, a folded parent and child counted once. Rows, because
   // the groups that sum the others are counted with the goods and services.
   prcCountAll: { bg: "Всички {n} реда, с групите", en: "All {n} rows, groups included" },
