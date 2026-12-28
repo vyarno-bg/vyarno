@@ -15,7 +15,7 @@
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import { dateShort, percentShare, periodLong } from "$lib/format.js";
+  import { dateShort, percentSigned, periodLong } from "$lib/format.js";
   import WhenNext from "$lib/WhenNext.svelte";
   import DataPanel from "./DataPanel.svelte";
 
@@ -81,14 +81,14 @@
     <span class="off-fig" class:off-late={headlineOverdue}>
       <span class="l-bg">
         {t(COPY.headlineRateLead, "bg")}
-        <b>{percentShare(headline, 1, "bg")}</b>, {periodLong(
+        <b>{percentSigned(headline, 1, "bg")}</b>, {periodLong(
           headlineRefPeriod,
           "bg"
         )}{headlineIsFlash ? t(COPY.srcFlash, "bg") : ""}
       </span>
       <span class="l-en">
         {t(COPY.headlineRateLead, "en")}
-        <b>{percentShare(headline, 1, "en")}</b>, {periodLong(
+        <b>{percentSigned(headline, 1, "en")}</b>, {periodLong(
           headlineRefPeriod,
           "en"
         )}{headlineIsFlash ? t(COPY.srcFlash, "en") : ""}

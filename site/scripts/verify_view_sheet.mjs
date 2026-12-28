@@ -20,6 +20,7 @@ import { MESSAGE_MAX, linesOf, sendable, sheetOf } from "../src/lib/view/sheet.j
 import { contractsSheet } from "../src/lib/sheets/contracts.js";
 import { dealSheet } from "../src/lib/sheets/deal.js";
 import { figureSent } from "../src/lib/sheets/figure.js";
+import { cityRoster } from "../src/lib/view/city.js";
 import { contractAnswers, contractRules } from "../src/lib/view/contracts.js";
 import { buyerPanel, sellerPanel } from "../src/lib/view/deal.js";
 import { blankComments } from "./live-copy.mjs";
@@ -107,6 +108,28 @@ test("every page that has a result sends one, and its message is read whole", as
         }
         assert.ok(sheet.sources.length && sheet.value, `${name}: ${JSON.stringify(sheet)}`);
         assert.equal(new URL(`https://${sheet.address}`).host, "vyarno.bg", sheet.address);
+      }
+    }
+  }
+});
+
+test("a figure sent off its page says whose it is", async () => {
+  // Its page is about Bulgaria and says so once, over all of them. In a chat
+  // «Инфлация +6,0%» is anybody's.
+  const payloads = await readPayloads();
+  const cities = cityRoster(payloads.cityPrice).rows;
+  const places = {
+    bg: ["Българи", "в ЕС", "спрямо ЕС", ...cities.map((c) => c.bgName)],
+    en: ["Bulgaria", "the EU", ...cities.map((c) => c.enName)],
+  };
+  for (const [lang, names] of Object.entries(places)) {
+    for (const page of ["calendar", "market", "how", "europe", "prices", "city"]) {
+      for (const { says, sheet } of sentFrom(page, payloads, payloads.cityPrice.as_of, lang)) {
+        for (const text of [says, sheet && `${sheet.title} ${sheet.says}`].filter(Boolean))
+          assert.ok(
+            names.some((name) => text.includes(name)),
+            `${page}, ${lang}: whose is «${text}»?`
+          );
       }
     }
   }

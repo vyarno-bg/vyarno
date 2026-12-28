@@ -504,7 +504,7 @@ export const COPY = {
   newLoanWhat: { bg: "средно по новите кредити", en: "average on new loans" },
   newJobless: { bg: "Безработица", en: "Unemployment" },
   newPay: { bg: "Средна заплата", en: "Average pay" },
-  newPayWhat: { bg: "бруто на месец, за страната", en: "gross a month, whole country" },
+  newPayWhat: { bg: "бруто на месец", en: "gross a month" },
   newRegions: { bg: "Заплати по области", en: "Pay by region" },
   // What each picture on /kalendar/ draws, for a reader who hears it, in words that
   // hold whichever way the figures go. A ranking whose figure is not its first
@@ -2530,6 +2530,18 @@ export const COPY = {
   // What a column stands for, and the one the year still running is drawn as.
   howKeyYear: { bg: "от декември до декември", en: "December to December" },
   howKeyOpen: { bg: "12 месеца до {to}", en: "12 months to {to}" },
+  howSentYears: {
+    bg: "Промяна в цените за една година, по години",
+    en: "Change in prices over a year, by year",
+  },
+  howSentColumns: {
+    bg: "Всяка колона е от декември до декември.",
+    en: "Each column is December to December.",
+  },
+  howSentColumnsOpen: {
+    bg: "Колоните са от декември до декември, а последната е за 12 месеца до {to}",
+    en: "Columns run December to December, and the last is the 12 months to {to}.",
+  },
   howOursColumns: { bg: "целите години са наша сметка", en: "whole years are our calculation" },
   howWhatGroup: { bg: "за 12 месеца", en: "in 12 months" },
   howToldGroup: {
@@ -3126,14 +3138,17 @@ export const COPY = {
     en: "{n} of {of} countries by the change in price, not by price.{eu}",
   },
   // What the ranking says to somebody it is sent to, who has no page round it.
-  mktEuSentName: { bg: "Цени на жилищата в ЕС", en: "Home prices in the EU" },
   mktEuSentWhat: {
-    bg: "България {span}{real}, {n} място от {of} държави",
-    en: "Bulgaria {span}{real}, {n} of {of} countries",
+    bg: "{span}{real}, {n} място от {of} държави в ЕС",
+    en: "{span}{real}, {n} of {of} EU countries",
   },
   mktEuSentDraws: {
     bg: "Държавите с най-голяма промяна, България и средното за ЕС",
     en: "The biggest changes, with Bulgaria and the EU average",
+  },
+  mktEuSentDrawsLast: {
+    bg: "Държавите с най-малка промяна и средното за ЕС",
+    en: "The smallest changes, with the EU average",
   },
   mktEuToldAvg: { bg: " Средно за ЕС {v}.", en: " The EU average is {v}." },
   mktUpTo: { bg: "до {v}", en: "up to {v}" },
@@ -3564,6 +3579,7 @@ export const COPY = {
   savePicture: { bg: "Свали картинката", en: "Download the picture" },
   // The one line that says what leaves, on every page under the button.
   send: { bg: "Сподели", en: "Share" },
+  sentHere: { bg: "{name} в България", en: "{name} in Bulgaria" },
   sendNote: {
     bg: "Споделяш пример, без твоите числа.",
     en: "You share an example, without your figures.",
@@ -5532,8 +5548,14 @@ export const COPY = {
   },
   // On the picture of one item: the euro window goes by its month, or a reader
   // with no page round it takes «от еврото» for a cause.
-  prcSentYear: { bg: "промяна на цената за 12 месеца", en: "change in price over 12 months" },
-  prcSentSince: { bg: "промяна на цената от {from} насам", en: "change in price since {from}" },
+  prcSentYear: {
+    bg: "промяна на цената в България за 12 месеца",
+    en: "change in price in Bulgaria over 12 months",
+  },
+  prcSentSince: {
+    bg: "промяна на цената в България от {from} насам",
+    en: "change in price in Bulgaria since {from}",
+  },
   prcHistHead: {
     bg: "Цената всеки декември, ако през {from} е била 100 €",
     en: "The price each December, if it was €100 in {from}",
@@ -5746,6 +5768,11 @@ export const COPY = {
     bg: "Държавите с най-високо число и България",
     en: "The highest figures, and Bulgaria",
   },
+  euSentDrawsLast: {
+    bg: "Държавите с най-ниско число и средното за ЕС",
+    en: "The lowest figures, with the EU average",
+  },
+  euSentDrawsLastNoEu: { bg: "Държавите с най-ниско число", en: "The lowest figures" },
   euSentJobless: {
     bg: "от работещите и търсещите работа",
     en: "of everyone working or looking for work",

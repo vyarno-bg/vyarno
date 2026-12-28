@@ -301,7 +301,7 @@ test("the opening pair is the price index as published and our share of the EU's
 test("each figure is written in its own unit", () => {
   assert.equal(euFigureText("price_level", 63.2, "bg"), "63,2%");
   assert.equal(euFigureText("gdp_per_head", 70, "en"), "70%");
-  assert.equal(euFigureText("inflation", 6, "bg"), "6,0%");
+  assert.equal(euFigureText("inflation", 6, "bg"), "+6,0%");
   assert.equal(euFigureText("net_earnings", 14449.94, "bg"), `14${NBSP}450${NBSP}€`);
   assert.equal(euFigureText("minimum_wage", 620, "en"), "€620");
   assert.equal(euFigureText("minimum_wage", 993, "bg", "pps"), `993${NBSP}СПС`);
@@ -540,7 +540,9 @@ test("the line under a figure says what the bars beside it do not", () => {
 
 test("a figure is sent by its place, with Bulgaria and the EU among the ones drawn", () => {
   const card = euPlace(euRanking(PAYLOAD, "inflation"));
-  assert.equal(card.name.bg, euStandingText(euRanking(PAYLOAD, "inflation"), "bg"));
+  // Off the page nothing else says whose place it is.
+  const place = euStandingText(euRanking(PAYLOAD, "inflation"), "bg");
+  assert.equal(card.name.bg.toLowerCase(), `българия: ${place.toLowerCase()}`);
   assert.equal(card.value.bg, "+6,0%");
   assert.equal(card.href, "/evropa/#inflation");
   assert.deepEqual(

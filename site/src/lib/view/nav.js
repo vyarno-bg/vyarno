@@ -108,7 +108,7 @@ function inflationFigure(headline) {
   const rate = headline?.headline_rate_pct;
   if (!Number.isFinite(rate) || !headline?.ref_period) return null;
   return {
-    value: both((lang) => percentShare(rate, 1, lang)),
+    value: both((lang) => percentSigned(rate, 1, lang)),
     what: COPY.navFigInflation,
     source: source(COPY.navWhoEurostat, (lang) => headlineMonth(headline, lang)),
   };

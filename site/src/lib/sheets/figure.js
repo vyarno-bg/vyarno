@@ -3,7 +3,7 @@
  * page it opens. A card of `/kalendar/` hands over what it prints, and so does a
  * section elsewhere whose every number is its publisher's own.
  */
-import { COPY } from "../content.js";
+import { COPY, t } from "../content.js";
 import { REUSE, mayOffer } from "../reuse.js";
 import { dateLong } from "../format.js";
 import { MESSAGE_MAX, sendable } from "../view/sheet.js";
@@ -16,9 +16,10 @@ const keyOf = (who) =>
  * @typedef {{bg: string, en: string}} Pair
  * @param {{href: string, name: Pair, value: Pair, what: Pair, when: Pair,
  *          from: {who: Pair}, mark?: Pair|null, since?: string|null, told?: Pair|null,
- *          note?: Pair|null, ours?: boolean}} card
- *   a card of `view/calendar.js#board`, or a section in the same words; `ours`
- *   says the number is our sum over the publisher's
+ *          note?: Pair|null, here?: boolean, ours?: boolean}} card
+ *   a card of `view/calendar.js#board`, or a section in the same words; `here`
+ *   says the figure is Bulgaria's, which its page need not and a message must,
+ *   and `ours` that the number is our sum over the publisher's
  * @param {"bg"|"en"} lang
  */
 export function figureSent(card, lang) {
@@ -27,9 +28,9 @@ export function figureSent(card, lang) {
   const whose = `${say(card.from.who)}${say(card.mark)}`;
   const key = keyOf(card.from.who);
   const ours = Boolean(card.ours);
+  const name = card.here ? t(COPY.sentHere, lang, { name: say(card.name) }) : say(card.name);
   const credit = [whose, card.since && dateLong(card.since, lang), ours && say(COPY.mktOurs)];
-  const said = (what) =>
-    `${say(card.name)}, ${say(card.when)}: ${say(card.value)}${what}. ${whose}.`;
+  const said = (what) => `${name}, ${say(card.when)}: ${say(card.value)}${what}. ${whose}.`;
   const sent = {
     path,
     hash: anchor ? `#${anchor}` : "",
@@ -38,7 +39,7 @@ export function figureSent(card, lang) {
     // As far as the publisher's terms let a picture of their numbers go.
     sheet: mayOffer(key ? [key] : [], ours)
       ? {
-          title: say(card.name),
+          title: name,
           value: say(card.value),
           says: `${say(card.what)}, ${say(card.when)}`,
           note: [say(card.told), say(card.note)].filter(Boolean).join(" "),

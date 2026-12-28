@@ -233,8 +233,8 @@ test("the line held for a figure is held for the entries that have one", () => {
 
 test("each tool's figure is the plainest reading of its own field", () => {
   const f = toolFigures(ALL, TODAY);
-  assert.equal(f.inflation.value.bg, "6,0%");
-  assert.equal(f.inflation.value.en, "6.0%");
+  assert.equal(f.inflation.value.bg, "+6,0%");
+  assert.equal(f.inflation.value.en, "+6.0%");
   assert.equal(f.prices.value.bg, `106,00${NBSP}€`);
   assert.equal(f.prices.value.en, "€106.00");
   // 100 × 152.25 / 73.2, from the December twenty years before the newest.

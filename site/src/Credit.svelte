@@ -483,7 +483,7 @@
 <!-- One figure: the number, what it is, and the way out to the page it came
      from. A sum or a share of one publisher's figures is ours, and says so in
      the publisher's place (`crdOursBnb`, `crdOursEcb`). -->
-{#snippet stat(value, label, publisher, period, href, cls = "", soon = "")}
+{#snippet stat(value, label, publisher, period, href, cls = "", soon = "", card = null)}
   {#if value !== null}
     <div class="stat {cls}">
       <strong class="sv">{value}</strong>

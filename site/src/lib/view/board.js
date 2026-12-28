@@ -40,6 +40,7 @@ function goods({ hicpItems = null }) {
   return [
     ranks({
       id: "goods",
+      here: true,
       name: COPY.newGoods,
       of: "prices",
       what: both((lang) => t(COPY.newGoodsWhat, lang, { name: rows[0].name[lang] })),
@@ -64,13 +65,13 @@ function europe({ euCompare = null }) {
     ranks({
       id: "europe",
       name: COPY.newEurope,
-      value: both((lang) => unitText(ranking.eu.value, UNITS.share, lang)),
+      value: both((lang) => unitText(ranking.eu.value, UNITS.change, lang)),
       what: COPY.calFigYear,
       over: COPY.newEuropeDraws,
       of: "prices",
       href: "/evropa/",
       period: ranking.period,
-      unit: UNITS.share,
+      unit: UNITS.change,
       ...euMembers(ranking),
       from: { who: COPY.navWhoEurostat, href: ranking.apiUrl },
     }),
@@ -91,6 +92,7 @@ function cities({ cityPrice = null }) {
   return [
     ranks({
       id: "cities",
+      here: true,
       name: COPY.newCities,
       what: both((lang) => t(COPY.navFigCities, lang, { city: rows[0].name[lang] })),
       href: "/market/#m2",
@@ -117,6 +119,7 @@ function pay({ sectorSalary = null }) {
   return [
     series({
       id: "pay",
+      here: true,
       name: COPY.newPay,
       what: COPY.newPayWhat,
       draws: COPY.salHistoryTitle,
@@ -145,6 +148,7 @@ function regions({ regionSalary = null }) {
   return [
     ranks({
       id: "regions",
+      here: true,
       name: COPY.newRegions,
       of: "pay",
       what: both((lang) => t(COPY.calFigWageIn, lang, { region: rows[0].name[lang] })),

@@ -25,6 +25,7 @@ export function homes({ nsiHousing = null, houseMarket = null }) {
   return [
     series({
       id: "prices",
+      here: true,
       name: COPY.newPrices,
       what: COPY.calFigYear,
       draws: COPY.newPricesDraws,
@@ -34,11 +35,12 @@ export function homes({ nsiHousing = null, houseMarket = null }) {
       mark: open ? COPY.srcPrelim : null,
       form: "columns",
       unit: UNITS.change,
-      points: pointsOf(prices?.series_by_period, total),
+      points: pointsOf(prices?.series_by_period, { read: total }),
       from: { ...nsi, href: prices?.source_url },
     }),
     series({
       id: "sales",
+      here: true,
       name: COPY.newSales,
       what: COPY.calFigYear,
       draws: COPY.newSalesDraws,
@@ -48,11 +50,12 @@ export function homes({ nsiHousing = null, houseMarket = null }) {
       form: "columns",
       mark: nsiHousingPreliminary(sales?.ref_period, sales?.ref_period) ? COPY.srcPrelim : null,
       unit: UNITS.change,
-      points: pointsOf(sales?.series_by_period, total),
+      points: pointsOf(sales?.series_by_period, { read: total }),
       from: { ...nsi, href: sales?.source_url },
     }),
     series({
       id: "permits",
+      here: true,
       name: COPY.newPermits,
       what: COPY.newPermitsWhat,
       draws: COPY.newPermitsDraws,
@@ -71,6 +74,7 @@ export function homes({ nsiHousing = null, houseMarket = null }) {
 export const loan = (id, name, draws, href, block) =>
   series({
     id,
+    here: true,
     name,
     draws,
     says: "rate",
@@ -107,7 +111,8 @@ export function euPrices(eu, side, span) {
   const ranking = rankings[span];
   if (!ranking?.bg) return null;
   return ranks({
-    name: COPY.mktEuSentName,
+    here: true,
+    name: COPY.newPrices,
     value: both((lang) => unitText(ranking.bg.value, UNITS.change, lang)),
     what: both((lang) =>
       t(COPY.mktEuSentWhat, lang, {
@@ -118,6 +123,7 @@ export function euPrices(eu, side, span) {
       })
     ),
     over: COPY.mktEuSentDraws,
+    overLast: COPY.mktEuSentDrawsLast,
     href: "/market/#eu",
     // The other two spans end on the quarter this one is for.
     when: both((lang) => periodMonths(ranking.to, lang)),

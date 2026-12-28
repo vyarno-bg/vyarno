@@ -20,7 +20,7 @@
     euro,
     httpUrl,
     integer,
-    percentShare,
+    percentSigned,
     periodLong,
     periodMonths,
     yearText,
@@ -42,7 +42,7 @@
     barCeiling({ piPct: calc.pi, officialPct: calc.average.pct, anchor: calc.anchor })
   );
 
-  const rate = (x) => percentShare(x, 1, $lang);
+  const rate = (x) => percentSigned(x, 1, $lang);
   const fmt0 = (x) => integer(x, $lang);
 
   const cost = $derived(

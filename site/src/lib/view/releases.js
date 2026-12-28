@@ -112,7 +112,7 @@ function fastestGroup({ hicpCategories = null }) {
   if (!top || divisionRateState(top.annual_rate_pct) !== "up") return null;
   return {
     of: both((lang) => top[`${lang}_name`]),
-    value: both((lang) => percentShare(top.annual_rate_pct, 1, lang)),
+    value: both((lang) => percentSigned(top.annual_rate_pct, 1, lang)),
     what: both((lang) => t(COPY.calFigFastest, lang, { name: top[`${lang}_name`] })),
   };
 }

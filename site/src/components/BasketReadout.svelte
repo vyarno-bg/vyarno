@@ -8,7 +8,7 @@
 -->
 <script>
   import { lang } from "$lib/stores.js";
-  import { euro, percentShare, yearText } from "$lib/format.js";
+  import { euro, percentSigned, yearText } from "$lib/format.js";
   import { COPY, t } from "$lib/content.js";
   import { costLine } from "$lib/view/results.js";
 
@@ -20,7 +20,7 @@
    */
   const { calc, children } = $props();
 
-  const rate = (x) => percentShare(x, 1, $lang);
+  const rate = (x) => percentSigned(x, 1, $lang);
 
   // The window's name, by `view/basket.js#anchorKind`: a phrase over the strip
   // in full, the select's own words on its one line.
@@ -103,14 +103,14 @@
   {#if calc.basketIsOwn}
     <span class="pair">
       {COPY.readoutLineMine[l]}
-      <b style="color: {mineInk}">{percentShare(calc.pi, 1, l)}</b> ·
+      <b style="color: {mineInk}">{percentSigned(calc.pi, 1, l)}</b> ·
     </span>
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b>{percentShare(calc.average.pct, 1, l)}</b>
+      {COPY.readoutLineAverage[l]} <b>{percentSigned(calc.average.pct, 1, l)}</b>
     </span>
   {:else}
     <span class="pair">
-      {COPY.readoutLineAverage[l]} <b>{percentShare(calc.pi, 1, l)}</b>
+      {COPY.readoutLineAverage[l]} <b>{percentSigned(calc.pi, 1, l)}</b>
     </span>
   {/if}
 {/snippet}

@@ -35,11 +35,11 @@ const SINCE = "2020";
  * A `{period: value}` map as the points of a chart, oldest first.
  *
  * @param {Record<string, number|object>|undefined} series
- * @param {(cell: any) => number} [read]
+ * @param {{read?: (cell: any) => number, since?: string}} [over]
  */
-export function pointsOf(series, read = (cell) => cell) {
+export function pointsOf(series, { read = (cell) => cell, since = SINCE } = {}) {
   return Object.keys(series ?? {})
-    .filter((period) => period >= SINCE && Number.isFinite(read(series[period])))
+    .filter((period) => period >= since && Number.isFinite(read(series[period])))
     .sort()
     .map((period) => ({ period, value: read(series[period]) }));
 }
@@ -125,18 +125,24 @@ const RANKS = 5;
  * whatever its place, so five countries dearer than ours never leave us out.
  * `average` is the row of them all, in its place among the ones drawn, where the
  * card's own figure is that average. `show` writes a value whose unit is no `unit`.
+ *
+ * With `overLast`, the words over the last five, an own row among those is drawn
+ * in them: «втората най-ниска» over the four highest shows no reader that it is.
  */
 export function ranks({
   unit,
   rows,
   own = rows[0],
   average = null,
+  overLast = null,
   show = (value, lang) => unitText(value, unit, lang),
   ...rest
 }) {
   if (!rows.length) return null;
   const top = rows.slice(0, RANKS);
-  const shown = top.includes(own) ? top : [...top.slice(0, RANKS - 1), own];
+  const end = rows.slice(-RANKS);
+  const last = overLast && !top.includes(own) && end.includes(own);
+  const shown = top.includes(own) ? top : last ? end : [...top.slice(0, RANKS - 1), own];
   if (average) {
     const under = shown.findIndex((row) => row.value < average.value);
     shown.splice(under < 0 ? shown.length : under, 0, average);
@@ -144,6 +150,7 @@ export function ranks({
   const longest = Math.max(...shown.map((row) => Math.abs(row.value))) || 1;
   return {
     ...rest,
+    ...(last && { over: overLast }),
     form: "ranks",
     when: rest.when ?? both((lang) => forPeriod(rest.period, lang)),
     value: rest.value ?? both((lang) => show(top[0].value, lang)),

@@ -88,7 +88,7 @@ test("a chart draws the publisher's own cells and ends on the newest", () => {
     rate_by_period: { ...hicpHeadline.rate_by_period, "2099-01": 1.5 },
   };
   assert.equal(card("inflation", { hicpHeadline: next }).points.at(-1).period, "2099-01");
-  assert.equal(card("inflation", { hicpHeadline: next }).value.bg, "1,5%");
+  assert.equal(card("inflation", { hicpHeadline: next }).value.bg, "+1,5%");
 });
 
 test("a figure two places print is one figure", () => {

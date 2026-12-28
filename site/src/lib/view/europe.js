@@ -80,6 +80,8 @@ export function euFigureText(key, value, lang, unit = "eur") {
   if (!f || !Number.isFinite(value)) return "—";
   if (unit === "pps") return `${integer(value, lang)}\u00a0${lang === "bg" ? "СПС" : "PPS"}`;
   if (key === "net_earnings" || key === "minimum_wage") return euro(value, lang, f.decimals);
+  // A change over a year, which carries its sign on every page.
+  if (key === "inflation") return percentSigned(value, f.decimals, lang);
   return percentShare(value, f.decimals, lang);
 }
 
@@ -258,12 +260,16 @@ const SUPERLATIVE = {
  * @param {"bg"|"en"} lang
  */
 export function euStandingText(ranking, lang) {
+  const text = standing(ranking, lang);
+  return text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
+}
+
+function standing(ranking, lang) {
   const at = euStanding(ranking);
   if (!at) return "";
   const { noun, form } = figure(ranking.key);
-  const capital = (text) => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1);
   if (at.end === "middle") {
-    return capital(t(COPY.euMiddle, lang, { noun: noun[lang], n: at.nth - 1 }));
+    return t(COPY.euMiddle, lang, { noun: noun[lang], n: at.nth - 1 });
   }
   const ordinal = ORDINAL[lang][at.nth - 2];
   const [definite, plain] = SUPERLATIVE[at.end][form];
@@ -281,7 +287,7 @@ export function euStandingText(ranking, lang) {
     : at.ties.length > 3
       ? t(COPY.euLevelMany, lang, { n: at.ties.length })
       : t(COPY.euLevel, lang, { names: euNames(at.ties, lang) });
-  return capital(`${said} ${scope}${level}`);
+  return `${said} ${scope}${level}`;
 }
 
 /** What Bulgaria's figure over each ranking counts, by the unit it is shown in. */
@@ -316,13 +322,7 @@ export const euTone = (key) => TONE[key] ?? null;
  * @param {boolean} drawn  whether the EU's figure is drawn beside it, as a bar
  */
 export function euSaid(r, newer = null, drawn = false) {
-  // A change over a year carries its sign here, as on `/how/`.
-  const show = (v, l) =>
-    r.key === "inflation"
-      ? percentSigned(v, 1, l)
-      : r.unit === "pps"
-        ? euro(v, l)
-        : euFigureText(r.key, v, l, r.unit);
+  const show = (v, l) => (r.unit === "pps" ? euro(v, l) : euFigureText(r.key, v, l, r.unit));
   const line = (l) => {
     if (r.key === "gdp_per_head") return t(COPY.euToldGdp, l);
     if (r.key === "minimum_wage") {
@@ -367,7 +367,7 @@ export function euMembers({ rows, eu }) {
 
 /**
  * Bulgaria's place on one of the six figures of `/evropa/`, in the words the
- * page has over that ranking.
+ * page has over that ranking and its own name, which the page has said once.
  *
  * @param {object} ranking  `view/europe.js#europeView`
  * @param {object|null} newer  the minimum wage in force, where it is a newer one
@@ -377,8 +377,9 @@ export function euPlace(ranking, newer = null) {
   return ranks({
     ...said,
     what: SENT_WHAT[ranking.key]?.[ranking.unit] ?? said.what,
-    name: both((lang) => euStandingText(ranking, lang)),
+    name: both((lang) => `${COPY.geoBG[lang]}: ${standing(ranking, lang)}`),
     over: ranking.eu ? COPY.euSentDraws : COPY.euSentDrawsNoEu,
+    overLast: ranking.eu ? COPY.euSentDrawsLast : COPY.euSentDrawsLastNoEu,
     href: `/evropa/#${ranking.anchor}`,
     ...euMembers(ranking),
     from: { who: COPY.srcEurostat },

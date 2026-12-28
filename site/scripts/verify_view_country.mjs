@@ -31,6 +31,8 @@ import {
   nationalRow,
   unemploymentHistory,
   inflationByYear,
+  inflationSent,
+  jobless,
   pricesSinceEuro,
   countryFirstScreen,
   datasetIds,
@@ -43,6 +45,8 @@ import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
 import { sectorOptions, SECTOR_TOTAL_KEY } from "../src/lib/view/payroll.js";
 import { regionQuarter, regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
 import { bgNetSalary, flooredCuts, payrollParams, rateFor } from "../src/lib/mirror.js";
+import { percentSigned } from "../src/lib/format.js";
+import { forPeriod } from "../src/lib/view/calendar.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -1149,6 +1153,33 @@ test("with no payroll.json the page keeps НСИ's gross and says nothing after 
   assert.equal(ladder.anchorGross, nationalQuarter(sectorSalary).value);
   assert.ok(ladder.rungs.every((r) => r.net === 0 && r.gross === 0));
   assert.equal(tenPeople({ ladder, payroll }), null);
+});
+
+test("the two charts of the page are sent as they are drawn on it", () => {
+  const [hicpHeadline, unemployment] = [read("hicp_headline"), read("unemployment")];
+  const sent = inflationSent({ hicpHeadline });
+  assert.deepEqual(sent.points, inflationByYear(hicpHeadline).drawn.points);
+  // The number over the columns is Eurostat's own rate for the month they print.
+  assert.equal(sent.value.en, percentSigned(hicpHeadline.headline_rate_pct, 1, "en"));
+  assert.equal(sent.when.en, forPeriod(hicpHeadline.ref_period, "en"));
+  assert.equal(sent.ours, true, "whole years are our division of their index");
+  assert.match(sent.note.bg, /а последната е за 12 месеца до/);
+  // In January the year before is whole, and no column is part of one.
+  const closed = { ...hicpHeadline, ref_period: "2025-12" };
+  assert.doesNotMatch(inflationSent({ hicpHeadline: closed }).note.bg, /последната/);
+  assert.equal(inflationSent({}), null);
+
+  const line = jobless({ unemployment }, "2000")[0];
+  const drawn = unemploymentHistory(unemployment);
+  assert.deepEqual(
+    line.points.map((p) => p.period),
+    drawn.points.map((p) => p.period)
+  );
+  assert.deepEqual(
+    line.breaks,
+    drawn.breaks.map((b) => b.period),
+    "a break the page marks and the picture does not"
+  );
 });
 
 test("the groups are sent highest first, and none that fell is among what rose", () => {
