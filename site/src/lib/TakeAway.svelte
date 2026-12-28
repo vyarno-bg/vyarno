@@ -74,10 +74,13 @@
     flex-wrap: wrap;
     gap: 0 14px;
   }
-  /* An em space off the source: at a wrap it hangs on the line above, where a
-     margin would indent the buttons. */
+  /* An em off the source, as one wide space that is kept: at a wrap it hangs on
+     the line above, where a margin, or an em space that no longer fits there,
+     indents the buttons. */
   .takeaway::before {
-    content: "\2003";
+    content: " ";
+    white-space: pre-wrap;
+    word-spacing: 0.7em;
   }
   /* What the buttons' thumb-sized areas reach over is a source's link on the
      line above, and on `/how/` a table's disclosure right under. */

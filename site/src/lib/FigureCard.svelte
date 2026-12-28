@@ -31,12 +31,12 @@
         </a>{card.mark?.[l] ?? ""}
       </p>
     {/each}
-    <!-- Its room is kept either way: the verdict waits for the reader's clock,
-         and a byline that broke anew then would move the cards under it. -->
-    <span class="new" class:off={!isNews(card.since, today)}>
-      <span class="l-bg">{COPY.newMark.bg}</span>
-      <span class="l-en">{COPY.newMark.en}</span>
-    </span>
+    {#if isNews(card.since, today)}
+      <span class="new">
+        <span class="l-bg">{COPY.newMark.bg}</span>
+        <span class="l-en">{COPY.newMark.en}</span>
+      </span>
+    {/if}
   </div>
 
   <h2>
@@ -65,6 +65,7 @@
 
 <style>
   .card {
+    position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -74,10 +75,6 @@
     border-radius: 6px;
   }
   .came {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 8px;
     font-size: var(--fs-small);
     line-height: 1.5rem;
     color: var(--muted);
@@ -97,17 +94,21 @@
       margin: -10px -4px;
     }
   }
+  /* On the card's edge, where it takes no room from the byline: the verdict waits
+     for the reader's clock, and a line that broke anew then would move the cards
+     under it. */
   .new {
-    flex: none;
-    margin-left: auto;
-    padding: 0 8px;
+    position: absolute;
+    top: 0;
+    right: 17px;
+    transform: translateY(-50%);
+    padding: 0 7px;
+    line-height: 1.25rem;
     border-radius: var(--radius);
-    background: var(--real-soft);
+    /* The wash is see-through, and the edge ran through the word. */
+    background: linear-gradient(var(--real-soft) 0 0), var(--surface);
     color: var(--real-ink);
     font-weight: 600;
-  }
-  .new.off {
-    visibility: hidden;
   }
   h2 {
     margin: 4px 0 0;

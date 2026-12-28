@@ -282,6 +282,35 @@ test(
   }
 );
 
+test("«ново» takes no room from a card, whether it is shown or not", { skip }, async () => {
+  // Kept as an empty place, it stood on a line of its own at 360px between the
+  // date and the title of every figure a month old.
+  const heights = [];
+  for (const now of [board(ROWS)[0].since, "2100-01-01"]) {
+    await withApp(
+      async (page, errors) => {
+        const cards = await page.evaluate(() =>
+          [...document.querySelectorAll(".board .card")].map((card) => ({
+            tall: card.getBoundingClientRect().height,
+            gap:
+              card.querySelector("h2").getBoundingClientRect().top -
+              card.querySelector(".came time").closest("p").getBoundingClientRect().bottom,
+            news: Boolean(card.querySelector(".new")?.checkVisibility()),
+          }))
+        );
+        assert.equal(cards[0].news, now !== "2100-01-01", `the first card on ${now}`);
+        for (const { gap } of cards) assert.ok(gap < 8, `${gap}px between a date and its title`);
+        heights.push(cards.map(({ tall }) => tall));
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/kalendar/",
+      { viewport: { width: 360, height: 740 } },
+      (page) => page.clock.setFixedTime(new Date(`${now}T10:00:00Z`))
+    );
+  }
+  assert.deepEqual(heights[0], heights[1], "the mark moves the cards under it");
+});
+
 test(
   "a first screen says the newest figure, when it is for and whose, and no row is left open",
   { skip },
