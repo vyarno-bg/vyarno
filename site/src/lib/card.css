@@ -130,8 +130,11 @@
   .ask-grid > .ask {
     grid-area: 1 / 1;
   }
+  /* In view while a box beside it is typed into, as `.m-side` is. */
   .ask-grid > :is(.answer, .show) {
     grid-area: 1 / 2 / span 2;
+    position: sticky;
+    top: calc(var(--masthead-h, 0px) + 12px);
   }
   .ask-grid > .more {
     grid-area: 2 / 1;
@@ -187,13 +190,23 @@
 
 .f-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 12px;
   margin-bottom: 12px;
 }
-@media (max-width: 420px) {
+/* Two abreast share three rows, the label, the box and its note, so the boxes
+   stand level whichever label takes a second line. */
+@media (min-width: 420.02px) {
   .f-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0;
+  }
+  .f-row > .field {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+  .f-row .region {
+    display: contents;
   }
 }
 /* The one question the page asks. Here and not in `PayField.svelte`, because

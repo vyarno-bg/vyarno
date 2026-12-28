@@ -59,6 +59,7 @@
     euro,
     httpUrl,
     integer,
+    moneyExact,
     number,
     parseAmount,
     parsePercent,
@@ -99,6 +100,9 @@
 
   let withLoan = $state(false);
   let withBroker = $state(false);
+  // One box on both sides: a reader who switches keeps the tick, so the per
+  // cent stays under it.
+  let commissionText = $state("");
   let ownText = $state("");
   let netText = $state("");
   let term = $state(HOME.termDefaultYears);
@@ -106,7 +110,6 @@
   let transferText = $state(decimalText(dealLawInForce("").transfer.maxPct));
   let notaryDrafts = $state(false);
   let reliefClaimed = $state(false);
-  let buyCommissionText = $state("");
 
   let how = $state("bought");
   let acquisitionText = $state("");
@@ -114,10 +117,11 @@
   let home = $state(true);
   let homesUsed = $state(0);
   let anyUsed = $state(0);
-  let sellCommissionText = $state("");
 
   // What the other language's page held a moment ago, field by field, and
-  // nothing unless every field is one this page could have written.
+  // nothing unless every field is one this page could have written. A result on
+  // a reader's device names the commission by its side, so both names are read
+  // and written: `Keep.svelte` deletes a result with a field missing.
   const text = (x) => typeof x === "string" && x.length <= 40;
   const flag = (x) => typeof x === "boolean";
   const count = (x) => Number.isInteger(x) && x >= 0 && x <= 100;
@@ -149,20 +153,22 @@
   const carried = prerender ? null : takeCarriedFor("deal", CARRIED);
   const reopen = (held) => {
     ({ side, priceText, withLoan, withBroker, ownText, netText, term } = held);
-    ({ valuationText, transferText, notaryDrafts, reliefClaimed, buyCommissionText } = held);
-    ({ how, acquisitionText, home, homesUsed, anyUsed, sellCommissionText } = held);
+    ({ valuationText, transferText, notaryDrafts, reliefClaimed } = held);
+    ({ how, acquisitionText, home, homesUsed, anyUsed } = held);
+    commissionText = side === "sell" ? held.sellCommissionText : held.buyCommissionText;
     Object.assign(deal, held.deal);
     Object.assign(acq, held.acq);
   };
   if (carried) reopen(carried);
   const held = $derived(
-    [priceText, ownText, netText, valuationText, buyCommissionText]
-      .concat(acquisitionText, sellCommissionText)
-      .some((x) => x.trim())
+    [priceText, ownText, netText, valuationText, commissionText, acquisitionText].some((x) =>
+      x.trim()
+    )
       ? {
           ...{ side, priceText, withLoan, withBroker, ownText, netText, term },
-          ...{ valuationText, transferText, notaryDrafts, reliefClaimed, buyCommissionText },
-          ...{ how, acquisitionText, home, homesUsed, anyUsed, sellCommissionText },
+          ...{ valuationText, transferText, notaryDrafts, reliefClaimed },
+          ...{ how, acquisitionText, home, homesUsed, anyUsed },
+          ...{ buyCommissionText: commissionText, sellCommissionText: commissionText },
           deal: { y: deal.y, m: deal.m, d: deal.d },
           acq: { y: acq.y, m: acq.m, d: acq.d },
         }
@@ -181,6 +187,8 @@
   // Of the day and not of the price: the term is asked for beside an empty box.
   const maxTerm = $derived(dealMortgage(mortgage, day).limits.maturityMaxYears);
 
+  const commissionPct = $derived(withBroker ? parsePercent(commissionText) : null);
+
   const buyer = $derived(
     side === "buy"
       ? buyerPanel({
@@ -189,7 +197,7 @@
           transferPct: parsePercent(transferText),
           reliefClaimed,
           notaryDrafts,
-          commissionPct: withBroker ? parsePercent(buyCommissionText) : null,
+          commissionPct,
           withLoan,
           ownMoney: parseAmount(ownText),
           netSalary: parseAmount(netText),
@@ -209,7 +217,7 @@
       sold: day,
       homesUsed: Number(homesUsed),
       anyUsed: Number(anyUsed),
-      commissionPct: withBroker ? parsePercent(sellCommissionText) : null,
+      commissionPct,
     };
     return asked.example ? sellerExample(typed) : typed;
   });
@@ -217,7 +225,7 @@
   const loan = $derived(buyer?.mortgage ?? null);
   const lines = $derived(buyer?.lines ?? (seller?.covered ? seller.lines : []));
   // Of the receipt and not of the tick: a commission nobody typed is not in it.
-  const hasBroker = $derived(lines.some((line) => line.key === "commission"));
+  const commission = $derived(lines.find((line) => line.key === "commission"));
   const sheet = (l) =>
     dealSheet(
       {
@@ -323,10 +331,11 @@
     min: pct(law.transfer.minPct, $lang),
     max: pct(law.transfer.maxPct, $lang),
   });
-  const commissionNote = (text) =>
-    unreadable(text, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
+  const commissionNote = $derived(
+    unreadable(commissionText, (x) => (rateIsUsable(parsePercent(x)) ? 1 : null))
       ? COPY.commissionUnread
-      : null;
+      : null
+  );
   const dealDayNote = $derived(deal.y && deal.m && deal.d && !picked ? COPY.dealNoSuchDay : null);
   const acqDayNote = $derived(acq.y && acq.m && acq.d && !dayOf(acq) ? COPY.dealNoSuchDay : null);
 
@@ -434,10 +443,9 @@
   {@render amountField("dealPrice", COPY.dealPriceK, null, priceText, (v) => (priceText = v))}
 {/snippet}
 
-{#snippet commissionField(id, value, onInput)}
-  {@const note = commissionNote(value)}
+{#snippet commissionField()}
   <div class="field">
-    <label for={id}>
+    <label for="dealCommission">
       <span class="l-bg">{COPY.dealCommissionK.bg}</span>
       <span class="l-en">{COPY.dealCommissionK.en}</span>
       <span class="hint">
@@ -447,17 +455,16 @@
     </label>
     <span class="unit" data-u="%">
       <input
-        {id}
+        id="dealCommission"
         type="text"
         inputmode="decimal"
         autocomplete="off"
-        {value}
-        oninput={(e) => onInput(e.currentTarget.value)}
-        aria-invalid={note ? "true" : undefined}
-        aria-describedby={note ? `${id}-note` : undefined}
+        bind:value={commissionText}
+        aria-invalid={commissionNote ? "true" : undefined}
+        aria-describedby={commissionNote ? "dealCommission-note" : undefined}
       />
     </span>
-    <FieldNote id="{id}-note" copy={note} />
+    <FieldNote id="dealCommission-note" copy={commissionNote} />
   </div>
 {/snippet}
 
@@ -900,19 +907,7 @@
             <span class="l-en">With a broker</span>
           </label>
         </div>
-        {#if withBroker && side === "buy"}
-          {@render commissionField(
-            "dealBuyCommission",
-            buyCommissionText,
-            (v) => (buyCommissionText = v)
-          )}
-        {:else if withBroker}
-          {@render commissionField(
-            "dealSellCommission",
-            sellCommissionText,
-            (v) => (sellCommissionText = v)
-          )}
-        {/if}
+        {#if withBroker}{@render commissionField()}{/if}
 
         {#if side === "buy"}
           {#if withLoan}
@@ -1029,7 +1024,7 @@
               <span class="k">
                 {t(COPY.dealBuyOnTopK, $lang, {
                   pct: number(buyer.costsPct, 1, $lang),
-                  broker: t(hasBroker ? COPY.dealPlusBroker : COPY.dealNoBroker, $lang),
+                  broker: t(commission ? COPY.dealPlusBroker : COPY.dealNoBroker, $lang),
                 })}
               </span>
             </div>
@@ -1065,14 +1060,23 @@
                 <strong>{money(seller.keptCents, $lang)}</strong>
                 <span class="k">
                   {t(COPY.dealSellKeptK, $lang, {
-                    broker: t(hasBroker ? COPY.dealSellBroker : COPY.dealSellNoBroker, $lang),
+                    broker: t(commission ? COPY.dealSellBroker : COPY.dealSellNoBroker, $lang),
                   })}
                 </span>
               </div>
             {:else if seller.untaxedCents !== null}
               <div class="figure" aria-live="polite" aria-atomic="true">
                 <strong>{money(seller.untaxedCents, $lang)}</strong>
-                <span class="k">{t(COPY.dealSellFreeK, $lang, { n: seller.taxFreeYears })}</span>
+                <span class="k">
+                  {t(COPY.dealSellFreeK, $lang, {
+                    n: seller.taxFreeYears,
+                    broker: commission
+                      ? t(COPY.dealSellFreeBroker, $lang, {
+                          m: moneyExact(-commission.cents / 100, $lang),
+                        })
+                      : t(COPY.dealSellNoBroker, $lang),
+                  })}
+                </span>
               </div>
             {/if}
             <p class="said">
@@ -1462,6 +1466,21 @@
   }
   .dmy > :nth-child(3) {
     flex: 0 1 4.75rem;
+  }
+  /* The narrowest phone holds «септември» whole only with nothing to spare. */
+  @media (max-width: 22.4em) {
+    .dmy {
+      gap: 4px;
+    }
+    .dmy > * {
+      padding-inline: 6px 2px;
+    }
+    .dmy > :nth-child(1) {
+      flex-basis: 3.625rem;
+    }
+    .dmy > :nth-child(3) {
+      flex-basis: 4.3125rem;
+    }
   }
   .how-got {
     display: flex;

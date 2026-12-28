@@ -793,6 +793,38 @@ test("the press that ends the typing lands on what it was aimed at", { skip }, a
   }
 });
 
+test("two boxes abreast stand level whichever label wraps", { skip }, async () => {
+  const drawn = async (path, ready) => {
+    for (const viewport of [
+      { width: 600, height: 800 },
+      { width: 1024, height: 800 },
+      { width: 1440, height: 900 },
+    ]) {
+      await withApp(
+        async (page) => {
+          await ready(page);
+          const pairs = await page.locator(".f-row").evaluateAll((rows) =>
+            rows.map((row) =>
+              [...row.querySelectorAll("input, select")].map((el) => {
+                const { top, bottom } = el.getBoundingClientRect();
+                return [Math.round(top), Math.round(bottom)].join("–");
+              })
+            )
+          );
+          assert.ok(pairs.some((pair) => pair.length > 1));
+          for (const pair of pairs) assert.equal(new Set(pair).size, 1, `${path}: ${pair}`);
+        },
+        path,
+        { viewport }
+      );
+    }
+  };
+  for (const lang of ["", "/en"]) {
+    await drawn(`${lang}/sdelka/`, (page) => page.locator("#dealLoan").check());
+    await drawn(`${lang}/`, (page) => page.locator(".homeTog input[type=checkbox]").check());
+  }
+});
+
 test("the box a calculator opens with is drawn alike on all of them", { skip }, async () => {
   // It is the one thing a stranger has to find, and going from one page to the
   // next it is found by its look. The page that weighs two homes asks three
@@ -1243,8 +1275,8 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.locator("#dealLoan").check();
           await page.locator("#dealNet").fill("2500");
           await page.locator("#dealBroker").check();
-          await page.locator("#dealBuyCommission").fill("2");
-          await page.locator("#dealBuyCommission").blur();
+          await page.locator("#dealCommission").fill("2");
+          await page.locator("#dealCommission").blur();
         } else if (loan) {
           await fillLoan(page);
         } else if (past) {
@@ -1279,7 +1311,7 @@ test("nothing drawn in a card leaves the card on a phone", { skip }, async () =>
           await page.selectOption("#dealAcq-m", "6");
           await page.selectOption("#dealAcq-y", "2024");
           await page.locator("#dealAcqPrice").fill("120000");
-          await page.locator("#dealSellCommission").fill("2");
+          await page.locator("#dealCommission").fill("2");
           await openAll();
           await measure(`${where}, selling`);
         }

@@ -535,7 +535,7 @@ ends.
 children in the order a phone reads them: `.ask`, `.answer`, `.more`. From
 `64em` the box takes the 20rem that `.desk` gives a section's words, so the box
 and the sections under it share an edge, with `.more` under it and the answer
-beside both. `/` is the exception, since its basket is wider than its answer.
+beside both, stuck under the masthead while they last. `/` is the exception, since its basket is wider than its answer.
 
 **An answer worked from a figure nobody typed says so first**, in `.eg` over the
 figure: the word «Пример», what it is an example of, and the way to the box. It

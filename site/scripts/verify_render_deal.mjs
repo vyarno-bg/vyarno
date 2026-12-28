@@ -43,7 +43,7 @@ async function typeBuyer(page, lang) {
   await page.locator("#dealLoan").check();
   await page.fill("#dealNet", BUYER.net);
   await page.locator("#dealBroker").check();
-  await page.fill("#dealBuyCommission", BUYER.commission[lang]);
+  await page.fill("#dealCommission", BUYER.commission[lang]);
 }
 
 async function typeSeller(page, { year = "2024", acquisition = "120000" } = {}) {
@@ -54,7 +54,7 @@ async function typeSeller(page, { year = "2024", acquisition = "120000" } = {}) 
   await page.selectOption("#dealAcq-y", year);
   await page.fill("#dealAcqPrice", acquisition);
   await page.locator("#dealBroker").check();
-  await page.fill("#dealSellCommission", "2");
+  await page.fill("#dealCommission", "2");
 }
 
 /** The receipt as drawn: every row's label, whether it cites a law, and its amount. */
@@ -306,7 +306,7 @@ test(
       // Ticked beside the price, and a commission nobody typed is in no sum.
       await page.locator(".ask #dealBroker").check();
       assert.match(await top(), new RegExp(COPY.dealNoBroker.bg));
-      await page.fill("#dealBuyCommission", "3");
+      await page.fill("#dealCommission", "3");
       assert.match(await top(), new RegExp(COPY.dealPlusBroker.bg));
       await page.locator("#dealBroker").uncheck();
       assert.match(await top(), new RegExp(COPY.dealNoBroker.bg));
@@ -343,6 +343,53 @@ test(
   }
 );
 
+test("a commission stays when the side is switched, and is said to be off", { skip }, async () => {
+  // Until the dates are in there is no receipt, so the words under the figure
+  // are the only place a seller learns whether the broker is paid out of it.
+  for (const [path, lang] of [
+    ["/sdelka/", "bg"],
+    ["/en/sdelka/", "en"],
+  ]) {
+    await withApp(async (page, errors) => {
+      const flat = (text) => text.replace(/\s+/g, " ").trim();
+      const top = () => page.locator(".answer .figure .k").innerText().then(flat);
+      const figure = () => page.locator(".answer .figure strong").textContent().then(cents);
+      await page.fill("#dealPrice", "150000");
+      await page.locator("#dealBroker").check();
+      await page.fill("#dealCommission", "3");
+      await page.click("#sell");
+      assert.equal(await page.inputValue("#dealCommission"), "3", "the box went, the tick stayed");
+      assert.equal(await figure(), 145500 * 100);
+      const off = flat(t(COPY.dealSellFreeBroker, lang, { m: euro(4500, lang) }));
+      assert.ok((await top()).includes(off), `${await top()} does not say what is off it`);
+      await page.fill("#dealCommission", "");
+      assert.equal(await figure(), 150000 * 100);
+      const none = flat(COPY.dealSellNoBroker[lang]);
+      assert.ok((await top()).includes(none), `${await top()} does not say what is left out`);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, path);
+  }
+});
+
+test("a seller's last box is typed into beside the answer on a desk", { skip }, async () => {
+  await withApp(
+    async (page) => {
+      await typeSeller(page);
+      for (const box of ["#dealAcqPrice", "#dealAnyUsed"]) {
+        await page.locator(box).evaluate((el) => el.scrollIntoView({ block: "end" }));
+        const figure = await page.locator(".answer .figure").boundingBox();
+        const bars = await page.locator("nav.sub").boundingBox();
+        assert.ok(
+          figure.y >= bars.y + bars.height && figure.y + figure.height <= 720,
+          `the answer is at ${Math.round(figure.y)} with ${box} at the foot of the window`
+        );
+      }
+    },
+    "/sdelka/",
+    { viewport: { width: 1280, height: 720 } }
+  );
+});
+
 test(
   "an amount the page cannot read is named under its box, and nothing is priced from it",
   { skip },
@@ -363,15 +410,15 @@ test(
 
       await page.fill("#dealPrice", "150000");
       await page.locator("#dealBroker").check();
-      await page.fill("#dealBuyCommission", "две");
+      await page.fill("#dealCommission", "две");
       assert.equal(
-        (await page.locator("#dealBuyCommission-note").innerText()).trim(),
+        (await page.locator("#dealCommission-note").innerText()).trim(),
         COPY.commissionUnread.bg
       );
       // A rate as the page prints it, sign and all, is a rate.
-      await page.fill("#dealBuyCommission", "2,5%");
+      await page.fill("#dealCommission", "2,5%");
       assert.equal(
-        await page.locator("#dealBuyCommission").getAttribute("aria-invalid"),
+        await page.locator("#dealCommission").getAttribute("aria-invalid"),
         null,
         "«2,5%» copied off the page is refused as a percentage"
       );
@@ -427,6 +474,23 @@ test("a filled page scrolls sideways on no phone, on either side", { skip }, asy
       },
       path,
       { viewport: { width: 360, height: 740 } }
+    );
+  }
+});
+
+test("the longest month of the year is whole on the narrowest phone", { skip }, async () => {
+  for (const path of ["/sdelka/", "/en/sdelka/"]) {
+    await withApp(
+      async (page) => {
+        const [drawn, whole] = await page.locator("#dealDay-m").evaluate((el) => {
+          const now = el.offsetWidth;
+          el.style.cssText = "flex: none; width: max-content";
+          return [now, el.offsetWidth];
+        });
+        assert.ok(drawn >= whole, `${path}: the month has ${drawn}px of the ${whole}px it needs`);
+      },
+      path,
+      { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }
     );
   }
 });

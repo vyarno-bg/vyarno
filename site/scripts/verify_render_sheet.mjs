@@ -51,9 +51,9 @@ const PAGES = [
     typed: [
       {
         ...{ "#dealPrice": "123456", "#dealDay-d": "14", "#dealLoan": true, "#dealOwn": "45678" },
-        ...{ "#dealBroker": true, "#dealBuyCommission": "3" },
+        ...{ "#dealBroker": true, "#dealCommission": "3" },
       },
-      { "#dealPrice": "98765", "#dealValuation": "101234", "#dealBuyCommission": "2,5" },
+      { "#dealPrice": "98765", "#dealValuation": "101234", "#dealCommission": "2,5" },
     ],
     lines: ".tally tbody tr",
     ends: true,
