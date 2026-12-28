@@ -691,6 +691,8 @@
           {@const top = loan.steps.at(-1).payment}
           {@const n = loan.years.length}
           {@const yearAxis = niceTicks(0, loan.aYear, 4)}
+          <!-- Somebody's own loan, with a pay or a price typed to set it against. -->
+          {@const yours = !example && Boolean(loan.share || loan.price)}
           <div class="col">
             <div class="part sum">
               <!-- Whose loan this is, before its figure: nobody has typed one. -->
@@ -765,86 +767,6 @@
               </ul>
               <p class="note">{t(COPY.crdRiseNote, $lang)}</p>
             </div>
-
-            <div class="part years">
-              <!-- How each year's payments divide, on a scale in euros: every
-               column is the same twelve payments, interest stands on the floor
-               so its shrinking reads as a height from zero, and the readout
-               names any year under a pointer, a finger or the arrow keys. -->
-              <h3 class="sub">
-                <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
-                <span class="l-en">How much of each year's payments goes on interest</span>
-              </h3>
-              <figure class="chart split-fig">
-                <Plot {n} kind="column" start={0} read={(i) => splitRead(loan.years[i])}>
-                  {@render yAxis(
-                    yearAxis.values.map((v) => ({
-                      at: tickAt(v, yearAxis),
-                      label: v === 0 ? "0" : euro(v, $lang, 0),
-                    }))
-                  )}
-                  <svg
-                    class="pane split-pane"
-                    viewBox="0 0 {CH_W} {CH_H}"
-                    role="img"
-                    aria-label={[
-                      t(COPY.crdChartSplit, $lang),
-                      ...splitEnds.map((y) => splitYear(y)),
-                    ].join(" ")}
-                  >
-                    {#each yearAxis.values as v (v)}
-                      <line
-                        class="plot-grid"
-                        x1="0"
-                        y1={yOf(v, yearAxis)}
-                        x2={CH_W}
-                        y2={yOf(v, yearAxis)}
-                      />
-                    {/each}
-                    {#each loan.years as y, i (y.year)}
-                      {@const top = yOf(y.interest + y.principal, yearAxis)}
-                      {@const cut = yOf(y.interest, yearAxis)}
-                      <g class="plot-bar yr">
-                        <title>{splitYear(y)}</title>
-                        <rect
-                          class="i"
-                          x={columnX(i, n, CH_W)}
-                          y={cut}
-                          width={columnW(n, CH_W)}
-                          height={Math.max(0, yOf(0, yearAxis) - cut)}
-                        />
-                        <!-- The surface gap between the two parts, as between columns. -->
-                        <rect
-                          class="p"
-                          x={columnX(i, n, CH_W)}
-                          y={top}
-                          width={columnW(n, CH_W)}
-                          height={Math.max(0, cut - top - SPLIT_GAP)}
-                        />
-                      </g>
-                    {/each}
-                    <line
-                      class="plot-axis"
-                      x1="0"
-                      y1={yOf(0, yearAxis)}
-                      x2={CH_W}
-                      y2={yOf(0, yearAxis)}
-                    />
-                  </svg>
-                  <!-- The two ends named in figures, for a reader who reads the
-                   picture without touching it. Hidden from a screen reader,
-                   which has both ends in the chart's name already. -->
-                  <div class="split-x" aria-hidden="true">
-                    {#each splitEnds as y (y.year)}
-                      <span>
-                        {t(COPY.crdYearN, $lang, { y: y.year })}
-                        <b>{t(COPY.crdSplitEnd, $lang, { i: whole(y.interest, $lang) })}</b>
-                      </span>
-                    {/each}
-                  </div>
-                </Plot>
-              </figure>
-            </div>
           </div>
           <div class="col">
             <div class="part lines">
@@ -893,132 +815,7 @@
                 />
               </div>
             </div>
-            {#if !example}
-              <div class="part you">
-                <h3 class="sub">
-                  <span class="l-bg">Какво значи това за теб</span>
-                  <span class="l-en">What it means for you</span>
-                </h3>
-                {#if loan.share}
-                  {@const share = loan.share}
-                  {@const gap = Math.abs(loan.payment - share.lineEur)}
-                  <p class="said" aria-live="polite">
-                    {t(COPY.dealBuyShare, $lang, {
-                      s: integer(share.shown, $lang),
-                      cap: integer(share.linePct, $lang),
-                      dsti: integer(share.ceilingPct, $lang),
-                    })}
-                    {#if share.side === "over"}
-                      <b class="over">
-                        {t(COPY.dealBuyOver, $lang, {
-                          gap: gap < 1 ? pct(gap, $lang) : whole(gap, $lang),
-                        })}
-                      </b>
-                    {:else if share.side === "under"}
-                      <b class="under">
-                        {t(COPY.dealBuyUnder, $lang, {
-                          gap: gap < 1 ? pct(gap, $lang) : whole(gap, $lang),
-                        })}
-                      </b>
-                    {:else if !loan.fromNet}
-                      <b class="over">{t(COPY.dealBuyAt, $lang)}</b>
-                    {/if}
-                    {#if share.overCeiling}
-                      {t(COPY.crdOverCeiling, $lang, { dsti: integer(share.ceilingPct, $lang) })}
-                    {/if}
-                    {t(COPY.crdOtherLoans, $lang)}
-                  </p>
-                  <!-- The share against both lines on one scale: ours, and БНБ's
-                 ceiling. The scale is the view's, so both lines are always on
-                 it and a share past the top is drawn rather than clipped. -->
-                  <div
-                    class="meter"
-                    role="img"
-                    aria-label={t(COPY.crdMeter, $lang, {
-                      s: integer(share.shown, $lang),
-                      cap: integer(share.linePct, $lang),
-                      dsti: integer(share.ceilingPct, $lang),
-                    })}
-                  >
-                    <span class="track">
-                      <span
-                        class="fill"
-                        class:over={share.side !== "under" && !loan.fromNet}
-                        style="width:{Math.min(100, (100 * share.pct) / share.scaleMax).toFixed(
-                          2
-                        )}%"
-                      ></span>
-                    </span>
-                    <span
-                      class="mark line"
-                      style="left:{((100 * share.linePct) / share.scaleMax).toFixed(2)}%"
-                    >
-                      <span class="ml">
-                        {t(COPY.crdMeterLine, $lang, { cap: integer(share.linePct, $lang) })}
-                      </span>
-                    </span>
-                    <span
-                      class="mark ceil"
-                      style="left:{((100 * share.ceilingPct) / share.scaleMax).toFixed(2)}%"
-                    >
-                      <span class="ml">
-                        {t(COPY.crdMeterBnb, $lang, { dsti: integer(share.ceilingPct, $lang) })}
-                      </span>
-                    </span>
-                  </div>
-                {:else}
-                  <p class="empty">
-                    <JumpTo to="crNet">
-                      <span class="l-bg">
-                        Напиши дохода си и тук ще видиш каква част от него отива за вноската.
-                      </span>
-                      <span class="l-en">
-                        Type your income to see here how much of it the payment takes.
-                      </span>
-                    </JumpTo>
-                  </p>
-                {/if}
-                {#if loan.price}
-                  {@const p = loan.price}
-                  <p class="said" aria-live="polite">
-                    {#if p.side === "past"}
-                      {t(COPY.crdLoanOverPrice, $lang, {
-                        price: whole(p.price, $lang),
-                        most: whole(p.maxLoan, $lang),
-                        min: whole(p.minDown, $lang),
-                      })}
-                    {:else}
-                      {t(COPY.crdLtv, $lang, {
-                        ltv: number(p.ltvPct, p.ltvDigits, $lang),
-                        down: whole(p.downPayment, $lang),
-                        max: integer(p.maxLtvPct, $lang),
-                        min: whole(p.minDown, $lang),
-                      })}
-                    {/if}
-                    {#if p.side === "over"}
-                      <b class="over">
-                        {t(COPY.crdLtvOver, $lang, { gap: whole(p.short, $lang) })}
-                      </b>
-                    {:else if p.side === "at"}
-                      <b>{t(COPY.crdLtvAt, $lang)}</b>
-                    {/if}
-                  </p>
-                {:else}
-                  <p class="empty">
-                    <JumpTo to="crPrice">
-                      <span class="l-bg">
-                        Напиши цената на жилището и тук ще видиш колко от нея трябва да са твои
-                        пари.
-                      </span>
-                      <span class="l-en">
-                        Type the price of the home to see here how much of it has to be your own
-                        money.
-                      </span>
-                    </JumpTo>
-                  </p>
-                {/if}
-              </div>
-            {:else if asked.netIncome > 0 || asked.price > 0}
+            {#if example && (asked.netIncome > 0 || asked.price > 0)}
               <!-- Pay and a price say nothing of a loan nobody has asked for. -->
               <p class="empty">
                 <JumpTo to={ask === "pay" ? "crAmount" : "crNet"}>
@@ -1026,6 +823,186 @@
                 </JumpTo>
               </p>
             {/if}
+          </div>
+          {#if yours}
+            <div class="part you">
+              <h3 class="sub">
+                <span class="l-bg">Какво значи това за теб</span>
+                <span class="l-en">What it means for you</span>
+              </h3>
+              {#if loan.share}
+                {@const share = loan.share}
+                {@const gap = Math.abs(loan.payment - share.lineEur)}
+                <p class="said" aria-live="polite">
+                  {t(COPY.dealBuyShare, $lang, {
+                    s: integer(share.shown, $lang),
+                    cap: integer(share.linePct, $lang),
+                    dsti: integer(share.ceilingPct, $lang),
+                  })}
+                  {#if share.side === "over"}
+                    <b class="over">
+                      {t(COPY.dealBuyOver, $lang, {
+                        gap: gap < 1 ? pct(gap, $lang) : whole(gap, $lang),
+                      })}
+                    </b>
+                  {:else if share.side === "under"}
+                    <b class="under">
+                      {t(COPY.dealBuyUnder, $lang, {
+                        gap: gap < 1 ? pct(gap, $lang) : whole(gap, $lang),
+                      })}
+                    </b>
+                  {:else if !loan.fromNet}
+                    <b class="over">{t(COPY.dealBuyAt, $lang)}</b>
+                  {/if}
+                  {#if share.overCeiling}
+                    {t(COPY.crdOverCeiling, $lang, { dsti: integer(share.ceilingPct, $lang) })}
+                  {/if}
+                  {t(COPY.crdOtherLoans, $lang)}
+                </p>
+                <!-- The share against both lines on one scale: ours, and БНБ's
+               ceiling. The scale is the view's, so both lines are always on
+               it and a share past the top is drawn rather than clipped. -->
+                <div
+                  class="meter"
+                  role="img"
+                  aria-label={t(COPY.crdMeter, $lang, {
+                    s: integer(share.shown, $lang),
+                    cap: integer(share.linePct, $lang),
+                    dsti: integer(share.ceilingPct, $lang),
+                  })}
+                >
+                  <span class="track">
+                    <span
+                      class="fill"
+                      class:over={share.side !== "under" && !loan.fromNet}
+                      style="width:{Math.min(100, (100 * share.pct) / share.scaleMax).toFixed(2)}%"
+                    ></span>
+                  </span>
+                  <span
+                    class="mark line"
+                    style="left:{((100 * share.linePct) / share.scaleMax).toFixed(2)}%"
+                  >
+                    <span class="ml">
+                      {t(COPY.crdMeterLine, $lang, { cap: integer(share.linePct, $lang) })}
+                    </span>
+                  </span>
+                  <span
+                    class="mark ceil"
+                    style="left:{((100 * share.ceilingPct) / share.scaleMax).toFixed(2)}%"
+                  >
+                    <span class="ml">
+                      {t(COPY.crdMeterBnb, $lang, { dsti: integer(share.ceilingPct, $lang) })}
+                    </span>
+                  </span>
+                </div>
+              {/if}
+              {#if loan.price}
+                {@const p = loan.price}
+                <p class="said" aria-live="polite">
+                  {#if p.side === "past"}
+                    {t(COPY.crdLoanOverPrice, $lang, {
+                      price: whole(p.price, $lang),
+                      most: whole(p.maxLoan, $lang),
+                      min: whole(p.minDown, $lang),
+                    })}
+                  {:else}
+                    {t(COPY.crdLtv, $lang, {
+                      ltv: number(p.ltvPct, p.ltvDigits, $lang),
+                      down: whole(p.downPayment, $lang),
+                      max: integer(p.maxLtvPct, $lang),
+                      min: whole(p.minDown, $lang),
+                    })}
+                  {/if}
+                  {#if p.side === "over"}
+                    <b class="over">
+                      {t(COPY.crdLtvOver, $lang, { gap: whole(p.short, $lang) })}
+                    </b>
+                  {:else if p.side === "at"}
+                    <b>{t(COPY.crdLtvAt, $lang)}</b>
+                  {/if}
+                </p>
+              {/if}
+            </div>
+          {/if}
+          <div class="part years" class:whole={!yours}>
+            <!-- How each year's payments divide, on a scale in euros: every
+             column is the same twelve payments, interest stands on the floor
+             so its shrinking reads as a height from zero, and the readout
+             names any year under a pointer, a finger or the arrow keys. -->
+            <h3 class="sub">
+              <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
+              <span class="l-en">How much of each year's payments goes on interest</span>
+            </h3>
+            <figure class="chart split-fig">
+              <Plot {n} kind="column" start={0} read={(i) => splitRead(loan.years[i])}>
+                {@render yAxis(
+                  yearAxis.values.map((v) => ({
+                    at: tickAt(v, yearAxis),
+                    label: v === 0 ? "0" : euro(v, $lang, 0),
+                  }))
+                )}
+                <svg
+                  class="pane split-pane"
+                  viewBox="0 0 {CH_W} {CH_H}"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label={[
+                    t(COPY.crdChartSplit, $lang),
+                    ...splitEnds.map((y) => splitYear(y)),
+                  ].join(" ")}
+                >
+                  {#each yearAxis.values as v (v)}
+                    <line
+                      class="plot-grid"
+                      x1="0"
+                      y1={yOf(v, yearAxis)}
+                      x2={CH_W}
+                      y2={yOf(v, yearAxis)}
+                    />
+                  {/each}
+                  {#each loan.years as y, i (y.year)}
+                    {@const top = yOf(y.interest + y.principal, yearAxis)}
+                    {@const cut = yOf(y.interest, yearAxis)}
+                    <g class="plot-bar yr">
+                      <title>{splitYear(y)}</title>
+                      <rect
+                        class="i"
+                        x={columnX(i, n, CH_W)}
+                        y={cut}
+                        width={columnW(n, CH_W)}
+                        height={Math.max(0, yOf(0, yearAxis) - cut)}
+                      />
+                      <!-- The surface gap between the two parts, as between columns. -->
+                      <rect
+                        class="p"
+                        x={columnX(i, n, CH_W)}
+                        y={top}
+                        width={columnW(n, CH_W)}
+                        height={Math.max(0, cut - top - SPLIT_GAP)}
+                      />
+                    </g>
+                  {/each}
+                  <line
+                    class="plot-axis"
+                    x1="0"
+                    y1={yOf(0, yearAxis)}
+                    x2={CH_W}
+                    y2={yOf(0, yearAxis)}
+                  />
+                </svg>
+                <!-- The two ends named in figures, for a reader who reads the
+                 picture without touching it. Hidden from a screen reader,
+                 which has both ends in the chart's name already. -->
+                <div class="split-x" aria-hidden="true">
+                  {#each splitEnds as y (y.year)}
+                    <span>
+                      {t(COPY.crdYearN, $lang, { y: y.year })}
+                      <b>{t(COPY.crdSplitEnd, $lang, { i: whole(y.interest, $lang) })}</b>
+                    </span>
+                  {/each}
+                </div>
+              </Plot>
+            </figure>
           </div>
         {/if}
       </section>
@@ -1072,8 +1049,8 @@
            against. -->
       <div class="m-card more">
         <h2>
-          <span class="l-bg">Какво значи това за теб</span>
-          <span class="l-en">What that means for you</span>
+          <span class="l-bg">Спрямо твоите пари</span>
+          <span class="l-en">Against your own money</span>
         </h2>
         <p class="note">
           {t(ask === "pay" ? COPY.crdMorePay : COPY.crdMoreBorrow, $lang)}
@@ -2645,7 +2622,8 @@
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
   /* On a desk the answer is two columns of its own, so the receipt and what a
-     higher rate does to it are on one screen with the boxes. */
+     higher rate does to it are on one screen with the boxes. The years stand
+     beside the reader's own part, or across both where there is none. */
   @media screen and (min-width: 72em) {
     .answer {
       display: grid;
@@ -2653,16 +2631,40 @@
       column-gap: 2.5rem;
       align-items: start;
     }
-    .answer > .empty {
+    .answer > :is(.empty, .whole) {
       grid-column: 1 / -1;
     }
   }
-  /* Three cards in the boxes' column here, where `card.css` places two, and the
-     rate's two halves drawn as the one card they are on a desk. */
+  /* What the rate in the box is has no card to itself. Under the answer it opens
+     the one that asks for the rest; on a desk it ends the one with the box. */
+  .ask-grid {
+    row-gap: 0;
+  }
+  .ask-grid > :is(.answer, .rate) {
+    margin-top: 10px;
+  }
+  @media screen and (min-width: 40em) {
+    .ask-grid > :is(.answer, .rate) {
+      margin-top: 14px;
+    }
+  }
+  @media (max-width: 63.99em) {
+    .ask-grid > .rate {
+      border-bottom: 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+    }
+    .ask-grid > .rate + .more {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
+  }
   @media screen and (min-width: 64em) {
     .ask-grid {
       grid-template-rows: auto auto 1fr;
-      row-gap: 0;
+    }
+    .ask-grid > :is(.answer, .rate) {
+      margin-top: 0;
     }
     .ask-grid > .answer {
       grid-row-end: span 3;
@@ -2683,10 +2685,6 @@
       grid-row: 3;
       margin-top: 14px;
     }
-  }
-  .wait {
-    min-height: 100vh;
-    min-height: 100svh;
   }
   /* Asked how much to borrow, the page opens on the other half and its box. */
   .wait:has(#capacity:target) .field {
@@ -2773,7 +2771,7 @@
     margin: 0 0 8px;
   }
   .part + .part,
-  .col + .col {
+  .col ~ :is(.col, .part) {
     margin-top: 26px;
   }
   @media screen and (min-width: 72em) {
@@ -2849,6 +2847,13 @@
   }
   .split-fig {
     margin-top: 14px;
+  }
+  /* Twice as wide as beside the reader's own part, and as tall as there. Columns
+     may be stretched, since none of them has a stroke. */
+  @media screen and (min-width: 72em) {
+    .whole .split-pane {
+      height: 13rem;
+    }
   }
 
   /* The share of pay on one scale with both lines on it: this site's above the

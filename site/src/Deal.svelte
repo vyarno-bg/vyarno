@@ -1406,11 +1406,6 @@
   .method details {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
   }
-  .wait {
-    min-height: 100vh;
-    min-height: 100svh;
-    align-items: start;
-  }
   .nojs {
     margin: 0;
     color: var(--ink-2);

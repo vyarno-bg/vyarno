@@ -1324,10 +1324,6 @@
     min-width: 0;
     container-type: inline-size;
   }
-  .wait {
-    min-height: 100vh;
-    min-height: 100svh;
-  }
   .nojs {
     margin: 0;
     color: var(--ink-2);
