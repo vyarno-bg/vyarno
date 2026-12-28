@@ -74,12 +74,11 @@
     flex-wrap: wrap;
     gap: 0 14px;
   }
-  /* An em off the source, as one wide space that is kept: at a wrap it hangs on
-     the line above, where a margin, or an em space that no longer fits there,
-     indents the buttons. */
+  /* An em off the source, as one wide space: at a wrap it is dropped, where a
+     margin, or an em space that no longer fits on the line above, indents the
+     buttons. The zero-width space keeps it from joining the one before it. */
   .takeaway::before {
-    content: " ";
-    white-space: pre-wrap;
+    content: "\200b" " ";
     word-spacing: 0.7em;
   }
   /* What the buttons' thumb-sized areas reach over is a source's link on the

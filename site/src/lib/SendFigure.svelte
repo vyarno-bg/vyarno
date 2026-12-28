@@ -35,8 +35,7 @@
 <style>
   /* Off the source before it by the space `TakeAway.svelte` has, for its reason. */
   .sendfig:not(:only-child)::before {
-    content: " ";
-    white-space: pre-wrap;
+    content: "\200b" " ";
     word-spacing: 0.7em;
   }
   /* A thumb's room over the disclosure under it. The file's buttons, where they
