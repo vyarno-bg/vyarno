@@ -696,38 +696,56 @@ test(
 );
 
 test("the press that ends the typing lands on what it was aimed at", { skip }, async () => {
-  // The row of answers leaves while a box is typed into, and back at once it
-  // would stand under the pointer between the press and its release.
-  for (const opt of [THUMB, { viewport: { width: 600, height: 740 } }]) {
+  // The row of answers and the bar of tabs leave while a box is typed into, and
+  // back at once they would stand under the pointer between the press and its
+  // release. A reader who turned movement off is owed the same wait.
+  const still = { reducedMotion: "reduce" };
+  const mouse = { viewport: { width: 600, height: 740 } };
+  for (const opt of [THUMB, { ...THUMB, ...still }, mouse, { ...mouse, ...still }]) {
     await withApp(
       async (page) => {
-        await page.locator("#salPay").focus();
-        const at = await page
-          .locator("main.salary :is(button, a):visible")
-          .evaluateAll((all, box) => {
-            const under = all.find(
-              (el) =>
-                document.querySelector(box).compareDocumentPosition(el) &
-                Node.DOCUMENT_POSITION_FOLLOWING
-            );
-            window.scrollBy(0, under.getBoundingClientRect().top - 12);
-            under.addEventListener("click", () => (window.landed = true));
-            const { left, top, width } = under.getBoundingClientRect();
-            return [left + width / 2, top + 14];
-          }, "#salPay");
-        if (opt.hasTouch) await page.touchscreen.tap(...at);
-        else {
-          await page.mouse.move(...at);
-          await page.mouse.down();
-          await page.waitForTimeout(80);
-          await page.mouse.up();
+        const [row, tabs] = [page.locator("nav.sub"), page.locator("nav.routes")];
+        for (const [edge, down] of [
+          ["top", 12],
+          ["bottom", opt.viewport.height - 40],
+        ]) {
+          await page.locator("#salPay").focus();
+          await tabs.waitFor({ state: "hidden" });
+          const at = await page.locator("main.salary :is(button, a):visible").evaluateAll(
+            (all, [box, y]) => {
+              const typed = document.querySelector(box).getBoundingClientRect().bottom;
+              const under = all.find((el) => {
+                const { top } = el.getBoundingClientRect();
+                return top > typed && top + scrollY > y;
+              });
+              window.scrollBy(0, under.getBoundingClientRect().top - y);
+              window.landed = false;
+              under.addEventListener("click", (e) => {
+                e.preventDefault();
+                window.landed = true;
+              });
+              const { left, top, width } = under.getBoundingClientRect();
+              return [left + width / 2, top + 14];
+            },
+            ["#salPay", down]
+          );
+          if (opt.hasTouch) await page.touchscreen.tap(...at);
+          else {
+            await page.mouse.move(...at);
+            await page.mouse.down();
+            await page.waitForTimeout(80);
+            await page.mouse.up();
+          }
+          assert.ok(
+            await page.evaluate(() => window.landed),
+            `a bar took the press at the ${edge} with ${JSON.stringify(opt)}`
+          );
+          await page.waitForFunction(
+            (el) => getComputedStyle(el).position === "sticky",
+            await row.elementHandle()
+          );
+          await tabs.waitFor({ state: "visible" });
         }
-        assert.ok(await page.evaluate(() => window.landed), "the row took the press");
-        const row = page.locator("nav.sub");
-        await page.waitForFunction(
-          (el) => getComputedStyle(el).position === "sticky",
-          await row.elementHandle()
-        );
       },
       "/salary/",
       opt
@@ -1423,8 +1441,10 @@ test("every control on every page takes a thumb", { skip }, async () => {
           // A field typed into sends the tab bar out of the keyboard's way
           // (`SiteHeader.svelte`), so it is measured once it is back at rest.
           document.activeElement?.blur();
-          const moving = document.getAnimations().filter((a) => a instanceof CSSTransition);
-          await Promise.all(moving.map((a) => a.finished.catch(() => {})));
+          // The end of its wait is what starts its way back, hence more than once.
+          const moving = () => document.getAnimations().filter((a) => a instanceof CSSTransition);
+          while (moving().length)
+            await Promise.all(moving().map((a) => a.finished.catch(() => {})));
           // The top bar scrolls away on a one-column screen, so its controls
           // are measured where a finger reaches them: at the top of the page.
           const masthead = document.querySelector("header.site");
