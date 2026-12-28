@@ -5357,9 +5357,14 @@ export const COPY = {
     en: "Sell on {date} or later and there is no tax.",
   },
   // The figure for a price alone, over the sentence that says what changes it.
+  // No receipt stands under this one, so what is off it is said beside it.
   dealSellFreeK: {
-    bg: "ти остават, ако имотът е твой повече от {n} години",
-    en: "is what you keep if the property has been yours for more than {n} years",
+    bg: "ти остават{broker}, ако имотът е твой повече от {n} години",
+    en: "is what you keep{broker}, if the property has been yours for more than {n} years",
+  },
+  dealSellFreeBroker: {
+    bg: " след комисионата от {m}",
+    en: " after the {m} commission",
   },
   dealSaleNeedsDates: {
     bg: "Ако е твой по-отскоро, данъкът е €{per} на всеки €1000 печалба. Избери датата на покупката и ще го сметнем.",
