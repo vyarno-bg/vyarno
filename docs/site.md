@@ -479,7 +479,8 @@ Thirty links in one undifferentiated row is a list of thirty things to read. An
 answer of this site, a legal document and an address on somebody else's service
 are three kinds of destination, so each gets a labelled row. Under 960px the
 menu's own rows are not drawn, because the menu is under the thumb: a phone gets
-the way to `/vsichko/`, the documents, the project and the imprint.
+the way to `/vsichko/`, which that page alone leaves out, the documents, the
+project and the imprint.
 `SiteFooter.svelte` carries why the label column takes the register it does, why
 the three `nav` landmarks are unchanged, and what happens to the grid below
 560px.

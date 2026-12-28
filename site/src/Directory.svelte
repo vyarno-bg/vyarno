@@ -5,8 +5,9 @@
    * For the reader the menu's five words did not answer: the same five words in
    * the same order, each over its answers with the question and the live figure
    * of each, then the answers with no entry of their own, and every city's page
-   * by name with its price. The documents and the project's own addresses are
-   * the footer's, which this page ends on, so the body does not say them twice.
+   * by name with its price. The documents, the project's own addresses and how
+   * many people read it are the footer's, which this page ends on, so the body
+   * does not say them twice.
    *
    * Prerendered like every other entry, so a crawler and a reader without
    * JavaScript get the whole list, and `verify_render_prerender.mjs` holds
@@ -119,11 +120,6 @@
       {/if}
     </section>
   {/each}
-
-  <p class="readers onward">
-    <a class="l-bg" href={langHref("/posetiteli/", "bg")}>{COPY.visitsH1.bg}</a>
-    <a class="l-en" href={langHref("/posetiteli/", "en")}>{COPY.visitsH1.en}</a>
-  </p>
 </main>
 
 <SiteFooter page="all" />
@@ -152,9 +148,6 @@
   }
   :is(h2, h3) {
     scroll-margin-top: calc(var(--masthead-h, 0px) + 0.75rem);
-  }
-  .readers {
-    margin: 28px 0 0;
   }
   ul {
     margin: 0;

@@ -22,7 +22,8 @@
    *    holds what discharges ЗЕТ чл. 4; both are here so that a reader who met
    *    this project somewhere else can check it against its own domain.
    * 5. **The site's own pages** — every tool in `nav.js`, by its group, and
-   *    `/vsichko/`, the page a reader is on marked rather than left out. Read
+   *    `/vsichko/`, the page a reader is on marked rather than left out. That
+   *    one is no entry but the way to the entries, and on it leads nowhere. Read
    *    from the manifest, so a page added there reaches every footer with no
    *    edit here.
    * 6. **The support line** — one quiet sentence and one link, because the
@@ -68,7 +69,7 @@
    */
   const DONATE = footerDonateLink();
 
-  const path = $derived([DIRECTORY, ...TOOLS].find((each) => each.id === page)?.href ?? null);
+  const path = $derived(TOOLS.find((each) => each.id === page)?.href ?? null);
   const here = $derived((item) => currentness(item, path, $fragment) ?? undefined);
 
   /**
@@ -100,10 +101,12 @@
       distinction the marked links below are kept out of it for.
     -->
     <nav class="pages" aria-label={t(COPY.footerRoutesK, $lang)}>
-      <a class="every tap" href={langHref(DIRECTORY.href, $lang)} aria-current={here(DIRECTORY)}>
-        <span class="l-bg">{COPY.othersAll.bg}</span>
-        <span class="l-en">{COPY.othersAll.en}</span>
-      </a>
+      {#if page !== "all"}
+        <a class="every tap" href={langHref(DIRECTORY.href, $lang)}>
+          <span class="l-bg">{COPY.othersAll.bg}</span>
+          <span class="l-en">{COPY.othersAll.en}</span>
+        </a>
+      {/if}
       {#each TABS as tab (tab.id)}
         <p class="glabel">
           <span class="l-bg">{tab.label.bg}</span>
@@ -376,8 +379,12 @@
      whole of it again is a screen of links between a reader and the documents.
      They stay in the markup, and the page that lists them is one tap. */
   @media screen and (max-width: 959.98px) {
-    .pages > :not(.every) {
+    .pages > :not(.every),
+    .pages:not(:has(.every)) {
       display: none;
+    }
+    .pages:not(:has(.every)) + .glabel {
+      margin-top: 0;
     }
   }
   /* Each group wraps inside its own cell, so a group never interleaves with
