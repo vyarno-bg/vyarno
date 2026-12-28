@@ -453,6 +453,40 @@ test("larger text keeps a desk's masthead and its row on one line each", { skip 
   );
 });
 
+test("two bars never hold over a quarter of a phone's screen", { skip }, async () => {
+  // On its side they held 117 of 390px. Over that the row of pages scrolls away
+  // and the tab bar stays, being the one under a thumb.
+  for (const [width, height, held] of [
+    [390, 740, 2],
+    [844, 390, 1],
+    [667, 375, 1],
+    [320, 568, 1],
+  ]) {
+    await withApp(
+      async (page, errors) => {
+        await page.evaluate(() => scrollTo(0, 900));
+        await page.waitForTimeout(150);
+        const seen = await page.evaluate(() => {
+          const boxes = ["nav.sub", "header.site .routes"].map((at) =>
+            document.querySelector(at).getBoundingClientRect()
+          );
+          return {
+            tall: boxes.filter((b) => b.bottom > 0 && b.top < innerHeight).map((b) => b.height),
+            clear: getComputedStyle(document.documentElement).getPropertyValue("--masthead-h"),
+          };
+        });
+        const at = `${width}x${height}: ${JSON.stringify(seen)}`;
+        assert.equal(seen.tall.length, held, at);
+        assert.ok(seen.tall.reduce((a, b) => a + b) <= height / 4, at);
+        assert.equal(parseFloat(seen.clear) > 0, held === 2, at);
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      { viewport: { width, height }, hasTouch: true, isMobile: true }
+    );
+  }
+});
+
 test("the tab bar is never over the page's last line, a field or a stop", { skip }, async () => {
   const tabBarTop = (page) =>
     page.evaluate(

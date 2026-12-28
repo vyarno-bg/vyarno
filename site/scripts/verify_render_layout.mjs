@@ -631,27 +631,46 @@ test("a phone is asked before it is told", { skip }, async () => {
   //
   // Asserted as an ordering rather than against pixel numbers, which move with
   // every copy edit. What must hold is the sequence, and that the field is
-  // reachable without a scroll on the shortest phone we design for.
-  for (const path of ["/", "/en/"])
+  // reachable without a scroll on the shortest phone we design for, and starts
+  // on its first screen on its side, where the new figures stood over it.
+  for (const [path, width, height] of ["/", "/en/"].flatMap((path) => [
+    [path, 390, 664],
+    [path, 844, 390],
+  ]))
     await withApp(
       async (page, errors) => {
         const y = await page.evaluate(() => {
           const top = (sel) =>
             document.querySelector(sel)?.getBoundingClientRect().top + window.scrollY;
-          return { pay: top(".m-pay"), results: top(".m-results"), inputs: top(".m-inputs") };
+          return {
+            pay: top(".m-pay"),
+            field: top("#inSalary"),
+            results: top(".m-results"),
+            inputs: top(".m-inputs"),
+            fresh: Math.min(
+              ...[...document.querySelectorAll(".fresh")]
+                .filter((el) => el.checkVisibility())
+                .map((el) => el.getBoundingClientRect().top + window.scrollY)
+            ),
+            tabs: top("header.site .routes"),
+            wide: document.documentElement.scrollWidth,
+          };
         });
+        assert.ok(y.fresh > y.results, `at ${width}px the new figures come first: ${y.fresh}`);
+        assert.ok(y.field < y.tabs, `at ${width}px the field starts under the tabs: ${y.field}`);
+        assert.equal(y.wide, width, "the page scrolls sideways");
         assert.ok(
-          y.pay < y.results && y.results < y.inputs,
+          y.pay <= y.results && y.results < y.inputs,
           `the phone order is not ask/answer/refine: pay=${y.pay} results=${y.results} inputs=${y.inputs}`
         );
         assert.ok(
-          y.pay < 664,
-          `the salary field is ${Math.round(y.pay)}px down — off the first screen of a 664px phone`
+          y.pay < height,
+          `the salary field is ${Math.round(y.pay)}px down, off the first screen of a ${height}px phone`
         );
         assert.deepEqual(errors, [], errors.join(" | "));
       },
       path,
-      { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }
+      { viewport: { width, height }, hasTouch: true, isMobile: true }
     );
 });
 
