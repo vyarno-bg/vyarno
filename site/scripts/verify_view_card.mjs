@@ -80,12 +80,7 @@ test("a ranking draws five, its own row whatever its place, and the average wher
   const overLast = pair("the last five");
   const low = { over: pair("the first five"), overLast };
   assert.deepEqual(drawn({ own: rows[5], ...low }), ["c8", "c7", "c6", "c5", "c1*"]);
-  assert.deepEqual(
-    drawn({ own: rows[4], ...low }),
-    ["c9*", "c8", "c7", "c6", "c5"].map(
-      (name) => name.replace("*", "") + (name === "c5" ? "*" : "")
-    )
-  );
+  assert.deepEqual(drawn({ own: rows[4], ...low }), ["c9", "c8", "c7", "c6", "c5*"]);
   const over = (own) => ranks({ unit: UNITS.share, rows, period: "2026-01", own, ...low }).over.en;
   assert.deepEqual([rows[4], rows[5]].map(over), ["the first five", "the last five"]);
   // Under them all, it is last and never left out.
