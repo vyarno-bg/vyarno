@@ -4558,8 +4558,8 @@ export const COPY = {
   benDaysLess: { bg: "Един ден по-малко", en: "One day fewer" },
   benDaysMore: { bg: "Един ден повече", en: "One day more" },
   benDaysNote: {
-    bg: "Напиши цяло число от 1 до {n}. По-дълъг болничен се плаща по същия начин.",
-    en: "Type a whole number from 1 to {n}. A longer sick note is paid the same way.",
+    bg: "Напиши цяло число от 1 до {n}. Дотогава смятаме с {d} дни. По-дълъг болничен се плаща по същия начин.",
+    en: "Type a whole number from 1 to {n}. Until then the sum is for {d} days. A longer sick note is paid the same way.",
   },
   benYearsPick: { bg: "избери", en: "pick" },
   benYearsTo: { bg: "до {to} години", en: "up to {to} years" },

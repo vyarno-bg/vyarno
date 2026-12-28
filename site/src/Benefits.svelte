@@ -103,6 +103,8 @@
   const pay = $derived(example ? EXAMPLE_PAY : { basis, amounts: [amount] });
   const payNote = $derived(amount === 0 ? COPY.fieldPayZero : amountNote(typed));
   const daysFit = $derived(Number.isInteger(days) && days >= 1 && days <= SICK_DAYS_MAX);
+  /** The example's own days until the box holds some, which its note says. */
+  const daysOff = $derived(daysFit ? days : EXAMPLE_DAYS);
 
   const now = $derived({
     benefits: data.benefits ?? null,
@@ -114,9 +116,7 @@
   const law = $derived(benefitsRules(now));
   const lag = $derived(benefitsLag(now.benefits, today));
   const bands = $derived(serviceBands(now));
-  const sick = $derived(
-    kind === "sick" ? sickPanel({ ...now, daysOff: daysFit ? days : NaN }) : null
-  );
+  const sick = $derived(kind === "sick" ? sickPanel({ ...now, daysOff }) : null);
   const mother = $derived(kind === "maternity" ? maternityPanel(now) : null);
   const out = $derived(
     kind === "unemployment"
@@ -176,7 +176,7 @@
   }
   const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, data.payroll ?? null));
 
-  const step = (by) => (days = Math.min(SICK_DAYS_MAX, Math.max(1, (daysFit ? days : 5) + by)));
+  const step = (by) => (days = Math.min(SICK_DAYS_MAX, Math.max(1, daysOff + by)));
 
   const cents = (x, l = $lang) => euro(x, l, 2);
   const whole = (x, l = $lang) => euro(x, l);
@@ -416,7 +416,7 @@
           <FieldNote
             id="benDays-note"
             copy={daysFit ? null : COPY.benDaysNote}
-            args={{ n: SICK_DAYS_MAX }}
+            args={{ n: SICK_DAYS_MAX, d: EXAMPLE_DAYS }}
           />
         </div>
       {:else if kind === "unemployment"}
