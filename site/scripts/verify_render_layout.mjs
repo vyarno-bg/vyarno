@@ -735,6 +735,28 @@ test(
   }
 );
 
+test("no calculator draws a card with nothing in it, whatever is typed", { skip }, async () => {
+  for (const [route, typed] of TYPED) {
+    await withApp(async (page) => {
+      // Past the example, whose own line fills a card that answers nothing.
+      for (const [box, value] of Object.entries(typed)) await page.fill(box, value);
+      const boxes = page.locator("main input[inputmode]:visible");
+      assert.ok((await boxes.count()) > 0, route);
+      for (const box of await boxes.all()) {
+        const was = await box.inputValue();
+        for (const value of ["", "0", "999999"]) {
+          await box.fill(value);
+          const bare = await page
+            .locator("main .m-card:visible")
+            .evaluateAll((cards) => cards.filter((card) => !card.innerText.trim()).length);
+          assert.equal(bare, 0, `${route}: «${value}» in #${await box.getAttribute("id")}`);
+        }
+        await box.fill(was);
+      }
+    }, route);
+  }
+});
+
 test("the press that ends the typing lands on what it was aimed at", { skip }, async () => {
   // The row of answers and the bar of tabs leave while a box is typed into, and
   // back at once they would stand under the pointer between the press and its

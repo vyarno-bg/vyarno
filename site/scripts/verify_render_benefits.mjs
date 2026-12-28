@@ -17,7 +17,9 @@ import { sofiaDay } from "../src/lib/view/freshness.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
 import {
   CASES,
+  EXAMPLE_DAYS,
   EXAMPLE_PAY,
+  SICK_DAYS_MAX,
   benefitsInForce,
   caseDay,
   maternityPanel,
@@ -117,11 +119,27 @@ test("a pay the page cannot use is refused in words", { skip }, async () => {
       euro(x, "bg", Number.isInteger(x) ? 0 : 2)
     );
     assert.ok((await answer(page)).includes(say(COPY.benLow, "bg", { gross, net })));
-    await page.fill("#benPay", "1000");
-    await page.fill("#benDays", "0");
-    assert.match(await page.innerText("#benDays-note"), /\S/);
-    assert.equal(await page.locator(".answer .figure").count(), 0);
   }, ROUTE.bg);
+});
+
+test("a number of days the page cannot use leaves the example's in the sum", { skip }, async () => {
+  // An answer card with nothing in it is a white strip under the boxes.
+  for (const lang of ["bg", "en"]) {
+    await withApp(async (page) => {
+      await page.fill("#benPay", "1000");
+      const five = await figures(page);
+      await page.fill("#benDays", "20");
+      assert.notDeepEqual(await figures(page), five);
+      for (const days of ["0", "999", "", "2.5"]) {
+        await page.fill("#benDays", days);
+        assert.equal(
+          flat(await page.innerText("#benDays-note")),
+          say(COPY.benDaysNote, lang, { n: SICK_DAYS_MAX, d: EXAMPLE_DAYS })
+        );
+        assert.deepEqual(await figures(page), five, `«${days}» days`);
+      }
+    }, ROUTE[lang]);
+  }
 });
 
 test("a sum that assumes a layoff says so, and what leaving would pay", { skip }, async () => {
