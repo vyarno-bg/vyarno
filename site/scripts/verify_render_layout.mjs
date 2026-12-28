@@ -810,11 +810,52 @@ test("no calculator draws a card with nothing in it, whatever is typed", { skip 
           const bare = await page
             .locator("main .m-card:visible")
             .evaluateAll((cards) => cards.filter((card) => !card.innerText.trim()).length);
-          assert.equal(bare, 0, `${route}: «${value}» in #${await box.getAttribute("id")}`);
+          const typing = `${route}: «${value}» in #${await box.getAttribute("id")}`;
+          assert.equal(bare, 0, typing);
+          // Two parts under one name, and a link to either is a guess.
+          const names = await page
+            .locator("main :is(h2, h3):visible")
+            .evaluateAll((all) => all.map((el) => el.innerText.replace(/\s+/g, " ").trim()));
+          assert.deepEqual(
+            names.filter((name, i) => names.indexOf(name) !== i),
+            [],
+            `${typing}: two headings read the same`
+          );
         }
         await box.fill(was);
       }
     }, route);
+  }
+});
+
+test("without JavaScript no card is drawn taller than what is in it", { skip }, async () => {
+  // The served box waits in a window's height for the rest of the page, and
+  // where nothing is coming that was a white card of 600px under one sentence.
+  for (const [route] of TYPED) {
+    for (const viewport of [THUMB.viewport, { width: 1440, height: 900 }]) {
+      await withApp(
+        async (page) => {
+          const spare = await page.locator("main .m-card:visible").evaluateAll((cards) =>
+            cards.map((card) => {
+              const below = Math.max(
+                ...[...card.children].map((el) => el.getBoundingClientRect().bottom)
+              );
+              return Math.round(card.getBoundingClientRect().bottom - below);
+            })
+          );
+          for (const px of spare) assert.ok(px < 60, `${route} at ${viewport.width}: ${px}px`);
+          const wait = page.locator(".ask-grid.wait");
+          if (!(await wait.count())) return;
+          const kept = await wait.evaluate(
+            (el) => el.getBoundingClientRect().height - el.firstElementChild.offsetHeight
+          );
+          // The gap to the grid's next row is no room kept.
+          assert.ok(kept < 20, `${route} at ${viewport.width}: ${kept}px kept for nothing`);
+        },
+        route,
+        { viewport, javaScriptEnabled: false }
+      );
+    }
   }
 });
 

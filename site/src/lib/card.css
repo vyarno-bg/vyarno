@@ -140,6 +140,18 @@
     grid-area: 2 / 1;
   }
 }
+/* The served page's first box, a window tall so that nothing under it moves when
+   the rest mounts. The card keeps its own height, and without JavaScript
+   nothing is coming. */
+.ask-grid.wait {
+  align-content: start;
+}
+@media (scripting: enabled) {
+  .ask-grid.wait {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+}
 /* The one figure a page answers with: hung from a rule, at the one size every
    answer on the site is, and what it is under it. Under `.answer` alone, since
    the map's own figures are `.figure` too. */
