@@ -220,17 +220,12 @@
 }
 /* The one box a page asks for, on every calculator. Read across a room: the
    size of the answer it produces, a step down. */
-.field .first :is(input, select, .place) {
+.field .first :is(input, select) {
   height: 3.375rem;
 }
 /* A box is served ahead of its script, and what is typed into it is carried
    over (`swap.js`). Where no script will run it is not offered, and its place
    is drawn in its stead. */
-.field .place {
-  display: block;
-  background: var(--paper-2);
-  border-radius: var(--radius);
-}
 @media (scripting: none) {
   .field :is(.first, .unit) {
     display: block;

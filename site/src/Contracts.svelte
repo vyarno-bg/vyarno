@@ -149,7 +149,7 @@
   <section class="tool" aria-labelledby="ctr-h">
     <div class="m-card box" use:typing>
       <div class="field">
-        <label for={prerender ? undefined : "ctrCost"}>
+        <label for="ctrCost">
           {says(isGross ? COPY.ctrFieldGross : COPY.ctrField)}
         </label>
         <!-- The digits stay: what a contract costs is a span, and no one figure
@@ -169,19 +169,15 @@
           {/each}
         </div>
         <span class="unit first" data-u="€">
-          {#if prerender}
-            <span class="place"></span>
-          {:else}
-            <input
-              id="ctrCost"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              bind:value={typed}
-              aria-invalid={note ? "true" : undefined}
-              aria-describedby={note ? "ctrCost-note" : undefined}
-            />
-          {/if}
+          <input
+            id="ctrCost"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            bind:value={typed}
+            aria-invalid={note ? "true" : undefined}
+            aria-describedby={note ? "ctrCost-note" : undefined}
+          />
         </span>
         <FieldNote id="ctrCost-note" copy={note} />
         {#if isGross && kept && typed === kept}<p class="note">{says(COPY.keptOne)}</p>{/if}
