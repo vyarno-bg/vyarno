@@ -413,6 +413,46 @@ test(
   }
 );
 
+test("larger text keeps a desk's masthead and its row on one line each", { skip }, async () => {
+  // The browser's own text size. On two lines the menu touched the wordmark over
+  // it and the edge under it, from 20px up on a 1024px window.
+  await withApp(
+    async (page, errors) => {
+      const browser = await page.context().newCDPSession(page);
+      const paths = PAGES.map(([at]) => at).filter((at) => at !== "/");
+      for (const url of ["/how/", "/market/", "/en/how/", "/en/market/", ...paths]) {
+        await browser.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+        await page.goto(new URL(url, page.url()).href);
+        const both = ["/how/", "/market/"].some((at) => url.endsWith(at));
+        for (const standard of both ? [16, 20, 24, 32] : [32]) {
+          await browser.send("Page.setFontSizes", { fontSizes: { standard } });
+          for (const width of both ? [960, 1024, 1160, 1280, 1440] : [1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            const seen = await page.evaluate(() => {
+              const box = (at) => document.querySelector(at)?.getBoundingClientRect();
+              const bar = box("header.site");
+              const name = box("header.site .wm");
+              return {
+                bar: bar.height,
+                row: box("nav.sub")?.height ?? 0,
+                over: name.top - bar.top,
+                under: bar.bottom - name.bottom,
+                beside: box("header.site nav.routes li").left - name.right,
+              };
+            });
+            const at = `${url} at ${width}px and ${standard}px text: ${JSON.stringify(seen)}`;
+            assert.ok(seen.bar <= 66 && seen.row <= 60, at);
+            assert.ok(Math.min(seen.over, seen.under) >= 4 && seen.beside > 0, at);
+          }
+        }
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/how/",
+    { viewport: { width: 1280, height: 900 } }
+  );
+});
+
 test("the tab bar is never over the page's last line, a field or a stop", { skip }, async () => {
   const tabBarTop = (page) =>
     page.evaluate(

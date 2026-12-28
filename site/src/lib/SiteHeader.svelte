@@ -510,17 +510,28 @@
     letter-spacing: 0;
     color: var(--muted);
   }
-  /* Room for the longest page name, so the menu stands in one place from page
-     to page. A width and not a least one: the name may still be in a wider
-     stand-in for its font, and then it runs into the gap. */
+  /* Raised text grows the row as far as one line of it holds at this width, and
+     `--room` is what the window has over the narrowest: on two lines the menu
+     touched the name over it and the edge under it. */
   @media (min-width: 960px) {
+    header.site,
+    .sub {
+      --room: max(0px, 100vw - 980px);
+    }
+    /* Room for the longest page name, so the menu stands in one place from page
+       to page. A width and not a least one: the name may still be in a wider
+       stand-in for its font, and then it runs into the gap. */
     .brand {
       flex: none;
-      width: 11.1rem;
+      width: min(11.1rem, 178px + 0.32 * var(--room));
       white-space: nowrap;
+      font-size: min(var(--fs-h3), 20px + 0.036 * var(--room), 32px);
+    }
+    .brand small {
+      font-size: min(var(--fs-fine), 12px + 0.02 * var(--room), 19px);
     }
     :global(html[lang="en"]) .brand {
-      width: 12.9rem;
+      width: min(12.9rem, 206px + 0.32 * var(--room));
     }
   }
   .routes ul,
@@ -583,7 +594,7 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    font-size: var(--fs-small);
+    font-size: min(var(--fs-small), 19px);
     font-weight: 600;
     border: 1px solid var(--control-line);
     border-radius: var(--radius-pill);
@@ -793,7 +804,7 @@
       height: 44px;
       padding: 0 14px;
       border-radius: var(--radius-pill);
-      font-size: var(--fs-body);
+      font-size: min(var(--fs-body), 15px + 0.027 * var(--room), 24px);
       font-weight: 400;
     }
     .route:hover {
@@ -1044,6 +1055,7 @@
     }
     .part {
       padding: 0 18px;
+      font-size: min(var(--fs-meta), 16px + 0.02 * var(--room), 20px);
     }
   }
 
