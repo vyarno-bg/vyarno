@@ -2331,15 +2331,15 @@ export const COPY = {
 
   // A БНБ decision that is announced and not yet in force (lib/LimitsNote):
   // the lead, then one sentence per limit that moves, each with today's figure,
-  // the own money it means for the home on the screen, and what a cap is not.
+  // and the own money it means for the home on the screen.
   limitsAheadLead: { bg: "Нови правила от {date}", en: "New rules from {date}." },
   limitsAheadDown: {
-    bg: "Банката ще може да дава най-много {v}% от своята оценка на жилището (сега {now}%).",
-    en: "A bank may lend at most {v}% of its own valuation of the home (now {now}%).",
+    bg: "Банката ще дава най-много {v}% от своята оценка на жилището (сега {now}%).",
+    en: "A bank will lend at most {v}% of its own valuation of the home (now {now}%).",
   },
   limitsAheadDsti: {
-    bg: "Вноските по всичките ти кредити заедно ще трябва да са най-много {v}% от дохода ти на ръка (сега {now}%).",
-    en: "The payments on all your loans together may take at most {v}% of take-home income (now {now}%).",
+    bg: "Вноските по всичките ти кредити ще са най-много {v}% от дохода ти на ръка (сега {now}%).",
+    en: "The payments on all your loans together will take at most {v}% of take-home income (now {now}%).",
   },
   limitsAheadTerm: {
     bg: "Срокът може да е най-много {v} г. (сега {now} г.).",
@@ -2348,10 +2348,6 @@ export const COPY = {
   limitsAheadOwn: {
     bg: "За жилище от {price} ще ти трябват поне {v} свои пари (сега {now}).",
     en: "For a home priced at {price} you will need at least {v} of your own money (now {now}).",
-  },
-  limitsAheadCap: {
-    bg: "Това са горни граници, а не съвет.",
-    en: "These are upper limits, not advice.",
   },
   // The cap is on the bank's appraisal and every page here prices the home, so
   // each says once what a lower appraisal does to the reader's own money.
@@ -3893,14 +3889,14 @@ export const COPY = {
   // on the first screen.
   crdEgOwn: { bg: "Напиши своя", en: "Type yours" },
   crdEgBorrow: { bg: "вноска от {pay} на месец", en: "a payment of {pay} a month" },
-  crdEgWhence: { bg: "Жилищата, продадени през {p},", en: "Homes sold in {p}" },
-  crdEgPrice: { bg: "са стрували средно {price}", en: "cost {price} on average" },
+  crdEgWhence: { bg: "Примерът е за", en: "The example is" },
+  crdEgPrice: { bg: "жилище от {price}", en: "a home at {price}" },
   // «Рядко», because БНБ let up to 5% of new loans by amount go past the limit
   // (docs/sources/legislative.md). `/naem-ili-pokupka/` and the city pages say
   // it the same way.
   crdEgOurs: {
-    bg: "(наша сметка по данни на Евростат и НСИ). {down}% от цената са твои пари, с по-малко банките рядко дават кредит.",
-    en: "(our arithmetic from Eurostat and NSI data). {down}% of the price is your own money, as banks rarely lend with less.",
+    bg: ", средната цена на продадените през {p} (наша сметка по данни на Евростат и НСИ), с {down}% твои пари. С по-малко банките рядко дават кредит.",
+    en: ", the average price of those sold in {p} (our arithmetic from Eurostat and NSI data), with {down}% of your own money. Banks rarely lend with less.",
   },
   crdEgYours: { bg: "Напиши своята сума", en: "Type your own figure" },
   crdEgNeeds: {
@@ -3914,8 +3910,8 @@ export const COPY = {
     en: "The bank will quote a bigger monthly sum: home insurance is added, often life insurance too, and the account fee.",
   },
   crdRiseNote: {
-    bg: "Това е вноската по същия кредит, ако лихвата е по-висока до края на срока. Сметка е, а не прогноза.",
-    en: "This is the payment on the same loan if the rate is higher until the end of the term. It is arithmetic, not a forecast.",
+    bg: "Същият кредит, ако лихвата остане по-висока до края на срока. Сметка, а не прогноза.",
+    en: "The same loan if the rate stays higher to the end of its term. Arithmetic, not a forecast.",
   },
   crdRiseNow: { bg: "сега", en: "now" },
   crdRiseMore: {
@@ -4005,10 +4001,7 @@ export const COPY = {
     bg: "Сумите отпреди 2026 г. БНБ е превърнала в евро.",
     en: "Sums from before 2026 were converted into euro by BNB.",
   },
-  crdStockSaid: {
-    bg: "През {from} хората са плащали по жилищните си кредити средно {a}% лихва, а сега {b}%",
-    en: "In {from} people paid {a}% on average on their home loans, now {b}%",
-  },
+  crdStockSaid: { bg: "През {from} беше {a}%.", en: "In {from} it was {a}%." },
 
   // ---- /credit/ · what is owed --------------------------------------------
   // The page had five prices and no quantity. These are the labels for the
@@ -4242,8 +4235,8 @@ export const COPY = {
   // Beside the answer while a floor could still be over the pay: no floor is over
   // the ceiling. The sums by occupation change every year, so none is named.
   salFloor: {
-    bg: "Ако брутото ти е под най-ниската сума, върху която се плащат осигуровки в твоята професия, на ръка остава малко по-малко.",
-    en: "If your gross pay is below the lowest sum contributions are paid on in your occupation, you take home a little less.",
+    bg: "В някои професии на ръка остава малко по-малко.",
+    en: "In some occupations you take home a little less.",
   },
   // The bar's caption. «Около», because the firm's own work-accident rate
   // moves it by less than a euro (`view/salary.js#salarySplit`).
@@ -4273,8 +4266,8 @@ export const COPY = {
   // «първите {cap}» is the ceiling in words. The tax is on the money after the
   // contributions: «остатъка» here would read as the pay above the ceiling.
   salPayslipIntro: {
-    bg: "Осигуровките се взимат само от първите {cap} на месец. Данъкът е от всичко, което остава след тях.",
-    en: "Contributions are taken only on the first {cap} a month. Tax is on all that is left after them.",
+    bg: "Осигуровките се взимат само от първите {cap} на месец.",
+    en: "Contributions are taken only on the first {cap} a month.",
   },
   salEmployerIntro: {
     bg: "Плащат се над брутото и не се вадят от заплатата ти.",
@@ -4304,25 +4297,23 @@ export const COPY = {
     en: "The minimum wage in {year}",
   },
   salHistoryK: { bg: "Средната заплата през годините", en: "The average wage over the years" },
-  salHistorySays: {
-    bg: "Средната заплата за {period} е {now} бруто на месец.",
-    en: "The average wage for {period} is {now} gross a month.",
+  salHistoryWhat: {
+    bg: "средна брутна заплата на месец",
+    en: "average gross pay a month",
   },
-  salHistoryYearAgo: {
-    bg: "Средната заплата за {period} е {now} бруто, а година по-рано беше {v}. Инфлацията не е извадена.",
-    en: "The average wage for {period} is {now} gross, and {v} a year earlier. Not adjusted for inflation.",
-  },
-  salHistoryBoth: {
-    bg: "Средната заплата за {period} е {now} бруто, година по-рано {v}, а през същите месеци на {year} г. {first}. Инфлацията не е извадена.",
-    en: "The average wage for {period} is {now} gross, {v} a year earlier and {first} in the same months of {year}. Not adjusted for inflation.",
-  },
+  salHistoryYearAgo: { bg: "Година по-рано {v}.", en: "{v} a year earlier." },
+  salHistoryRaw: { bg: "Инфлацията не е извадена.", en: "Not adjusted for inflation." },
   salHistoryTitle: {
     bg: "Средна брутна заплата на месец, по тримесечия",
     en: "Average gross pay a month, by quarter",
   },
-  salMinWageSays: {
-    bg: "Минималната работна заплата (МРЗ) е {gross} бруто на месец за пълен работен ден. На ръка остават {net}, а в някои професии малко по-малко.",
-    en: "The minimum wage is {gross} gross a month for full-time work. Take-home pay on it is {net}, and a little less in some occupations.",
+  salMinWageWhat: {
+    bg: "минимална работна заплата (МРЗ), бруто на месец за пълен работен ден",
+    en: "minimum wage, gross a month for full-time work",
+  },
+  salMinWageNet: {
+    bg: "На ръка {net}, а в някои професии малко по-малко.",
+    en: "Take-home {net}, and a little less in some occupations.",
   },
   salMinWageNoTelk: {
     bg: "Облекчението за ТЕЛК не е сметнато тук.",

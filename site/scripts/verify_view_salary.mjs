@@ -566,14 +566,12 @@ test("областите are alphabetical in the reader's language, the activiti
 test("average pay over time is НСИ's own cells, read against the same months", () => {
   const payload = published("sector_salary");
   const cells = payload.sectors.find((s) => s.en_name === "Total").series_by_period;
-  const { points, now, yearAgo, first, min } = salaryHistory(payload);
+  const { points, now, yearAgo, min } = salaryHistory(payload);
   assert.deepEqual(Object.fromEntries(points.map((p) => [p.period, p.value])), cells);
   assert.equal(now.refPeriod, points.at(-1).period);
   assert.equal(min, 0, "the columns do not stand on zero");
   const [year, quarter] = now.refPeriod.split("-");
   assert.deepEqual(yearAgo, { period: `${year - 1}-${quarter}`, value: cells[yearAgo.period] });
-  assert.equal(first.period.slice(-2), quarter);
-  assert.equal(first.period, `${points[0].period.slice(0, 4)}-${quarter}`);
   // The chart ships every year НСИ still star, so the line under it names them.
   assert.deepEqual(salaryHistory(payload).openYears, payload.preliminary_years);
 });
@@ -585,8 +583,6 @@ test("average pay over time says nothing it has no cell for", () => {
       sectors: [{ en_name: "Total", value_eur: 900, series_by_period }],
     });
   const year = { "2025-Q1": 800, "2025-Q2": 810, "2025-Q3": 820, "2025-Q4": 830 };
-  // One year back and no further: the sentence has no second comparison.
-  assert.equal(of({ ...year, "2026-Q1": 900 }, "2026-Q1").first, null);
   assert.equal(of({ ...year, "2026-Q1": 900 }, "2026-Q1").yearAgo.value, 800);
   // The figure in the sentence has to be the last column of the chart.
   assert.equal(of({ ...year, "2026-Q1": 900 }, "2026-Q2"), null);

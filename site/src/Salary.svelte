@@ -33,6 +33,7 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import PayrollNote from "./lib/PayrollNote.svelte";
+  import Reading from "./lib/Reading.svelte";
   import SeriesChart from "./lib/SeriesChart.svelte";
   import ExampleLine from "./components/ExampleLine.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -74,7 +75,6 @@
     parseAmount,
     periodMonths,
     provisionText,
-    rateText,
     spaced,
     yearText,
   } from "./lib/format.js";
@@ -227,6 +227,8 @@
   }
 
   const cents = (x, l = $lang) => euro(x, l, 2);
+  /** A line said in each language its own way. */
+  const bothWays = (say) => ({ bg: say("bg"), en: say("en") });
   const pct2 = (x, l = $lang) => `${number(x, 2, l)}%`;
   const pct1 = (x, l = $lang) => `${number(x, 1, l)}%`;
   /** Whole euro where the figure is one, cents where it is not. */
@@ -420,12 +422,12 @@
                 {/each}
               </div>
             </div>
-            <!-- Whose average it is, under the figure: over it, these are three
-                 lines of a phone's first screen. -->
+            {@render costBar(split)}
+            <!-- Under the picture: over it, whose average it is and from which
+                 day are three lines between a figure and what it is made of. -->
             {#if example}{@render nsiLine(averages.sectors)}{/if}
             <PayrollNote {note} />
             {#if !slip.insuranceCapped}<p class="floor">{t(COPY.salFloor, $lang)}</p>{/if}
-            {@render costBar(split)}
           </div>
         {/if}
       </div>
@@ -458,9 +460,7 @@
         </h2>
         <p class="intro">
           {t(COPY.salPayslipIntro, $lang, {
-            rate: pct2(rates.employeeTotalPct),
             cap: euro(rates.maxInsurable, $lang),
-            tax: rateText(rates.incomeTaxRatePct / 100, $lang),
           })}
         </p>
         <div
@@ -670,13 +670,18 @@
               <span class="l-bg">{t(COPY.salMinWageK, "bg", { year: yearText(rates.year) })}</span>
               <span class="l-en">{t(COPY.salMinWageK, "en", { year: yearText(rates.year) })}</span>
             </h2>
-            <p class="intro">
-              {t(COPY.salMinWageSays, $lang, {
-                gross: sum(minimum.gross),
-                net: cents(minimum.net),
-              })}
-              {#if telk}{t(COPY.salMinWageNoTelk, $lang)}{/if}
-            </p>
+            <Reading
+              said={{ values: [{ text: sum(minimum.gross) }] }}
+              what={COPY.salMinWageWhat}
+              told={bothWays((l) =>
+                [
+                  t(COPY.salMinWageNet, l, { net: cents(minimum.net, l) }),
+                  telk && t(COPY.salMinWageNoTelk, l),
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+              )}
+            />
             {@render source([{ of: null, acts: [rates.cites.minWage] }].filter((e) => e.acts[0]))}
           </section>
         {/if}
@@ -795,28 +800,25 @@
      worked out from theirs may not (`docs/legal.md` §НСИ). -->
 {#snippet overTime()}
   {#if history}
-    {@const { now, yearAgo, first } = history}
+    {@const { now, yearAgo } = history}
     <section id="over-time" class="of-pay" aria-labelledby="over-time-h">
       <h2 id="over-time-h">
         <span class="l-bg">{COPY.salHistoryK.bg}</span>
         <span class="l-en">{COPY.salHistoryK.en}</span>
       </h2>
-      <p class="intro">
-        {t(
-          !yearAgo ? COPY.salHistorySays : first ? COPY.salHistoryBoth : COPY.salHistoryYearAgo,
-          $lang,
-          {
-            period: periodMonths(now.refPeriod, $lang),
-            now: euro(now.value, $lang),
-            v: euro(yearAgo?.value, $lang),
-            first: euro(first?.value, $lang),
-            year: yearText(first?.period.slice(0, 4)),
-          }
-        )}
-      </p>
       <SeriesChart
-        series={history}
-        title={t(COPY.salHistoryTitle, $lang)}
+        series={{
+          ...history,
+          what: COPY.salHistoryWhat,
+          told: bothWays((l) =>
+            [
+              yearAgo && t(COPY.salHistoryYearAgo, l, { v: euro(yearAgo.value, l) }),
+              t(COPY.salHistoryRaw, l),
+            ]
+              .filter(Boolean)
+              .join(" ")
+          ),
+        }}
         w={540}
         h={270}
         years={7}

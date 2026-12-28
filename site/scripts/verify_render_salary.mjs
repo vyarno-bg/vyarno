@@ -661,7 +661,7 @@ test(
         const head = async () => flat(await page.locator("#calc .says").innerText());
         assert.ok((await head()).includes(` ${t(COPY.salWithTelk, lang)}`), await head());
         // The minimum wage is everybody's and says whose relief is not in it.
-        const wage = page.locator("#min-wage .intro");
+        const wage = page.locator("#min-wage .told");
         assert.ok(flat(await wage.innerText()).endsWith(t(COPY.salMinWageNoTelk, lang)));
         const act = page.locator("#payslip [data-of='relief'] a");
         assert.equal(await act.getAttribute("href"), row.source.source_url);

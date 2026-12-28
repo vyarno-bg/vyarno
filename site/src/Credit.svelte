@@ -260,8 +260,8 @@
   };
   const products = $derived(creditProducts(data.credit ?? null));
   const glance = $derived(creditGlance(mortgage, data.credit ?? null));
-  // The three a home loan is measured against; the table has every rate.
-  const TILE_KEYS = ["aar", "aprc", "outstanding"];
+  // What a new home loan costs; the older ones' rate leads its own chart below.
+  const TILE_KEYS = ["aar", "aprc"];
   // БНБ's release for the month КТБ leave the statistics.
   const bnbKtb = (lang) =>
     `https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/201411_s_ms_press_a1_${lang}.pdf`;
@@ -383,6 +383,8 @@
     other: COPY.crdBlockOther,
     overdraft: COPY.crdBlockOverdraft,
   };
+  /** A line said in each language its own way. */
+  const bothWays = (say) => ({ bg: say("bg"), en: say("en") });
   const A_MONTH = { bg: "на месец", en: "a month" };
 </script>
 
@@ -660,6 +662,128 @@
               {#if loan.termCut}
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
               {/if}
+            </div>
+
+            <!-- Fixed steps on the same loan, said to be arithmetic. All of them
+               are on show at once, since what a reader compares is one with
+               the next; none is likelier and none is a forecast (P5). -->
+            <div class="part rise" id="rise">
+              <h3 class="sub">
+                <span class="l-bg">Ако лихвата се качи</span>
+                <span class="l-en">If the rate goes up</span>
+              </h3>
+              <ul>
+                {#each [{ plus: 0, ratePct: loan.ratePct, payment: loan.payment }, ...loan.steps] as step (step.plus)}
+                  <li>
+                    <span class="at">
+                      {pct(step.ratePct, $lang)}%
+                      {#if step.plus === 0}<i>{t(COPY.crdRiseNow, $lang)}</i>{/if}
+                    </span>
+                    <b>{money(step.payment, $lang)}</b>
+                    <span class="bar" aria-hidden="true">
+                      <span class="base" style="width:{((100 * loan.payment) / top).toFixed(2)}%"
+                      ></span>
+                      <span
+                        class="plus"
+                        style="width:{((100 * (step.more ?? 0)) / top).toFixed(2)}%"
+                      ></span>
+                    </span>
+                    {#if step.plus > 0}
+                      <span class="extra">
+                        {t(COPY.crdRiseMore, $lang, {
+                          more: money(step.more, $lang),
+                          all: euro(step.moreInAll, $lang),
+                        })}
+                      </span>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+              <p class="note">{t(COPY.crdRiseNote, $lang)}</p>
+            </div>
+
+            <div class="part years">
+              <!-- How each year's payments divide, on a scale in euros: every
+               column is the same twelve payments, interest stands on the floor
+               so its shrinking reads as a height from zero, and the readout
+               names any year under a pointer, a finger or the arrow keys. -->
+              <h3 class="sub">
+                <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
+                <span class="l-en">How much of each year's payments goes on interest</span>
+              </h3>
+              <figure class="chart split-fig">
+                <Plot {n} kind="column" start={0} read={(i) => splitRead(loan.years[i])}>
+                  {@render yAxis(
+                    yearAxis.values.map((v) => ({
+                      at: tickAt(v, yearAxis),
+                      label: v === 0 ? "0" : euro(v, $lang, 0),
+                    }))
+                  )}
+                  <svg
+                    class="pane split-pane"
+                    viewBox="0 0 {CH_W} {CH_H}"
+                    role="img"
+                    aria-label={[
+                      t(COPY.crdChartSplit, $lang),
+                      ...splitEnds.map((y) => splitYear(y)),
+                    ].join(" ")}
+                  >
+                    {#each yearAxis.values as v (v)}
+                      <line
+                        class="plot-grid"
+                        x1="0"
+                        y1={yOf(v, yearAxis)}
+                        x2={CH_W}
+                        y2={yOf(v, yearAxis)}
+                      />
+                    {/each}
+                    {#each loan.years as y, i (y.year)}
+                      {@const top = yOf(y.interest + y.principal, yearAxis)}
+                      {@const cut = yOf(y.interest, yearAxis)}
+                      <g class="plot-bar yr">
+                        <title>{splitYear(y)}</title>
+                        <rect
+                          class="i"
+                          x={columnX(i, n, CH_W)}
+                          y={cut}
+                          width={columnW(n, CH_W)}
+                          height={Math.max(0, yOf(0, yearAxis) - cut)}
+                        />
+                        <!-- The surface gap between the two parts, as between columns. -->
+                        <rect
+                          class="p"
+                          x={columnX(i, n, CH_W)}
+                          y={top}
+                          width={columnW(n, CH_W)}
+                          height={Math.max(0, cut - top - SPLIT_GAP)}
+                        />
+                      </g>
+                    {/each}
+                    <line
+                      class="plot-axis"
+                      x1="0"
+                      y1={yOf(0, yearAxis)}
+                      x2={CH_W}
+                      y2={yOf(0, yearAxis)}
+                    />
+                  </svg>
+                  <!-- The two ends named in figures, for a reader who reads the
+                   picture without touching it. Hidden from a screen reader,
+                   which has both ends in the chart's name already. -->
+                  <div class="split-x" aria-hidden="true">
+                    {#each splitEnds as y (y.year)}
+                      <span>
+                        {t(COPY.crdYearN, $lang, { y: y.year })}
+                        <b>{t(COPY.crdSplitEnd, $lang, { i: whole(y.interest, $lang) })}</b>
+                      </span>
+                    {/each}
+                  </div>
+                </Plot>
+              </figure>
+            </div>
+          </div>
+          <div class="col">
+            <div class="part lines">
               <table class="tally">
                 <caption>{t(COPY.crdReceipt, $lang)}</caption>
                 <thead class="sr">
@@ -691,11 +815,11 @@
               <p class="note bank">{t(COPY.crdBankMore, $lang)}</p>
               {#if example}
                 <p class="note">
-                  {t(COPY.crdEgWhence, $lang, { p: periodMonths(example.period, $lang) })}
+                  {t(COPY.crdEgWhence, $lang)}
                   <a href={langHref("/market/#deal", $lang)}>
                     {t(COPY.crdEgPrice, $lang, { price: euro(example.price, $lang) })}
-                  </a>
-                  {t(COPY.crdEgOurs, $lang, {
+                  </a>{t(COPY.crdEgOurs, $lang, {
+                    p: periodMonths(example.period, $lang),
                     down: integer(example.minDownPct, $lang),
                   })}
                 </p>
@@ -709,7 +833,6 @@
                 />
               </div>
             </div>
-
             {#if !example}
               <div class="part you">
                 <h3 class="sub">
@@ -844,127 +967,6 @@
               </p>
             {/if}
           </div>
-          <div class="col">
-            <!-- Fixed steps on the same loan, said to be arithmetic. All of them
-               are on show at once, since what a reader compares is one with
-               the next; none is likelier and none is a forecast (P5). -->
-            <div class="part rise" id="rise">
-              <h3 class="sub">
-                <span class="l-bg">Ако лихвата се качи</span>
-                <span class="l-en">If the rate goes up</span>
-              </h3>
-              <p class="note">
-                {t(COPY.crdRiseNote, $lang)}
-              </p>
-              <ul>
-                {#each [{ plus: 0, ratePct: loan.ratePct, payment: loan.payment }, ...loan.steps] as step (step.plus)}
-                  <li>
-                    <span class="at">
-                      {pct(step.ratePct, $lang)}%
-                      {#if step.plus === 0}<i>{t(COPY.crdRiseNow, $lang)}</i>{/if}
-                    </span>
-                    <b>{money(step.payment, $lang)}</b>
-                    <span class="bar" aria-hidden="true">
-                      <span class="base" style="width:{((100 * loan.payment) / top).toFixed(2)}%"
-                      ></span>
-                      <span
-                        class="plus"
-                        style="width:{((100 * (step.more ?? 0)) / top).toFixed(2)}%"
-                      ></span>
-                    </span>
-                    {#if step.plus > 0}
-                      <span class="extra">
-                        {t(COPY.crdRiseMore, $lang, {
-                          more: money(step.more, $lang),
-                          all: euro(step.moreInAll, $lang),
-                        })}
-                      </span>
-                    {/if}
-                  </li>
-                {/each}
-              </ul>
-            </div>
-
-            <div class="part years">
-              <!-- How each year's payments divide, on a scale in euros: every
-               column is the same twelve payments, interest stands on the floor
-               so its shrinking reads as a height from zero, and the readout
-               names any year under a pointer, a finger or the arrow keys. -->
-              <h3 class="sub">
-                <span class="l-bg">Колко от вноските за всяка година отива за лихва</span>
-                <span class="l-en">How much of each year's payments goes on interest</span>
-              </h3>
-              <figure class="chart split-fig">
-                <Plot {n} kind="column" start={0} read={(i) => splitRead(loan.years[i])}>
-                  {@render yAxis(
-                    yearAxis.values.map((v) => ({
-                      at: tickAt(v, yearAxis),
-                      label: v === 0 ? "0" : euro(v, $lang, 0),
-                    }))
-                  )}
-                  <svg
-                    class="pane split-pane"
-                    viewBox="0 0 {CH_W} {CH_H}"
-                    role="img"
-                    aria-label={[
-                      t(COPY.crdChartSplit, $lang),
-                      ...splitEnds.map((y) => splitYear(y)),
-                    ].join(" ")}
-                  >
-                    {#each yearAxis.values as v (v)}
-                      <line
-                        class="plot-grid"
-                        x1="0"
-                        y1={yOf(v, yearAxis)}
-                        x2={CH_W}
-                        y2={yOf(v, yearAxis)}
-                      />
-                    {/each}
-                    {#each loan.years as y, i (y.year)}
-                      {@const top = yOf(y.interest + y.principal, yearAxis)}
-                      {@const cut = yOf(y.interest, yearAxis)}
-                      <g class="plot-bar yr">
-                        <title>{splitYear(y)}</title>
-                        <rect
-                          class="i"
-                          x={columnX(i, n, CH_W)}
-                          y={cut}
-                          width={columnW(n, CH_W)}
-                          height={Math.max(0, yOf(0, yearAxis) - cut)}
-                        />
-                        <!-- The surface gap between the two parts, as between columns. -->
-                        <rect
-                          class="p"
-                          x={columnX(i, n, CH_W)}
-                          y={top}
-                          width={columnW(n, CH_W)}
-                          height={Math.max(0, cut - top - SPLIT_GAP)}
-                        />
-                      </g>
-                    {/each}
-                    <line
-                      class="plot-axis"
-                      x1="0"
-                      y1={yOf(0, yearAxis)}
-                      x2={CH_W}
-                      y2={yOf(0, yearAxis)}
-                    />
-                  </svg>
-                  <!-- The two ends named in figures, for a reader who reads the
-                   picture without touching it. Hidden from a screen reader,
-                   which has both ends in the chart's name already. -->
-                  <div class="split-x" aria-hidden="true">
-                    {#each splitEnds as y (y.year)}
-                      <span>
-                        {t(COPY.crdYearN, $lang, { y: y.year })}
-                        <b>{t(COPY.crdSplitEnd, $lang, { i: whole(y.interest, $lang) })}</b>
-                      </span>
-                    {/each}
-                  </div>
-                </Plot>
-              </figure>
-            </div>
-          </div>
         {/if}
       </section>
 
@@ -1061,15 +1063,18 @@
           {@const line = stockHistory.series}
           {@const axis = niceTicks(0, line.max, 5)}
           <div id="stock-history">
-            <p class="point">
-              {t(COPY.crdStockSaid, $lang, {
-                from: periodLong(line.from, $lang),
-                a: number(line.first.value, 2, $lang),
-                b: number(line.latest.value, 2, $lang),
-              })}
-            </p>
             <figure class="chart">
-              <Plot n={line.points.length} read={readAt([lineOf(line)], axis, pct2)}>
+              <Plot
+                n={line.points.length}
+                read={readAt([lineOf(line)], axis, pct2)}
+                what={COPY.crdKStock}
+                told={bothWays((l) =>
+                  t(COPY.crdStockSaid, l, {
+                    from: periodLong(line.from, l),
+                    a: number(line.first.value, 2, l),
+                  })
+                )}
+              >
                 {@render yAxis(
                   axis.values.map((v) => ({
                     at: tickAt(v, axis),
@@ -2711,7 +2716,7 @@
     font-size: var(--fs-small);
     color: var(--ink-2);
   }
-  .sum > .print {
+  .lines > .print {
     margin: 14px 0 4px;
   }
   .bank,

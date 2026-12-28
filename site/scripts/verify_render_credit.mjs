@@ -298,7 +298,6 @@ test("an announced lending decision is said beside the limits it replaces", { sk
       );
       // The term does not move in this decision, so the sentence leaves it out.
       assert.doesNotMatch(said, /Срокът/);
-      assert.match(said, /а не съвет/);
       assert.match(await note.locator(".l-bg a").getAttribute("href"), /bnb\.bg\/staged$/);
       // Each tile the decision moves carries the coming figure, and no other.
       const soon = await page.locator("#limits .stat .soon").allInnerTexts();
