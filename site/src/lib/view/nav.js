@@ -30,7 +30,7 @@ import {
   dateShort,
   decimalText,
   euro,
-  number,
+  metres,
   percentShare,
   percentSigned,
   periodLong,
@@ -286,10 +286,9 @@ function citiesFigure(cityPrice) {
 function squaresFigure(cityPrice) {
   const sofia = sofiaNow(cityPrice);
   if (!sofia) return null;
-  // Down, as the page prints it: never more metres than the sum pays for.
-  const m2 = Math.floor(SQUARES_EXAMPLE / sofia.price);
+  const m2 = SQUARES_EXAMPLE / sofia.price;
   return {
-    value: both((lang) => t(COPY.navFigSquaresM2, lang, { m: number(m2, 0, lang) })),
+    value: both((lang) => t(COPY.navFigSquaresM2, lang, { m: metres(m2, lang) })),
     what: both((lang) =>
       t(COPY.navFigSquares, lang, { sum: euro(SQUARES_EXAMPLE, lang), city: sofia.city[lang] })
     ),

@@ -39,6 +39,28 @@ const read = () => ({
   said: document.querySelector(".said").innerText.replace(/\s+/g, " "),
 });
 
+test("a budget worked out on / buys as many metres there as here", { skip }, async () => {
+  // Rounded to the nearest there and down here, the same sum was a square metre
+  // more on the page that worked it out.
+  const read = (page) =>
+    page.locator(".q-home .r-row").evaluate((row) => {
+      const said = row.innerText.replace(/\s+/g, " ");
+      const [, price] = /жилище до ([\d ]+) €/.exec(said);
+      return [Number(price.replaceAll(" ", "")), Number(/(\d+) кв\. м/.exec(said)[1])];
+    });
+  await withApp(async (page) => {
+    let apart = 0;
+    for (const pay of ["1300", "1350", "1400", "1450", "1500", "1550"]) {
+      await page.fill("#inSalary", pay);
+      const [price, metres] = await read(page);
+      const exact = price / PRICE.get("varna");
+      assert.equal(metres, Math.floor(exact), `${price} € on a pay of ${pay}`);
+      if (Math.round(exact) !== metres) apart += 1;
+    }
+    assert.ok(apart > 0, "every sum rounds to the same both ways, so nothing is tested");
+  }, "/?city=varna");
+});
+
 test("the map, its links and the list all answer the sum in the box", { skip }, async () => {
   await withApp(async (page, errors) => {
     const box = page.locator("#sqrSum");

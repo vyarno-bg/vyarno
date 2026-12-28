@@ -19,6 +19,7 @@
  *
  * Paired with `scripts/verify_view_squares.mjs`.
  */
+import { printedM2 } from "../format.js";
 import { naturalCuts, shadeOf } from "../plot.js";
 import { SQUARES_EXAMPLE, cityPriceNow } from "./city.js";
 import { priceMap } from "./map.js";
@@ -31,18 +32,6 @@ export const QUICK_SUMS = Object.freeze([50_000, 100_000, 150_000, 200_000]);
  * wide for the области of the north-east, and the sum is a slipped finger.
  */
 export const SQUARES_MAX = 5_000_000;
-
-/** Under this many square metres a figure keeps its first decimal. */
-const SMALL = 10;
-
-/**
- * Square metres as the page prints them: whole, or one decimal when small, and
- * never more than the money buys. The city's own page rounds the same way.
- */
-export const printedM2 = (m2) => (m2 < SMALL ? Math.floor(m2 * 10) / 10 : Math.floor(m2));
-
-/** How many decimals `printedM2` left, for the formatter. */
-export const m2Digits = (m2) => (printedM2(m2) < SMALL ? 1 : 0);
 
 /**
  * Every област with what `amount` buys in its town.

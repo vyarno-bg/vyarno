@@ -19,7 +19,7 @@ import { dealLawInForce } from "../src/lib/view/deal.js";
 import { TRANSFER_TAX } from "../src/lib/deal-law.js";
 import { COPY } from "../src/lib/content.js";
 import { buyerCosts } from "../src/lib/mirror.js";
-import { decimalText, euro, percentSigned, periodMonths } from "../src/lib/format.js";
+import { decimalText, euro, percentSigned, periodMonths, printedM2 } from "../src/lib/format.js";
 import {
   EXAMPLE_PAY,
   maternityPanel,
@@ -27,7 +27,7 @@ import {
   unemploymentPanel,
 } from "../src/lib/view/benefits.js";
 import { marketFirstScreen } from "../src/lib/view/market.js";
-import { printedM2, squaresPage } from "../src/lib/view/squares.js";
+import { squaresPage } from "../src/lib/view/squares.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { published } from "./published-payload.mjs";
 

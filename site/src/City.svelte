@@ -51,6 +51,7 @@
     euro,
     httpUrl,
     integer,
+    metres,
     number,
     ordinalDay,
     parseAmount,
@@ -564,7 +565,7 @@
               t(line, $lang, {
                 s: eur(a.sharePct),
                 c: eur(a.capPct),
-                m: integer(Math.floor(a.maxM2), $lang),
+                m: metres(a.maxM2, $lang),
                 w: where,
               })
             )}

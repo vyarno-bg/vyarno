@@ -3,8 +3,8 @@
  * the page sends, which is the map of it.
  */
 import { COPY, t } from "../content.js";
-import { bgIn, dateShort, euro, number } from "../format.js";
-import { m2Digits, pictureRows, printedM2 } from "../view/squares.js";
+import { bgIn, dateShort, euro, metres } from "../format.js";
+import { pictureRows } from "../view/squares.js";
 import { sendable, sheetOf } from "../view/sheet.js";
 
 const PATH = "/kvadrati/";
@@ -13,8 +13,6 @@ const nameOf = (row, lang) => (lang === "en" ? row.enName : row.bgName);
 /** A city as a place something is in: «в София», "in Sofia". */
 export const inCity = (row, lang) =>
   lang === "en" ? `in ${row.enName}` : `${bgIn(row.bgName)} ${row.bgName}`;
-
-const metres = (m2, lang) => number(printedM2(m2), m2Digits(m2), lang);
 
 /** Square metres as the page prints them. */
 export const sizeOf = (m2, lang) => t(COPY.sqrSize, lang, { m: metres(m2, lang) });

@@ -27,15 +27,8 @@
   import { typing } from "./lib/typing.js";
   import { inCity, sizeOf, squaresSent, squaresSheet } from "./lib/sheets/squares.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
-  import {
-    QUICK_SUMS,
-    SQUARES_MAX,
-    m2Digits,
-    pictureRows,
-    printedM2,
-    squaresPage,
-  } from "./lib/view/squares.js";
-  import { dateShort, euro, httpUrl, integer, number, parseAmount } from "./lib/format.js";
+  import { QUICK_SUMS, SQUARES_MAX, pictureRows, squaresPage } from "./lib/view/squares.js";
+  import { dateShort, euro, httpUrl, integer, metres, parseAmount } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -71,7 +64,7 @@
   const eur = (x) => euro(x, $lang);
   const nameOf = (row) => ($lang === "en" ? row.enName : row.bgName);
   const inOf = (row) => inCity(row, $lang);
-  const figure = (m2) => number(printedM2(m2), m2Digits(m2), $lang);
+  const figure = (m2) => metres(m2, $lang);
   const size = (m2) => sizeOf(m2, $lang);
 
   const MAP_OF = { bg: "кв. м за {e}", en: "m² for {e}" };
