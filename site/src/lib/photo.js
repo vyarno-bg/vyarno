@@ -259,11 +259,16 @@ export const PICTURE_WIDTH = 1200;
 /**
  * `el` as a picture: the file to hand over and what an `<img>` shows.
  *
+ * None of a chart with the reader's own figure across it (`plot.js#withLevel`):
+ * without the line, the axis stretched to hold it still says how large it is. Hand
+ * in a chart drawn from the published run alone.
+ *
  * @param {Element} el
  * @param {string} name  the file's, without its extension
  * @returns {Promise<{file: File, src: string}>}
  */
 export async function pictureOf(el, name) {
+  if (el.querySelector(".plot-own, .own-name")) throw new Error("the reader's figure is on it");
   // Laid out before it is waited for: a face first used here is asked for then.
   el.getBoundingClientRect();
   await document.fonts.ready;
