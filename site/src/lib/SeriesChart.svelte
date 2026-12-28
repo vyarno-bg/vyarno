@@ -16,7 +16,7 @@
   import { axisOf, forPeriod, unitText } from "./view/calendar.js";
   import { readingAt } from "./view/reading.js";
 
-  const { series, title: over = "", w, h, years, thin = false, aria, head } = $props();
+  const { series, title: over = "", w, h, years, thin = false, aria } = $props();
 
   const columns = $derived(series.form === "columns");
   const n = $derived(series.points.length);
@@ -35,7 +35,8 @@
   <Plot
     {n}
     kind={columns ? "column" : "line"}
-    {head}
+    what={series.what}
+    told={series.told}
     read={(i) =>
       readingAt(i, {
         lines: [{ points: series.points, breaks: series.breaks }],

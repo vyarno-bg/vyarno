@@ -9,6 +9,7 @@
 -->
 <script>
   import { COPY, t } from "./content.js";
+  import Reading from "./Reading.svelte";
   import SeriesChart from "./SeriesChart.svelte";
   import { lang, langHref } from "./stores.js";
   import { dayWords, forPeriod, isNews } from "./view/calendar.js";
@@ -17,25 +18,6 @@
 
   const LANGS = ["bg", "en"];
 </script>
-
-<!-- The line `Plot.svelte` reads a point in, at the size of a card's figure. The
-     sentence is about the newest, so while another point is read its place says
-     what that one was a year before, and nothing under it moves. -->
-{#snippet figure(said, room, moved = false)}
-  <p class={card.points ? "reads figure" : "figure"}>
-    <b class="hold" data-room={room.values[0].text}>{said.values[0].text}</b>
-    <span class="dated">
-      <span class="what">{card.what[$lang]}</span>
-      <span class="when hold" data-room={room.when}>{said.when}</span>
-    </span>
-    {#if card.told || room.aside}
-      <span class="told" class:moved>
-        {#if card.told}<span class="sentence">{card.told[$lang]}</span>{/if}
-        {#if room.aside}<span class="aside">{said.aside ?? ""}</span>{/if}
-      </span>
-    {/if}
-  </p>
-{/snippet}
 
 <li class={["card", card.of && `of-${card.of}`]} class:lead data-figure={card.id}>
   <div class="came">
@@ -62,8 +44,10 @@
   </h2>
 
   {#if card.form === "ranks"}
-    {@const said = { values: [{ text: card.value[$lang] }], when: card.when[$lang] }}
-    {@render figure(said, said)}
+    <Reading
+      said={{ values: [{ text: card.value[$lang] }], when: card.when[$lang] }}
+      what={card.what}
+    />
     {#if card.over}
       <p class="over">{card.over[$lang]}</p>
     {/if}
@@ -85,7 +69,6 @@
   {:else}
     <SeriesChart
       series={card}
-      head={figure}
       w={lead ? 640 : 300}
       h={lead ? 340 : 150}
       years={lead ? 7 : 4}
@@ -165,51 +148,6 @@
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
-  .figure {
-    display: flex;
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: 2px;
-    align-items: start;
-    margin: 6px 0 14px;
-    font-size: var(--fs-small);
-    line-height: 1.4;
-    color: var(--ink-2);
-  }
-  .figure b {
-    font-size: var(--fs-figure);
-    font-weight: 600;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-    color: var(--ink);
-  }
-  .dated {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 10px;
-  }
-  .dated .when {
-    flex: 0 1 auto;
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .told {
-    display: grid;
-    min-height: 1.4em;
-  }
-  .told > * {
-    grid-area: 1 / 1;
-  }
-  .moved .sentence,
-  .told:not(.moved) .sentence ~ .aside {
-    visibility: hidden;
-  }
-  .aside::first-letter {
-    text-transform: uppercase;
-  }
   /* Cards in one row stand their pictures on one line, and the room a shorter
      sentence leaves is over the picture. */
   .card :global(.chart),
@@ -286,12 +224,12 @@
   .lead h2 {
     font-size: var(--fs-h2);
   }
-  .lead .figure b {
+  .lead :global(.figure b) {
     font-size: var(--fs-hero);
     line-height: 1.1;
   }
-  .lead .what,
-  .lead .told {
+  .lead :global(.what),
+  .lead :global(.told) {
     font-size: var(--fs-body);
   }
   /* Beside a card of half its width the newest reads across: the figure, then its
@@ -303,11 +241,11 @@
       column-gap: 28px;
       align-items: end;
     }
-    .lead .figure {
+    .lead :global(.figure) {
       gap: 8px;
       align-self: start;
     }
-    .lead .told {
+    .lead :global(.told) {
       margin-top: 8px;
     }
   }

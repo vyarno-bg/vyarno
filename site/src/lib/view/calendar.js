@@ -17,7 +17,6 @@ import {
   dateShort,
   euro,
   integer,
-  number,
   percentShare,
   percentSigned,
   periodLong,
@@ -86,14 +85,13 @@ export function unitText(value, { kind, digits }, lang) {
   if (kind === "change") return percentSigned(value, digits, lang);
   if (kind === "share") return percentShare(value, digits, lang);
   if (kind === "euro") return euro(value, lang, digits);
-  return t(COPY.newThousands, lang, { n: number(value / 1000, digits, lang) });
+  return integer(value, lang);
 }
 
 /**
  * A card's value axis: rounded out to whole steps, with each tick in the
  * figure's own words. A tick takes a decimal only where the step has one, so
- * the axis of a rate reads «2%» and not «2,00%», and thousands are written out,
- * because five abbreviations down a gutter are five words to read.
+ * the axis of a rate reads «2%» and not «2,00%».
  */
 export function axisOf({ min, max, unit }, lang, want = 4) {
   const { values, ...scale } = niceTicks(min, max, want);
@@ -103,10 +101,7 @@ export function axisOf({ min, max, unit }, lang, want = 4) {
     ticks: values.map((value) => ({
       value,
       at: tickAt(value, scale),
-      label:
-        unit.kind === "thousands"
-          ? integer(value, lang)
-          : unitText(value, { ...unit, digits }, lang),
+      label: unitText(value, { ...unit, digits }, lang),
     })),
   };
 }

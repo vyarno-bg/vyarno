@@ -27,11 +27,12 @@ import { REUSE } from "../src/lib/reuse.js";
  */
 export async function chartsRead(page, { main, width, charts }) {
   /** Whether a reading has every figure of a mark's title, which lists them on one line. */
+  const flat = (text) => text.replace(/\s+/g, " ");
   const says = async (read, mark) =>
-    (await mark.locator("title").textContent())
+    flat(await mark.locator("title").textContent())
       .split(": ")[1]
       .split(", ")
-      .every((figure) => read.includes(figure));
+      .every((figure) => flat(read).includes(figure));
   const plots = page.locator(`${main} figure.chart .plot`);
   const n = await plots.count();
   assert.ok(n >= charts, `${n} charts to read`);

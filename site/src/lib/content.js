@@ -487,7 +487,6 @@ export const COPY = {
   // The cards over the two lists, one figure each (`view/board.js`). A title
   // names the figure and stands alone; what follows the number says the rest.
   newMark: { bg: "ново", en: "new" },
-  newThousands: { bg: "{n} хил.", en: "{n} thousand" },
   newPrices: { bg: "Цени на жилищата", en: "Home prices" },
   newSales: { bg: "Продажби на жилища", en: "Home sales" },
   newPermits: { bg: "Разрешения за строеж", en: "Building permits" },
@@ -2792,10 +2791,6 @@ export const COPY = {
   // (`docs/legal.md`), and the working is in the section's disclosure.
   mktOurs: { bg: "наша сметка", en: "our arithmetic" },
   mktOursChange: { bg: "промяната е наша сметка", en: "the change is our arithmetic" },
-  mktOursLast: {
-    bg: "последното тримесечие е наша сметка",
-    en: "the last quarter is our arithmetic",
-  },
   mktOursSums: {
     bg: "сборът по месеци е наша сметка",
     en: "the part-year sums are our arithmetic",
@@ -2850,17 +2845,24 @@ export const COPY = {
     bg: "Цените на жилищата спрямо доходите на хората, като 100 е средното за самата държава, в България от {from} до {to} и средно за ЕС от {euFrom}. Най-високо за България: {peak} през {peakAt}. За {to}: България {bg}, ЕС {eu}.",
     en: "Home prices against people's incomes, with each country's own average as 100, in Bulgaria from {from} to {to} and the EU average from {euFrom}. Bulgaria's highest: {peak} in {peakAt}. For {to}: Bulgaria {bg}, the EU {eu}.",
   },
-  mktPtiRef: {
-    bg: "100 = средното за държавата през всички тези години",
-    en: "100 = the country's own average over all these years",
+  mktPtiWhat: {
+    bg: "цените на жилищата спрямо доходите на хората, при 100 за средното от {from} до {to}\u00a0г.",
+    en: "home prices against people's incomes, with 100 for the average of {from} to {to}",
+  },
+  mktPtiTold: {
+    bg: "Най-високи бяха през {peak}\u00a0г., която също влиза в средното, а най-ниски през {low}\u00a0г.",
+    en: "They were highest in {peak}, a year that is in the average too, and lowest in {low}.",
+  },
+  mktPtiRising: {
+    bg: "Най-високи бяха през {peak}\u00a0г., която също влиза в средното, а най-ниски през {low}\u00a0г. Оттогава растат по-бързо от доходите.",
+    en: "They were highest in {peak}, a year that is in the average too, and lowest in {low}. Since then they have risen faster than incomes.",
   },
   // Dwellings given a building permit, counted in thousands a year. The caption
   // and the column say «разрешени» because the heading over them is «Ново
   // строителство», and a bare count of dwellings under it reads as homes built.
-  mktPermitsK: { bg: "{n} хил. жилища", en: "{n} thousand homes" },
   mktPermitsUnit: {
-    bg: "Нови жилища с разрешение за строеж, в хиляди на година",
-    en: "New homes given a building permit, in thousands a year",
+    bg: "нови жилища с разрешение за строеж",
+    en: "new homes given a building permit",
   },
   mktColPermits: { bg: "Разрешени жилища, в хиляди", en: "Permitted, thousand homes" },
   mktTblPermitsNumbers: {
@@ -3074,16 +3076,94 @@ export const COPY = {
     bg: "Цената, ако през {year} г. е била 100 €",
     en: "The price, had it been €100 in {year}",
   },
+  // What the big figure of each section is, and the sentence under it
+  // (`lib/Reading.svelte`). Numbers with their sign where a verb would have to
+  // turn with them.
+  mktLead: {
+    bg: "платените цени на жилищата за една година",
+    en: "the prices paid for homes, over a year",
+  },
+  mktYears: { bg: "{n}\u00a0години", en: "{n}\u00a0years" },
+  mktAffordWhat: {
+    bg: "средна заплата на ръка струва жилище от {m}\u00a0кв.\u00a0м в София",
+    en: "of average take-home pay for a {m}\u00a0m² home in Sofia",
+  },
+  mktAffordTold: { bg: "През {year}\u00a0г. бяха {v}.", en: "In {year} it was {v}." },
+  mktVolumeNew: { bg: "{n} са нови", en: "{n} of them new" },
+  mktDealTold: {
+    bg: "Средно за всички {v}, и в София, и на село.",
+    en: "{v} across all of them, in Sofia and in villages alike.",
+  },
+  mktRateTold: { bg: "Без таксите на банките.", en: "Without the banks' fees." },
+  mktRentTold: { bg: "Наемите: {move}, до {p}", en: "Rents: {move}, to {p}" },
+  mktSrcYearMove: { bg: "промяната им за година", en: "their change over a year" },
+  mktPermitsPart: {
+    bg: "{p} спрямо същите месеци година по-рано",
+    en: "{p} on the same months a year earlier",
+  },
+  mktPermitsQuarter: { bg: "само за {q} {n}, {p}", en: "{q} alone {n}, {p}" },
+  mktEuWhat: {
+    bg: "цените на жилищата в България {span}{real}",
+    en: "home prices in Bulgaria {span}{real}",
+  },
+  mktEuSpans: {
+    year: { bg: "за една година", en: "over a year" },
+    five: { bg: "за пет години", en: "over five years" },
+    base: { bg: "от {year}\u00a0г. насам", en: "since {year}" },
+  },
+  mktEuTold: {
+    bg: "{n} място от {of} държави по поскъпване, а не по цена.{eu}",
+    en: "{n} of {of} countries by the change in price, not by price.{eu}",
+  },
+  mktEuToldAvg: { bg: " Средно за ЕС {v}.", en: " The EU average is {v}." },
+  mktUpTo: { bg: "до {v}", en: "up to {v}" },
+  mktBorrowedWhat: {
+    bg: "жилищни кредити на всеки 100\u00a0€, платени за жилища в страната",
+    en: "of home loans for every €100 paid for homes in the country",
+  },
+  mktBorrowedTold: {
+    bg: "Част от кредитите са за ремонт, парцел или строеж.",
+    en: "Some of the loans are for repairs, plots or self-building.",
+  },
+  mktOf100: { bg: "{n} от 100", en: "{n} in 100" },
+  mktInEu: { bg: "В ЕС са {n}.", en: "In the EU it is {n}." },
+  mktCrowdedWhat: {
+    bg: "души в България живеят в пренаселено жилище",
+    en: "people in Bulgaria live in an overcrowded home",
+  },
+  mktParentsWhat: {
+    bg: "души на 25–34\u00a0години живеят при родителите си",
+    en: "people aged 25 to 34 live with their parents",
+  },
+  mktStockWhat: {
+    bg: "жилища нямаха постоянни обитатели при преброяването",
+    en: "homes had no permanent residents at the census",
+  },
+  mktStockTold: {
+    bg: "Сред тях са и вилите, и вторите жилища.",
+    en: "Holiday and second homes are among them.",
+  },
+  mktOwnerWhat: { bg: "души живеят в собствено жилище", en: "people live in a home they own" },
+  mktOwnerTold: {
+    bg: "{n} от тях имат кредит за него.",
+    en: "{n} of them have a loan on it.",
+  },
+  mktOverburdenWhat: {
+    bg: "от хората живеят в домакинство, което дава над 40% от разполагаемия си доход за сметки, наем и лихви",
+    en: "of people live in a household that spends over 40% of its disposable income on bills, rent and loan interest",
+  },
+  mktPeopleWhat: { bg: "души в страната", en: "people in the country" },
+  mktPeopleTold: { bg: "{p} спрямо {year}\u00a0г.", en: "{p} on {year}" },
   mktTitleHome100: {
-    bg: "Колко струва жилище, което през {year} г. струваше 100 €",
-    en: "The price of a home that cost €100 in {year}",
+    bg: "струва жилище, което през {year}\u00a0г. беше 100\u00a0€",
+    en: "for a home that cost €100 in {year}",
   },
   mktTitleRent100: {
-    bg: "Колко струва това, което през {year} г. струваше 100 €",
-    en: "The price of what cost €100 in {year}",
+    bg: "струва това, което през {year}\u00a0г. беше 100\u00a0€",
+    en: "for what cost €100 in {year}",
   },
-  mktTitleVolume: { bg: "Продадени жилища за три месеца", en: "Homes sold in three months" },
-  mktTitleDeal: { bg: "Средна платена цена за едно жилище", en: "Average price paid for a home" },
+  mktTitleVolume: { bg: "продадени жилища за три месеца", en: "homes sold in three months" },
+  mktTitleDeal: { bg: "средно платено за едно жилище", en: "paid for a home, on average" },
   mktTitleRate: {
     bg: "Средна лихва по новите жилищни кредити",
     en: "Average interest on new home loans",
