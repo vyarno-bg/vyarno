@@ -1,28 +1,16 @@
 <!--
-  The home row: the monthly mortgage payment, how much of take-home it takes,
-  and where that sits against the 30%-of-net line the calculator draws.
-
-  The line is ours, not a bank's — `prudentDstiPct` in
-  $lib/mirror.js — and the row says so, next to the real regulatory limits the
-  БНБ publishes. Every figure arrives computed; the component draws the bar and
-  the reverse "what could I afford" reading.
+  The home row: the monthly payment, how much of take-home it takes, the side of
+  our 30%-of-net line that falls on, and then the home and what else the pay
+  reaches. Every figure arrives computed. The limits and the sources are
+  `HomeTerms.svelte`'s, under it.
 -->
 <script>
   import { lang } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
-  import {
-    bgWith,
-    bgIn,
-    dateLong,
-    euro,
-    metres,
-    number,
-    integer,
-    safeText,
-    periodMonths,
-  } from "$lib/format.js";
+  import { bgIn, dateLong, euro, metres, number, integer, safeText } from "$lib/format.js";
   import { downPaymentAhead } from "$lib/view/home.js";
   import JumpTo from "./JumpTo.svelte";
+  import PayGauge from "./PayGauge.svelte";
 
   const {
     /** Whether the reader is in this card, and so hears its answer change. */
@@ -63,14 +51,11 @@
     /** The reverse reading: the most this income could carry. */
     maxAffordPrice = 0,
     maxAffordM2 = 0,
-    /** БНБ lending limits (DSTI/LTV/maturity) for the same period. */
+    /** The limits of the day (`view/home.js#lendingLimitsOn`), our own line with them. */
     limits = {},
     /** The БНБ decision ahead of its day (`view/home.js#lendingLimitsAhead`). */
     limitsAhead = null,
-    /** The chosen city's €/m² provenance, quoted where the default price
-        comes from. */
-    cityNDistricts = 0,
-    cityPriceDated = "",
+    /** The chosen град, by имот.bg's own name for it. */
     cityNameBg = "",
     cityNameEn = "",
     /** Whether the price has a source: имот.bg's median for the reader's own
@@ -84,17 +69,15 @@
     basisIsOwn = false,
   } = $props();
 
-  // The prudent line the marker sits on, from mortgage.json →
-  // lending_limits.prudent_dsti_pct. It is a passive indicator — it shows
-  // where the line is and never rescales the bar.
-  const prudentDstiPct = $derived(limits.prudentDstiPct);
-
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const ownOf = (price) => (price * downPayPct) / 100;
   const money = (x, d = 0) => euro(x, $lang, d);
-  const gapText = $derived(fmt(Math.abs(mortCapGap), capVerdict.gapDigits));
-  const gapMoney = $derived(money(Math.abs(mortCapGap), capVerdict.gapDigits));
+  const priced = $derived(!rateMissing && !termMissing);
+  const sideArgs = $derived({
+    gap: fmt(Math.abs(mortCapGap), capVerdict.gapDigits),
+    cap: fmt0(limits.prudentDstiPct),
+  });
 
   // The €/m² in the bracket is the one the total beside it is built from, and
   // the basis word says whose it is. In manual mode both are the reader's own;
@@ -121,6 +104,42 @@
   {/if}
 {/snippet}
 
+<!-- What a payment on our 30% line pays for, run back to a price. On the example
+     wage the sentence says whose pay it is (P7). -->
+{#snippet reach()}
+  {@const args = {
+    s: fmt0(householdNet),
+    c: fmt0(mortCapEur),
+    p: fmt0(maxAffordPrice),
+  }}
+  {@const m = metres(maxAffordM2, $lang)}
+  <div class="rr-t">
+    <span class="l-bg">
+      {payTyped ? "" : COPY.payIsExample.bg}
+      {@html t(payTyped && !homeOn ? COPY.homeReachTyped : COPY.homeReach, "bg", args)}
+      {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "bg", { city: safeText(cityNameBg), m })}{/if}
+    </span>
+    <span class="l-en">
+      {payTyped ? "" : COPY.payIsExample.en}
+      {@html t(payTyped && !homeOn ? COPY.homeReachTyped : COPY.homeReach, "en", args)}
+      {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "en", { city: safeText(cityNameEn), m })}{/if}
+    </span>
+  </div>
+{/snippet}
+
+<!-- Which side of our line the payment is on, as `lineVerdict` decided it. -->
+{#snippet side(l)}
+  {#if capVerdict.side === "over"}
+    {@html t(COPY.homeSideOver, l, sideArgs)}
+  {:else if capVerdict.side === "under"}
+    {@html t(COPY.homeSideUnder, l, sideArgs)}
+  {:else if capVerdict.onLine}
+    {@html t(COPY.homeSideOn, l, sideArgs)}
+  {:else}
+    {@html t(mortCapGap > 0 ? COPY.homeSideAtOver : COPY.homeSideAtUnder, l, sideArgs)}
+  {/if}
+{/snippet}
+
 <!-- One live row whatever it says, since a region that arrives with its text is
      not read out; the 30% bar and its working are for the eye. -->
 <div class="r-row" aria-live={aloud ? "polite" : "off"}>
@@ -136,32 +155,7 @@
         <span class="rr-v">{money(maxAffordPrice)}</span>
       </div>
     {/if}
-    <div class="rr-t">
-      <span class="l-bg">
-        {payTyped ? "" : COPY.payIsExample.bg}
-        {@html t(payTyped ? COPY.homeReachTyped : COPY.homeReach, "bg", {
-          s: fmt0(householdNet),
-          c: fmt0(mortCapEur),
-          p: fmt0(maxAffordPrice),
-        })}
-        {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "bg", {
-            city: safeText(cityNameBg),
-            m: metres(maxAffordM2, $lang),
-          })}{/if}
-      </span>
-      <span class="l-en">
-        {payTyped ? "" : COPY.payIsExample.en}
-        {@html t(payTyped ? COPY.homeReachTyped : COPY.homeReach, "en", {
-          s: fmt0(householdNet),
-          c: fmt0(mortCapEur),
-          p: fmt0(maxAffordPrice),
-        })}
-        {#if maxAffordM2 > 0}{@html t(COPY.homeReachM2, "en", {
-            city: safeText(cityNameEn),
-            m: metres(maxAffordM2, $lang),
-          })}{/if}
-      </span>
-    </div>
+    {@render reach()}
     <div class="rr-note">
       <span class="l-bg">
         {t(COPY.homeReachTerms, "bg", {
@@ -206,12 +200,24 @@
       </JumpTo>
     </div>
   {:else if homeOn && householdNet > 0}
-    <div class="rr-top">
-      <span class="rr-k">
-        <span class="l-bg">{COPY.homeK.bg}</span><span class="l-en">{COPY.homeK.en}</span>
-      </span>
-      <span class="rr-v">{fmt(homeYearsVal)} {$lang === "bg" ? "г." : "yrs"}</span>
-    </div>
+    <!-- The payment and whether it is within the line, which is what the card's
+         heading asked. Neither is said while the rate or the term is missing. -->
+    {#if priced}
+      <p class="lead-money">
+        <b>{money(monthlyMort)}</b>
+        <span class="l-bg">{t(COPY.homeMort, "bg", { s: fmt0(capVerdict.shown) })}</span>
+        <span class="l-en">{t(COPY.homeMort, "en", { s: fmt0(capVerdict.shown) })}</span>
+      </p>
+      <p class="verdict" class:within={capVerdict.side === "under"}>
+        <span class="l-bg">{@render side("bg")}</span>
+        <span class="l-en">{@render side("en")}</span>
+      </p>
+      <PayGauge
+        share={mortShare}
+        within={capVerdict.side === "under"}
+        line={limits.prudentDstiPct}
+      />
+    {/if}
     <!-- Through `t()` with the sentence chosen in front of it, because both the
          SENTENCE and the basis word are choices. A reader who typed their own
          price without picking an област told the page what a home costs and not
@@ -223,6 +229,7 @@
          typed with имот.bg's median stated that a number they invented came off
          имот.bg's districts, and the two differed: €200 000 over 70 m² is
          €2857, not the €2501 it printed. -->
+    {@const own = { own: fmt0(ownOf(homePrice)), d: fmt0(downPayPct) }}
     {#if m2 > 0}
       <div class="rr-t">
         <span class="l-bg">
@@ -235,6 +242,7 @@
             basis: basisIsOwn ? COPY.homeBasisOwn.bg : COPY.homeBasisMedian.bg,
             y: fmt(homeYearsVal),
           })}
+          {@html t(COPY.homeOwn, "bg", own)}
         </span>
         <span class="l-en">
           {@html t(cityNameBg ? COPY.homeYears : COPY.homeYearsNoCity, "en", {
@@ -245,35 +253,18 @@
             basis: basisIsOwn ? COPY.homeBasisOwn.en : COPY.homeBasisMedian.en,
             y: fmt(homeYearsVal),
           })}
+          {@html t(COPY.homeOwn, "en", own)}
         </span>
       </div>
     {:else}
       <div class="rr-t">
         <span class="l-bg">
           {@html t(COPY.homeYearsNoArea, "bg", { p: fmt0(homePrice), y: fmt(homeYearsVal) })}
+          {@html t(COPY.homeOwn, "bg", own)}
         </span>
         <span class="l-en">
           {@html t(COPY.homeYearsNoArea, "en", { p: fmt0(homePrice), y: fmt(homeYearsVal) })}
-        </span>
-      </div>
-    {/if}
-    <!-- имот.bg's own figure and its provenance, and only where it is what the
-         price above came from. Under a price the reader typed it sources
-         nothing on screen — the comparison against their €/m² is on the input
-         itself, beside the box they typed it into. -->
-    {#if !basisIsOwn && cityNDistricts}
-      <div class="rr-note">
-        <span class="l-bg">
-          {@html COPY.homeYearsSrc.bg.replace(
-            "{src}",
-            $lang === "bg" ? `имот.bg · ${cityNDistricts} квартала · ${cityPriceDated}` : ""
-          )}
-        </span>
-        <span class="l-en">
-          {@html COPY.homeYearsSrc.en.replace(
-            "{src}",
-            $lang === "bg" ? "" : `imot.bg · ${cityNDistricts} districts · ${cityPriceDated}`
-          )}
+          {@html t(COPY.homeOwn, "en", own)}
         </span>
       </div>
     {/if}
@@ -292,273 +283,29 @@
         </JumpTo>
       </div>
     {:else}
-      <div class="rr-t">
-        <span class="l-bg">
-          {@html t(COPY.homeMort, $lang, {
-            r: fmt(rate, 2),
-            t: fmt0(term),
-            d: fmt0(downPayPct),
-            own: fmt0(ownOf(homePrice)),
-            pm: fmt0(monthlyMort),
-            s: fmt(capVerdict.shown, 0),
-          })}
-        </span>
-        <span class="l-en">
-          {@html t(COPY.homeMort, $lang, {
-            r: fmt(rate, 2),
-            t: fmt0(term),
-            d: fmt0(downPayPct),
-            own: fmt0(ownOf(homePrice)),
-            pm: fmt0(monthlyMort),
-            s: fmt(capVerdict.shown, 0),
-          })}
-        </span>
-      </div>
-      {@render ownAhead(homePrice)}
-      <!-- What the payment above does NOT include, directly under it and above
-         the 30% bar it is measured against. `content.js#homeMortExcludes`
-         carries the reasoning; the short of it is that the annuity is what a
-         bank amortises and not what a mortgage costs per month, and the line
-         the reader is about to be graded against is drawn on the annuity. -->
+      <!-- The other question in the same place: this home, and then which one. -->
+      {@render reach()}
+      <!-- Beside the verdict it qualifies: the line is drawn against the loan
+           alone, and a bank's own figure is the bigger one. -->
       <div class="rr-note">
         <span class="l-bg">{COPY.homeMortExcludes.bg}</span>
         <span class="l-en">{COPY.homeMortExcludes.en}</span>
-      </div>
-      <!-- 30%-of-net affordability cap: visual bar + text + reverse afford calc. -->
-      <div class="rr-note mort-cap" aria-live="off">
-        <!-- Visual cap bar: 0–100% of salary, vertical line at the
-           prudentDstiPct% cap, marker showing where
-           the user's actual payment lands. The marker is clamped
-           to [0, 100] so an over-budget payment still has a
-           visible dot at the right edge with text calling out
-           the overflow above the bar.
-
-           {#key capVerdict.side} forces the marker to remount whenever
-           the payment changes side of the line. The
-           remount triggers the .pulse CSS animation for a
-           brief visual ping. -->
-        {#key capVerdict.side}
-          <div class="mort-bar" aria-hidden="true">
-            <div
-              class="mort-bar-fill"
-              style="background:{capVerdict.side === 'under' ? 'var(--real)' : 'var(--erode)'};
-                 width:{Math.min(100, mortShare)}%"
-            ></div>
-            <div class="mort-bar-cap" style="left:{prudentDstiPct}%"></div>
-            <div class="mort-bar-mark pulse" style="left:{Math.min(100, mortShare)}%"></div>
-          </div>
-        {/key}
-        <div class="mort-bar-legend mono">
-          <span class="l-bg">0%</span>
-          <span class="l-en">0%</span>
-          <!-- One Bulgarian word for one threshold, here and in every sentence
-             below it: «граница». «линия» is the English "line" carried over,
-             and «таван» is what the БНБ limit two paragraphs down is — three
-             names for the 30% mark make it read as three different numbers. -->
-          <span class="l-bg" style="margin-left:{prudentDstiPct - 5}%">
-            граница {prudentDstiPct}%
-          </span>
-          <span class="l-en" style="margin-left:{prudentDstiPct - 5}%">{prudentDstiPct}% line</span>
-          <span class="l-bg" style="margin-left:auto">100%</span>
-          <span class="l-en" style="margin-left:auto">100%</span>
-        </div>
-        <span class="l-bg">
-          Границата от {prudentDstiPct}% е <b>{fmt0(mortCapEur)}&nbsp;€ на месец</b>.
-          {#if capVerdict.side === "over"}
-            Вноската е {bgWith(gapText)} <b style="color:var(--erode)">{gapText}&nbsp;€ над</b> нея.
-          {:else if capVerdict.side === "under"}
-            Вноската е {bgWith(gapText)} <b style="color:var(--real)">{gapText}&nbsp;€ под</b> нея.
-          {:else if capVerdict.onLine}
-            Вноската е <b style="color:var(--erode)">точно на нея</b>.
-          {:else}
-            Вноската е <b style="color:var(--erode)">почти на нея</b>, {bgWith(gapText)}
-            {gapText}&nbsp;€ {mortCapGap > 0 ? "отгоре" : "по-малко"}.
-          {/if}
-        </span>
-        <span class="l-en">
-          The {prudentDstiPct}% line is <b>{money(mortCapEur)} a month</b>.
-          {#if capVerdict.side === "over"}
-            The payment is <b style="color:var(--erode)">{gapMoney} over</b> it.
-          {:else if capVerdict.side === "under"}
-            The payment is <b style="color:var(--real)">{gapMoney} under</b> it.
-          {:else if capVerdict.onLine}
-            The payment is <b style="color:var(--erode)">right on it</b>.
-          {:else}
-            The payment is <b style="color:var(--erode)">at it</b>, {gapMoney}
-            {mortCapGap > 0 ? "over" : "under"}.
-          {/if}
-        </span>
-        <!-- The other question in the same place: this row answers "can I carry
-             this one", and this "then what could I". -->
-        <div class="mort-reverse" class:over={capVerdict.side !== "under"}>
-          <span class="l-bg">
-            Вноска колкото границата стига за жилище до
-            <b>{fmt0(maxAffordPrice)}&nbsp;€</b>{#if maxAffordM2 > 0}&nbsp;или
-              <b>{metres(maxAffordM2, $lang)}&nbsp;кв.&nbsp;м</b>&nbsp;{t(COPY.affordWhere, "bg", {
-                v: bgIn(cityNameBg),
-                city: cityNameBg,
-              })}{:else}.{/if}
-          </span>
-          <span class="l-en">
-            A payment right at the line pays for a home of up to
-            <b>{money(maxAffordPrice)}</b>{#if maxAffordM2 > 0}, or
-              <b>{metres(maxAffordM2, $lang)} m²</b>&nbsp;{t(COPY.affordWhere, "en", {
-                city: cityNameEn,
-              })}{:else}.{/if}
-          </span>
-        </div>
-        <!-- The 30% is ours and the law allows more, said together so neither
-           is read as the other. The observation is new loans in one quarter
-           years back; without its period a reader takes it
-           for today's mortgage holders. -->
-        <div class="rr-note" style="margin-top:6px">
-          <span class="l-bg">
-            Границата от {prudentDstiPct}% е наша, не на закона: БНБ допуска вноски до
-            <b>{fmt0(limits.dstiMaxPct)}%</b>
-            от дохода на ръка. {#if limits.observedDstiPct && limits.observedDstiPeriod}При новите
-              кредити от {periodMonths(limits.observedDstiPeriod, "bg")} вноската е средно ~{fmt(
-                limits.observedDstiPct,
-                0
-              )}% от дохода.{/if}
-          </span>
-          <span class="l-en">
-            The {prudentDstiPct}% line is ours, not the law's: BNB allows payments up to
-            <b>{fmt0(limits.dstiMaxPct)}%</b>
-            of take-home income. {#if limits.observedDstiPct && limits.observedDstiPeriod}On new
-              loans in {periodMonths(limits.observedDstiPeriod, "en")} the payment averaged ~{fmt(
-                limits.observedDstiPct,
-                0
-              )}% of income.{/if}
-          </span>
-        </div>
       </div>
     {/if}
   {/if}
 </div>
 
 <style>
-  /* Mortgage cap bar: 0–100% of salary scale with a vertical line at the
-     prudentDstiPct% cap and a marker dot where the user's
-     actual payment lands. The fill (left segment) is colored red when
-     the marker is past the cap, green when under. */
-  .mort-cap {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .mort-bar {
-    position: relative;
-    height: 14px;
-    background: var(--paper-2);
-    border: 1px solid var(--line);
-    border-radius: 7px;
-    overflow: hidden;
-    margin-top: 4px;
-  }
-  .mort-bar-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: 7px 0 0 7px;
-    transition:
-      width 320ms cubic-bezier(0.4, 0, 0.2, 1),
-      background 320ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  .mort-bar-cap {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--ink);
-    opacity: 0.7;
-  }
-  .mort-bar-cap::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    left: -3px;
-    width: 8px;
-    height: 8px;
-    background: var(--ink);
-    border-radius: 50%;
-    opacity: 0.7;
-  }
-  /* The marker dot. We don't transition `left` (it would lag behind
-     input — the eye wants the marker to snap to the new position and
-     the FILL bar to slide to meet it). The fill slides via its width
-     transition. The marker dot pulses briefly when the payment
-     changes side of the line, via the .pulse class added by the
-     {#key} block on `capVerdict.side`. */
-  .mort-bar-mark {
-    position: absolute;
-    top: -3px;
-    bottom: -3px;
-    width: 3px;
-    margin-left: -1.5px;
-    background: var(--ink);
-    border-radius: 2px;
-    box-shadow: 0 0 0 2px var(--paper);
-    transition: background 320ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-  /* Pulse animation: triggered by {#key} remount when the gap sign
-     flips. Two pulses, then settles. ~600ms total — short enough not
-     to be annoying when sliders move quickly. */
-  @keyframes mort-mark-pulse {
-    0% {
-      transform: scale(1);
-      box-shadow: 0 0 0 2px var(--paper);
-    }
-    20% {
-      transform: scale(1.6);
-      box-shadow:
-        0 0 0 4px var(--paper),
-        0 0 0 6px var(--erode);
-    }
-    50% {
-      transform: scale(1.2);
-      box-shadow:
-        0 0 0 3px var(--paper),
-        0 0 0 4px var(--real);
-    }
-    100% {
-      transform: scale(1);
-      box-shadow: 0 0 0 2px var(--paper);
-    }
-  }
-  .mort-bar-mark.pulse {
-    animation: mort-mark-pulse 600ms ease-out;
-  }
-  /* Reverse-calc block: fade-in when text changes (salary/m²/term edit) */
-  .mort-reverse {
-    margin-top: 4px;
-    padding: 6px 8px;
-    background: var(--paper-2);
-    border-left: 3px solid var(--real);
-    border-radius: 4px;
-    font-size: var(--fs-small);
+  .verdict {
+    margin: 2px 0 0;
+    font-size: var(--fs-body);
     color: var(--ink-2);
-    line-height: 1.45;
-    animation: mort-reverse-fade 280ms ease-out;
   }
-  @keyframes mort-reverse-fade {
-    from {
-      opacity: 0;
-      transform: translateY(-2px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  .verdict :global(b) {
+    font-weight: 600;
+    color: var(--erode-ink);
   }
-  /* When over the cap, color the left border red to match the bar. */
-  .mort-reverse.over {
-    border-left-color: var(--erode);
-  }
-  .mort-bar-legend {
-    display: flex;
-    font-size: var(--fs-micro);
-    color: var(--muted);
-    line-height: 1;
-    margin-bottom: 2px;
+  .verdict.within :global(b) {
+    color: var(--real-ink);
   }
 </style>

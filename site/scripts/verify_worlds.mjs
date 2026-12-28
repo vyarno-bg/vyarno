@@ -340,7 +340,6 @@ const NEVER_MOVES = [
   [/30%/g, "our own line for rent and a loan (docs/math.md)"],
   [/(?:последните|last) 30 (?:дни|days)/g, "how far back /posetiteli/ goes"],
   [/(?:след|after) 10 (?:г|y)\p{L}+|5, 10 and 15/gu, "the years /naem-ili-pokupka/ opens on"],
-  [/\b0%/g, "the foot of a scale"],
   // worked examples and shapes to type
   [/(?:Пример|Example|например|for example)[^]*/giu, "an example, and said to be one"],
   [

@@ -35,6 +35,16 @@ import { direction } from "../src/lib/words.js";
 const card = (page, name) => page.locator(`.m-more .q-${name}`);
 /** What a reader sees of a card, on one line. */
 const said = async (locator) => (await locator.innerText()).replace(/\s+/g, " ").trim();
+/** What a token paints, as the browser writes a colour. */
+const paint = (token) => {
+  const probe = document.body.appendChild(document.createElement("i"));
+  probe.style.color = `var(${token})`;
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+};
+/** The payment the home card leads with. */
+const PAYMENT = /(\d[\d\s]*) € на месец, \d+% от/;
 
 test("the results card announces the headline, not fifty numbers", { skip }, async () => {
   // The whole `.m-card` was a polite live region, so a screen-reader user
@@ -726,6 +736,40 @@ test("«моя цена» is empty until the reader types one", { skip }, async 
   });
 });
 
+test("the home card leads with the payment and its side of the line", { skip }, async () => {
+  // «6,5 г.» led it, with the payment and the verdict in lines of text under it:
+  // the biggest figure in a card is the answer to the question over it.
+  await withApp(async (page, errors) => {
+    const row = card(page, "home").locator(".r-row");
+    await page.locator(".homeTog input").check();
+    for (const [pay, side, tone] of [
+      ["1000", /€ над нашата граница от 30%/, "--erode"],
+      ["4000", /€ под нашата граница от 30%/, "--real"],
+    ]) {
+      await page.locator("#inSalary").fill(pay);
+      await page.waitForTimeout(300);
+      const seen = await row.evaluate((el) => {
+        const size = (x) => parseFloat(getComputedStyle(x).fontSize);
+        const shown = [...el.querySelectorAll("b")].filter((b) => b.offsetParent);
+        const lead = shown.toSorted((a, b) => size(b) - size(a));
+        return {
+          first: el.innerText.replace(/\s+/g, " ").trim(),
+          biggest: lead[0].innerText.replace(/\s+/g, " "),
+          alone: size(lead[0]) > size(lead[1]),
+          fill: getComputedStyle(el.querySelector(".gauge .fill")).backgroundColor,
+        };
+      });
+      const paid = PAYMENT.exec(seen.first);
+      assert.equal(paid?.index, 0, `the row opens on something else: ${seen.first}`);
+      assert.equal(seen.biggest, `${paid[1]} €`);
+      assert.ok(seen.alone, "another figure in the row is as big");
+      assert.match(seen.first, side, `on ${pay} €`);
+      assert.equal(seen.fill, await page.evaluate(paint, tone), `on ${pay} €`);
+    }
+    assert.deepEqual(errors, [], errors.join(" | "));
+  }, "/?city=varna");
+});
+
 test("a loan at one typed rate has one payment on two pages", { skip }, async () => {
   // The price whose loan is €100,000 at the down payment in force that day.
   const { minDownPaymentPct } = lendingLimitsOn(published("mortgage"), sofiaDay(Date.now()));
@@ -739,7 +783,7 @@ test("a loan at one typed rate has one payment on two pages", { skip }, async ()
     await page.locator("#inRate").fill("3,5");
     await page.locator("#inTerm").fill("30");
     await page.waitForTimeout(400);
-    here = /Вноската е ([\d\s]+)\s€ на месец/.exec(await said(card(page, "home")))?.[1];
+    here = PAYMENT.exec(await said(card(page, "home")))?.[1];
   });
   await withApp(async (page) => {
     await page.locator("#crAmount").fill("100000");
@@ -1023,11 +1067,14 @@ test("a file that did not load leaves no figure worked without it", { skip }, as
       assert.equal(await page.locator("#inRate").inputValue(), "", "a rate nobody published");
       const home = await said(card(page, "home").locator(".r-row").first());
       assert.match(home, /лихвата, която ти предлагат/);
-      assert.doesNotMatch(home, /вноската е|граница/i, `a payment at no rate: ${home}`);
+      assert.doesNotMatch(home, /на месец,|граница/i, `a payment at no rate: ${home}`);
       // The reader's own rate is all the sum was waiting for.
       await page.locator("#inRate").fill("3,1");
       await page.waitForTimeout(300);
-      assert.match(await said(card(page, "home")), /Вноската е .+ при лихва 3,10%|лихва 3,10%/);
+      const asked = card(page, "home");
+      assert.match(await said(asked), PAYMENT);
+      await asked.locator("details summary").click();
+      assert.match(await said(asked), /Вноската е за 25 г\. при лихва 3,10%/);
     },
   };
   await without("nothing");
@@ -1072,16 +1119,16 @@ test(
       await page.locator(".homeTog input[type=checkbox]").check();
       await page.waitForTimeout(300);
       const home = card(page, "home");
-      const quoted = /Вноската е (\d[\d\s]*)\s€ на месец/.exec(await said(home));
+      const quoted = PAYMENT.exec(await said(home));
       assert.ok(quoted, "the scenario never priced a payment");
       const pm = Number(quoted[1].replace(/\D/g, ""));
-      const UNDER = /Вноската е с [\d\s]+ € под нея/;
+      const UNDER = /[\d\s]+ € под нашата граница/;
       for (const pct of [29.6, 30.4]) {
         await page.locator("#inSalary").fill(String(Math.round((100 * pm) / pct)));
         await page.waitForTimeout(300);
         const text = await said(home);
-        assert.match(text, /или 30% от парите на ръка/, `mortgage at ${pct}%: ${text}`);
-        assert.match(text, /Вноската е (точно|почти) на нея/, `mortgage at ${pct}%: ${text}`);
+        assert.match(text, /, 30% от парите на ръка/, `mortgage at ${pct}%: ${text}`);
+        assert.match(text, /(Точно|Почти) на нашата граница/, `mortgage at ${pct}%: ${text}`);
         assert.doesNotMatch(text, UNDER, `mortgage at ${pct}%: ${text}`);
       }
       // Well under the line the sentence is there, so the pattern above is one
@@ -1692,10 +1739,10 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
     await page.locator('input[name="priceMode"][value="manual"]').check();
     await page.locator("#inManualPrice").fill(String(PRICE));
     await page.waitForTimeout(400);
-    assert.equal(
-      await figure(page, "home"),
-      `${number(homeYears(PRICE, net), 1, "bg")} г.`,
-      "the home is not priced in years of the household's take-home"
+    const home = await said(card(page, "home").locator(".r-row"));
+    assert.ok(
+      home.includes(`за ${number(homeYears(PRICE, net), 1, "bg")} години`),
+      `the home is not priced in years of the household's take-home: ${home}`
     );
     assert.equal(
       await figure(page, "rent"),
