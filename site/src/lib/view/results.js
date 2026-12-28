@@ -199,25 +199,51 @@ export function basketVerdict({ mine, average, alike }) {
  */
 export const RANK_ROWS_SHOWN = 5;
 
+const added = (list) => list.reduce((s, x) => s + x, 0);
+
+/**
+ * Amounts as whole euros that add up to `total` as it prints: each rounded
+ * down, and what that leaves given to those that lost the most by it. Rounded
+ * one by one, five groups and a rent came to 78 € under a 79.
+ */
+function wholeEuros(amounts, total) {
+  // `+ 0`, or a group that fell by nothing prints «−0 €».
+  const whole = amounts.map((x) => Math.floor(x) + 0);
+  const left = Math.sign(total) * Math.round(Math.abs(total)) - added(whole);
+  const lost = amounts.map((x, i) => [x - whole[i], i]).sort((a, b) => b[0] - a[0]);
+  for (const [, i] of lost.slice(0, left)) whole[i] += 1;
+  return whole;
+}
+
 /**
  * `mirror.js#contributions` as the rows the ranked view draws and what the
- * folded ones come to, so the column reaches the sum over it either way.
+ * folded ones come to, so the column reaches the sum over it either way. `eur`
+ * is what a row prints, folded or not, and `now` less `was` is that same `eur`.
  *
  * A group nobody spends on is no row at all. One group is never folded alone:
  * it takes the line its own name would.
  *
- * @param {Array<{share:number, eurPerMonth:number}>} ranked  contributions(), sorted
+ * @param {Array<{share:number, eurPerMonth:number, spendEur:number}>} ranked  sorted
  * @param {number} [limit]  rows to draw
- * @returns {{shown:Array, count:number, rest:{n:number, eurPerMonth:number}}}
+ * @param {{extra?:number, rentExtra?:number}} [over]  the sum over the list, signed,
+ *   and the rent's own part of it
+ * @returns {{shown:Array, count:number, rest:{n:number, eur:number}, rentEur:number}}
  */
-export function rankedSplit(ranked, limit = RANK_ROWS_SHOWN) {
-  const rows = (ranked ?? []).filter((r) => r.share > 0);
+export function rankedSplit(ranked, limit = RANK_ROWS_SHOWN, { extra, rentExtra = 0 } = {}) {
+  const bought = (ranked ?? []).filter((r) => r.share > 0);
+  const amounts = [...bought.map((r) => r.eurPerMonth), rentExtra];
+  const whole = wholeEuros(amounts, extra ?? added(amounts));
+  const rows = bought.map((r, i) => {
+    const now = Math.round(r.spendEur);
+    return { ...r, eur: whole[i], now, was: now - whole[i] };
+  });
   const at = rows.length === limit + 1 ? rows.length : limit;
   const folded = rows.slice(at);
   return {
     shown: rows.slice(0, at),
     count: rows.length,
-    rest: { n: folded.length, eurPerMonth: folded.reduce((s, r) => s + r.eurPerMonth, 0) },
+    rest: { n: folded.length, eur: added(folded.map((r) => r.eur)) },
+    rentEur: whole.at(-1),
   };
 }
 

@@ -311,8 +311,7 @@ export function officialSplit(division, total) {
  * @param {number} args.spendable       €/month the shares are carved out of
  * @param {number} [args.total]         the rate printed over the list, percent
  * @returns {Array<{index:number, division:object, share:number, rate:number,
- *                  contributionPp:number, spendEur:number, thenEur:number,
- *                  eurPerMonth:number}>}
+ *                  contributionPp:number, spendEur:number, eurPerMonth:number}>}
  */
 export function contributions({
   divisions,
@@ -334,14 +333,11 @@ export function contributions({
   return rows
     .map(({ rise, ...row }) => {
       const piece = rise + row.share * missing;
-      const spendEur = Math.max(0, spendable) * row.share;
-      const eurPerMonth = Math.max(0, spendable) * piece;
       return {
         ...row,
         contributionPp: (100 * piece) / (1 - whole),
-        spendEur,
-        thenEur: spendEur - eurPerMonth,
-        eurPerMonth,
+        spendEur: Math.max(0, spendable) * row.share,
+        eurPerMonth: Math.max(0, spendable) * piece,
       };
     })
     .sort((a, b) => b.contributionPp - a.contributionPp);

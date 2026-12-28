@@ -8,13 +8,14 @@
  */
 import { COPY, t } from "../content.js";
 import { euro, percentSigned, periodLong, periodMonths } from "../format.js";
+import { rankedSplit } from "../view/results.js";
 import { linesOf, sendable, sheetOf } from "../view/sheet.js";
 
 const PATH = "/";
 const rate = (x, lang) => percentSigned(x, 1, lang);
 const nameOf = (division, lang) => (lang === "bg" ? division.bg_name : division.en_name);
-/** Whole euros, and one that rounds to none says so, as the list on the page does. */
-const about = (x, lang) => (Math.round(x) === 0 ? "≈ " : "") + euro(x, lang);
+/** One that rounds to nothing says so, as the list on the page does. */
+const about = (x, lang) => (x === 0 ? "≈ " : "") + euro(x, lang);
 const prices = (share, lang) =>
   t(COPY.omCardSource, lang, { m: periodLong(share.refPeriod, lang) });
 
@@ -84,6 +85,7 @@ export function homeSent(share, lang) {
  * @param {number} a.net       take-home a month, the example's until one is typed
  * @param {boolean} a.paid     whether the reader typed it
  * @param {number} a.rent
+ * @param {number} a.extra     the sum itself, signed, and the rent's part of it
  * @param {number} a.rentExtra
  * @param {Array<object>} a.ranked   `mirror.js#contributions`
  * @param {{bg: string, en: string}|null} a.preset  the ready-made basket, by name
@@ -93,14 +95,14 @@ export function homeSent(share, lang) {
  * @returns {import("../view/sheet.js").Sheet | null}
  */
 export function homeSheet(a, lang) {
-  const { share, cost, net, paid, rent, rentExtra, ranked, preset, ends, payPeriod } = a;
+  const { share, cost, net, paid, rent, preset, ends, payPeriod } = a;
   if (!share) return null;
   const own = share.ownBasket;
   const byPay = cost && (paid || !own);
   const w = windowOf(share, lang);
   const average = [t(COPY.averageBasket, lang), rate(share.officialPct, lang)];
   const mine = [t(COPY.homeSheetRate, lang), rate(share.piPct, lang)];
-  const groups = ranked.filter((r) => r.share > 0);
+  const { shown: groups, rentEur } = rankedSplit(a.ranked, Infinity, a);
   const COST = { up: COPY.costUp, down: COPY.costDown, flat: COPY.costFlat };
 
   return sheetOf({
@@ -128,11 +130,11 @@ export function homeSheet(a, lang) {
           ...groups.map((r) => [
             nameOf(r.division, lang),
             t(COPY.homeSheetOf, lang, {
-              d: about(r.eurPerMonth, lang),
+              d: about(r.eur, lang),
               s: euro(r.spendEur, lang),
             }),
           ]),
-          rentExtra !== 0 && [t(COPY.rankRent, lang), about(rentExtra, lang)],
+          a.rentExtra !== 0 && [t(COPY.rankRent, lang), about(rentEur, lang)],
           own && mine,
           average
         )

@@ -1351,8 +1351,8 @@ export const COPY = {
   // and the headline earns the possessive only once a basket is described.
   rankHead: { bg: "Откъде идва разликата", en: "Where the difference comes from" },
   rankLead: {
-    bg: "С толкова се е променила месечната ти сметка за всяка група. Събрани, правят сумата горе, с евро-две разлика от закръглянето.",
-    en: "This is how much your monthly bill for each group has changed. Added up, they make the sum above, give or take a euro or two of rounding.",
+    bg: "С толкова се е променила месечната ти сметка за всяка група. Събрани, правят сумата горе.",
+    en: "This is how much your monthly bill for each group has changed. Added up, they make the sum above.",
   },
   rankUnit: { bg: "€ на месец", en: "€ a month" },
   // The row's working, on one line of a phone. {s} less {b} is the figure beside

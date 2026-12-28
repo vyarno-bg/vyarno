@@ -300,33 +300,52 @@ test("the verdict judges the basket, and never against the two figures it stands
 // THE RANKED LIST — the column has to add up to what the sentence claims
 // ---------------------------------------------------------------------------
 
-test("the ranked column reaches the sum over it, folded or not", () => {
+test("the ranked column reaches the sum over it for any pay and rent, folded or not", () => {
   // The heading says «€ на месец» under «≈ 63 € повече на месец», and somebody
-  // will add the column up. The average basket's rows are the harder case: their
-  // headline is Eurostat's and not their own sum.
+  // will add the column up, in the whole euros it prints. The average basket's
+  // rows are the harder case: their headline is Eurostat's and not their own sum.
   const cats = read("hicp_categories")?.categories;
   const head = read("hicp_headline");
   if (!cats || !head) return;
   const amounts = cats.map((c) => c.weight_pct);
   const mine = amounts.map((w, i) => (i % 2 ? w * 2 : w / 2));
-  const spendable = 900;
+  const households = [600, 1000, 1400, 1800, 2350, 5850].flatMap((pay) =>
+    [0, 300, 450, 600].map((rent) => [pay, rent])
+  );
   for (const anchor of ["y1", EURO_BASE_YEAR, ...anchorYears(cats)]) {
     for (const [basket, total] of [
       [amounts, averageRate({ headline: head, categories: cats, anchor }).pct],
       [mine, personalInflation(mine, cats, [], anchor)],
     ]) {
-      const ranked = contributions({
-        divisions: cats,
-        amounts: basket,
-        anchor,
-        spendable,
-        total,
-      });
-      const { shown, count, rest } = rankedSplit(ranked);
-      const column = shown.reduce((s, r) => s + r.eurPerMonth, 0) + rest.eurPerMonth;
-      assert.ok(near(column, extraPerMonth(spendable, total), 1e-9), `${anchor}: ${column}`);
-      assert.equal(shown.length, RANK_ROWS_SHOWN);
-      assert.equal(count, shown.length + rest.n);
+      for (const [pay, rent] of households) {
+        const spendable = pay - rent;
+        const ranked = contributions({
+          divisions: cats,
+          amounts: basket,
+          anchor,
+          spendable,
+          total,
+        });
+        const extra = extraPerMonth(pay, total);
+        const over = { extra, rentExtra: extraPerMonth(rent, total) };
+        for (const limit of [undefined, cats.length]) {
+          const { shown, count, rest, rentEur } = rankedSplit(ranked, limit, over);
+          const column = shown.reduce((s, r) => s + r.eur, 0) + rest.eur + rentEur;
+          const where = `${anchor}, ${pay} € and a rent of ${rent} €`;
+          assert.equal(column, Math.round(extra), `${where}: the rows add up to ${column}`);
+          assert.equal(shown.length, limit ?? RANK_ROWS_SHOWN);
+          assert.equal(count, shown.length + rest.n);
+          // Whole euros of the row's own figure, never a euro away from it.
+          for (const r of shown) assert.ok(Math.abs(r.eur - r.eurPerMonth) < 1, where);
+          for (const r of shown) assert.equal(r.now - r.was, r.eur, where);
+          const eurs = shown.map((r) => r.eur);
+          assert.deepEqual(
+            eurs,
+            eurs.toSorted((a, b) => b - a),
+            `${where}: out of order`
+          );
+        }
+      }
     }
   }
 });
@@ -336,12 +355,15 @@ test("rankedSplit never folds one group alone, and draws no group nobody buys", 
   assert.equal(rankedSplit(rows(4), 3).shown.length, 4, "«останалите 1 групи»");
   assert.equal(rankedSplit(rows(4), 3).rest.n, 0);
   assert.equal(rankedSplit(rows(5), 3).shown.length, 3);
-  assert.deepEqual(rankedSplit(rows(5), 3).rest, { n: 2, eurPerMonth: 3 });
+  assert.deepEqual(rankedSplit(rows(5), 3).rest, { n: 2, eur: 3 });
   assert.equal(rankedSplit(rows(2), 3).shown.length, 2);
   const unspent = [...rows(2), { share: 0, eurPerMonth: 0 }];
   assert.equal(rankedSplit(unspent, 5).count, 2);
   for (const input of [[], null, undefined]) {
-    assert.deepEqual(rankedSplit(input), { shown: [], count: 0, rest: { n: 0, eurPerMonth: 0 } });
+    assert.deepEqual(rankedSplit(input), {
+      ...{ shown: [], count: 0, rentEur: 0 },
+      rest: { n: 0, eur: 0 },
+    });
   }
 });
 
