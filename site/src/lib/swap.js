@@ -86,7 +86,12 @@ function remember(target) {
   const note = (el, act) => acts.push([finder(target, el), act]);
 
   for (const fold of target.querySelectorAll("details[open]")) {
-    note(fold, (live) => (live.open = true));
+    note(fold, (live) => {
+      live.open = true;
+      // The browser says so a task later, after the reader's place is measured,
+      // and a fold filled when it opens is not its full height until then.
+      live.dispatchEvent(new Event("toggle"));
+    });
   }
   for (const control of target.querySelectorAll("input, select, textarea")) {
     if (!moved(control)) continue;

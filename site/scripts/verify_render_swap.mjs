@@ -338,6 +338,44 @@ test("the swap asks nothing of what a closed fold holds", { skip }, async () => 
   );
 });
 
+test("a table opened before its page is live has its rows when it is", { skip }, async () => {
+  // They are filled once the browser is idle, which here it never is. Safari has
+  // no anchor of its own to hold a line that a table grows above, so neither
+  // does this browser: the line under the table is where the swap puts it.
+  const under = (page) =>
+    page.evaluate(() => {
+      const open = document.querySelector("main .numbers[open]");
+      const next = document.activeElement.getBoundingClientRect();
+      return [open.querySelectorAll("tbody tr").length, Math.round(next.top)];
+    });
+  await acrossTheSwap(
+    "/market/",
+    async (page) => {
+      await page.evaluate(() => {
+        window.requestIdleCallback = () => 0;
+        document.documentElement.style.overflowAnchor = "none";
+      });
+      const method = page.locator("main #prices details.method");
+      await method.locator("> summary").click();
+      await method.locator(".numbers > summary").first().click();
+      await method.evaluate((fold) => {
+        const next = fold.closest("section").nextElementSibling.querySelector("summary, a[href]");
+        next.scrollIntoView({ block: "center" });
+        next.focus({ preventScroll: true });
+      });
+      const seen = await under(page);
+      assert.ok(seen[0] > 40, `the table opened has ${seen[0]} rows`);
+      return seen;
+    },
+    async (page, [rows, top]) => {
+      await page.evaluate(() => new Promise((done) => setTimeout(done, 300)));
+      const now = await under(page);
+      assert.equal(now[0], rows);
+      assert.ok(Math.abs(now[1] - top) <= 24, `the line read moved from ${top}px to ${now[1]}px`);
+    }
+  );
+});
+
 test("a browser the live page cannot be drawn in keeps the served one", { skip }, async () => {
   await withApp(
     async (page, errors) => {

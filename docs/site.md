@@ -518,7 +518,9 @@ the rendered text against the payload the page fetched.
    empties `#app` and mounts `App.svelte` with them in one task, so nothing a
    reader can see moves when the figures arrive. Whatever they did meanwhile is
    done again on the live page: a note opened, a box filled, a city picked, the
-   focus, the line being read. **Every entry draws its page through `swapIn`**,
+   focus, the line being read. A fold opened again is sent its `toggle` there and
+   then, so the tables `/market/` fills late (idle, or opened) have their height
+   when that line is put back. **Every entry draws its page through `swapIn`**,
    whether it fetches anything or not. Every other page with payloads gets there
    by `showPage`: without a file it is about (`essential` in `payloads.js`) it
    leaves the served page as it is and asks again once the line is back.
