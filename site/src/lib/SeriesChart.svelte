@@ -8,19 +8,34 @@
   `title` over the plot among them where nothing beside it says what is drawn.
   What it is a chart of is said once round it, by `.of-prices` or `.of-pay`
   (`tokens.css`), and the marks take their colour from there.
+
+  `own` is the reader's figure in the same unit, as a level across the run, with
+  its words. It lives in their tab: no served page and no picture of ours has it.
 -->
 <script>
-  import { columnW, columnX, hitW, hitX, pathOf, plotY, yearTicks } from "./plot.js";
+  import {
+    columnW,
+    columnX,
+    hitW,
+    hitX,
+    pathOf,
+    plotY,
+    tickAt,
+    withLevel,
+    yearTicks,
+  } from "./plot.js";
   import Plot from "./Plot.svelte";
   import { lang } from "./stores.js";
   import { axisOf, forPeriod, unitText } from "./view/calendar.js";
   import { readingAt } from "./view/reading.js";
 
-  const { series, title: over = "", w, h, years, thin = false, aria } = $props();
+  const { series, title: over = "", w, h, years, thin = false, aria, own = null } = $props();
 
   const columns = $derived(series.form === "columns");
   const n = $derived(series.points.length);
-  const axis = $derived(axisOf(series, $lang));
+  const extent = $derived(withLevel(series, own?.value));
+  const level = $derived(extent.level);
+  const axis = $derived(axisOf({ ...series, min: extent.min, max: extent.max }, $lang));
   const line = $derived(pathOf({ ...series, ...axis }, w, h));
   const zero = $derived(plotY(0, axis, h));
 
@@ -51,7 +66,12 @@
         <span class="plot-tick" style="top:{tick.at.toFixed(2)}%">{tick.label}</span>
       {/each}
     </div>
-    <svg class="pane" viewBox="0 0 {w} {h}" role="img" aria-label={aria}>
+    <svg
+      class="pane"
+      viewBox="0 0 {w} {h}"
+      role="img"
+      aria-label={level === null ? aria : `${aria}. ${own.label}`}
+    >
       {#each axis.ticks as { value } (value)}
         {@const y = plotY(value, axis, h)}
         <line class={value === 0 ? "plot-axis" : "plot-grid"} x1="0" y1={y} x2={w} y2={y} />
@@ -81,7 +101,17 @@
           </rect>
         {/each}
       {/if}
+      {#if level !== null}
+        {@const y = plotY(level, axis, h)}
+        <line class="plot-own" x1="0" y1={y} x2={w} y2={y} />
+      {/if}
     </svg>
+    {#if level !== null}
+      {@const at = tickAt(level, axis)}
+      <span class="own-name" class:under={at < 12} style="top:{at.toFixed(2)}%" aria-hidden="true">
+        <b>{own.label}</b>
+      </span>
+    {/if}
     <div class="xyears" class:thin aria-hidden="true">
       {#each yearTicks(series, w, years) as tick (tick.year)}
         <span

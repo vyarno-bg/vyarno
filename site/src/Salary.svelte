@@ -822,6 +822,9 @@
         w={540}
         h={270}
         years={7}
+        own={slip && !example
+          ? { value: slip.gross, label: t(COPY.salOwnLine, $lang, { v: euro(slip.gross, $lang) }) }
+          : null}
         aria={t(COPY.newAria, $lang, {
           name: t(COPY.salHistoryTitle, $lang),
           from: periodMonths(history.points[0].period, $lang),

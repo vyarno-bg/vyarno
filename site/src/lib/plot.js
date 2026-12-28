@@ -473,3 +473,16 @@ export const naturalCuts = (values, groups = 5) => {
  */
 export const shadeOf = (value, cuts) =>
   Number.isFinite(value) ? cuts.filter((cut) => value >= cut).length : null;
+
+/**
+ * The scale a chart needs to hold the reader's own figure as a level across it,
+ * and that figure, or null for one it leaves out. Past four times the tallest
+ * reading the run lies flat on the floor and the chart stops being about it.
+ *
+ * @param {{min:number, max:number}} extent
+ * @param {number|null} [value]
+ */
+export function withLevel(extent, value) {
+  const level = value > 0 && value <= 4 * extent.max ? value : null;
+  return { max: Math.max(extent.max, level ?? 0), min: extent.min, level };
+}

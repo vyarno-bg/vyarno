@@ -157,9 +157,8 @@ test("a change over a year is told by its own sign and by the one before it", ()
 
 test("a rate is told beside the month before it", () => {
   const told = (then, now) => plain(loanAt({ "2025-12": then, "2026-01": now }).bg);
-  assert.equal(told(2.47, 2.43), "По-ниска е от предишния месец, когато беше 2,47%.");
-  assert.equal(told(2.43, 2.47), "По-висока е от предишния месец, когато беше 2,43%.");
-  assert.equal(told(2.431, 2.432), "Толкова беше и през предишния месец.");
+  assert.equal(told(2.47, 2.43), "Месец по-рано 2,47%.");
+  assert.equal(told(2.43, 2.43), "Месец по-рано 2,43%.");
 });
 
 test("nothing is told of a month that is missing, or across a break", () => {

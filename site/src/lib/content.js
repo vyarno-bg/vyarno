@@ -558,16 +558,8 @@ export const COPY = {
   },
   newMoveTurned: { bg: "През {before} промяната беше {v}.", en: "In {before} the change was {v}." },
   newSame: { bg: "Толкова беше и през {before}.", en: "It was the same in {before}." },
-  newRateUp: {
-    bg: "По-висока е от {before}, когато беше {v}.",
-    en: "Higher than {before}, when it was {v}.",
-  },
-  newRateDown: {
-    bg: "По-ниска е от {before}, когато беше {v}.",
-    en: "Lower than {before}, when it was {v}.",
-  },
+  newMonthAgo: { bg: "Месец по-рано {v}.", en: "{v} a month earlier." },
   newBeforeQuarter: { bg: "предишното тримесечие", en: "the quarter before" },
-  newBeforeMonth: { bg: "предишния месец", en: "the month before" },
   // No stop after either end: a Bulgarian period closes on «г.» and a count of
   // thousands on «хил.».
   newAria: {
@@ -4002,6 +3994,7 @@ export const COPY = {
     en: "Sums from before 2026 were converted into euro by BNB.",
   },
   crdStockSaid: { bg: "През {from} беше {a}%.", en: "In {from} it was {a}%." },
+  crdOwnLine: { bg: "твоята лихва {v}", en: "your rate {v}" },
 
   // ---- /credit/ · what is owed --------------------------------------------
   // The page had five prices and no quantity. These are the labels for the
@@ -4303,6 +4296,7 @@ export const COPY = {
   },
   salHistoryYearAgo: { bg: "Година по-рано {v}.", en: "{v} a year earlier." },
   salHistoryRaw: { bg: "Инфлацията не е извадена.", en: "Not adjusted for inflation." },
+  salOwnLine: { bg: "твоето бруто {v}", en: "your gross {v}" },
   salHistoryTitle: {
     bg: "Средна брутна заплата на месец, по тримесечия",
     en: "Average gross pay a month, by quarter",

@@ -17,6 +17,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
+import { levelDrawn, readOffAxis } from "./render-own-level.mjs";
 import { linesNamed } from "./render-figures.mjs";
 import { published } from "./published-payload.mjs";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
@@ -216,6 +217,31 @@ test("every axis label on the page is the gridline it sits on", { skip }, async 
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");
 });
+
+test(
+  "a typed rate stands across the rate people already pay, and ours does not",
+  { skip },
+  async () => {
+    await withApp(async (page, errors) => {
+      assert.equal(
+        (await levelDrawn(page, "#stock-history")).y,
+        null,
+        "our rate is drawn as theirs"
+      );
+      // A rate above everything on the run stretches the axis under it.
+      for (const typed of ["3,1", "11"]) {
+        await page.fill("#crRate", typed);
+        await page.locator("#stock-history .plot-own").waitFor({ state: "attached" });
+        const drawn = await levelDrawn(page, "#stock-history");
+        const read = readOffAxis(drawn, figure);
+        assert.ok(Math.abs(read - figure(typed)) < 0.1, `${typed}% is drawn at ${read}%`);
+        assert.equal(figure(drawn.name), figure(typed));
+        assert.ok(drawn.aria.includes(drawn.name), "the chart does not say the line in words");
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/credit/");
+  }
+);
 
 test("a chart of several lines names each beside its own stroke", { skip }, async () => {
   await withApp(async (page, errors) => {
