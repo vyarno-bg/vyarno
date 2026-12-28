@@ -186,6 +186,8 @@ const HOLES = [
   // A direction in words and a sign, or a change of nought, say two things. Not
   // so a name and its figure: «от Швеция с −1,6% до България с −7,2%».
   /(?<!\p{L}|\p{Lu}\p{L}* )(?:с(?:ъс)?|by)\s(?:[−-]\d|0(?:[.,]0+)?(?:%|\s€))/u,
+  // A unit from the formatter and again from the sentence: «40 от 100 от 100».
+  /(от 100|in 100|€|%|г\.)\s+\1/u,
 ];
 const isHole = (s) => s.startsWith(NO_ROWS) || HOLES.some((re) => re.test(s));
 const holesIn = (sentences) => sentences.filter(({ s }) => isHole(s));
@@ -196,8 +198,8 @@ for (const [world, sentences] of Object.entries(WORLDS)) {
     assert.equal(
       found.length,
       0,
-      "a figure is missing, or its sign contradicts the verb before it. Leave the sentence out " +
-        `when the figure is null, and choose the verb from the figure:${lines(found)}`
+      "a figure is missing, its unit is said twice, or its sign contradicts the verb before it. " +
+        `Leave the sentence out when the figure is null, and choose the verb from the figure:${lines(found)}`
     );
   });
 }
