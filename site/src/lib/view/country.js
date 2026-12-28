@@ -18,6 +18,7 @@
 
 import { COPY, t } from "../content.js";
 import { nsiPages } from "../data.js";
+import { periodLong } from "../format.js";
 import {
   SALARY_LADDER_CUTS,
   bgMarginalRatePct,
@@ -835,10 +836,11 @@ export function hundredOfPay(payroll) {
   };
 }
 
-/** The rate everybody asks for, as a card: `/kalendar/`'s, and what `/how/` sends. */
+/** The rate everybody asks for, as a card of `/kalendar/`. */
 export const inflation = ({ hicpHeadline = null }) => [
   series({
     id: "inflation",
+    here: true,
     name: COPY.navInflation,
     what: COPY.calFigYear,
     draws: COPY.newInflationDraws,
@@ -847,7 +849,7 @@ export const inflation = ({ hicpHeadline = null }) => [
     yearly: true,
     href: "/how/#inflation",
     mark: hicpHeadline?.is_flash ? COPY.srcFlash : null,
-    unit: UNITS.share,
+    unit: UNITS.change,
     points: pointsOf(hicpHeadline?.rate_by_period),
     from: {
       who: COPY.navWhoEurostat,
@@ -856,18 +858,46 @@ export const inflation = ({ hicpHeadline = null }) => [
   }),
 ];
 
-/** The share of people out of work, the same way. */
-export const jobless = ({ unemployment = null }) => [
+/**
+ * The same rate as `/how/` sends it: over the columns of the page's own chart.
+ * Whole years are our division of Eurostat's index, so the picture says so.
+ */
+export function inflationSent({ hicpHeadline = null }) {
+  const [card] = inflation({ hicpHeadline });
+  const years = inflationByYear(hicpHeadline);
+  if (!card || !years) return card;
+  const { open, drawn } = years;
+  const note = open ? COPY.howSentColumnsOpen : COPY.howSentColumns;
+  return {
+    ...card,
+    ...drawn,
+    form: "columns",
+    draws: COPY.howSentYears,
+    told: null,
+    note: both((lang) => t(note, lang, { to: open && periodLong(open.month, lang) })),
+    ours: true,
+  };
+}
+
+/**
+ * The share of people out of work, the same way.
+ *
+ * @param {{unemployment?: object|null}} payloads
+ * @param {string} [since]  the first year drawn, where it is not a card's
+ */
+export const jobless = ({ unemployment = null }, since) => [
   series({
     id: "jobless",
+    here: true,
     name: COPY.newJobless,
     what: COPY.howKUnempShare,
     draws: COPY.newJoblessDraws,
     says: "rate",
     href: "/how/#work",
     unit: UNITS.share,
-    points: pointsOf(unemployment?.series_by_period),
+    points: pointsOf(unemployment?.series_by_period, { since }),
     breaks: breaksIn(unemployment?.status_by_period),
+    breaksKey: COPY.mktKeyBreak,
     from: { who: COPY.navWhoEurostat, href: unemployment?.source_url },
   }),
 ];
@@ -879,6 +909,7 @@ export function groupsUp(categories, period) {
     .map((c) => ({ name: { bg: c.bg_name, en: c.en_name }, value: c.annual_rate_pct }))
     .sort((a, b) => b.value - a.value);
   return ranks({
+    here: true,
     name: COPY.howSentGroups,
     of: "prices",
     what: both((lang) => t(COPY.howSentGroupsWhat, lang, { name: rows[0]?.name[lang] })),

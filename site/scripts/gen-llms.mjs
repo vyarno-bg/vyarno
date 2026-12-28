@@ -10,7 +10,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, join } from "node:path";
 
-import { integer, number, periodLong } from "../src/lib/format.js";
+import { integer, number, percentSigned, periodLong } from "../src/lib/format.js";
 import { ORIGIN } from "./gen-sitemap.mjs";
 import { readPayloads } from "./read-payloads.mjs";
 import { CITY_CODE } from "../src/lib/city-path.js";
@@ -29,6 +29,7 @@ const day = (value) => {
   return /^\d{4}-\d{2}-\d{2}/.test(String(value ?? "")) ? String(value).slice(0, 10) : null;
 };
 const pct = (digits) => (v) => `${number(v, digits, "en")}%`;
+const change = (v) => percentSigned(v, 1, "en");
 
 /**
  * Every figure the block states, as `{label, text, period, url, asOf, page}`.
@@ -57,7 +58,7 @@ export function latestFigures(payloads) {
   add(
     "Inflation, all items, change on a year earlier (HICP)",
     hicpHeadline?.headline_rate_pct,
-    pct(1),
+    change,
     {
       period: hicpHeadline?.ref_period,
       url: hicpHeadline?.source_url,
@@ -183,7 +184,7 @@ export function latestFigures(payloads) {
     ["national_deals_yoy", "Homes sold in the quarter, change on a year earlier", "volume"],
   ]) {
     const block = nsiHousing?.[key];
-    add(label, block?.value_pct?.total, pct(1), {
+    add(label, block?.value_pct?.total, change, {
       period: block?.ref_period,
       url: block?.source_url,
       asOf: nsiHousing?.as_of,

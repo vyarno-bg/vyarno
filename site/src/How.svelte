@@ -57,8 +57,8 @@
     groupsUp,
     hundredAYearOn,
     hundredOfPay,
-    inflation,
     inflationByYear,
+    inflationSent,
     jobless,
     tenPeople,
     unemploymentHistory,
@@ -83,7 +83,6 @@
     number,
     integer,
     decimalText,
-    percentShare,
     percentSigned,
     periodLong,
     periodMonths,
@@ -749,7 +748,7 @@
               )}
           >
             {@render yAxis(
-              axis.values.map((v) => ({ at: tickAt(v, axis), label: percentShare(v, 0, $lang) }))
+              axis.values.map((v) => ({ at: tickAt(v, axis), label: percentSigned(v, 0, $lang) }))
             )}
             <svg
               class="pane"
@@ -815,7 +814,7 @@
           {:else}
             {@render link(COPY.howSrcOurEstat, years.apiUrl || ESTAT_HEADLINE_URL)}
           {/if}
-          <SendFigure card={inflation(calc.data)[0]} />
+          <SendFigure card={inflationSent(calc.data)} />
           <TakeAway file={fileYears.file} csv={fileYears.csv} cite={fileYears.cite} />
           <br />
           <WhenNext lang={$lang} />
@@ -910,7 +909,7 @@
           <div class="stats">
             {#if calc.data.hicpHeadline}
               {@render stat(
-                percentShare(calc.headline, 1, $lang),
+                percentSigned(calc.headline, 1, $lang),
                 COPY.howKHeadline,
                 COPY.srcEurostat,
                 atMonth(ESTAT_HEADLINE_URL, calc.headlineRefPeriod),
@@ -927,7 +926,7 @@
                  all-items rate. Named «Евростат» it is their number, in their
                  voice, contradicting their published one. -->
               {@render stat(
-                percentShare(calc.off, 1, $lang),
+                percentSigned(calc.off, 1, $lang),
                 COPY.howKBasket,
                 COPY.howSrcOurSum,
                 calc.basketSumUrl || calc.data.hicpCategories.source_url,

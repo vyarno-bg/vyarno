@@ -5,7 +5,7 @@
 -->
 <script>
   import { COPY, t } from "../lib/content.js";
-  import { percentShare } from "../lib/format.js";
+  import { percentSigned } from "../lib/format.js";
   import { homeSent, homeSheet } from "../lib/sheets/home.js";
   import { INPUT_FIELDS, lang } from "../lib/stores.js";
   import { sofiaDay } from "../lib/view/freshness.js";
@@ -58,7 +58,7 @@
     {#each [[COPY.shareMine, share.piPct, fill], [COPY.averageBasket, share.officialPct, "var(--muted)"]] as [name, pct, colour] (name)}
       <p>
         <span>{t(name, $lang)}</span>
-        <b>{percentShare(pct, 1, $lang)}</b>
+        <b>{percentSigned(pct, 1, $lang)}</b>
       </p>
       <div class="track">
         <div style="width:{100 * barShare(pct, ceiling)}%;background:{colour}"></div>

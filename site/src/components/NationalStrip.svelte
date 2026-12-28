@@ -171,7 +171,7 @@
     {#if headline !== null}
       <div class="stat">
         <div class="sv">
-          <span>{percentShare(headline, 1, $lang)}</span>
+          <span>{percentSigned(headline, 1, $lang)}</span>
         </div>
         <div class="sl">
           <span class="l-bg">{COPY.statInfK.bg}</span><span class="l-en">{COPY.statInfK.en}</span>

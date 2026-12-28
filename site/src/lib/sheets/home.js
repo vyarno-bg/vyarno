@@ -7,11 +7,11 @@
  * sends an example.
  */
 import { COPY, t } from "../content.js";
-import { euro, percentShare, percentSigned, periodLong, periodMonths } from "../format.js";
+import { euro, percentSigned, periodLong, periodMonths } from "../format.js";
 import { linesOf, sendable, sheetOf } from "../view/sheet.js";
 
 const PATH = "/";
-const rate = (x, lang) => percentShare(x, 1, lang);
+const rate = (x, lang) => percentSigned(x, 1, lang);
 const nameOf = (division, lang) => (lang === "bg" ? division.bg_name : division.en_name);
 /** Whole euros, and one that rounds to none says so, as the list on the page does. */
 const about = (x, lang) => (Math.round(x) === 0 ? "≈ " : "") + euro(x, lang);

@@ -21,7 +21,7 @@ import { taxbackSent } from "../src/lib/sheets/taxback.js";
 import { EURO_BASE_YEAR, euroWindow, officialBasketWeights } from "../src/lib/view/basket.js";
 import { board } from "../src/lib/view/calendar.js";
 import { cityCards, cityPage, cityRoster } from "../src/lib/view/city.js";
-import { groupsUp, inflation, jobless } from "../src/lib/view/country.js";
+import { groupsUp, inflationSent, jobless } from "../src/lib/view/country.js";
 import { creditLoanBasis } from "../src/lib/view/credit.js";
 import { EU_FIGURES, euHundred, euPlace, europeView } from "../src/lib/view/europe.js";
 import { euPrices, homeLoan, homes } from "../src/lib/view/housing.js";
@@ -113,7 +113,10 @@ const SENT = {
   },
   how(data, day, lang) {
     const { categories = [], ref_period } = data.hicpCategories ?? {};
-    return told([...inflation(data), groupsUp(categories, ref_period), ...jobless(data)], lang);
+    return told(
+      [inflationSent(data), groupsUp(categories, ref_period), ...jobless(data, "2000")],
+      lang
+    );
   },
   europe(data, day, lang) {
     // Both units of the minimum wage, the one figure that has a switch.

@@ -614,7 +614,7 @@ test("the basket's pinned strip states the headline's two rates and computes not
   const markup = strip.slice(strip.indexOf("</script>"), strip.indexOf("<style>"));
   assert.match(
     strip,
-    /const rate = \(x\) => percentShare\(x, 1, \$lang\);/,
+    /const rate = \(x\) => percentSigned\(x, 1, \$lang\);/,
     "not the headline's format"
   );
   assert.deepEqual(

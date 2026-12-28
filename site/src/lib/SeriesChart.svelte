@@ -19,6 +19,7 @@
     hitW,
     hitX,
     pathOf,
+    plotX,
     plotY,
     tickAt,
     withLevel,
@@ -50,6 +51,10 @@
   const zero = $derived(plotY(0, axis, h));
 
   const show = (value) => unitText(value, series.unit, $lang);
+  /** The points the publisher measured another way from, where `breaksKey` says so. */
+  const broken = $derived(
+    series.breaksKey ? series.points.filter((p) => series.breaks.includes(p.period)) : []
+  );
   const reading = (point) => `${forPeriod(point.period, $lang)}: ${show(point.value)}`;
 </script>
 
@@ -104,6 +109,10 @@
         {/each}
       {:else}
         <path class="under" d="{line} L{w} {zero} L0 {zero} Z" />
+        {#each broken as point (point.period)}
+          {@const x = plotX(series.points.indexOf(point), n, w)}
+          <line class="plot-break" x1={x} y1="0" x2={x} y2={h} />
+        {/each}
         <path class="plot-line" d={line} />
         <circle class="plot-last" cx={w} cy={plotY(series.points[n - 1].value, axis, h)} />
         {#each series.points as point, i (point.period)}
@@ -138,6 +147,7 @@
       {/each}
     </div>
   </Plot>
+  {#if broken.length}<p class="broke">{series.breaksKey[$lang]}</p>{/if}
 </div>
 
 <style>
@@ -153,6 +163,19 @@
   }
   .under {
     fill: var(--tone-soft);
+  }
+  .broke {
+    margin: 8px 0 0;
+    font-size: var(--fs-fine);
+    color: var(--muted);
+  }
+  .broke::before {
+    content: "";
+    display: inline-block;
+    height: 11px;
+    margin-right: 5px;
+    border-left: 1px dashed var(--muted);
+    vertical-align: -2px;
   }
   /* Seven years on a phone stand shoulder to shoulder; every other one reads,
      counted from the newest. */
