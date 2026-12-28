@@ -3305,12 +3305,12 @@
                 `деца. При родителите се броят и студентите, които учат в друг град, но живеят от ` +
                 `парите на семейството.` +
                 (half.belowPoverty != null && half.abovePoverty != null
-                  ? ` Сред бедните в пренаселено жилище живеят ${of100(half.belowPoverty)} от 100, ` +
+                  ? ` Сред бедните в пренаселено жилище живеят ${of100(half.belowPoverty)}, ` +
                     `сред останалите ${of100(half.abovePoverty)}.`
                   : "") +
                 (half.men != null && half.women != null
-                  ? ` При родителите си живеят ${of100(half.men)} от 100 мъже на 25–34 години и ` +
-                    `${of100(half.women)} от 100 жени.`
+                  ? ` При родителите си живеят ${of100(half.men)} мъже на 25–34 години и ` +
+                    `${of100(half.women)} жени.`
                   : "") +
                 (missing.length ? ` Без число от Евростат: ${geoNames(missing, "bg")}.` : "") +
                 flagNotes(living.rows, living.overcrowding.year, "bg"),
@@ -3319,10 +3319,10 @@
                 `Living with parents includes students in another town who live on the family's ` +
                 `money.` +
                 (half.belowPoverty != null && half.abovePoverty != null
-                  ? ` Among poor people ${of100(half.belowPoverty)} in 100 live in an overcrowded home, among the rest ${of100(half.abovePoverty)}.`
+                  ? ` Among poor people ${of100(half.belowPoverty)} live in an overcrowded home, among the rest ${of100(half.abovePoverty)}.`
                   : "") +
                 (half.men != null && half.women != null
-                  ? ` At ages 25 to 34, ${of100(half.men)} in 100 men and ${of100(half.women)} in 100 women live with their parents.`
+                  ? ` At ages 25 to 34, ${of100(half.men)} men and ${of100(half.women)} women live with their parents.`
                   : "") +
                 (missing.length ? ` No figure from Eurostat: ${geoNames(missing, "en")}.` : "") +
                 flagNotes(living.rows, living.overcrowding.year, "en"),
