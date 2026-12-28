@@ -26,7 +26,9 @@
   }
   /* A fold with a table in it opens under the whole section, never in the 20rem
      its columns are cut by. It stands there closed as well, so opening it moves
-     nothing above it. With a chart beside it, it stays with the chart. */
+     nothing above it. With a chart beside it, it stays with the chart, or `.across`
+     sends both under: beside a table shorter than the two they left a hole. */
+  .desk > .more.across,
   .desk > .more:has(> details .scroll):not(:has(> .chart)) {
     grid-area: 3 / 1 / auto / -1;
     margin-top: 12px;

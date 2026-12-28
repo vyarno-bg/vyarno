@@ -744,6 +744,87 @@ test(
 );
 
 test(
+  "what stands side by side on a desk ends together, and no half is empty",
+  { skip },
+  async () => {
+    // A closed fold beside an open chart left 450px of nothing, and a chart in the
+    // words' 20rem ran on past the tables it was beside.
+    await withApp(
+      async (page, errors) => {
+        const seen = await page.evaluate(() => {
+          const foot = (el) => el.getBoundingClientRect().bottom;
+          return {
+            pairs: [...document.querySelectorAll("main.market .pair")]
+              .map((pair) => [...pair.children].map((el) => el.getBoundingClientRect().height))
+              .filter((heights) => Math.max(...heights) > 200),
+            charts: [...document.querySelectorAll("main.market .desk > .more .chart")]
+              .filter((chart) => chart.checkVisibility())
+              .map((chart) => ({
+                id: chart.closest("[id]").id,
+                width: chart.getBoundingClientRect().width,
+                past: foot(chart) - foot(chart.closest(".desk").querySelector(":scope > .show")),
+              })),
+          };
+        });
+        assert.ok(seen.pairs.length >= 3, `only ${seen.pairs.length} pairs measured`);
+        for (const heights of seen.pairs) {
+          assert.equal(heights.length, 2);
+          const short = Math.min(...heights) / Math.max(...heights);
+          assert.ok(
+            short > 0.75,
+            `one side is ${heights.map(Math.round).join("px, the other ")}px`
+          );
+        }
+        for (const { id, width, past } of seen.charts) {
+          assert.ok(
+            past < 100 || width > 700,
+            `#${id}: a ${width}px chart ${past}px past its table`
+          );
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      { viewport: { width: 1440, height: 900 } }
+    );
+  }
+);
+
+test(
+  "a figure only some of the points have keeps no row of its own on a phone",
+  { skip },
+  async () => {
+    // The year still running has its months and no whole year, and the empty place
+    // of the second stood between «33 690» and the words under it.
+    await withApp(
+      async (page, errors) => {
+        const rows = await page.evaluate(() =>
+          [...document.querySelectorAll("main.market .figure .vals")]
+            .filter((el) => el.checkVisibility())
+            .map((el) =>
+              [...el.children].map((val) => ({
+                top: val.getBoundingClientRect().top,
+                text: val.querySelector("b").textContent.trim(),
+              }))
+            )
+        );
+        assert.ok(rows.length >= 5, `only ${rows.length} readings measured`);
+        for (const row of rows) {
+          for (const slot of row.filter(({ text }) => !text)) {
+            assert.ok(
+              row.some(({ top, text }) => text && Math.abs(top - slot.top) < 1),
+              `an empty row under ${row[0].text}`
+            );
+          }
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      "/market/",
+      { viewport: { width: 320, height: 800 } }
+    );
+  }
+);
+
+test(
   "the EU switches show each published span, and the sentence reads its row",
   { skip },
   async () => {

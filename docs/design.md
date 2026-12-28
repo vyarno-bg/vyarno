@@ -457,12 +457,16 @@ shares; a chart in a `.pair` or under a row of tiles keeps its figure over it.
 table of cities with an empty page beside it. Its button stays at the left edge,
 the table opens to `--col`, and since the row it is in is the section's last,
 nothing over it moves. A `.more` with a chart in it stays beside the figure: a
-chart fills whatever width it is given.
+chart fills whatever width it is given. Where the words and that chart run on
+past the figure, as beside `/market/`'s ranking of the EU, `.across` sends it
+under both, or the wider half of the row stands empty.
 
 A list worth its height on a desk and not on a phone is a `<details>` the phone
 folds and the desk forces open through `::details-content`, `/evropa/`'s six
-rankings being the case. The rule sits inside `@supports`, so a browser without
-the pseudo-element keeps the summary rather than a heading over nothing.
+rankings being the case, and so is a folded section that is half of a `.pair`:
+its heading is written again as `h2.spread`, for the desk alone. The rules sit
+inside `@supports`, so a browser without the pseudo-element keeps the summary
+rather than a heading over nothing.
 
 The calculator is the one page that is not sections of `.desk`: it is boxes on
 the left and their answer on the right (`card.css`'s `.m-grid`), with the answer
