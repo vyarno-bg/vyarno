@@ -788,6 +788,11 @@ summary.disclose::after {
   .src:has(a ~ a) {
     line-height: 1.6875rem;
   }
+  /* «ECB» is 22px of word, and the least a tap may be is 24. */
+  .src a {
+    margin-inline: -2px;
+    padding-inline: 2px;
+  }
 }
 .src a,
 a.src {

@@ -1044,16 +1044,19 @@ test(
     let seen = 0;
     for (const page of SERVED_PAGES) {
       const html = await servedText(...page);
-      for (const [, line, aloud] of html.matchAll(
-        /<p class="reads[^>]*>(.*?)<\/p>\s*<p class="aloud[^>]*>(.*?)<\/p>/gs
-      )) {
-        seen++;
+      const lines = [
+        ...html.matchAll(/<p class="reads[^>]*>(.*?)<\/p>\s*<p class="aloud[^>]*>(.*?)<\/p>/gs),
+      ];
+      for (const [, line, aloud] of lines) {
         const where = `${page.join("/")}: «${line}»`;
         assert.match(line, /<span class="when[^>]*>[^<]+<\/span>/, where);
         assert.match(line, /<b [^>]*>[^<]*\d[^<]*<\/b>/, where);
         assert.equal(aloud, "", where);
       }
-      assert.equal(html.match(/<p class="reads/g)?.length, html.match(/class="plotted/g)?.length);
+      // A number can stand in the same type with no chart (`Reading.svelte`), so
+      // what is counted is the charts and the lines that belong to one.
+      assert.equal(lines.length, html.match(/class="plotted/g)?.length ?? 0, page.join("/"));
+      seen += lines.length;
     }
     assert.ok(seen > 20, `${seen} served charts say a point`);
   }
