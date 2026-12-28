@@ -480,17 +480,22 @@ test("the explainer causes no horizontal overflow on a 360px viewport", { skip }
 test("the answer is worked out before anybody types, and says on whose pay", { skip }, async () => {
   // The box opens empty (P7), and a page that answers nothing until it is
   // filled is one a stranger leaves. So the answer runs on НСИ's average wage,
-  // named with its amount and its quarter beside the figure it produced, and
-  // both go the moment there is a pay of the reader's.
+  // named with its amount over the figure it produced and with its publisher
+  // under it, and both go the moment there is a pay of the reader's.
   await withApp(async (page, errors) => {
     assert.equal(await page.locator("#inSalary").inputValue(), "", "the pay box opens filled in");
     const gross = published("sector_salary").sectors.find((s) => s.en_name === "Total").value_eur;
     const example = page.locator(".src.example");
-    const before = await said(example);
-    assert.match(before, /средната заплата в България/i, `whose pay is it? ${before}`);
-    assert.match(before, /НСИ/, `the example names no publisher: ${before}`);
+    const whose = await said(page.locator(".eg"));
+    const from = await said(example);
+    assert.match(whose, /средната заплата/, `whose pay is it? ${whose}`);
     const net = bgNetSalary(gross, payrollParams(payrollToday())).net;
-    assert.ok(before.includes(`${integer(net, "bg")} €`), `the example hides its pay: ${before}`);
+    assert.ok(whose.includes(`${integer(net, "bg")} €`), `the example hides its pay: ${whose}`);
+    assert.match(from, /НСИ/, `the example names no publisher: ${from}`);
+    assert.ok(
+      from.includes(`${integer(gross, "bg")} €`),
+      `the figure НСИ print is not here: ${from}`
+    );
     const euros = await said(page.locator(".r-eur"));
     assert.match(euros, /\d/, "the page opens on no answer");
 

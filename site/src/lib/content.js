@@ -68,8 +68,8 @@ export const COPY = {
   // The one thing to do and the one thing it gives back, in one line of a phone:
   // a second one puts the answer under the tab bar.
   lede: {
-    bg: "Напиши заплата или пенсия и виж с колко евро.",
-    en: "Type your pay or pension and see it in euros.",
+    bg: "Напиши си заплатата или пенсията.",
+    en: "Type your pay or your pension.",
   },
   // P1 IN THE APP'S OWN VOICE, AND UNCONDITIONALLY: a reader's figures never
   // leave their device, which `mirror.js` makes so. This is the one place a
