@@ -14,6 +14,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { COPY } from "../src/lib/content.js";
 import { openRows, searchPrices, shutdown, skip, withApp } from "./render-harness.mjs";
 
 /** Put the page into print media and let the styles settle. */
@@ -370,6 +371,25 @@ test("nothing on paper only acts, and an unmade choice prints no prompt", { skip
       path,
       { viewport: { width: 794, height: 1123 } }
     );
+  }
+});
+
+test("the footer prints whose data it is, and none of its lists of pages", { skip }, async () => {
+  for (const [path, credit] of [
+    ["/", COPY.footerNote.bg],
+    ["/en/market/", COPY.footerNote.en],
+    ["/kvadrati/", COPY.footerNote.bg],
+    ["/legal/", COPY.footerNote.bg],
+  ]) {
+    await withApp(async (page) => {
+      const lists = page.locator("footer.site :is(nav, .glabel, .marks):visible");
+      assert.ok(await lists.count(), `${path}: no lists on the screen, so nothing was tested`);
+      await printing(page);
+      assert.equal(await lists.count(), 0, `${path}: links to other pages, on paper`);
+      const said = (await page.locator("footer.site .credits").innerText()).replace(/\s+/g, " ");
+      const [named] = credit.replace(/\s+/g, " ").split(" ·");
+      assert.ok(said.startsWith(named), `${path}: the sheet credits «${said}»`);
+    }, path);
   }
 });
 

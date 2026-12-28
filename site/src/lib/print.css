@@ -88,6 +88,12 @@
     display: none !important;
   }
 
+  /* The footer's first zone is thirty names of other pages. The second is whose
+     the figures are, which is a licence condition on paper as on a screen. */
+  footer.site .foot {
+    display: none !important;
+  }
+
   /**
    * Everything a reader can only operate is gone, and the list is short by
    * design.
