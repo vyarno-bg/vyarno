@@ -49,9 +49,12 @@
   import LimitsNote from "./lib/LimitsNote.svelte";
   import Plot from "./lib/Plot.svelte";
   import Send from "./lib/Send.svelte";
+  import SendFigure from "./lib/SendFigure.svelte";
+  import TakeAway from "./lib/TakeAway.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead, lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
+  import { homeLoan, oldHomeLoans } from "./lib/view/housing.js";
   import { bankOf } from "./lib/view/lending.js";
   import { loanExample, loanPanel, loanRate, rateIsUsable } from "./lib/view/loan.js";
   import { loanSent, loanSheet } from "./lib/sheets/credit.js";
@@ -80,6 +83,7 @@
     euro,
     bnbRelease,
     ecbPage,
+    ecbTable,
     httpUrl,
     integer,
     number,
@@ -91,6 +95,7 @@
     unreadable,
   } from "./lib/format.js";
   import { listed } from "./lib/words.js";
+  import { inUnit, periodTable, tableFile } from "./lib/reuse.js";
   import {
     columnW,
     columnX,
@@ -266,6 +271,50 @@
     `https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/201411_s_ms_press_a1_${lang}.pdf`;
   const tiles = $derived(glance.rows.filter((row) => TILE_KEYS.includes(row.key)));
   const productHistory = $derived(creditProductHistory(data.credit ?? null, mortgage));
+
+  // What each chart may hand on (`lib/reuse.js`): БНБ's cells as they print them,
+  // and the ЕЦБ's to their own newest month, which a line here may be past.
+  const PERIOD = { bg: "период", en: "period" };
+  const spanOf = ({ from, to }) => bothWays((l) => `${periodLong(from, l)} – ${periodLong(to, l)}`);
+  const fileStock = $derived(
+    stockHistory &&
+      tableFile(
+        {
+          publisher: "bnb",
+          file: "vyarno-home-loans-being-repaid",
+          anchor: "stock-history",
+          what: COPY.crdFileStock,
+          period: spanOf(stockHistory.series),
+          read: mortgage.as_of,
+          source: stockHistory.sourceUrl,
+          ...periodTable(PERIOD, [[inUnit(COPY.crdFileRate, "%"), stockHistory.series]]),
+        },
+        "/credit/"
+      )
+  );
+  const fileNew = $derived.by(() => {
+    if (!productHistory) return null;
+    const { from, allTo: to, series, sourceUrl } = productHistory;
+    const upTo = ({ points }) => ({ points: points.filter((p) => p.period <= to) });
+    return tableFile(
+      {
+        publisher: "ecb",
+        file: "vyarno-new-loan-rates",
+        anchor: "other",
+        what: COPY.crdFileNew,
+        period: spanOf({ from, to }),
+        read: data.credit.as_of,
+        source: ecbTable(sourceUrl),
+        datasets: "MIR",
+        ...periodTable(PERIOD, [
+          [inUnit(COPY.crdKeyCard, "%"), upTo(series.card)],
+          [inUnit(COPY.crdKeyConsumerLoan, "%"), upTo(series.consumer)],
+          [inUnit(COPY.crdKeyMortgage, "%"), upTo(series.mortgage)],
+        ]),
+      },
+      "/credit/"
+    );
+  });
   const owed = $derived(creditOutstanding(data.credit ?? null));
   const savings = $derived(creditSavings(data.credit ?? null));
   const arrears = $derived(creditArrears(data.credit ?? null));
@@ -493,11 +542,14 @@
           {t(COPY.crdSoon, $lang, { date: dateLong(limitsAhead.effectiveFrom, $lang), v: soon })}
         </a>
       {/if}
-      <a class="src" href={httpUrl(ecbPage(href))} rel="noopener">
-        {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
-          ? periodMonths(period, $lang)
-          : ""}
-      </a>
+      <p class="src">
+        <a href={httpUrl(ecbPage(href))} rel="noopener">
+          {publisher ? `${t(publisher, $lang)}${period ? " · " : ""}` : ""}{period
+            ? periodMonths(period, $lang)
+            : ""}
+        </a>
+        <SendFigure {card} />
+      </p>
     </div>
   {/if}
 {/snippet}
@@ -1063,7 +1115,10 @@
               t(GLANCE_LABEL[row.key], $lang),
               WHOSE[row.publisher],
               row.refPeriod,
-              row.sourceUrl
+              row.sourceUrl,
+              "",
+              "",
+              row.key === "aar" ? homeLoan(data)[0] : null
             )}
           {/each}
         </div>
@@ -1172,6 +1227,8 @@
               <a href={stockHistory.sourceUrl} rel="noopener">
                 {t(COPY.crdWhoseBnb, $lang)}
               </a>&nbsp;· {periodLong(line.from, $lang)} – {periodLong(line.to, $lang)}
+              <SendFigure card={oldHomeLoans(data)} />
+              <TakeAway file={fileStock.file} csv={fileStock.csv} cite={fileStock.cite} />
             </p>
           </div>
         {/if}
@@ -1213,7 +1270,7 @@
                     <th scope="row">{t(GLANCE_LABEL[row.key], $lang)}</th>
                     <td class="num">{number(row.value, 2, $lang)}%</td>
                     <td>
-                      <a class="src" href={row.sourceUrl} rel="noopener">
+                      <a class="src" href={httpUrl(ecbPage(row.sourceUrl))} rel="noopener">
                         {WHOSE[row.publisher]
                           ? `${t(WHOSE[row.publisher], $lang)} · `
                           : ""}{periodLong(row.refPeriod, $lang)}
@@ -1481,12 +1538,14 @@
                   {t(COPY.crdYearOn1000, $lang, { x: euro(product.yearOn1000Eur, $lang) })}
                 </span>
               {/if}
-              <a class="src" href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
-                {t(bankOf(product.rate.source), $lang)}&nbsp;· {periodLong(
-                  product.rate.refPeriod,
-                  $lang
-                )}
-              </a>
+              <p class="src">
+                <a href={httpUrl(ecbPage(product.rate.sourceUrl))} rel="noopener">
+                  {t(bankOf(product.rate.source), $lang)}&nbsp;· {periodLong(
+                    product.rate.refPeriod,
+                    $lang
+                  )}
+                </a>
+              </p>
             </div>
           {/each}
         </div>
@@ -1577,7 +1636,7 @@
               </Plot>
             </figure>
             <p class="src">
-              <a href={productHistory.sourceUrl} rel="noopener">
+              <a href={ecbTable(productHistory.sourceUrl)} rel="noopener">
                 {t(COPY.crdWhoseEcb, $lang)}
               </a>&nbsp;· {periodLong(productHistory.from, $lang)} – {periodLong(
                 productHistory.to,
@@ -1594,6 +1653,7 @@
               {/each}
               <span class="l-bg">до края на 2025 г. кредитите в левове, след това в евро</span>
               <span class="l-en">loans in leva until 2026, in euro since</span>
+              <TakeAway file={fileNew.file} csv={fileNew.csv} cite={fileNew.cite} />
             </p>
           </div>
         {/if}
@@ -2460,7 +2520,8 @@
     margin: 4px 0 14px;
   }
   .stat .src {
-    margin-top: calc(5px - var(--over-link));
+    --under-send: 0px;
+    margin: 5px 0 0;
   }
   .stat .soon {
     align-self: start;

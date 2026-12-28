@@ -15,7 +15,7 @@ import {
   citation,
   csvField,
   csvText,
-  eurostatFile,
+  tableFile,
   inUnit,
   mayOffer,
   periodTable,
@@ -195,7 +195,7 @@ test("a citation names the columns we worked out, and says whose they are", () =
     /via Vyarno, which worked out the column “Place”: https/
   );
   // One description gives the page its line and its file, so neither can keep quiet.
-  const file = eurostatFile(
+  const file = tableFile(
     {
       file: "x",
       anchor: "deals",
@@ -222,7 +222,7 @@ test("a file that carries a place in a ranking says the place is ours", () => {
     const page = readFileSync(new URL(name, src), "utf-8");
     const alias = /const (\w+) = COPY\.mktColRank;/.exec(page)?.[1];
     const rank = new RegExp(`COPY\\.mktColRank\\b${alias ? `|\\b${alias}\\b` : ""}`);
-    for (const spec of page.split(/\b(?:take|eurostatFile)\(/).slice(1)) {
+    for (const spec of page.split(/\b(?:take|tableFile)\(/).slice(1)) {
       const columns = /\bcolumns: \[([^\]]*)\]/.exec(spec)?.[1] ?? "";
       if (!rank.test(columns)) continue;
       found += 1;

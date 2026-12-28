@@ -76,6 +76,7 @@
     bgIn,
     dateShort,
     ecbPage,
+    ecbTable,
     euro,
     httpUrl,
     integer,
@@ -106,7 +107,7 @@
   import { nextSort, sortedBy } from "./lib/sort.js";
   import { rankedWithAverages } from "./lib/view/europe.js";
   import { euPrices, homeLoan, homes } from "./lib/view/housing.js";
-  import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
+  import { tableFile, inUnit, periodTable } from "./lib/reuse.js";
   import SendFigure from "./lib/SendFigure.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
 
@@ -694,10 +695,10 @@
   /**
    * A figure as a file and a citation. Every figure offered is Eurostat's,
    * the one publisher on this page whose terms let a file carry a column of
-   * ours (`lib/reuse.js#eurostatFile`).
+   * ours (`lib/reuse.js#tableFile`).
    */
   const take = (spec) => {
-    const file = eurostatFile(spec, "/market/");
+    const file = tableFile(spec, "/market/");
     return file && { ...file, period: spec.period };
   };
 
@@ -2507,7 +2508,7 @@
           {@const ratesFrom = first.rate.banks.map((bank) => ({
             who: bankOf(bank.source),
             when: bank.from === bank.to ? when(bank.to) : spanned(bank),
-            href: bank.sourceUrl,
+            href: ecbTable(bank.sourceUrl),
           }))}
           {@const pct2 = (v) => percentShare(v, 2, $lang)}
           {#if rates.points.length > 12}

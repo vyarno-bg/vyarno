@@ -689,15 +689,25 @@ export function creditProductHistory(credit, mortgage) {
     return plotLevels(Object.fromEntries(own.map((month) => [month, line[month]])));
   });
   const longest = drawn.reduce((a, b) => (b.points.length > a.points.length ? b : a));
-  const table = blocks.map(([, block], i) => block.before?.ref_period ?? drawn[i].to);
+  // The ЕЦБ's own block of each, before БНБ's newer month went on the end of it.
+  const own = blocks.map(([, block]) => block.before ?? block);
+  const table = own
+    .map((block, i) => (block === blocks[i][1] ? drawn[i].to : block.ref_period))
+    .sort();
+  // The three queries differ in one place, and the ЕЦБ answer them as one.
+  const [cardUrl, ...loans] = own.map((block) => String(block.source_url ?? ""));
+  const item = (url) => /\/M\.BG\.B\.(\w+)\./.exec(url)?.[1];
+  const all = [cardUrl, ...loans].map(item);
   return {
     series: Object.fromEntries(blocks.map(([key], i) => [key, drawn[i]])),
     longest,
     scaleMax: Math.max(...drawn.map((series) => series.max)),
-    sourceUrl: credit.card.source_url ?? null,
+    sourceUrl: all.every(Boolean) ? cardUrl.replace(all[0], all.join("+")) : cardUrl || null,
     from: longest.from,
+    // The newest month the ЕЦБ's table has all three of, where a file of it ends.
+    allTo: table[0],
     // The ЕЦБ's own newest, and whose month carries a loan's line past it.
-    to: table.sort().at(-1),
+    to: table.at(-1),
     ahead: blocks
       .filter(([, block]) => block.before)
       .map(([key, block]) => ({ key, ...rateBanks(block).at(-1) })),

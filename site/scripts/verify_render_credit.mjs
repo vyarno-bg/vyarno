@@ -16,13 +16,15 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { shutdown, skip, withApp } from "./render-harness.mjs";
 import { levelDrawn, readOffAxis } from "./render-own-level.mjs";
-import { linesNamed } from "./render-figures.mjs";
+import { fields, linesNamed } from "./render-figures.mjs";
 import { published } from "./published-payload.mjs";
 import { lendingLimitsOn } from "../src/lib/view/home.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 import { AMOUNT_MAX } from "../src/lib/format.js";
+import { REUSE } from "../src/lib/reuse.js";
 
 /**
  * A rendered figure back to a number, in either language. `format.js#number`
@@ -46,7 +48,7 @@ test(
         els.map((el) => ({
           value: (el.querySelector("strong")?.textContent ?? "").trim(),
           label: (el.querySelector(".sl")?.textContent ?? "").trim(),
-          href: el.querySelector(".src")?.getAttribute("href") ?? "",
+          href: el.querySelector(".src a")?.getAttribute("href") ?? "",
         }))
       );
       assert.ok(blocks.length >= 13, `/credit/ rendered ${blocks.length} figures`);
@@ -79,6 +81,49 @@ test(
   }
 );
 
+test("each chart's file is its publisher's own table, whole and dated", { skip }, async () => {
+  // БНБ let nobody alter their figures, so what leaves is what they printed; and
+  // a month БНБ have before the ЕЦБ may not leave in the ЕЦБ's name.
+  const stock = Object.keys(published("mortgage").outstanding_stock.series_by_period);
+  for (const lang of ["bg", "en"]) {
+    const route = lang === "en" ? "/en/credit/" : "/credit/";
+    await withApp(
+      async (page, errors) => {
+        const takes = page.locator("main.credit .takeaway");
+        const files = [];
+        for (const take of await takes.all()) {
+          const saved = page.waitForEvent("download");
+          await take.locator("button").first().click();
+          const text = readFileSync(await (await saved).path(), "utf8").slice(1);
+          await take.locator("button").nth(1).click();
+          files.push({ text, cited: (await take.locator(".cited").innerText()).trim() });
+        }
+        assert.equal(files.length, 2);
+        for (const [i, [key, anchor, columns]] of [
+          ["bnb", "stock-history", 2],
+          ["ecb", "other", 4],
+        ].entries()) {
+          const { text, cited } = files[i];
+          const lines = text.split("\r\n").slice(0, -1);
+          const head = lines.slice(0, lines.indexOf("")).join("\n");
+          assert.ok(head.includes(REUSE[key].name[lang]), head);
+          assert.ok(head.includes(REUSE[key].terms), head);
+          assert.ok(cited.endsWith(`https://vyarno.bg${route}#${anchor}`), cited);
+          const rows = lines.slice(lines.indexOf("") + 2).map((line) => fields(line, lang));
+          assert.ok(rows.length > 24, `${rows.length} months of ${key}`);
+          for (const row of rows) {
+            assert.equal(row.filter(Boolean).length, columns, `${key}: ${row.join(" | ")}`);
+          }
+          if (key === "bnb") assert.equal(rows.length, stock.length);
+        }
+        assert.deepEqual(errors, [], errors.join(" | "));
+      },
+      route,
+      {}
+    );
+  }
+});
+
 test("the fixation table adds up to the whole of new lending", { skip }, async () => {
   // A share table that does not sum to 100 is one where a bucket is missing or
   // one is being drawn twice, and either way the headline share above it is
@@ -97,7 +142,7 @@ test("the fixation table adds up to the whole of new lending", { skip }, async (
       `the headline share ${headline} is not the first row's ${shares[0]}%`
     );
     // A reader takes the share for a count of contracts, and it is of the money.
-    const caption = await page.locator("main.credit #fixation p.src").textContent();
+    const caption = await page.locator("main.credit #fixation p.src:not(.stat *)").textContent();
     assert.match(caption, /дял от сумите, а не от броя/);
     assert.deepEqual(errors, [], errors.join(" | "));
   }, "/credit/");

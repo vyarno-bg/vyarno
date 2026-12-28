@@ -1043,9 +1043,12 @@ test("the country page cites every Eurostat dataset it renders, and no others", 
   // ladder rendered without it reads as ours rather than as a survey's.
   assert.match(HOW, /cited\(COPY\.howShares, basketSharesQuery\(/, "the shares lost their link");
   assert.match(HOW, /COPY\.srcEurostat,\s*payLadderRows\.shapeUrl/, "the survey lost its link");
-  // Both links are built off a payload, so their cubes are not in the source.
+  assert.match(HOW, /COPY\.srcEurostat, unemployment\.sourceUrl\)/, "unemployment lost its link");
+  // These links are built off a payload, so their cubes are not in the source.
   const built =
-    basketSharesQuery(published("hicp_categories")) + published("salary_dist").shape.api_url;
+    basketSharesQuery(published("hicp_categories")) +
+    published("salary_dist").shape.api_url +
+    published("unemployment").source_url;
   const cited = new Set([...(HOW + built).matchAll(ID_IN_URL)].map((m) => m[1]));
   assert.ok(cited.size, "the country page links no Eurostat dataset at all");
 

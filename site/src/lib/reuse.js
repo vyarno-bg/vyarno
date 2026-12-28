@@ -222,14 +222,15 @@ export function citation(c, lang) {
 }
 
 /**
- * A table of Eurostat's as `TakeAway.svelte` offers it: the file and the line
+ * One publisher's table as `TakeAway.svelte` offers it: the file and the line
  * to cite it by, built from one description so the two cannot name different
- * datasets or periods. Eurostat is the one publisher whose terms let a file
- * carry a column of ours; `ours` names those columns, and the file's head then
- * says so and carries their clause. The cells are read on the press, so a page
- * nobody downloads from builds none.
+ * datasets or periods. `ours` names the columns we worked out, which not every
+ * publisher lets a file carry (`REUSE`); the file's head then says so and
+ * carries their clause. The cells are read on the press, so a page nobody
+ * downloads from builds none.
  *
- * @param {{file: string, anchor: string, what: {bg: string, en: string},
+ * @param {{publisher?: keyof typeof REUSE, file: string, anchor: string,
+ *          what: {bg: string, en: string},
  *          period: {bg: string, en: string}, read?: string|null,
  *          source?: string|null, datasets?: string,
  *          columns: Array<{bg: string, en: string}>,
@@ -237,7 +238,8 @@ export function citation(c, lang) {
  *          ours?: Array<{bg: string, en: string}>}} spec
  * @param {string} path  the page the table is on, as `/market/`
  */
-export function eurostatFile(spec, path) {
+export function tableFile(spec, path) {
+  const publisher = spec.publisher ?? "eurostat";
   const ours = spec.ours ?? [];
   const dataset = spec.datasets || null;
   const cite = (lang) =>
@@ -245,7 +247,7 @@ export function eurostatFile(spec, path) {
       {
         what: spec.what[lang],
         period: spec.period[lang],
-        publisher: REUSE.eurostat.name[lang],
+        publisher: REUSE[publisher].name[lang],
         dataset,
         read: spec.read,
         ours: ours.map((c) => typed(c[lang])),
@@ -261,7 +263,7 @@ export function eurostatFile(spec, path) {
   const csv = (lang) =>
     csvText(
       {
-        publisher: "eurostat",
+        publisher,
         dataset,
         read: spec.read ?? null,
         source: spec.source ?? null,

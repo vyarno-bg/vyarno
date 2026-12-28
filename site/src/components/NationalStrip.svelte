@@ -13,6 +13,7 @@
   import {
     bgIn,
     euro,
+    httpUrl,
     integer,
     percentShare,
     percentSigned,
@@ -142,21 +143,15 @@
   // so it has no intrinsic size to lay out against until the card exists.
   let histW = $state(300);
 
-  // Both are singleton figures rather than one per category, so their verify
-  // links are fixed extracts rather than anything derived. They point at the
-  // exact dissemination query behind the number, not the Data Browser table:
-  // that would land on the silently-defaulted CP01/Food view (the headline is
-  // all-items, CP00 → TOTAL upstream) or on the dataset's default geo instead
-  // of BG. The bare dataset links in the Sources footer stay as they are —
-  // those cite whole datasets, not a single figure.
+  // The exact query behind the number, because Eurostat's own table for the
+  // dataset opens on an index of food. Unemployment's opens on our figure, so
+  // that one is linked as the page it is.
   const estatHeadlineUrl = $derived(
     atMonth(
       "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=BG&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=12",
       data.hicpHeadline?.ref_period
     )
   );
-  const estatUnempUrl =
-    "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=BG&s_adj=SA&sex=T&age=TOTAL&unit=PC_ACT&sinceTimePeriod=2000-01";
 </script>
 
 <section class="strip">
@@ -263,7 +258,7 @@
           <span class="l-en">{COPY.howKUnempShare.en}</span>
         </div>
         <div class="src">
-          <a href={estatUnempUrl} target="_blank" rel="noopener">
+          <a href={httpUrl(data.unemployment.source_url)} target="_blank" rel="noopener">
             {COPY.srcEurostat[$lang] ?? COPY.srcEurostat.en}
           </a>
           · {periodLong(data.unemployment.ref_period, $lang)}

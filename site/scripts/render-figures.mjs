@@ -3,7 +3,7 @@
  *
  * `/market/`, `/how/` and `/evropa/` read a chart by pointer, finger and arrow
  * key (`lib/readout.js`) and offer Eurostat's tables as files
- * (`lib/reuse.js#eurostatFile`). One body each, called by every suite with the
+ * (`lib/reuse.js#tableFile`). One body each, called by every suite with the
  * page's own `main`, so a rule tightened for one page is tightened for all.
  */
 import assert from "node:assert/strict";
@@ -197,13 +197,14 @@ export async function filesOffered(page, { main, route, lang }) {
         const next = line.nextElementSibling;
         // A page with one disclosure to a section keeps a chart's table in it,
         // and the first one there is the chart's.
+        const place = line.closest("section, details.fold");
         const table = prev?.matches(".scroll")
           ? prev.querySelector("table")
           : next?.matches("details.numbers")
             ? next.querySelector("table")
-            : (line
-                .closest("section, details.fold")
-                ?.querySelector("details.method details.numbers table") ?? null);
+            : (place?.querySelector("details.method details.numbers table") ??
+              place?.querySelector("details.method .scroll table") ??
+              null);
         // A row past the publisher's newest is НСИ's or ours, and in no file.
         const rows = table?.querySelectorAll("tbody tr:not(.ahead)").length ?? null;
         return { hosts, anchor, rows, only: el.querySelector(".only")?.textContent ?? "" };

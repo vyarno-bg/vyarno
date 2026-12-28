@@ -7,7 +7,7 @@
  * `scripts/verify_view_housing.mjs`.
  */
 import { COPY, t } from "../content.js";
-import { ecbPage, ordinalDay, periodMonths } from "../format.js";
+import { ecbPage, number, ordinalDay, periodLong, periodMonths } from "../format.js";
 import { unitText } from "./calendar.js";
 import { UNITS, both, pointsOf, ranks, series } from "./card.js";
 import { euMembers } from "./europe.js";
@@ -97,6 +97,32 @@ export const homeLoan = ({ mortgage = null }) => [
     mortgage?.new_business
   ),
 ];
+
+/**
+ * What the home loans already being repaid cost, over the whole of БНБ's record,
+ * as `/credit/#stock-history` draws it. One figure of theirs, so it may be sent.
+ */
+export function oldHomeLoans({ mortgage = null }) {
+  const block = mortgage?.outstanding_stock;
+  const points = pointsOf(block?.series_by_period, { since: "2000" });
+  const card = series({
+    here: true,
+    name: COPY.crdSentStock,
+    draws: COPY.crdSentStockDraws,
+    what: COPY.crdSentStockWhat,
+    href: "/credit/#stock-history",
+    unit: UNITS.rate,
+    points,
+    from: { who: COPY.crdWhoseBnb, href: block?.source_url },
+  });
+  const [first] = points;
+  const told = (lang) =>
+    t(COPY.crdStockSaid, lang, {
+      from: periodLong(first.period, lang),
+      a: number(first.value, 2, lang),
+    });
+  return card && { ...card, told: both(told) };
+}
 
 /**
  * Where Bulgaria's home prices stand among the members', as the two switches of

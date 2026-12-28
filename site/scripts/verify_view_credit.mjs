@@ -344,6 +344,7 @@ test("each of the three prices runs to its own newest month, on the longest one'
   assert.deepEqual(ends(files), { card: "2026-10", consumer: "2026-10", mortgage: "2026-11" });
   assert.equal(files.longest, files.series.mortgage, "the axis is the line that got furthest");
   assert.equal(files.to, "2026-11");
+  assert.equal(files.allTo, "2026-10", "a file would have a month with a rate missing from it");
   assert.deepEqual(files.ahead, [], "the ЕЦБ's own month is credited to another bank");
 
   const early = { source: "bnb", source_url: "https://bnb.example/", before: upTo("2026-10") };
@@ -353,6 +354,7 @@ test("each of the three prices runs to its own newest month, on the longest one'
   );
   assert.deepEqual(ends(first), { card: "2026-10", consumer: "2026-11", mortgage: "2026-10" });
   assert.equal(first.to, "2026-10", "the ЕЦБ are given a month only БНБ have");
+  assert.equal(first.allTo, "2026-10");
   assert.deepEqual(
     first.ahead.map((line) => [line.key, line.source, line.from, line.to]),
     [["consumer", "bnb", "2026-11", "2026-11"]]
@@ -366,6 +368,12 @@ test("each of the three prices runs to its own newest month, on the longest one'
     { new_business: upTo("2026-12") }
   );
   assert.deepEqual(ends(cut), { card: "2026-10", consumer: "2026-10", mortgage: "2026-12" });
+});
+
+test("the source of the three rates is one query of the ЕЦБ's for all three", () => {
+  // A chart of three lines whose source opened the card's alone was a third checkable.
+  const { sourceUrl } = creditProductHistory(CREDIT, PUBLISHED);
+  assert.match(sourceUrl, /\/MIR\/M\.BG\.B\.A2Z3\+A2B\+A2C\.A\.R\.A\.2250\.BGN\+EUR\.N\?/);
 });
 
 test("no chart is drawn where one of the three prices is missing", () => {

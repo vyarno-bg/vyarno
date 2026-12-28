@@ -752,6 +752,7 @@ const SENDS = {
     "#unemployment": ".reads b",
   },
   "/market/sofiya/": { main: ".reads b", "#nsi": ".reads b" },
+  "/credit/": { "#glance .stats": ".sv", "#stock-history": ".reads b" },
 };
 
 for (const [path, places] of Object.entries(SENDS))

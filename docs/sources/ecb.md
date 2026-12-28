@@ -205,7 +205,9 @@ field carries it.
 
 That page holds one series, so `BGN+EUR` becomes `EUR` and `N+R` becomes `N`.
 **Never put it beside a figure from before 2026-01**: the euro series there is
-only the loans made in euro. A table by years keeps the query.
+only the loans made in euro. A chart or a table over years keeps the query and
+asks for it as a table instead (`format.js#ecbTable`, `format=csvdata`), and the
+chart of three rates asks for all three at once, `A2Z3+A2B+A2C`.
 
 ## CBD2 — the household NPL ratio, and why the headline one is not it
 
