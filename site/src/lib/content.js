@@ -2520,9 +2520,34 @@ export const COPY = {
   },
   // The country page's own pictures: ten people in a row for the pay, 100 €
   // for the tax. Each line over a picture says what one mark in it stands for.
-  howAxisYears: {
-    bg: "С колко са се променили цените всяка година, от декември до декември.",
-    en: "How much prices changed each year, from December to December.",
+  howWhatYear: { bg: "промяна на цените за 12 месеца", en: "change in prices over 12 months" },
+  howToldHundred: {
+    bg: "Каквото преди година струваше 100 €, сега струва {v}.",
+    en: "What cost €100 a year ago now costs {v}.",
+  },
+  // What a column stands for, and the one the year still running is drawn as.
+  howKeyYear: { bg: "от декември до декември", en: "December to December" },
+  howKeyOpen: { bg: "12 месеца до {to}", en: "12 months to {to}" },
+  howOursColumns: { bg: "целите години са наша сметка", en: "whole years are our calculation" },
+  howWhatGroup: { bg: "за 12 месеца", en: "in 12 months" },
+  howToldGroup: {
+    bg: "Най-много харчим за „{name}“: {w} от всеки 100 €. Там е {p}.",
+    en: "We spend most on “{name}”: {w} of every €100. There it is {p}.",
+  },
+  howWhatPay: { bg: "средна заплата на ръка на месец", en: "average take-home pay a month" },
+  howWhatGross: { bg: "средна брутна заплата на месец", en: "average gross pay a month" },
+  howToldGross: { bg: "Бруто е {v}.", en: "Gross it is {v}." },
+  howToldGrossAgo: {
+    bg: "Бруто е {v}, година по-рано беше {before}{open}.",
+    en: "Gross it is {v}, a year earlier it was {before}{open}.",
+  },
+  howWhatKept: {
+    bg: "ти остават на ръка от всеки 100 € бруто",
+    en: "is what you take home of every €100 gross",
+  },
+  howToldKept: {
+    bg: "Така е до {v} бруто на месец. Над тях се взима само данък.",
+    en: "That holds up to {v} gross a month. Above it only income tax is taken.",
   },
   // While the newest month belongs to a year with no December yet.
   howYearOpen: {
@@ -2530,28 +2555,22 @@ export const COPY = {
     en: "The last column runs from {from} to {to}: {pct}.",
   },
   howAxisTen: {
-    bg: "Десет души, наредени по заплата. Под всеки пише колко взима на ръка на месец.",
-    en: "Ten people, lined up by pay. Under each is what they take home a month.",
+    bg: "Десет души, наредени по заплата на ръка",
+    en: "Ten people, lined up by take-home pay",
   },
   // Whom Eurostat's survey asks (docs/sources/eurostat.md): the ten are not
   // everybody on a salary, and a reader takes them to be.
   howTenCovers: {
-    bg: "Без държавната администрация, селското стопанство, фирмите с по-малко от 10 души и работата на непълен ден.",
+    bg: "Без държавната администрация, земеделието, фирмите с по-малко от 10 души и непълния работен ден.",
     en: "Without public administration, farming, firms with fewer than 10 people and part-time work.",
-  },
-  howAxisWork: {
-    bg: "Безработицата месец по месец от {y} г. насам.",
-    en: "Unemployment month by month since {y}.",
   },
   howTenUpTo: { bg: "до", en: "up to" },
   howTenOver: { bg: "над", en: "over" },
-  howTenAverage: { bg: "средната: {v} на ръка", en: "the average: {v} take-home" },
+  // Written on the average's own line, over the people who stand under it.
+  howTenAverage: { bg: "средната", en: "the average" },
+  howTenUnder: { bg: "под средната са поне {n}", en: "at least {n} are below average" },
   howTenLower: { bg: "петима взимат под {v}", en: "five take home under {v}" },
   howTenUpper: { bg: "петима взимат над {v}", en: "five take home over {v}" },
-  howAxisHundred: {
-    bg: "От 100 € заплата по договор",
-    en: "Out of €100 of pay in your contract",
-  },
   howPartNet: { bg: "остават за теб", en: "you keep" },
   howPartContrib: {
     bg: "осигуровки: пенсия, здраве, болнични, безработица",
@@ -2566,28 +2585,21 @@ export const COPY = {
   // The basket's two columns as a file names them, at Eurostat's own precision.
   howColShare: { bg: "дял в кошницата, %", en: "share of the basket, %" },
   howColRate: { bg: "промяна за 12 месеца, %", en: "change over 12 months, %" },
-  // `oursNote` for the price of a home, with the one thing the price is not.
+  // `oursNote` for the price of a home.
   howHomeNote: {
-    bg: "Толкова искат в обявите, а не толкова плащат купувачите. Сметката е наша: половината квартали са по-евтини, другата половина по-скъпи.",
-    en: "This is what sellers ask, not what buyers pay. Our calculation: half of the districts are cheaper, half more expensive.",
+    bg: "Наша сметка: половината квартали са по-евтини, другата половина по-скъпи.",
+    en: "Our calculation: half of the districts are cheaper, half more expensive.",
   },
-  // The labels of the one disclosure each section closes on: the question it
-  // answers, and the table it holds.
+  // The labels of the one disclosure each section closes on.
   howMoreBasket: {
     bg: "Как са разделени разходите по групи",
     en: "How the spending is split between the groups",
   },
-  howMoreNumbers: {
-    bg: "Как е сметнато (с таблица)",
-    en: "How it is worked out, and the numbers as a table",
-  },
-  howMoreWork: {
-    bg: "Кой се брои за безработен (с таблица по месеци)",
-    en: "Who counts as unemployed, and the figures by month",
-  },
+  howMoreNumbers: { bg: "Как е сметнато", en: "How it is worked out" },
+  howMoreWork: { bg: "Кой се брои за безработен", en: "Who counts as unemployed" },
   howWhyYours: {
-    bg: "Защо твоята инфлация е различна (с таблица по години)",
-    en: "Why your own inflation is different, and the figures by year",
+    bg: "Защо твоята инфлация е различна",
+    en: "Why your own inflation is different",
   },
   // The two sections that are stops rather than subjects: each says what the
   // page it sends to answers, as `howToSalaryK` does.
@@ -5595,8 +5607,8 @@ export const COPY = {
     en: "Every item in this group and how its price has changed",
   },
   prcFromHow: {
-    bg: "Виж с колко се е променила цената на всяка стока и услуга",
-    en: "Every good and service and how its price has changed",
+    bg: "Промяната за всяка стока и услуга",
+    en: "The change for every good and service",
   },
   // Under the calculator's ranked groups, for the one that weighs most; {c}
   // is the group's name.

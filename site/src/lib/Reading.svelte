@@ -8,11 +8,11 @@
   what that one was a year before, and nothing under it moves.
 
   `said` and `room` are `Plot.svelte`'s: the reading, and each part's longest
-  text at any point. Alone it takes a `said` of one value. `what` and `told` are
-  `{bg, en}` pairs.
+  text at any point. Alone it takes a `said` of one value, or of several with a
+  name each, which need no `what`. `what` and `told` are `{bg, en}` pairs.
 -->
 <script>
-  const { said, room = said, what, told = null, moved = false } = $props();
+  const { said, room = said, what = null, told = null, moved = false } = $props();
 </script>
 
 {#snippet both(pair)}<span class="l-bg">{pair.bg}</span><span class="l-en">
@@ -38,10 +38,12 @@
       </span>
     {/each}
   </span>
-  <span class="dated">
-    <span class="what">{@render both(what)}</span>
-    {#if room.when}<span class="when hold" data-room={room.when}>{said.when}</span>{/if}
-  </span>
+  {#if what}
+    <span class="dated">
+      <span class="what">{@render both(what)}</span>
+      {#if room.when}<span class="when hold" data-room={room.when}>{said.when}</span>{/if}
+    </span>
+  {/if}
   {#if told || room.aside}
     <span class="told" class:moved>
       {#if told}<span class="sentence">{@render both(told)}</span>{/if}
