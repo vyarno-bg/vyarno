@@ -13,16 +13,16 @@
   `{ when, values: [{ text, name, cls, y }], aside }`. `start` is the point it
   rests on where that is not the newest one.
 
-  A card whose own figure is the chart's newest point passes `head`, and that
-  figure is the line: it is drawn in the line's place and follows the finger, so
-  the card says its number once.
+  With `what`, a `{bg, en}` pair naming what is drawn, the line is the block's own
+  big figure (`Reading.svelte`), and `told` is the sentence under it.
 -->
 <script>
   import { COPY, t } from "./content.js";
+  import Reading from "./Reading.svelte";
   import { placeOf, readout } from "./readout.js";
   import { lang } from "./stores.js";
 
-  const { n, kind = "line", start = n - 1, read, class: cls = "", head, children } = $props();
+  const { n, kind = "line", start = n - 1, read, class: cls = "", what, told, children } = $props();
 
   /** The point the reader is on, and -1 while they are on none. */
   let at = $state(-1);
@@ -52,7 +52,9 @@
 </script>
 
 <div class="plotted">
-  {#if head}{@render head(said, room, at >= 0)}{:else}
+  {#if what}
+    <Reading {said} {room} {what} {told} moved={at >= 0} />
+  {:else}
     <p class="reads">
       <span class="when hold" data-room={room.when}>{said.when}</span>
       {#each room.values as slot, j (j)}

@@ -366,6 +366,8 @@ site/
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
         ├── Plot.svelte        # a plot and the line over it that reads one point
+        ├── Reading.svelte     # that line as a block's big figure: the number, what
+        │                      # it is, its period, one sentence
         ├── SeriesChart.svelte  # one figure's run of readings: those cards, and pay on /salary/
         ├── WhenNext.svelte    # the link to /kalendar/ from a line that dates
         │                      # the figures or says one is late
@@ -813,9 +815,12 @@ drawn up or down it scrolls the page (`chart.css`'s `touch-action`).
   each of several lines, which is the only key they have. Every part keeps room
   for its longest text, so the line never changes height
   (`verify_render_layout.mjs` §"reading a chart moves nothing"), and a screen
-  reader hears it only when the reader moves it. A card on `/kalendar/`
-  passes `head` and is that line itself: its big figure is the chart's newest
-  point and follows the finger, so the card prints the number once.
+  reader hears it only when the reader moves it. With `what` the line is the
+  block's big figure (`Reading.svelte`): the chart's newest point, which follows
+  the finger, so a card on `/kalendar/` or a section of `/market/` prints its
+  number once and a sentence repeating it is one too many. `told` is a sentence
+  about the newest point, and gives its place to the year before while another
+  point is read.
 
 - **A ranking is read in a box over it**, under the row the finger is on, since a
   line at the top of 27 rows is not read with the tenth. `/evropa/`'s rows are

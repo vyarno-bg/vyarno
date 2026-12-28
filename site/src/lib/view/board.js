@@ -42,7 +42,7 @@ const UNITS = Object.freeze({
   /** An interest rate, to the two decimals the ЕЦБ print. */
   rate: { kind: "share", digits: 2 },
   euro: { kind: "euro", digits: 0 },
-  thousands: { kind: "thousands", digits: 1 },
+  count: { kind: "count", digits: 0 },
 });
 
 /** The first year a picture starts in: five years back say what is usual. */
@@ -211,7 +211,7 @@ function homes({ nsiHousing = null, houseMarket = null }) {
       draws: COPY.newPermitsDraws,
       href: "/market/#supply",
       form: "columns",
-      unit: UNITS.thousands,
+      unit: UNITS.count,
       // Announced two months before the prices, and final from the start.
       since: permits?.released_on,
       points: pointsOf(permits?.series_by_period),

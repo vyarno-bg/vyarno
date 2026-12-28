@@ -372,6 +372,8 @@ const DIRECTION_ALLOWED = {
   shareLineNoBasket: "structural: the same question, answered for the country alone",
   shareCardKicker: "structural: the same question, as the heading over the signed figure",
   shareCardKickerOfficial: "structural: the same heading over the country's figure",
+  // state — read off the series the sentence is under
+  mktPtiRising: "state: rendered only where view/market.js#marketPti found no fall since the low",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
   // state — view/basket.js#divisionRateState, on the rate a year of cash is held at

@@ -432,7 +432,7 @@ const firstScreen = () => {
     width: document.documentElement.scrollWidth,
     values: tiles.map((t) => t.querySelector(".sv")?.textContent.trim() ?? ""),
     row: row.length,
-    lead: bottom(main.querySelector("p.lead")),
+    lead: bottom(main.querySelector(".front > .figure")),
     map: bottom(main.querySelector(".country svg")),
     cities: main.querySelectorAll(".country svg a[href]").length,
     // What the phone's own tab bar leaves of the screen.
@@ -710,7 +710,7 @@ test(
     // already be the one the link names.
     const shown = (page, id) =>
       page.locator(`main.market #${id}`).evaluate((el) => {
-        const inside = [...el.querySelectorAll("p.answer, h2 ~ p, table")];
+        const inside = [...el.querySelectorAll("p, table")];
         return inside.some((part) => part.checkVisibility());
       });
     await withApp(async (page, errors) => {

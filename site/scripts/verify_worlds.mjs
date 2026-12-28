@@ -446,7 +446,7 @@ const FIXED = [
   },
   {
     why: "chosen from the count beside it, and prices outran pay in most cities in both worlds",
-    bg: ["спрямо заплатите в"],
+    bg: ["спрямо заплатите жилищата поскъпнаха"],
   },
   {
     why: "both ways at once, or a place, and the count in it is what turns",

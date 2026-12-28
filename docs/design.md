@@ -437,7 +437,7 @@ A single column inside that frame leaves half a desk empty and puts a chart a
 screen below the sentence it proves. So a section carries `.desk`
 (`src/lib/desk.css`) and three parts, written in the order a phone reads them:
 
-- **`.say`**: the heading and the answer in a sentence or two;
+- **`.say`**: the heading, and the answer where a table and not a chart shows it;
 - **`.show`**: the table or the chart, with its source line;
 - **`.more`**: how it is worked out and what it leaves out.
 
@@ -491,6 +491,16 @@ says whether a pay is net or gross.
 `.seg.side` is a card-wide pair (`/sdelka/`, `/credit/`). Its labels are single
 words that cannot break, so it stacks once the two no longer fit side by side;
 the 200% text case in `verify_render_nav.mjs` walks every page at 320px for it.
+
+### One number over one picture
+
+A section answers its heading with a figure at `--fs-figure` and not with a
+sentence that has one in it (`Reading.svelte`): the number, what it is, the
+period in bold, at most one more line. Over a chart that figure is the chart's
+newest point, so it is printed once. The line under the picture credits its
+publishers and drops the periods the figure and the hollow mark have said; a
+tile and a table keep them. A comparison is a sentence after the picture, and
+only where the picture cannot show it.
 
 ### One box asks and one figure answers
 

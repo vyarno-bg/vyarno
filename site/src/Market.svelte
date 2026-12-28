@@ -75,7 +75,6 @@
     NSI_REGISTER_YEAR,
   } from "./lib/view/market.js";
   import {
-    bgWith,
     bgIn,
     dateShort,
     ecbPage,
@@ -90,7 +89,7 @@
     periodMonths,
     spanMonths,
   } from "./lib/format.js";
-  import { direction, listed } from "./lib/words.js";
+  import { listed } from "./lib/words.js";
   import {
     plotY,
     plotX,
@@ -105,6 +104,7 @@
     spreadLabels,
   } from "./lib/plot.js";
   import Plot from "./lib/Plot.svelte";
+  import Reading from "./lib/Reading.svelte";
   import { nextSort, sortedBy } from "./lib/sort.js";
   import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
   import TakeAway from "./lib/TakeAway.svelte";
@@ -160,6 +160,8 @@
    * pair rather than a `t(...)` call.
    */
   const when = (p) => ({ bg: monthsOf(p), en: periodMonths(p, "en") });
+  /** The same standing alone, where a Bulgarian year is «2021 г.». */
+  const yearOf = (p) => ({ bg: forPeriod(p, "bg"), en: forPeriod(p, "en") });
 
   /**
    * The same period for a slot that is NOT a bilingual pair — a chart's
@@ -185,7 +187,6 @@
   const structure = $derived(marketStructure(data.houseMarketStructure));
   /** The sentence and the four tiles at the top, each read in `view/market.js`. */
   const first = $derived(marketFirstScreen(data));
-  const abs1 = (x) => fmt(Math.abs(x));
 
   /**
    * Bulgaria against every EU member, both sides and all three spans, read
@@ -198,6 +199,13 @@
   let euSpan = $state("year");
   const euShown = $derived(eu[euSide]);
   const euRank = $derived(euShown.rankings[euSpan]);
+  /** What the figure over the ranking is, as the two switches stand. */
+  const euWhat = $derived(
+    filled(COPY.mktEuWhat, (lang) => ({
+      span: t(COPY.mktEuSpans[euSpan], lang, { year: euShown.baseYear }),
+      real: euSide === "real" ? `, ${COPY.mktKeyReal[lang]}` : "",
+    }))
+  );
   const euTable = $derived(rankedWithAverages(euRank));
   const EU_SPAN_COPY = { year: COPY.mktEuYear, five: COPY.mktEuFive, base: COPY.mktEuBase };
   /** A span's label, with the base year from the payload rather than a literal. */
@@ -490,6 +498,16 @@
     },
     ...(series.carried ? [announced(series.carried)] : []),
   ];
+  /**
+   * The same two for the line under a chart, whose own reading and whose hollow
+   * mark have said the periods already.
+   */
+  const credited = (series, href, what = null) => [
+    { who: COPY.srcEurostat, href, what },
+    ...(series.carried
+      ? [{ who: joinedWith("", COPY.srcNsi, COPY.srcPrelim), href: series.carried.url }]
+      : []),
+  ];
   /** НСИ's announcement behind a carried quarter, as one item of a source line. */
   const announced = (carried, what = null) => ({
     who: COPY.srcNsi,
@@ -503,9 +521,13 @@
       p: periodMonths(carried.to, lang),
       y: periodMonths(carried.from, lang),
     }));
-  /** A figure of ours carried past its publisher is about, never exactly, that. */
-  const about = (carried) => (carried ? { bg: "около ", en: "about " } : { bg: "", en: "" });
-
+  /** What there is to say of a figure, in one line. */
+  const said = (parts, by = ", ") => {
+    const line = (lang) => parts(lang).filter(Boolean).join(by);
+    return line("bg") ? { bg: line("bg"), en: line("en") } : null;
+  };
+  /** Two pairs as one. */
+  const joinedWith = (by, a, b) => ({ bg: a.bg + by + b.bg, en: a.en + by + b.en });
   /** A string's two halves with their slots filled, each language's own way. */
   const filled = (key, slots) => ({
     bg: t(key, "bg", slots("bg")),
@@ -636,7 +658,7 @@
   });
 
   /** Of a hundred people, how many: a share nobody has to translate. */
-  const of100 = (x) => fmt0(x);
+  const of100 = (x) => t(COPY.mktOf100, $lang, { n: fmt0(x) });
 
   /** One town's price as the map says it, with its year where a trend may be said. */
   const priceSaid = (row) =>
@@ -979,12 +1001,8 @@
 {/snippet}
 {#snippet cited(items)}
   {#each items.filter((s) => s.href) as s, i (i)}
-    {@const text = s.when
-      ? filled(COPY.howSrc, (lang) => ({
-          s: s.what ? `${s.who[lang]}, ${s.what[lang]}` : s.who[lang],
-          p: s.when[lang],
-        }))
-      : s.what}
+    {@const of = s.who && s.what ? joinedWith(", ", s.who, s.what) : (s.who ?? s.what)}
+    {@const text = s.when ? filled(COPY.howSrc, (lang) => ({ s: of[lang], p: s.when[lang] })) : of}
     {i ? "\u00a0· " : ""}<a href={httpUrl(s.href)} target="_blank" rel="noopener">
       {@render both(text)}
     </a>
@@ -1144,12 +1162,16 @@
   `plotSeries`, which clamps its own minimum at or below zero: nothing here can
   crop an axis because nothing here is handed a floor.
 
-  `title` says what is measured and in what, over the plot, because an axis of
-  bare numbers says neither. `named` writes each line's name where it ends, and
+  `what` is what the figures over the plot are, and `told` a sentence about the
+  newest (`lib/Reading.svelte`): the number a section is about is its chart's own
+  newest point, so it is printed once. A drawing beside an answer that is already
+  said takes a `title` instead. `named` writes each line's name where it ends, and
   `side` draws for a desk's column of words, with fewer years marked.
 -->
 {#snippet lineChart({
-  title,
+  title = null,
+  what = null,
+  told = null,
   lines,
   axis,
   show,
@@ -1164,8 +1186,10 @@
   {@const broken = breaksIn(main.flags)}
   {@const ours = lines.find((l) => l.series.carried)}
   <figure class="chart" class:side>
-    <p class="ctitle">{@render both(title)}</p>
+    {#if title}<p class="ctitle">{@render both(title)}</p>{/if}
     <Plot
+      {what}
+      {told}
       n={main.points.length}
       start={restsAt(readable(lines))}
       read={readAt(lines, axis, show)}
@@ -1233,6 +1257,11 @@
   </figure>
 {/snippet}
 
+<!-- The same big figure where a table and not a chart is under it. -->
+{#snippet big(text, what, { when: on = null, told = null } = {})}
+  <Reading said={{ values: [{ text }], when: on?.[$lang] }} {what} {told} />
+{/snippet}
+
 <!-- What the hollow mark at the end of a chart is, and whose figure it is. -->
 {#snippet carriedKey(carried, shape)}
   {#if carried}
@@ -1252,7 +1281,8 @@
      own, which says both. The solid part is no `.plot-bar`: `readout.js` counts
      those, one a period. -->
 {#snippet barChart({
-  title,
+  what,
+  told = null,
   series,
   show,
   tick = show,
@@ -1267,8 +1297,7 @@
   {@const n = series.points.length}
   {@const read = said ?? readAt([{ series }], axis, show)}
   <figure class="chart">
-    <p class="ctitle">{@render both(title)}</p>
-    <Plot {n} kind="column" {read}>
+    <Plot {what} {told} {n} kind="column" {read}>
       {@render yAxis(axis.values.map((v) => ({ at: tickAt(v, axis), label: v ? tick(v) : "0" })))}
       <svg class="pane" viewBox="0 0 {CH_W} {CH_H}" role="img" aria-label={aria}>
         {@render furniture(series, axis, null, CH_H)}
@@ -1512,26 +1541,12 @@
     </h1>
 
     <!-- What was PAID across the country, over a map of what is ASKED in each
-       town: the verbs carry which is which, and the source line whose it is. -->
+       town: each says which it is in its first word. -->
     {#if first.prices.value != null}
-      {@const price = direction(first.prices.value)}
-      <p class="lead">
-        <span class="l-bg">
-          През {monthsOf(first.prices.period)} жилищата в страната се продаваха {#if price === "flat"}на
-            същите цени като{:else}{bgWith(abs1(first.prices.value))}
-            <b>{abs1(first.prices.value)}%</b>
-            {price === "up" ? "по-скъпо" : "по-евтино"}, отколкото{/if} година по-рано.
-        </span>
-        <span class="l-en">
-          In {periodMonths(first.prices.period, "en")} homes across the country sold for {#if price === "flat"}the
-            same as{:else}<b>{abs1(first.prices.value)}%</b>
-            {price === "up" ? "more" : "less"} than{/if} a year earlier.
-        </span>
-      </p>
+      {@render big(pct(first.prices.value), COPY.mktLead, { when: when(first.prices.period) })}
       {@render src([
         {
-          who: COPY.srcNsi,
-          when: whenMaybe(first.prices.period, first.prices.preliminary),
+          who: first.prices.preliminary ? joinedWith("", COPY.srcNsi, COPY.srcPrelim) : COPY.srcNsi,
           href: first.prices.sourceUrl,
         },
       ])}
@@ -1541,8 +1556,6 @@
        the first thing a reader looks for here is their own town. The price is
        the town's and the fill is the област's, so the words say whose it is. -->
     {#if m2.rows.length > 1}
-      {@const dearest = m2.rows[0]}
-      {@const lowest = m2.rows[m2.rows.length - 1]}
       <div class="where">
         <BulgariaMap
           rows={prices.rows}
@@ -1560,18 +1573,6 @@
           [{ who: COPY.howSrcImot, when: onDay(m2.asOf), href: m2.priceUrl }],
           COPY.mktOurs
         )}
-        <p class="ends">
-          <span class="l-bg">
-            Най-висока е {bgIn(dearest.bgName)}
-            {dearest.bgName}, {euro(dearest.eurPerM2, "bg")}, а най-ниска {bgIn(lowest.bgName)}
-            {lowest.bgName}, {euro(lowest.eurPerM2, "bg")}. Това са обявените цени; платените са
-            други.
-          </span>
-          <span class="l-en">
-            Highest in {dearest.enName}, {euro(dearest.eurPerM2, "en")}, and lowest in {lowest.enName},
-            {euro(lowest.eurPerM2, "en")}. These are asking prices; the prices paid are different.
-          </span>
-        </p>
         <p class="onward">
           <span class="l-bg">
             <a href="/kvadrati/">За колко квадрата стигат парите ти →</a>
@@ -1594,14 +1595,7 @@
           })),
           to: "#deal",
           items: first.deal.carried
-            ? [
-                announced(first.deal.carried),
-                {
-                  who: COPY.srcEurostat,
-                  when: when(first.deal.carried.from),
-                  href: exact(first.deal),
-                },
-              ]
+            ? [announced(first.deal.carried), { who: COPY.srcEurostat, href: exact(first.deal) }]
             : [
                 {
                   who: COPY.srcEurostat,
@@ -1833,30 +1827,34 @@
         <span class="l-bg">С колко поскъпнаха жилищата</span>
         <span class="l-en">How much home prices have risen</span>
       </h2>
-      {#if indexSeries.latest}
-        <!-- The quarter before, because a year's change hides which way the last
-             step went. -->
-        {@const before = indexSeries.points.at(-2)}
-        <p class="answer">
-          <span class="l-bg">
-            Жилище, което през {indexSeries.baseYear}&nbsp;г. струваше 100&nbsp;€, през
-            {periodMonths(indexSeries.latest.period, "bg")} беше
-            <b>{per100(indexSeries.latest.value)}</b>{#if before}, а три месеца по-рано
-              {per100(before.value)}{/if}.
-            {#if general}Всичко, което купуваме, от 100&nbsp;€ стана
-              <b>{per100(general.value)}</b>.{/if}
-          </span>
-          <span class="l-en">
-            A home that cost €100 in {indexSeries.baseYear} cost
-            <b>{per100(indexSeries.latest.value)}</b> in {periodMonths(
-              indexSeries.latest.period,
-              "en"
-            )}{#if before}, and {per100(before.value)} three months earlier{/if}.
-            {#if general}Everything we buy went from €100 to
-              <b>{per100(general.value)}</b>.{/if}
-          </span>
-        </p>
+    </div>
+    <div class="show">
+      {#if indexSeries.points.length > 8}
+        {@render lineChart({
+          what: filled(COPY.mktTitleHome100, () => ({ year: indexSeries.baseYear })),
+          lines: [{ series: indexSeries, key: COPY.mktKeyHomes }],
+          axis: niceTicks(0, indexSeries.max, 6),
+          show: per100,
+          base: 100,
+          aria: t(COPY.mktChartIndex, $lang, {
+            from: at(indexSeries.from),
+            to: at(indexSeries.to),
+            base: indexSeries.baseYear,
+            low: per100(indexSeries.trough?.value),
+            lowAt: at(indexSeries.trough?.period),
+            last: per100(indexSeries.latest?.value),
+          }),
+        })}
+        {@render src(credited(indexSeries, exact(indexSeries)), null, takePrices)}
         {#if general}
+          <p>
+            <span class="l-bg">
+              Всичко, което купуваме, от 100&nbsp;€ стана <b>{per100(general.value)}</b>.
+            </span>
+            <span class="l-en">
+              Everything we buy went from €100 to <b>{per100(general.value)}</b>.
+            </span>
+          </p>
           {@render src([
             {
               who: COPY.srcEurostat,
@@ -1872,30 +1870,6 @@
             </span>
           </p>
         {/if}
-      {/if}
-    </div>
-    <div class="show">
-      {#if indexSeries.points.length > 8}
-        {@render lineChart({
-          title: filled(COPY.mktTitleHome100, () => ({ year: indexSeries.baseYear })),
-          lines: [{ series: indexSeries, key: COPY.mktKeyHomes }],
-          axis: niceTicks(0, indexSeries.max, 6),
-          show: per100,
-          base: 100,
-          aria: t(COPY.mktChartIndex, $lang, {
-            from: at(indexSeries.from),
-            to: at(indexSeries.to),
-            base: indexSeries.baseYear,
-            low: per100(indexSeries.trough?.value),
-            lowAt: at(indexSeries.trough?.period),
-            last: per100(indexSeries.latest?.value),
-          }),
-        })}
-        {@render src(
-          whose(indexSeries, exact(indexSeries)),
-          indexSeries.carried ? COPY.mktOursLast : null,
-          takePrices
-        )}
       {/if}
       <!-- One year's change, in prices and in sales, for the country, by age of
            the home and for НСИ's six cities: every cell is a change НСИ print. -->
@@ -2093,32 +2067,25 @@
           <span class="l-bg">Колко годишни заплати струва едно жилище</span>
           <span class="l-en">How many years of pay a home costs</span>
         </h2>
-        <p class="answer">
-          <span class="l-bg">
-            Жилище от {fmt0(afford.m2)}&nbsp;кв.&nbsp;м в София струва колкото средната заплата на
-            ръка за
-            <b>{fmt(afford.capital.latest.value)} години</b>, ако цялата отива за него. През {afford.baseYear}&nbsp;г.
-            бяха {fmt(afford.capital.base.value)}.
-          </span>
-          <span class="l-en">
-            A {fmt0(afford.m2)} m² home in Sofia costs
-            <b>{fmt(afford.capital.latest.value)} years</b>
-            of average take-home pay, if all of it goes on the home. In {afford.baseYear} it was {fmt(
-              afford.capital.base.value
-            )}.
-          </span>
-        </p>
+        {@render big(
+          t(COPY.mktYears, $lang, { n: fmt(afford.capital.latest.value) }),
+          filled(COPY.mktAffordWhat, () => ({ m: fmt0(afford.m2) })),
+          {
+            told: filled(COPY.mktAffordTold, () => ({
+              year: afford.baseYear,
+              v: fmt(afford.capital.base.value),
+            })),
+          }
+        )}
         <p>
           <span class="l-bg">
-            От {afford.baseYear}&nbsp;г. насам жилищата {afford.against.state === "dearer"
-              ? "поскъпнаха"
-              : "поевтиняха"} спрямо заплатите в {fmt0(afford.against.cities)}
-            от {fmt0(afford.rows.length)} града.
+            {#if afford.against.state === "dearer"}Спрямо заплатите жилищата поскъпнаха{:else}Спрямо
+              заплатите жилищата поевтиняха{/if} в {fmt0(afford.against.cities)} от {fmt0(
+              afford.rows.length
+            )} града.
           </span>
           <span class="l-en">
-            Since {afford.baseYear} homes have become {afford.against.state} against pay in {fmt0(
-              afford.against.cities
-            )} of
+            Homes have become {afford.against.state} against pay in {fmt0(afford.against.cities)} of
             {fmt0(afford.rows.length)} cities.
           </span>
         </p>
@@ -2227,38 +2194,13 @@
         </span>
       </summary>
       <div class="desk">
-        <div class="say">
-          <p class="answer">
-            <span class="l-bg">
-              Спрямо доходите на хората цените на жилищата в България през {pti.year}&nbsp;г. бяха {#if offPct === 0}колкото{:else}{bgWith(
-                  fmt0(Math.abs(offPct))
-                )}
-                <b>{fmt0(Math.abs(offPct))}%</b>
-                {offPct < 0 ? "под" : "над"}{/if} средното от {from}&nbsp;г. насам, в което влиза и
-              {peak.period}&nbsp;г., когато бяха най-високи. Най-ниски бяха през {trough.period}&nbsp;г.
-              {#if risingSince}и оттогава растат по-бързо от доходите.{/if}
-              {#if since}
-                Спрямо <a href="#rent">наемите</a>{#if since.reversed}&nbsp;е обратното{/if}: от
-                100&nbsp;€ през {since.year}&nbsp;г. наемът стана <b>{per100(since.rent)}</b>, а
-                жилището <b>{per100(since.home)}</b>.{/if}
-            </span>
-            <span class="l-en">
-              Compared with people's incomes, home prices in Bulgaria in {pti.year} were {#if offPct === 0}at{:else}<b>
-                  {fmt0(Math.abs(offPct))}%
-                </b>
-                {offPct < 0 ? "below" : "above"}{/if} their average since {from}, which includes
-              {peak.period}, when they were highest. They were lowest in {trough.period}{#if risingSince},
-                and have since risen faster than incomes{/if}.
-              {#if since}
-                Against <a href="#rent">rents</a>{#if since.reversed}&nbsp;it is the other way round{/if}:
-                from €100 in {since.year}, rent became <b>{per100(since.rent)}</b>
-                and a home <b>{per100(since.home)}</b>.{/if}
-            </span>
-          </p>
-        </div>
         <div class="show">
           {@render lineChart({
-            title: COPY.mktPtiRef,
+            what: filled(COPY.mktPtiWhat, () => ({ from, to: pti.year })),
+            told: filled(risingSince ? COPY.mktPtiRising : COPY.mktPtiTold, () => ({
+              peak: peak.period,
+              low: trough.period,
+            })),
             lines: [
               { series: bgLine, key: geo("BG") },
               {
@@ -2289,12 +2231,24 @@
               eu: fmt0(euLine.latest?.value),
             }),
           })}
-          {@render src(
-            [{ who: COPY.srcEurostat, when: spanned(bgLine), href: exact(pti) }],
-            null,
-            takePti
-          )}
+          {@render src([{ who: COPY.srcEurostat, href: exact(pti) }], null, takePti)}
         </div>
+        {#if since}
+          <div class="more">
+            <p>
+              <span class="l-bg">
+                Спрямо <a href="#rent">наемите</a>{#if since.reversed}&nbsp;е обратното{/if}: от
+                100&nbsp;€ през {since.year}&nbsp;г. наемът стана <b>{per100(since.rent)}</b>, а
+                жилището <b>{per100(since.home)}</b>.
+              </span>
+              <span class="l-en">
+                Against <a href="#rent">rents</a>{#if since.reversed}&nbsp;it is the other way round{/if}:
+                from €100 in {since.year}, rent became <b>{per100(since.rent)}</b>
+                and a home <b>{per100(since.home)}</b>.
+              </span>
+            </p>
+          </div>
+        {/if}
         <div class="more">
           <details class="method">
             {@render howHead()}
@@ -2335,32 +2289,13 @@
         <span class="l-en">How many homes are sold</span>
       </h2>
       {#if volume.deals.value}
-        {@const sold = volume.changePct.value}
-        <p class="answer">
-          <span class="l-bg">
-            През {periodMonths(volume.period, "bg")} хората купиха {about(volume.carried).bg}<b>
-              {fmt0(volume.deals.value)}
-            </b>
-            жилища{#if sold != null}, {#if direction(sold) === "flat"}колкото{:else}{bgWith(
-                  abs1(sold)
-                )}
-                {abs1(sold)}% {direction(sold) === "up" ? "повече" : "по-малко"}, отколкото{/if} година
-              по-рано{/if}. От тях {fmt0(volume.newBuild)} са нови.
-          </span>
-          <span class="l-en">
-            In {periodMonths(volume.period, "en")} people bought {about(volume.carried).en}<b>
-              {fmt0(volume.deals.value)}
-            </b>
-            homes{#if sold != null}, {#if direction(sold) === "flat"}as many as{:else}{abs1(sold)}% {direction(
-                  sold
-                ) === "up"
-                  ? "more"
-                  : "fewer"} than{/if} a year earlier{/if}. Of those, {fmt0(volume.newBuild)} were new.
-          </span>
-        </p>
         {#if volumeSeries.points.length > 4}
           {@render barChart({
-            title: COPY.mktTitleVolume,
+            what: COPY.mktTitleVolume,
+            told: said((lang) => [
+              yearMove(volume.changePct.value, lang),
+              t(COPY.mktVolumeNew, lang, { n: number(volume.newBuild, 0, lang) }),
+            ]),
             series: volumeSeries,
             show: fmt0,
             marked: isSameQuarter,
@@ -2374,12 +2309,8 @@
             }),
           })}
           {@render src(
-            whose(volumeSeries, exact(volume.deals)),
-            volumeSeries.carried
-              ? COPY.mktOursLast
-              : volume.changePct.method
-                ? COPY.mktOursChange
-                : null,
+            credited(volumeSeries, exact(volume.deals)),
+            !volumeSeries.carried && volume.changePct.method ? COPY.mktOursChange : null,
             takeVolume
           )}
         {/if}
@@ -2442,24 +2373,13 @@
              over a different mix, new homes weighted to the cities and older
              ones taking in the whole country. The two figures are here and the
              subtraction is the reader's. -->
-        <p class="answer">
-          <span class="l-bg">
-            През {periodMonths(deal.period, "bg")} средно <b>{euro(deal.avg.value, "bg")}</b>:
-            {euro(deal.newBuild, "bg")} за ново и
-            {euro(deal.existing, "bg")} за старо. В сметката са и апартаментите в София, и къщите на село.
-          </span>
-          <span class="l-en">
-            In {periodMonths(deal.period, "en")} <b>{euro(deal.avg.value, "en")}</b> on average:
-            {euro(deal.newBuild, "en")} for a new home and {euro(deal.existing, "en")} for a resale. That
-            takes in flats in Sofia and village houses alike.
-          </span>
-        </p>
         <!-- The two lines apart, never one for the total: a mean over whatever
              sold moves with the mix, and a line invites the reading the mix will
              not support. -->
         {#if dealNewSeries.points.length > 4}
           {@render lineChart({
-            title: COPY.mktTitleDeal,
+            what: COPY.mktTitleDeal,
+            told: filled(COPY.mktDealTold, (lang) => ({ v: euro(deal.avg.value, lang) })),
             lines: [
               { series: dealNewSeries, key: COPY.mktKeyNew },
               { series: dealExistingSeries, key: COPY.mktKeyExisting, cls: "second" },
@@ -2473,7 +2393,7 @@
               existing: fmt0(dealExistingSeries.latest?.value),
             }),
           })}
-          {@render src(whose(dealNewSeries, exact(deal.avg)), COPY.mktOurs, takeDeal)}
+          {@render src(credited(dealNewSeries, exact(deal.avg)), COPY.mktOurs, takeDeal)}
         {/if}
         <details class="method">
           {@render howHead()}
@@ -2571,23 +2491,10 @@
             href: bank.sourceUrl,
           }))}
           {@const pct2 = (v) => percentShare(v, 2, $lang)}
-          <p class="answer">
-            <span class="l-bg">
-              През {monthsOf(first.rate.refPeriod)} средната лихва по новите жилищни кредити беше
-              <b>{pct2(first.rate.value)}</b>. През {monthsOf(rates.from)} беше {pct2(
-                rates.first?.value
-              )}.
-            </span>
-            <span class="l-en">
-              In {periodMonths(first.rate.refPeriod, "en")} new home loans averaged
-              <b>{pct2(first.rate.value)}</b> interest. In {periodMonths(rates.from, "en")} it was {pct2(
-                rates.first?.value
-              )}.
-            </span>
-          </p>
           {#if rates.points.length > 12}
             {@render lineChart({
-              title: COPY.mktTitleRate,
+              what: COPY.newLoanWhat,
+              told: COPY.mktRateTold,
               lines: [{ series: rates, key: COPY.mktTitleRate }],
               axis: niceTicks(0, rates.max, 3),
               show: pct2,
@@ -2603,7 +2510,7 @@
               }),
             })}
           {/if}
-          {@render src(ratesFrom)}
+          {@render src(ratesFrom.map(({ who, href }) => ({ who, href })))}
           <details class="method">
             {@render howHead()}
             {@render note({
@@ -2639,29 +2546,18 @@
           <span class="l-bg">Наемите</span>
           <span class="l-en">Rents</span>
         </h2>
-        {#if rent?.value != null}
-          {@const moved = direction(rent.value)}
-          <p class="answer">
-            <span class="l-bg">
-              За една година, до {periodMonths(rent.refPeriod, "bg")}, наемите за жилища и гаражи {#if moved === "flat"}не
-                са се променили{:else}{moved === "up" ? "поскъпнаха" : "поевтиняха"}
-                {bgWith(abs1(rent.value))} <b>{abs1(rent.value)}%</b>{/if}.
-            </span>
-            <span class="l-en">
-              In the year to {periodMonths(rent.refPeriod, "en")}, the rents people pay for homes
-              and garages
-              {#if moved === "flat"}did not change{:else}{moved === "up" ? "rose" : "fell"} by
-                <b>{abs1(rent.value)}%</b>{/if}.
-            </span>
-          </p>
-          {@render src([{ who: COPY.srcEurostat, when: when(rent.refPeriod), href: exact(rent) }])}
-        {/if}
         <!-- Both indices are 100 in one year, so one scale holds the pair and
              reads in euro, the way the prices chart does. -->
         {#if rentLines}
           {@const { rents, homes, baseYear } = rentLines}
           {@render lineChart({
-            title: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
+            what: filled(COPY.mktTitleRent100, () => ({ year: baseYear })),
+            told: Number.isFinite(rent?.value)
+              ? filled(COPY.mktRentTold, (lang) => ({
+                  move: yearMove(rent.value, lang),
+                  p: periodMonths(rent.refPeriod, lang),
+                }))
+              : null,
             lines: [
               { series: rents, key: COPY.mktKeyRents, cls: "second" },
               ...(homes ? [{ series: homes, key: COPY.mktKeyHomes, grid: homes.grid }] : []),
@@ -2685,15 +2581,9 @@
                 : ""),
           })}
           {@render src([
-            {
-              who: COPY.srcEurostat,
-              when: spanned(rents),
-              href: rents.apiUrl,
-              what: COPY.mktKeyRents,
-            },
-            ...(homes
-              ? whose(homes, exact(homes)).map((item) => ({ ...item, what: COPY.mktKeyHomes }))
-              : []),
+            { who: COPY.srcEurostat, href: rents.apiUrl, what: COPY.mktKeyRents },
+            ...(rent?.value != null ? [{ what: COPY.mktSrcYearMove, href: exact(rent) }] : []),
+            ...(homes ? credited(homes, exact(homes), COPY.mktKeyHomes) : []),
           ])}
           <details class="method">
             {@render howHead()}
@@ -2734,7 +2624,14 @@
         {#if supply.permits.annual.points.length > 4}
           {@const { annual, running, drawn, counted, count } = supply.permits}
           {@const quarter = supply.permits.changePct}
-          {@const permitsK = (v) => t(COPY.mktPermitsK, $lang, { n: fmt(v) })}
+          <!-- НСИ count homes and Eurostat thousands of them, to one decimal. -->
+          {@const homes = (thousands) => fmt0(thousands * 1000)}
+          {@const inYear = (period, thousands) =>
+            homes(
+              period === running?.year || counted.years.includes(period)
+                ? thousands
+                : Math.round(thousands * 10) / 10
+            )}
           {@const part = running ? SOFAR[running.quarters] : null}
           {@const ofNsi = {
             who: COPY.srcNsi,
@@ -2751,73 +2648,27 @@
           <!-- The year so far against the same months of the one before, then
                the newest quarter alone: said first, one quarter's fall reads as
                the year's, and the year may have barely moved. -->
-          {#if running}
-            {@const moved = running.changePct}
-            <p class="answer">
-              <span class="l-bg">
-                През {part.bg} на {running.year}&nbsp;г. разрешение за строеж получиха
-                <b>{fmt(running.value)}&nbsp;хил.</b>
-                нови жилища{#if moved != null}, {#if direction(moved) === "flat"}колкото{:else}{bgWith(
-                      abs1(moved)
-                    )}
-                    {abs1(moved)}% {direction(moved) === "up" ? "повече" : "по-малко"}, отколкото{/if}
-                  за същите месеци година по-рано{/if}. За цялата {annual.to}&nbsp;г. бяха {fmt(
-                  annual.latest.value
-                )}&nbsp;хил.{#if annual.latestIsMost}, най-много от {annual.from}&nbsp;г. насам.{/if}
-              </span>
-              <span class="l-en">
-                In the {part.en} of {running.year} building permits were issued for
-                <b>{fmt(running.value)} thousand</b>
-                new homes{#if moved != null}, {#if direction(moved) === "flat"}as many as{:else}{abs1(
-                      moved
-                    )}% {direction(moved) === "up" ? "more" : "fewer"} than{/if} in the same months a
-                  year earlier{/if}. The whole of {annual.to} had {fmt(annual.latest.value)} thousand{#if annual.latestIsMost},
-                  the most since {annual.from}{/if}.
-              </span>
-            </p>
-          {:else}
-            <p class="answer">
-              <span class="l-bg">
-                През {annual.to}&nbsp;г. разрешение за строеж получиха
-                <b>{fmt(annual.latest.value)}&nbsp;хил.</b> нови жилища.
-                {#if annual.latestIsMost}Това е най-много от {annual.from}&nbsp;г. насам.{:else}Най-много
-                  бяха през {annual.peak.period}&nbsp;г.: {fmt(annual.peak.value)}&nbsp;хил.{/if}
-              </span>
-              <span class="l-en">
-                In {annual.to} building permits were issued for
-                <b>{fmt(annual.latest.value)} thousand</b>
-                new homes. {#if annual.latestIsMost}That is the most since {annual.from}.{:else}The
-                  highest figure was {fmt(annual.peak.value)} thousand, in {annual.peak
-                    .period}.{/if}
-              </span>
-            </p>
-          {/if}
-          {#if quarter.value != null}
-            {@const fell = direction(quarter.value)}
-            <p>
-              <span class="l-bg">
-                Само през {periodMonths(quarter.refPeriod, "bg")} бяха {#if count.value != null}{fmt(
-                    count.value / 1000
-                  )}&nbsp;хил.,&nbsp;{/if}{#if fell === "flat"}колкото{:else}{bgWith(
-                    abs1(quarter.value)
-                  )}
-                  {abs1(quarter.value)}% {fell === "up" ? "повече" : "по-малко"}, отколкото{/if} година
-                по-рано.
-              </span>
-              <span class="l-en">
-                {periodMonths(quarter.refPeriod, "en")} alone had {#if count.value != null}{fmt(
-                    count.value / 1000
-                  )} thousand,&nbsp;{/if}{#if fell === "flat"}as many as{:else}{abs1(
-                    quarter.value
-                  )}% {fell === "up" ? "more" : "fewer"} than{/if} a year earlier.
-              </span>
-            </p>
-          {/if}
+          {@const told = running
+            ? said(
+                (lang) => [
+                  running.changePct != null &&
+                    t(COPY.mktPermitsPart, lang, { p: percentSigned(running.changePct, 1, lang) }),
+                  quarter.value != null &&
+                    t(COPY.mktPermitsQuarter, lang, {
+                      q: periodMonths(quarter.refPeriod, lang),
+                      n: number(count.value, 0, lang),
+                      p: percentSigned(quarter.value, 1, lang),
+                    }),
+                ],
+                "; "
+              )
+            : null}
           {@render barChart({
-            title: COPY.mktPermitsUnit,
+            what: COPY.mktPermitsUnit,
+            told,
             series: drawn,
-            show: permitsK,
-            tick: fmt0,
+            show: homes,
+            tick: homes,
             sofar: running?.byYear ?? null,
             said: running
               ? (i) => {
@@ -2831,7 +2682,9 @@
                         v: period === running.year ? null : value,
                       },
                       { name: t(part, $lang), v: sofar },
-                    ].flatMap(({ name, v }) => (v == null ? [] : [{ name, text: permitsK(v) }])),
+                    ].flatMap(({ name, v }) =>
+                      v == null ? [] : [{ name, text: inYear(period, v) }]
+                    ),
                   };
                 }
               : null,
@@ -2867,18 +2720,9 @@
              quarter's change. -->
           {@render src(
             [
-              ...(running || counted.years.length ? [ofNsi] : []),
-              ofEurostat,
-              ...(quarter.method
-                ? []
-                : [
-                    {
-                      who: COPY.srcEurostat,
-                      when: when(quarter.refPeriod),
-                      what: COPY.mktSrcQuarterChange,
-                      href: exact(quarter),
-                    },
-                  ]),
+              ...(running || counted.years.length ? [{ who: ofNsi.who, href: ofNsi.href }] : []),
+              { who: ofEurostat.who, href: ofEurostat.href },
+              ...(quarter.method ? [] : [{ what: COPY.mktSrcQuarterChange, href: exact(quarter) }]),
             ],
             running || counted.years.length ? COPY.mktOursSums : null,
             takePermits
@@ -2947,35 +2791,8 @@
               <span class="l-en">What it costs to build</span>
             </h2>
           </summary>
-          <p class="answer">
-            <span class="l-bg">
-              Строеж, който през {cost.baseYear}&nbsp;г. струваше 100&nbsp;€, през
-              {periodMonths(cost.to, "bg")} беше
-              <b>{per100(costLine.latest.value)}</b>. Новото жилище от 100&nbsp;€ стана
-              <b>{per100(priceLine.latest.value)}</b>.
-            </span>
-            <span class="l-en">
-              Building work that cost €100 in {cost.baseYear} cost
-              <b>{per100(costLine.latest.value)}</b>
-              in {periodMonths(cost.to, "en")}. A new home went from €100 to
-              <b>{per100(priceLine.latest.value)}</b>.
-            </span>
-          </p>
-          <!-- Beside the figures and not in the method: 231 over 178 reads as
-             building at a loss until this is said. -->
-          <p>
-            <span class="l-bg">
-              Това са две отделни сметки и не се събират. Строежът е само материалите и трудът, а в
-              цената на жилището са и земята, ДДС и печалбата на строителя.
-            </span>
-            <span class="l-en">
-              These are two separate figures, not to be added together. Building work is only
-              materials and labour; the price of a home also includes the land, VAT and the
-              builder's profit.
-            </span>
-          </p>
           {@render lineChart({
-            title: filled(COPY.mktTitlePer100, () => ({ year: cost.baseYear })),
+            what: filled(COPY.mktTitleRent100, () => ({ year: cost.baseYear })),
             lines: [
               { series: costLine, key: COPY.mktKeyCost, cls: "second" },
               { series: priceLine, key: COPY.mktKeyNewPrice },
@@ -2993,12 +2810,24 @@
           })}
           {@render src(
             [
-              { who: COPY.srcEurostat, when: spanned(costLine), href: exact(costLine) },
-              ...(priceLine.carried ? [announced(priceLine.carried)] : []),
+              { who: COPY.srcEurostat, href: exact(costLine), what: COPY.mktKeyCost },
+              ...credited(priceLine, exact(priceLine), COPY.mktKeyNewPrice),
             ],
             COPY.mktOursNewPrice,
             takeCost
           )}
+          <!-- Beside the figures and not in the method: 231 over 178 reads as
+             building at a loss until this is said. -->
+          <p>
+            <span class="l-bg">
+              Едното не се вади от другото: в цената на жилището са и земята, ДДС и печалбата на
+              строителя.
+            </span>
+            <span class="l-en">
+              One is not to be taken from the other: the price of a home also holds the land, VAT
+              and the builder's profit.
+            </span>
+          </p>
           <details class="method">
             {@render howHead()}
             {@render ourSum(
@@ -3058,30 +2887,16 @@
         <span class="l-en">Where in the EU home prices rise most</span>
       </h2>
       {#if euRank.bg}
-        <p class="answer">
-          <span class="l-bg">
-            {#if euSpan === "year"}За една година,{:else if euSpan === "five"}За пет години,{:else}От
-              {euShown.baseYear}&nbsp;г.{/if} до {periodMonths(euRank.to, "bg")}{euSide === "real"
-              ? `, ${COPY.mktKeyReal.bg}`
-              : ""}: България <b>{percentSigned(euRank.bg.value, 1, "bg")}</b>{#if euRank.eu},
-              средно за ЕС {percentSigned(euRank.eu.value, 1, "bg")}{/if}. Това е {ordinalDay(
-              euRank.bg.rank,
-              "bg"
-            )} място по поскъпване, а не по цена, от {euRank.of} държави.
-          </span>
-          <span class="l-en">
-            {#if euSpan === "year"}Over a year,{:else if euSpan === "five"}Over five years,{:else}From
-              {euShown.baseYear}{/if} to {periodMonths(euRank.to, "en")}{euSide === "real"
-              ? `, ${COPY.mktKeyReal.en}`
-              : ""}: Bulgaria
-            <b>{percentSigned(euRank.bg.value, 1, "en")}</b>{#if euRank.eu}, the EU average {percentSigned(
-                euRank.eu.value,
-                1,
-                "en"
-              )}{/if}. That is {ordinalDay(euRank.bg.rank, "en")} of {euRank.of} countries by how much
-            prices rose, not by price.
-          </span>
-        </p>
+        {@render big(percentSigned(euRank.bg.value, 1, $lang), euWhat, {
+          when: when(euRank.to),
+          told: filled(COPY.mktEuTold, (lang) => ({
+            n: ordinalDay(euRank.bg.rank, lang),
+            of: euRank.of,
+            eu: euRank.eu
+              ? t(COPY.mktEuToldAvg, lang, { v: percentSigned(euRank.eu.value, 1, lang) })
+              : "",
+          })),
+        })}
         <!-- What the rank is NOT: a place near the top under a heading about
              prices is quoted as one of the dearest countries. -->
 
@@ -3185,7 +3000,7 @@
             eu: per100(euLine?.points.at(-1)?.value),
           }),
         })}
-        {@render src([{ who: COPY.srcEurostat, when: spanned(bgLine), href: exact(bgLine) }])}
+        {@render src([{ who: COPY.srcEurostat, href: exact(bgLine) }])}
         <details class="method">
           {@render howHead()}
           {@render note({
@@ -3285,33 +3100,11 @@
           <span class="l-en">for every buyer together, not for your loan</span>
         </span>
       </summary>
-      <p class="answer">
-        <span class="l-bg">
-          За всички купувачи в страната заедно: на всеки 100&nbsp;€, платени за жилища от
-          {periodLong(opens, "bg")} до {periodLong(closes, "bg")}, се падат {#if low < 0}най-много{:else}между
-            <b>
-              {euro(low, "bg")}
-            </b> и{/if}
-          <b>{euro(high, "bg")}</b> жилищни кредити. Част от тях са за ремонт, парцел или строеж.
-        </span>
-        <span class="l-en">
-          Across all buyers in the country, for every €100 paid for homes from
-          {periodLong(opens, "en")} to {periodLong(closes, "en")} there were {#if low < 0}at most{:else}between
-            <b>
-              {euro(low, "en")}
-            </b> and{/if}
-          <b>{euro(high, "en")}</b> of home loans. Some of those are for repairs, plots or self-building.
-        </span>
-      </p>
-      <p>
-        <span class="l-bg">
-          Виж в <a href="/credit/#limits">кредитния калкулатор</a> колко може да ти даде банката.
-        </span>
-        <span class="l-en">
-          <a href={langHref("/credit/#limits", "en")}>The loan calculator</a> shows how much a bank may
-          lend you.
-        </span>
-      </p>
+      {@render big(
+        low < 0 ? t(COPY.mktUpTo, $lang, { v: money(high) }) : `${money(low)} – ${money(high)}`,
+        COPY.mktBorrowedWhat,
+        { when: yearTo(closes), told: COPY.mktBorrowedTold }
+      )}
       {#if low >= 0 && high <= 100}
         {@render shareBar(
           [
@@ -3339,10 +3132,9 @@
       {/if}
       {@render src(
         [
-          { who: COPY.srcEurostat, when: yearTo(closes), href: exact(borrowed.net) },
-          ...(borrowed.net.carried ? [announced(borrowed.net.carried)] : []),
-          { who: COPY.srcBnb, when: yearTo(closes), href: borrowed.lenderUrls.net },
-          { who: COPY.mktSrcEcb, when: yearTo(closes), href: borrowed.lenderUrls.gross },
+          ...credited(borrowed.net, exact(borrowed.net)),
+          { who: COPY.srcBnb, href: borrowed.lenderUrls.net },
+          { who: COPY.mktSrcEcb, href: borrowed.lenderUrls.gross },
         ],
         COPY.mktOurs
       )}
@@ -3428,22 +3220,12 @@
       {@const missing = [...new Set([...oc.missing, ...wp.missing])].sort()}
       <div class="desk">
         <div class="say">
-          <p class="answer">
-            <span class="l-bg">
-              <b>{of100(oc.bg.value)} от 100</b> души в България живеят в пренаселено жилище{#if oc.eu};
-                в ЕС са {of100(oc.eu.value)}{/if}. При родителите си живеят
-              <b>{of100(wp.bg.value)} от 100</b> души на 25–34 години{#if wp.eu}; в ЕС са {of100(
-                  wp.eu.value
-                )}{/if}.
-            </span>
-            <span class="l-en">
-              <b>{of100(oc.bg.value)} in 100</b> people in Bulgaria live in an overcrowded home{#if oc.eu};
-                in the EU it is {of100(oc.eu.value)}{/if}. Of people aged 25 to 34,
-              <b>{of100(wp.bg.value)} in 100</b> live with their parents{#if wp.eu}; in the EU it is {of100(
-                  wp.eu.value
-                )}{/if}.
-            </span>
-          </p>
+          {@render big(of100(oc.bg.value), COPY.mktCrowdedWhat, {
+            told: oc.eu ? filled(COPY.mktInEu, () => ({ n: fmt0(oc.eu.value) })) : null,
+          })}
+          {@render big(of100(wp.bg.value), COPY.mktParentsWhat, {
+            told: wp.eu ? filled(COPY.mktInEu, () => ({ n: fmt0(wp.eu.value) })) : null,
+          })}
         </div>
         <div class="show">
           {#snippet livingCells(row)}
@@ -3532,20 +3314,10 @@
               <span class="l-en">Homes with no permanent residents</span>
             </h2>
             {#if structure.dwellings.value && structure.unoccupiedPct.value != null}
-              <p class="answer">
-                <span class="l-bg">
-                  При последното преброяване, през {periodLong(
-                    structure.dwellings.refPeriod,
-                    "bg"
-                  )}&nbsp;г., такива бяха <b>{of100(structure.unoccupiedPct.value)} от 100</b> жилища.
-                  Сред тях са и вилите, и вторите жилища.
-                </span>
-                <span class="l-en">
-                  At the last census, in {periodLong(structure.dwellings.refPeriod, "en")}, that was
-                  <b>{of100(structure.unoccupiedPct.value)} in 100</b> homes, holiday and second homes
-                  among them.
-                </span>
-              </p>
+              {@render big(of100(structure.unoccupiedPct.value), COPY.mktStockWhat, {
+                when: yearOf(structure.dwellings.refPeriod),
+                told: COPY.mktStockTold,
+              })}
               <!-- Drawn from the SHARE the wiring computed, never from the two counts
              again, so the bar cannot disagree with the sentence. -->
               {@render shareBar(
@@ -3619,18 +3391,11 @@
           <span class="l-en">Owned or rented</span>
         </h2>
         {#if structure.owner.value != null}
-          <p class="answer">
-            <span class="l-bg">
-              <b>{of100(structure.owner.value)} от 100</b> души живеят в собствено жилище, {of100(
-                structure.ownerWithMortgage.value
-              )} от тях с кредит за него.
-            </span>
-            <span class="l-en">
-              <b>{of100(structure.owner.value)} in 100</b> people live in a home they own, {of100(
-                structure.ownerWithMortgage.value
-              )} of them with a loan on it.
-            </span>
-          </p>
+          {@render big(of100(structure.owner.value), COPY.mktOwnerWhat, {
+            told: filled(COPY.mktOwnerTold, () => ({
+              n: fmt0(structure.ownerWithMortgage.value),
+            })),
+          })}
           <div
             class="scroll"
             use:scrollCue
@@ -3689,18 +3454,8 @@
           <span class="l-en">How many people spend over 40% of their money on housing</span>
         </h2>
         {#if overburdenSeries.points.length > 4}
-          <p class="answer">
-            <span class="l-bg">
-              <b>{of100(overburdenSeries.value)} от 100</b> души живеят в домакинство, което дава за сметки,
-              наем и лихви над 40% от разполагаемия си доход, тоест от парите след данъците.
-            </span>
-            <span class="l-en">
-              <b>{of100(overburdenSeries.value)} in 100</b> people live in a household that spends over
-              40% of its disposable income, the money left after tax, on bills, rent and loan interest.
-            </span>
-          </p>
           {@render barChart({
-            title: COPY.mktTitleOverburden,
+            what: COPY.mktOverburdenWhat,
             series: overburdenSeries,
             show: share,
             tick: (v) => percentShare(v, 0, $lang),
@@ -3718,7 +3473,6 @@
             [
               {
                 who: COPY.srcEurostat,
-                when: spanned(overburdenSeries),
                 href: exact(overburdenSeries),
               },
             ],
@@ -3764,7 +3518,6 @@
        the page states it and stops (P6). -->
   {#if people.rows.length && people.national.population != null}
     {@const n = people.country}
-    {@const moved = direction(n.changePct)}
     {@const grew = people.grew}
     {@const named = grew.every((r) => r.bgName && r.enName)}
     {@const [all, working, old] = peopleLines.lines}
@@ -3803,25 +3556,28 @@
       </summary>
       <div class="desk">
         <div class="say">
-          <p class="answer">
+          {@render big(fmt0(n.population), COPY.mktPeopleWhat, {
+            when: onJanFirst(n.year),
+            told: filled(COPY.mktPeopleTold, (lang) => ({
+              p: percentSigned(n.changePct, 1, lang),
+              year: people.from,
+            })),
+          })}
+          <p>
             <span class="l-bg">
-              <b>{fmt0(n.population)}</b> души на 1&nbsp;януари {n.year}&nbsp;г., {#if moved === "flat"}колкото{:else}{bgWith(
-                  abs1(n.changePct)
-                )}
-                {abs1(n.changePct)}% {moved === "up" ? "повече" : "по-малко"}, отколкото{/if} през {people.from}&nbsp;г.
               {#if grew.length > 3}В {grew.length} от {people.of} области хората са повече, отколкото
-                тогава.{:else if named && grew.length}Само {bgIn(grew[0].bgName)}
-                {namesJoined(grew, "bg")} хората са повече, отколкото тогава.{:else if !grew.length}Във
-                всяка област са по-малко, отколкото тогава.{/if}
+                през
+                {people.from}&nbsp;г.{:else if named && grew.length}Само {bgIn(grew[0].bgName)}
+                {namesJoined(grew, "bg")} хората са повече, отколкото през {people.from}&nbsp;г.{:else if !grew.length}Във
+                всяка област са по-малко, отколкото през {people.from}&nbsp;г.{/if}
               {#if n.first}По области показваме броя на 1&nbsp;януари {people.year}&nbsp;г.{/if}
             </span>
             <span class="l-en">
-              <b>{fmt0(n.population)}</b> people on 1&nbsp;January {n.year}, {#if moved === "flat"}as
-                many as{:else}{abs1(n.changePct)}% {moved === "up" ? "more" : "fewer"} than{/if} in {people.from}.
               {#if grew.length > 3}In {grew.length} of {people.of} regions there are more people than
-                then.{:else if named && grew.length}Only {namesJoined(grew, "en")}
-                {grew.length === 1 ? "has" : "have"} more people than then.{:else if !grew.length}Every
-                region has fewer than then.{/if}
+                in
+                {people.from}.{:else if named && grew.length}Only {namesJoined(grew, "en")}
+                {grew.length === 1 ? "has" : "have"} more people than in {people.from}.{:else if !grew.length}Every
+                region has fewer than in {people.from}.{/if}
               {#if n.first}By region we show the count on 1&nbsp;January {people.year}.{/if}
             </span>
           </p>
@@ -3990,10 +3746,14 @@
     line-height: 1.55;
     color: var(--ink-2);
   }
-  /* As near the title as the sentence under any other. */
-  .lead {
-    margin-top: 6px;
-    line-height: 1.45;
+  /* What the title asks, answered at the size of a page's one number, with its
+     source straight under it. */
+  .front > :global(.figure) {
+    margin-bottom: 0;
+  }
+  .front > :global(.figure b) {
+    font-size: var(--fs-hero);
+    line-height: 1.1;
   }
   /* The answer to the heading over it, and what a reader takes away. */
   .answer {
@@ -4007,9 +3767,6 @@
   .where {
     margin-top: 16px;
   }
-  .where .ends {
-    font-size: var(--fs-meta);
-  }
   .front {
     padding-bottom: 8px;
   }
@@ -4017,7 +3774,7 @@
      left column is two tiles wide and never less than the sentence needs. */
   @media screen and (min-width: 64em) {
     /* A grid keeps the title's own margin beside this one. */
-    .lead {
+    .front > :global(.figure) {
       margin-top: 0;
     }
     .front {
