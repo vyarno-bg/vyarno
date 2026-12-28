@@ -187,6 +187,29 @@ test("an axis only ever moves outward, so no scale is cropped", () => {
   }
 });
 
+test("an axis is not left a third empty for want of two gridlines", () => {
+  // «Безработицата по години» peaked at 20.1% and was drawn under 30%. A finer
+  // step costs a line or two, so what stays under-filled is only what would need
+  // three more, or a decimal the page is not printing: 2.05 against 2.5.
+  for (const [lo, hi, want, ceiling] of [
+    [0, 20.1, 4, 25],
+    [0, 10.73, 4, 12],
+    [0, 110305.78, 4, 125000],
+    [-24.6, 24.9, 4, 30],
+  ]) {
+    assert.equal(niceTicks(lo, hi, want).max, ceiling, `the axis over ${hi}`);
+  }
+  for (const want of [3, 4, 5, 6]) {
+    for (let high = 1; high < 1e6; high *= 1.013) {
+      const { max, values } = niceTicks(0, high, want);
+      const said = `${high} over ${want} runs to ${max}`;
+      assert.ok(1 - high / max < 1 / 3 + 1e-9, said);
+      assert.ok(values.length - 1 <= want + 2, `${said} in ${values.length - 1} steps`);
+      if (high > 5) assert.ok(1 - high / max <= 1 / 4 || want === 3, said);
+    }
+  }
+});
+
 test("zero is a tick on every axis, positive or signed", () => {
   // The rule at the foot of a positive chart and through the middle of a signed
   // one is the one a reader reads everything else against. An axis that steps
