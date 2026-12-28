@@ -193,13 +193,37 @@
   min-height: 1em;
 }
 
-/* The horizontal shift is written on the element rather than here: which of the
-   three it takes depends on where the tick lands, and only the template knows
-   that. */
 .xyears .plot-tick {
   grid-area: 1 / 1;
   position: relative;
   white-space: nowrap;
+}
+
+/* A year, four digits centred under its own first point and stopped at the
+   plot's edge, where half of one would hang off the page and scroll a phone
+   sideways. Where the box is too narrow for as many as it was given, every other
+   one goes, counted from the newest. In `rem`, so raised text counts as well. */
+.xyears.yearly {
+  container-type: inline-size;
+}
+.yearly .plot-tick {
+  left: clamp(2ch, var(--at), 100% - 2ch);
+  transform: translateX(-50%);
+}
+@container (max-width: 20rem) {
+  .yearly:has(> :nth-child(7)) .plot-tick:nth-last-child(even) {
+    display: none;
+  }
+}
+@container (max-width: 16rem) {
+  .yearly:has(> :nth-child(6)) .plot-tick:nth-last-child(even) {
+    display: none;
+  }
+}
+@container (max-width: 13rem) {
+  .yearly:has(> :nth-child(5)) .plot-tick:nth-last-child(even) {
+    display: none;
+  }
 }
 
 .plot-tick {

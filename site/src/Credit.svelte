@@ -2464,18 +2464,9 @@
 {/snippet}
 
 {#snippet xYears(ticks)}
-  <div class="xyears" aria-hidden="true">
+  <div class="xyears yearly" aria-hidden="true">
     {#each ticks as tick (tick.year)}
-      <span
-        class="plot-tick"
-        style="left:{tick.at.toFixed(2)}%; transform:translateX({tick.at < 5
-          ? '0'
-          : tick.at > 95
-            ? '-100%'
-            : '-50%'})"
-      >
-        {tick.year}
-      </span>
+      <span class="plot-tick" style="--at:{tick.at.toFixed(2)}%">{tick.year}</span>
     {/each}
   </div>
 {/snippet}

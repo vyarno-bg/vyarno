@@ -1126,22 +1126,11 @@
   </div>
 {/snippet}
 
-<!-- A year at the position of its own first point. Centred on its rule except
-     near the ends, where half a label would hang off the PAGE and scroll it
-     sideways at 360px; decided by where the tick lands, not by which it is. -->
+<!-- A year at the position of its own first point. -->
 {#snippet xYears(ticks)}
-  <div class="xyears" aria-hidden="true">
+  <div class="xyears yearly" aria-hidden="true">
     {#each ticks as tick (tick.year)}
-      <span
-        class="plot-tick"
-        style="left:{tick.at.toFixed(2)}%; transform: translateX({tick.at <= 3
-          ? '0'
-          : tick.at >= 90
-            ? '-100%'
-            : '-50%'})"
-      >
-        {tick.year}
-      </span>
+      <span class="plot-tick" style="--at:{tick.at.toFixed(2)}%">{tick.year}</span>
     {/each}
   </div>
 {/snippet}

@@ -30,17 +30,7 @@
   import { axisOf, forPeriod, unitText } from "./view/calendar.js";
   import { readingAt } from "./view/reading.js";
 
-  const {
-    series,
-    title: over = "",
-    w,
-    h,
-    years,
-    thin = false,
-    aria,
-    own = null,
-    bare = false,
-  } = $props();
+  const { series, title: over = "", w, h, years, aria, own = null, bare = false } = $props();
 
   const columns = $derived(series.form === "columns");
   const n = $derived(series.points.length);
@@ -132,18 +122,9 @@
         <b>{own.label}</b>
       </span>
     {/if}
-    <div class="xyears" class:thin aria-hidden="true">
+    <div class="xyears yearly" aria-hidden="true">
       {#each yearTicks(series, w, years) as tick (tick.year)}
-        <span
-          class="plot-tick"
-          style="left:{tick.at.toFixed(2)}%; transform: translateX({tick.at <= 3
-            ? '0'
-            : tick.at >= 90
-              ? '-100%'
-              : '-50%'})"
-        >
-          {tick.year}
-        </span>
+        <span class="plot-tick" style="--at:{tick.at.toFixed(2)}%">{tick.year}</span>
       {/each}
     </div>
   </Plot>
@@ -176,12 +157,5 @@
     margin-right: 5px;
     border-left: 1px dashed var(--muted);
     vertical-align: -2px;
-  }
-  /* Seven years on a phone stand shoulder to shoulder; every other one reads,
-     counted from the newest. */
-  @media (max-width: 640px) {
-    .thin .plot-tick:nth-last-child(even) {
-      display: none;
-    }
   }
 </style>

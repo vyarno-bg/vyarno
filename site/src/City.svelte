@@ -792,18 +792,9 @@
                 {/each}
                 <line class="plot-axis" x1="0" y1={yOf(0, axis)} x2={CH_W} y2={yOf(0, axis)} />
               </svg>
-              <div class="xyears" aria-hidden="true">
+              <div class="xyears yearly" aria-hidden="true">
                 {#each ticks as tick (tick.year)}
-                  <span
-                    class="plot-tick"
-                    style="left:{tick.at.toFixed(2)}%; transform: translateX({tick.at <= 3
-                      ? '0'
-                      : tick.at >= 90
-                        ? '-100%'
-                        : '-50%'})"
-                  >
-                    {tick.year}
-                  </span>
+                  <span class="plot-tick" style="--at:{tick.at.toFixed(2)}%">{tick.year}</span>
                 {/each}
               </div>
             </Plot>
