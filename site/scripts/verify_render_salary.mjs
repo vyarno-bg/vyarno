@@ -683,6 +683,13 @@ test(
         assert.ok(flat(await page.locator("#calc .telk").innerText()).includes(flat(said)));
         const head = async () => flat(await page.locator("#calc .says").innerText());
         assert.ok((await head()).includes(` ${t(COPY.salWithTelk, lang)}`), await head());
+        const more = flat(
+          t(COPY.salTelkMore, lang, { sum: euro(saved, lang, Number.isInteger(saved) ? 0 : 2) })
+        );
+        assert.ok(
+          (await head()).endsWith(more),
+          `the gain is not under the answer: ${await head()}`
+        );
         // The minimum wage is everybody's and says whose relief is not in it.
         const wage = page.locator("#min-wage .told");
         assert.ok(flat(await wage.innerText()).endsWith(t(COPY.salMinWageNoTelk, lang)));
@@ -693,6 +700,7 @@ test(
 
         await tick.uncheck();
         assert.equal(flat(await page.locator("#payslip").innerText()), before);
+        assert.equal(await page.locator("#calc .gain").count(), 0, "a gain with no relief");
         assert.deepEqual(errors, [], errors.join(" | "));
       }, route);
     }
@@ -710,10 +718,15 @@ test(
           y: scrollY,
           box: document.querySelector("#salPay").getBoundingClientRect().top,
           says: document.querySelector("#calc .says").getBoundingClientRect().bottom,
+          tick: document.querySelector("#telk").getBoundingClientRect().bottom,
         }));
         assert.equal(seen.y, 0, "landed under the box the answer is worked from");
-        assert.ok(seen.box > 0 && seen.says < 740, JSON.stringify(seen));
+        assert.ok(seen.box > 0 && seen.says < 740 && seen.tick < 740, JSON.stringify(seen));
         assert.match(await page.locator("#calc .says").innerText(), /с ТЕЛК/);
+        assert.match(await page.locator("#calc .gain").innerText(), /повече, отколкото без ТЕЛК$/);
+        // Unticked it stays where it was pressed, so it can be pressed back.
+        await page.locator("#telk").uncheck();
+        assert.equal(await page.locator("#calc .answer #telk").count(), 1);
       },
       "/salary/#telk",
       { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }

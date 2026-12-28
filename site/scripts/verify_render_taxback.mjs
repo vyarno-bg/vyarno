@@ -32,7 +32,7 @@ const kid = (page, n) =>
     .nth(n - 1)
     .click();
 const disabled = (page) => page.locator("fieldset .segbtn").nth(1).click();
-const open = (page) => page.locator(".more summary").click();
+const open = (page) => page.locator(".ask summary").click();
 
 /** What `view/taxback.js` works out for the year the page answers first. */
 const expected = (family, pay = null, day = today()) =>
@@ -90,7 +90,7 @@ test("a pay whose tax is under the relief gets the smaller sum and why", { skip 
     const half = expected(family, { basis: "net", amount: 600, months: 6 });
     assert.equal(await answer(page), sum(half.back, "bg"));
 
-    await page.locator('[role="group"] .segbtn').nth(1).click();
+    await page.locator('.own [role="group"] .segbtn').nth(1).click();
     const gross = expected(family, { basis: "gross", amount: 600, months: 6 });
     assert.equal(await answer(page), sum(gross.back, "bg"));
 
@@ -98,6 +98,26 @@ test("a pay whose tax is under the relief gets the smaller sum and why", { skip 
     assert.equal(flat(await page.innerText("#tbkPay-note")), say(COPY.fieldNotNumber, "bg"));
     assert.equal(await answer(page), sum(less.most, "bg"), "an unread pay moved the sum");
   }, ROUTE.bg);
+});
+
+test("a phone shows the sum over its keyboard while the pay is typed", { skip }, async () => {
+  // Two fifths of the window is keyboard, and a sum above the box or under the
+  // keyboard is one nobody sees move.
+  await withApp(
+    async (page) => {
+      await kid(page, 3);
+      await open(page);
+      const before = await answer(page);
+      await page.tap("#tbkPay");
+      await page.keyboard.type("600");
+      await page.waitForTimeout(300);
+      assert.notEqual(await answer(page), before);
+      const { y, height } = await page.locator("[data-answer]").boundingBox();
+      assert.ok(y >= 0 && y + height <= 450, `the sum is at y=${y}–${y + height}, 450px show`);
+    },
+    ROUTE.bg,
+    { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+  );
 });
 
 test("no road is called open on a day it is not", { skip }, async () => {

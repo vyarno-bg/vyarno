@@ -188,6 +188,14 @@
   color: var(--ink);
 }
 
+/* First or last in its card a line has the card's own edge and needs no more. */
+.m-card.more > :is(.remember, .keeps):first-child {
+  margin-top: 0;
+}
+.m-card.more > .keeps:last-child {
+  margin-bottom: 0;
+}
+
 .f-row {
   display: grid;
   gap: 12px;
