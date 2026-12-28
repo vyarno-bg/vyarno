@@ -39,7 +39,8 @@ async function counter(db = d1()) {
   const { answer } = await import(`../src/worker/visits.js?copy=${++copies}`);
   const ask = async (request, now, random) => {
     const response = await answer(request, { VISITS: db }, { now, random });
-    return { status: response.status, headers: response.headers, body: await response.json() };
+    const body = response.status === 204 ? null : await response.json();
+    return { status: response.status, headers: response.headers, body };
   };
   return {
     db,
@@ -183,11 +184,15 @@ test("only a page of the live site, open in a person's browser, is counted", asy
     { headers: { Origin: "null" } },
     { headers: { "Sec-Fetch-Site": "cross-site" } },
     { ua: "" },
-    { ua: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" },
-    { ua: "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/143.0.0.0 Safari/537.36" },
-    { ua: "Mozilla/5.0 (compatible; YandexBot/3.0)" },
   ];
   for (const visit of refused) assert.equal((await post(visit)).status, 403, JSON.stringify(visit));
+  // A crawler did what the page told it to, so it is not counted and not refused.
+  for (const ua of [
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    "Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/143.0.0.0 Safari/537.36",
+    "Mozilla/5.0 (compatible; YandexBot/3.0)",
+  ])
+    assert.equal((await post({ ua })).status, 204, ua);
   assert.equal(db.written, 0, "a refused count reached the database");
   // A make of phone sold here, which is not a bot.
   assert.equal((await post({ ua: PHONE.replace("; K", "; CUBOT X70") })).status, 200);
