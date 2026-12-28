@@ -6,8 +6,8 @@
    * The first screen is the answer and the tool: what a square metre is asked
    * at, how that moved and against how many cities, beside a home whose size
    * the reader slides, with its price, down payment, payment and years of pay.
-   * Every other section opens on one sentence, and how it was worked out waits
-   * in one closed disclosure per section.
+   * Every other section is one figure, one picture and its source, and how it
+   * was worked out waits in one closed disclosure per section.
    *
    * The page's two controls are the home's size and the city to compare with.
    * Neither reaches the address or the network (P2), and one size runs through
@@ -59,6 +59,7 @@
   } from "./lib/format.js";
   import { columnW, columnX, niceTicks, plotY, tickAt, yearTicks } from "./lib/plot.js";
   import Plot from "./lib/Plot.svelte";
+  import Reading from "./lib/Reading.svelte";
   import { readingAt } from "./lib/view/reading.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
@@ -107,14 +108,16 @@
   const pct = (x) => percentSigned(x, 1, $lang);
   const fmt = (x, d = 1) => number(x, d, $lang);
   const share = (x) => percentShare(x, 0, $lang);
-  const share1 = (x) => percentShare(x, 1, $lang);
   const at = (p) => periodMonths(p, $lang);
   const imot = $derived($lang === "en" ? "imot.bg" : "имот.bg");
   /** НСИ on a source line, and that they may still correct the figure over it. */
-  const nsiSaid = (preliminary, period = null) =>
-    t(COPY.srcNsi, $lang) +
-    (period ? ` · ${at(period)}` : "") +
-    (preliminary ? t(COPY.srcPrelim, $lang) : "");
+  const nsiSaid = (preliminary) =>
+    t(COPY.srcNsi, $lang) + (preliminary ? t(COPY.srcPrelim, $lang) : "");
+  /** A string's two halves with their slots filled, each language's own way. */
+  const filled = (key, slots) => ({
+    bg: t(key, "bg", slots("bg")),
+    en: t(key, "en", slots("en")),
+  });
   // A unit stays on the line of the number it measures: «70 кв. м» breaks
   // before its «м» in a box 150px wide, and «2025 г.» before its «г.».
   const tight = (s) =>
@@ -157,15 +160,24 @@
   /** A year's price alone: a change is said only where `history.move` may be. */
   const readYear = (i) =>
     readingAt(i, { lines: [series], axis, show: eur, lang: $lang, aside: null });
-  /** The asking price against last year's, in euro and in words. */
+  /** Where the line of yearly prices began, and its top where that is behind it. */
+  const sinceThen = $derived.by(() => {
+    const [first] = series.points;
+    const { peak, latest } = series;
+    const line = (key, point) =>
+      filled(key, (l) => ({ w: page.in[l], y: point.period, v: euro(point.value, l) }));
+    const began = line(SAID.since, first);
+    if (!peak || Math.round(peak.value) <= Math.round(latest.value)) return began;
+    const most = line(SAID.peak, peak);
+    return { bg: `${began.bg} ${most.bg}`, en: `${began.en} ${most.en}` };
+  });
+  /** The asking price against last year's, in euro. */
   const moved = $derived(
     history?.move
-      ? tight(
-          t(SAID.move[history.move.state], $lang, {
-            e: eur(Math.abs(history.move.eur)),
-            y: history.move.year,
-          })
-        )
+      ? t(SAID.move, $lang, {
+          e: (history.move.eur > 0 ? "+" : "") + eur(history.move.eur),
+          y: history.move.year,
+        })
       : ""
   );
   /** How long a year's bar is beside the years of pay, over the longest. */
@@ -199,54 +211,41 @@
     },
   };
 
-  /** What a sentence says of a change, by the state the view decided. */
+  /** What each figure on the page is, and the one line under it. */
   const SAID = {
-    salesPast: {
-      bg: "Продадени жилища: промяна за една година, по тримесечия",
-      en: "Homes sold: change over a year, by quarter",
+    asked: {
+      bg: "искат за кв.\u00a0м {w}",
+      en: "is the asking price per\u00a0m² {w}",
     },
-    paidPast: {
-      bg: "Платени цени: промяна за една година, по тримесечия",
-      en: "Prices paid: change over a year, by quarter",
+    range: {
+      bg: "От {min} до {max} според квартала.",
+      en: "From {min} to {max}, depending on the district.",
     },
-    move: {
-      up: { bg: "с {e} повече, отколкото през {y} г.", en: "{e} more than in {y}" },
-      down: { bg: "с {e} по-малко, отколкото през {y} г.", en: "{e} less than in {y}" },
-      flat: { bg: "почти колкото през {y} г.", en: "about the same as in {y}" },
+    move: { bg: "{e} спрямо {y}\u00a0г.", en: "{e} on {y}" },
+    since: {
+      bg: "През {y}\u00a0г. са искали {v} по тогавашни цени.",
+      en: "In {y} it was {v}, in the prices of the time.",
     },
-    paid: {
-      up: {
-        bg: "Платените цени {w} през {q} са с {p} по-високи, отколкото година по-рано.",
-        en: "Prices paid {w} in {q} were {p} higher than a year earlier.",
-      },
-      down: {
-        bg: "Платените цени {w} през {q} са с {p} по-ниски, отколкото година по-рано.",
-        en: "Prices paid {w} in {q} were {p} lower than a year earlier.",
-      },
-      flat: {
-        bg: "Платените цени {w} през {q} са колкото година по-рано.",
-        en: "Prices paid {w} in {q} were the same as a year earlier.",
-      },
+    peak: {
+      bg: "Най-много са искали през {y}\u00a0г.: {v}.",
+      en: "The most was {v}, in {y}.",
     },
-    sales: {
-      up: {
-        bg: "През {q} {w} са продадени с {p} повече жилища, отколкото година по-рано.",
-        en: "In {q}, {p} more homes were sold {w} than a year earlier.",
-      },
-      down: {
-        bg: "През {q} {w} са продадени с {p} по-малко жилища, отколкото година по-рано.",
-        en: "In {q}, {p} fewer homes were sold {w} than a year earlier.",
-      },
-      flat: {
-        bg: "През {q} {w} са продадени толкова жилища, колкото и година по-рано.",
-        en: "In {q}, as many homes were sold {w} as a year earlier.",
-      },
+    home: {
+      bg: "искат за жилище от {m}\u00a0кв.\u00a0м {w}",
+      en: "is the asking price of a {m}\u00a0m² home {w}",
     },
+    // In words and with no sign: a gap between two places is no rise or fall.
     gap: {
-      more: { bg: "Това е с {e} повече, отколкото {w}.", en: "That is {e} more than {w}." },
-      less: { bg: "Това е с {e} по-малко, отколкото {w}.", en: "That is {e} less than {w}." },
+      more: { bg: "{e} повече, отколкото {w}.", en: "{e} more than {w}." },
+      less: { bg: "{e} по-малко, отколкото {w}.", en: "{e} less than {w}." },
       same: { bg: "Толкова е и {w}.", en: "It is the same {w}." },
     },
+    pay: {
+      bg: "средна заплата на ръка струва жилище от {m}\u00a0кв.\u00a0м {w}",
+      en: "of average take-home pay for a {m}\u00a0m² home {w}",
+    },
+    sales: { bg: "продадени жилища спрямо година по-рано", en: "homes sold, on a year earlier" },
+    paid: { bg: "платени цени спрямо година по-рано", en: "prices paid, on a year earlier" },
   };
 </script>
 
@@ -362,23 +361,20 @@
     <DataLate {notice} inset />
 
     <section id="now" class="now desk" aria-labelledby="now-h">
-      <div class="say answer">
+      <div class="say">
         <h2 id="now-h" class="vh">{t({ bg: "Накратко", en: "At a glance" }, $lang)}</h2>
         <!-- «Искат», never «струва»: an asking price taken for a price paid is
              the misreading this page invites, and the source line says it too. -->
-        <p class="figure">
-          <strong>{eur(page.price.eurPerM2)}</strong>
-          <span class="k">
-            {t(
-              {
-                bg: "искат за квадратен метър {w}",
-                en: "is the asking price per square metre {w}",
-              },
-              $lang,
-              { w: where }
-            )}
-          </span>
-        </p>
+        <Reading
+          said={{ values: [{ text: eur(page.price.eurPerM2) }] }}
+          what={filled(SAID.asked, (l) => ({ w: page.in[l] }))}
+          told={page.price.min && page.price.max
+            ? filled(SAID.range, (l) => ({
+                min: euro(page.price.min, l),
+                max: euro(page.price.max, l),
+              }))
+            : null}
+        />
         {#if beside}
           {@const n = paid}
           <!-- Two rises that are not each other's correction, side by side and
@@ -414,23 +410,11 @@
           <p class="few">
             {t(
               {
-                bg: "Тук имот.bg има цени само за {n} квартала. Твърде малко са, за да се каже с колко се е променила цената спрямо миналата година.",
-                en: "imot.bg has prices for only {n} districts here. That is too few to say how much the price has changed since last year.",
+                bg: "Цената е само от {n} квартала. Твърде малко са, за да се каже и промяната за година.",
+                en: "The price comes from only {n} districts. That is too few to say how it changed over a year.",
               },
               $lang,
               { n: page.price.districts }
-            )}
-          </p>
-        {/if}
-        {#if page.price.min && page.price.max}
-          <p>
-            {t(
-              {
-                bg: "Според квартала искат от {min} до {max}. В половината квартали е над {p}.",
-                en: "By district it runs from {min} to {max}. In half of them it is above {p}.",
-              },
-              $lang,
-              { min: eur(page.price.min), max: eur(page.price.max), p: eur(page.price.eurPerM2) }
             )}
           </p>
         {/if}
@@ -564,12 +548,12 @@
           {@const a = page.loan.afford}
           {@const line = a.covers
             ? {
-                bg: "При една такава заплата за вноската отиват {s} от всеки 100 €. Нашата граница е {c} от 100 €, а с нея заплатата стига за жилище от {m} кв. м {w}.",
-                en: "On one such wage the payment takes {s} of every €100. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
+                bg: "Вноската взима {s} от всеки 100 € от тази заплата. Нашата граница е {c}: стига за {m} кв. м {w}.",
+                en: "The payment takes {s} of every €100 of that wage. Our line is {c}, enough for {m} m² {w}.",
               }
             : {
-                bg: "Една такава заплата не стига за вноската. Нашата граница е {c} от 100 €, а с нея заплатата стига за жилище от {m} кв. м {w}.",
-                en: "One such wage does not cover the payment. Our line is {c} of €100: that means a home of up to {m} m² {w}.",
+                bg: "Тази заплата не стига за вноската. Нашата граница е {c} от всеки 100 €: стига за {m} кв. м {w}.",
+                en: "That wage does not cover the payment. Our line is {c} of every €100, enough for {m} m² {w}.",
               }}
           <!-- The line is this site's and stricter than the БНБ's, so it is
                named as ours; what fits under it is the sum a reader can use. -->
@@ -657,18 +641,27 @@
 
       <div class="more">
         {#if s}
-          <!-- Where the city stands, drawn: every city's price a column, this
-               one coloured. The sentence says it, so the picture is a second
-               way to read it and never the only one. -->
+          <!-- Where the city stands, said and drawn: every city's price a
+               column, this one coloured. -->
           <figure class="chart rank">
-            <figcaption class="cap">
+            <figcaption>
               {t(
-                {
-                  bg: "Обявена цена на кв. м в {n} града",
-                  en: "Asking price per m² in {n} cities",
-                },
+                s.above === 0
+                  ? {
+                      bg: "От всички {n} града най-много искат {w}.",
+                      en: "Of all {n} cities, sellers ask the most {w}.",
+                    }
+                  : s.below === 0
+                    ? {
+                        bg: "От всички {n} града най-малко искат {w}.",
+                        en: "Of all {n} cities, sellers ask the least {w}.",
+                      }
+                    : {
+                        bg: "По-скъпо е в {a} от останалите {r} града.",
+                        en: "It is more expensive in {a} of the other {r} cities.",
+                      },
                 $lang,
-                { n: s.count }
+                { a: s.above, r: s.count - 1, n: s.count, w: where }
               )}
             </figcaption>
             <Plot
@@ -709,26 +702,6 @@
               <span>{nameOf(s.dearest)}</span><span>{nameOf(s.cheapest)}</span>
             </p>
           </figure>
-          <p>
-            {t(
-              s.above === 0
-                ? {
-                    bg: "От всички {n} града най-много искат {w}.",
-                    en: "Of all {n} cities, sellers ask the most {w}.",
-                  }
-                : s.below === 0
-                  ? {
-                      bg: "От всички {n} града най-малко искат {w}.",
-                      en: "Of all {n} cities, sellers ask the least {w}.",
-                    }
-                  : {
-                      bg: "По-скъпо е в {a} от останалите {r} града, по-евтино е в {b}.",
-                      en: "It is more expensive in {a} of the other {r} cities and cheaper in {b}.",
-                    },
-              $lang,
-              { a: s.above, b: s.below, r: s.count - 1, n: s.count, w: where }
-            )}
-          </p>
         {/if}
         <p class="src">
           {@render src(
@@ -747,62 +720,12 @@
     <section id="history" class="desk">
       <div class="say">
         <h2>{t({ bg: "Цената през годините", en: "The price over the years" }, $lang)}</h2>
-        {#if series.points.length > 2}
-          <p class="lead">
-            {t(
-              {
-                bg: "През {y} г. {w} са искали {a} за квадратен метър, а сега искат {b}.",
-                en: "In {y} sellers {w} asked {a} for a square metre. Now they ask {b}.",
-              },
-              $lang,
-              {
-                w: where,
-                y: series.from,
-                a: eur(series.points[0].value),
-                b: eur(series.latest?.value),
-              }
-            )}
-            {#if series.peak && Math.round(series.peak.value) > Math.round(series.latest.value)}
-              {t(
-                { bg: "Най-много са искали през {y} г.: {p}.", en: "The most was in {y}: {p}." },
-                $lang,
-                { y: series.peak?.period, p: eur(series.peak?.value) }
-              )}
-            {/if}
-          </p>
+        {#if series.points.length <= 2}
           <p>
             {t(
               {
-                bg: "Това са цените, каквито са били тогава.",
-                en: "These are the prices as they were then.",
-              },
-              $lang
-            )}
-            {#if page.pay}
-              {t(
-                {
-                  bg: "Виж",
-                  en: "See",
-                },
-                $lang
-              )}
-              <a href="#pay">
-                {t(
-                  {
-                    bg: "колко годишни заплати струва жилището",
-                    en: "how many years of pay a home costs",
-                  },
-                  $lang
-                )}
-              </a>.
-            {/if}
-          </p>
-        {:else}
-          <p class="lead">
-            {t(
-              {
-                bg: "Данните за {c} започват от {y}\u00a0г. Толкова малко години не стигат, за да се види накъде върви цената, затова тук са само числата.",
-                en: "The data for {c} start in {y}. So few years cannot show where the price is going, so here are the figures alone.",
+                bg: "Данните за {c} започват от {y}\u00a0г.",
+                en: "The data for {c} start in {y}.",
               },
               $lang,
               { c: name, y: history.years[0]?.year ?? "" }
@@ -813,14 +736,13 @@
       <div class="show">
         {#if series.points.length > 2}
           <figure class="chart">
-            <figcaption class="cap">
-              {t(
-                { bg: "Обявена цена на кв. м {w}, в евро", en: "Asking price per m² {w}, in euro" },
-                $lang,
-                { w: where }
-              )}
-            </figcaption>
-            <Plot n={series.points.length} kind="column" read={readYear}>
+            <Plot
+              n={series.points.length}
+              kind="column"
+              read={readYear}
+              what={filled(SAID.asked, (l) => ({ w: page.in[l] }))}
+              told={sinceThen}
+            >
               <div class="yaxis" aria-hidden="true">
                 {#each axis.values as v (v)}
                   <span class="plot-tick" style="top:{tickAt(v, axis).toFixed(2)}%">
@@ -884,14 +806,9 @@
         {:else}
           {@render yearsTable()}
         {/if}
+        <p class="src">{@render src(page.price.sourceUrl, imot)}</p>
       </div>
       <div class="more">
-        <p class="src">
-          {@render src(
-            page.price.sourceUrl,
-            t(COPY.howSrc, $lang, { s: imot, p: `${series.from ?? ""}–${series.to ?? ""}` })
-          )}
-        </p>
         {#if series.points.length > 2}
           <details class="method">
             <summary class="disclose">
@@ -923,32 +840,16 @@
                 {/each}
               </select>
             </div>
-            <p class="lead said" aria-live="polite">
-              {t(
-                {
-                  bg: "За жилище от {m} {w} искат {p}.",
-                  en: "For a home of {m} {w} sellers ask {p}.",
-                },
-                $lang,
-                { m: size(m2), w: other.in[$lang], p: eur(other.price.homePrice) }
-              )}
-              {t(SAID.gap[gap.state], $lang, { e: eur(gap.eur), w: where })}
-              {#if page.pay && other.pay}
-                {t(
-                  {
-                    bg: "Такова жилище струва колкото средната заплата за {b} години {wb} и за {a} години {wa}.",
-                    en: "Such a home costs {b} years of average pay {wb} and {a} {wa}.",
-                  },
-                  $lang,
-                  {
-                    b: fmt(other.pay.years),
-                    wb: other.in[$lang],
-                    a: fmt(page.pay.years),
-                    wa: where,
-                  }
-                )}
-              {/if}
-            </p>
+            <div class="said" aria-live="polite">
+              <Reading
+                said={{ values: [{ text: eur(other.price.homePrice) }] }}
+                what={filled(SAID.home, (l) => ({ m: integer(m2, l), w: other.in[l] }))}
+                told={filled(SAID.gap[gap.state], (l) => ({
+                  e: euro(gap.eur, l),
+                  w: page.in[l],
+                }))}
+              />
+            </div>
           {/if}
         </div>
         <div class="show">
@@ -962,7 +863,9 @@
               use:scrollCue
             >
               <table class="fig-table vs">
-                <caption>
+                <!-- For a screen reader, which takes a table by its name: the two
+                     cities stand over their columns. -->
+                <caption class="vh">
                   {t({ bg: "{a} и {b}", en: "{a} and {b}" }, $lang, {
                     a: name,
                     b: nameOf(other),
@@ -1055,22 +958,15 @@
               $lang
             )}
           </h2>
-          <p class="lead">
-            {t(
-              {
-                bg: "Жилище от {m} {w} струва колкото средната заплата за {a} години, ако цялата отива за него.",
-                en: "A home of {m} {w} costs {a} years of average pay, if every euro goes on it.",
-              },
-              $lang,
-              { m: size(m2), w: where, a: fmt(p.years) }
-            )}
-            {#if p.first}
-              {t({ bg: "През {y} г. бяха {b} години.", en: "In {y} it was {b}." }, $lang, {
-                y: p.first.year,
-                b: fmt(p.first.years),
-              })}
-            {/if}
-          </p>
+          <Reading
+            said={{ values: [{ text: t(COPY.mktYears, $lang, { n: fmt(p.years) }) }] }}
+            what={filled(SAID.pay, (l) => ({ m: integer(m2, l), w: page.in[l] }))}
+            told={p.first &&
+              filled(COPY.mktAffordTold, (l) => ({
+                year: p.first.year,
+                v: number(p.first.years, 1, l),
+              }))}
+          />
         </div>
         <div class="show">
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -1087,11 +983,11 @@
               <caption>
                 {t(
                   {
-                    bg: "Колко години средна заплата струва жилище от {m} {w}. Заплатата е средната за областта: {r}",
-                    en: "Years of average pay for a home of {m} {w}. The pay is the region's average: {r}",
+                    bg: "Заплатата е средната за областта: {r}",
+                    en: "The pay is the region's average: {r}",
                   },
                   $lang,
-                  { m: size(m2), w: where, r: region }
+                  { r: region }
                 )}
               </caption>
               <thead>
@@ -1129,6 +1025,7 @@
                 p: at(p.refPeriod) + (p.preliminary ? t(COPY.srcPrelim, $lang) : ""),
               })
             )}
+            · {t(COPY.mktOurs, $lang)}
           </p>
           <details class="method">
             <summary class="disclose">
@@ -1165,48 +1062,26 @@
     {#if sales || paid}
       <section id="nsi">
         <h2>{t({ bg: "Сделките с жилища {w}", en: "Home sales {w}" }, $lang, { w: where })}</h2>
-        {#if sales}
-          <p class="lead">
-            {tight(
-              t(SAID.sales[sales.dealsState], $lang, {
-                q: at(sales.dealsPeriod),
-                w: where,
-                p: share1(Math.abs(sales.dealsPct)),
-              })
+        <div class="pair">
+          {#if sales}
+            {@render quarters(
+              past?.sales,
+              { value: sales.dealsPct, period: sales.dealsPeriod },
+              SAID.sales,
+              sales.dealsUrl,
+              sales.dealsPreliminary
             )}
-          </p>
-          {#if !past?.sales}
-            <p class="src">
-              {@render src(sales.dealsUrl, nsiSaid(sales.dealsPreliminary, sales.dealsPeriod))}
-            </p>
           {/if}
-        {/if}
-        {#if paid && !beside}
-          <p class="lead">
-            {tight(
-              t(SAID.paid[paid.priceState], $lang, {
-                q: at(paid.pricePeriod),
-                w: where,
-                p: share1(Math.abs(paid.pricePct)),
-              })
+          {#if paid}
+            {@render quarters(
+              past?.paid,
+              { value: paid.pricePct, period: paid.pricePeriod },
+              SAID.paid,
+              paid.priceUrl,
+              paid.pricePreliminary
             )}
-          </p>
-          {#if !past?.paid}
-            <p class="src">
-              {@render src(paid.priceUrl, nsiSaid(paid.pricePreliminary, paid.pricePeriod))}
-            </p>
           {/if}
-        {/if}
-        {#if past}
-          <div class="pair">
-            {#if past.sales}
-              {@render quarters(past.sales, SAID.salesPast, sales.dealsUrl, sales.dealsPreliminary)}
-            {/if}
-            {#if past.paid}
-              {@render quarters(past.paid, SAID.paidPast, paid.priceUrl, paid.pricePreliminary)}
-            {/if}
-          </div>
-        {/if}
+        </div>
       </section>
     {/if}
   {:else}
@@ -1221,24 +1096,27 @@
 
 <SiteFooter />
 
-<!-- One of НСИ's two series for the city, quarter by quarter. -->
-{#snippet quarters(series, title, url, preliminary)}
-  {@const span = [series.points[0], series.points.at(-1)].map((p) => at(p.period))}
+<!-- One of НСИ's two figures for the city, over its quarters where there are
+     enough of them to draw. -->
+{#snippet quarters(series, now, what, url, preliminary)}
   <div>
-    <SeriesChart
-      {series}
-      title={t(title, $lang)}
-      w={540}
-      h={270}
-      years={5}
-      aria={t(COPY.newAria, $lang, {
-        name: t(title, $lang),
-        from: span[0],
-        to: span[1],
-        value: pct(series.points.at(-1).value),
-      })}
-    />
-    <p class="src">{@render src(url, nsiSaid(preliminary, series.points.at(-1).period))}</p>
+    {#if series}
+      <SeriesChart
+        series={{ ...series, what }}
+        w={540}
+        h={270}
+        years={5}
+        aria={t(COPY.newAria, $lang, {
+          name: what[$lang],
+          from: at(series.points[0].period),
+          to: at(now.period),
+          value: pct(now.value),
+        })}
+      />
+    {:else}
+      <Reading said={{ values: [{ text: pct(now.value) }], when: at(now.period) }} {what} />
+    {/if}
+    <p class="src">{@render src(url, nsiSaid(preliminary))}</p>
   </div>
 {/snippet}
 
@@ -1271,13 +1149,14 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .lead,
-  .move {
-    color: var(--ink);
-  }
-
   .move {
     font-weight: 600;
+    color: var(--ink);
+  }
+  /* The page's own answer, a step over the figure each section opens on. */
+  .now > .say > :global(.figure b) {
+    font-size: var(--fs-hero);
+    line-height: 1.1;
   }
   .few {
     padding-left: 12px;
@@ -1372,6 +1251,11 @@
     gap: 0 32px;
     margin: 14px 0 0;
   }
+  /* The heads open a box that clips, and the link among them is reached over
+     its words (`tokens.css#--over-link`). */
+  .vs thead th {
+    padding-top: 10px;
+  }
   /* The amount drops under its name where enlarged text leaves no room. */
   .sum {
     display: flex;
@@ -1465,10 +1349,10 @@
   .rank .ends {
     margin-top: 4px;
   }
-  .chart .cap {
-    margin: 0 0 10px;
-    font-size: var(--fs-meta);
-    color: var(--muted);
+  .rank figcaption {
+    margin: 0 0 6px;
+    font-size: var(--fs-body);
+    color: var(--ink);
   }
 
   /* The bar is the year's figure drawn beside it, so the table is the chart. */

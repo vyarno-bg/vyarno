@@ -44,7 +44,7 @@ import {
 } from "../src/lib/view/market.js";
 import { regionDisplayName, regionRow } from "../src/lib/view/region.js";
 import { HOME } from "../src/lib/content.js";
-import { bgIn } from "../src/lib/format.js";
+import { bgIn, percentSigned } from "../src/lib/format.js";
 import { published } from "./published-payload.mjs";
 import { near } from "./near.mjs";
 
@@ -192,19 +192,19 @@ test("the year's move is the difference of the two prices as they are printed", 
     assert.equal(move.year, now.year - 1);
     assert.equal(move.pct, lastChange.pct);
     assert.equal(move.eur, Math.round(now.eurPerM2) - Math.round(before.eurPerM2), code);
-    const flat = Math.abs(move.pct) < 0.05;
-    assert.equal(move.state, flat ? "flat" : move.pct > 0 ? "up" : "down", `${code} ${move.pct}`);
+    // Printed side by side, each with its own sign.
+    assert.ok(move.eur * move.pct >= 0, `${code}: ${move.eur} € beside ${move.pct}%`);
     seen += 1;
   }
   assert.ok(seen > 0, "no city on the committed payload has a move to read");
-  for (const [now, eur, state] of [
-    [1400.6, -99, "down"],
-    [1500.9, 1, "flat"],
-    [1600.4, 100, "up"],
+  for (const [now, eur, pct] of [
+    [1400.6, -99, "−6,7%"],
+    [1500.9, 1, "0,0%"],
+    [1600.4, 100, "+6,7%"],
   ]) {
     const city = { ...CITY_X, historical: [YEAR(2025, 1500.4), YEAR(2026, now)] };
     const { move } = cityHistory({ cities: [city] }, "x");
-    assert.deepEqual([move.eur, move.state], [eur, state], `1500.4 to ${now}`);
+    assert.deepEqual([move.eur, percentSigned(move.pct)], [eur, pct], `1500.4 to ${now}`);
   }
 });
 

@@ -20,7 +20,6 @@ import { mortgageLendingLimits } from "../data.js";
 import { bgIn, dateShort, euro, ordinalDay } from "../format.js";
 import { payrollParams } from "../mirror.js";
 import { imotDay } from "../payloads.js";
-import { divisionRateState } from "./basket.js";
 import { creditRates } from "./credit.js";
 import { payrollShown } from "./payroll.js";
 import {
@@ -217,10 +216,9 @@ export function cityPriceNow(cityPrice, code, m2 = HOME.m2Default) {
  * behind its price. The levels are shown for every city: they are not in doubt,
  * the change is.
  *
- * `move` is the newest change as a reader holds it: the year before's price,
- * the euro between the two, and which way, decided here so a verb never names
- * a direction the printed figure does not show. `yearApart` says whether it may
- * be set beside a change over twelve months.
+ * `move` is the newest change as a reader holds it: the year before's price
+ * and the euro between the two. `yearApart` says whether it may be set beside a
+ * change over twelve months.
  *
  * @param {object|null} cityPrice
  * @param {string} code
@@ -258,7 +256,6 @@ export function cityHistory(cityPrice, code) {
             // Between the two as printed, so a reader who subtracts them agrees.
             eur: Math.round(last.eurPerM2) - Math.round(before.eurPerM2),
             pct: last.changePct,
-            state: divisionRateState(last.changePct),
             yearApart: yearApart(city?.snapshot_date, before.year),
           }
         : null,
@@ -323,9 +320,6 @@ export function cityNsi(nsiHousing, code) {
   if (!city || (!Number.isFinite(city.pricePct) && !Number.isFinite(city.dealsPct))) return null;
   return {
     ...city,
-    // The state is the figure's as it is printed, so «0,0% повече» is not said.
-    priceState: divisionRateState(city.pricePct),
-    dealsState: divisionRateState(city.dealsPct),
     priceUrl: all.priceUrl,
     dealsUrl: all.dealsUrl,
   };
@@ -345,6 +339,7 @@ export function cityQuarters(nsi) {
       ? null
       : {
           form: "columns",
+          yearly: true,
           unit: { kind: "change", digits: 1 },
           points,
           min: Math.min(0, ...points.map((p) => p.value)),

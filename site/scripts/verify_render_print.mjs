@@ -461,7 +461,7 @@ test(
       async (page, errors) => {
         await printing(page);
         const r = await page.evaluate(() => {
-          const figure = document.querySelector("#now .figure strong").getBoundingClientRect();
+          const figure = document.querySelector("#now .figure b").getBoundingClientRect();
           const move = [...document.querySelectorAll("nav.move")];
           return {
             foot: figure.bottom,

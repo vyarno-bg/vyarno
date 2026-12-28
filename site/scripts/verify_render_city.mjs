@@ -140,8 +140,21 @@ const serving = (json) => (page) =>
 test("what sellers ask and what buyers paid stand side by side, each named", { skip }, async () => {
   // Two rises of one city's prices, a dozen points apart: met five screens
   // from each other, or with one unnamed, they read as a mistake.
-  const { cities } = published("nsi_housing").city_price_index_yoy;
-  const paid = cities.find((c) => c.code === "varna").value_pct;
+  const housing = published("nsi_housing");
+  const own = (block) => housing[block].cities.find((c) => c.code === "varna").value_pct;
+  const [paid, sold] = [own("city_price_index_yoy"), own("city_deals_yoy")];
+  // The figures over НСИ's own quarters, each with what it counts beside it.
+  const counted = async (page) =>
+    Object.fromEntries(
+      await page
+        .locator("#nsi .figure")
+        .evaluateAll((all) =>
+          all.map((el) => [
+            /продадени|платени/.exec(el.querySelector(".what").innerText)?.[0],
+            el.querySelector("b").innerText.trim(),
+          ])
+        )
+    );
   await withApp(
     async (page, errors) => {
       await page.waitForFunction(LIVE);
@@ -162,8 +175,7 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
       assert.equal(buy.value, percentSigned(paid, 1, "bg"));
       assert.equal(ask.top, buy.top, "the two are not on one line on a phone");
       assert.ok(buy.hrefs[0].startsWith("https://"), "the paid change has no source");
-      // Once on the page: the section under it is the number of sales.
-      assert.match(await page.locator("#nsi .lead").innerText(), /по-(малко|много)|повече|колкото/);
+      assert.equal((await counted(page)).продадени, percentSigned(sold, 1, "bg"));
       assert.deepEqual(errors, []);
     },
     "/market/varna/",
@@ -171,27 +183,24 @@ test("what sellers ask and what buyers paid stand side by side, each named", { s
     serving(pricesOn("15.10"))
   );
   // In January last year's page is a few days old, so the two are not a pair:
-  // the change stands in words and НСИ's year goes down to the sales.
+  // the change stands alone and НСИ's year is with the sales.
   await withApp(
     async (page, errors) => {
       await page.waitForFunction(LIVE);
       assert.equal(await page.locator("#now .two").count(), 0);
       assert.equal(await page.locator("#now .move").count(), 1);
-      const said = (await page.locator("#nsi .lead").allInnerTexts()).join(" ");
-      assert.match(said, /Платените цени/);
-      const size = percentSigned(Math.abs(paid), 1, "bg").replace("+", "");
-      assert.ok(Math.abs(paid) < 0.05 || said.includes(size), `«${said}» lost НСИ's ${size}`);
+      assert.equal((await counted(page)).платени, percentSigned(paid, 1, "bg"));
       assert.deepEqual(errors, []);
     },
     "/market/varna/",
     {},
     serving(pricesOn("7.1", { newYear: true }))
   );
-  // НСИ follow six cities, and the rest keep the one sentence they can carry.
+  // НСИ follow six cities, and the rest keep the one change they can carry.
   await withApp(async (page, errors) => {
     await page.waitForFunction(LIVE);
     assert.equal(await page.locator("#now .two").count(), 0);
-    assert.match(await page.locator("#now .move").innerText(), /през \d{4}.*%/s);
+    assert.match(await page.locator("#now .move").innerText(), /€ спрямо \d{4}.*%/s);
     assert.deepEqual(errors, []);
   }, "/market/shumen/");
 });
