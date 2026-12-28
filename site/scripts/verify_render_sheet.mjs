@@ -630,6 +630,31 @@ test("the buttons beside a picture stand in whole rows on any phone", { skip }, 
   }
 });
 
+test("no picture is made of a chart with the reader's figure on it", { skip }, async () => {
+  const module = readFileSync(new URL("../src/lib/photo.js", import.meta.url), "utf8");
+  for (const [path, chart, boxes] of [
+    ["/salary/", "#over-time .chart", { "#salPay": "4321" }],
+    ["/credit/", "#stock-history .chart", { "#crRate": "11" }],
+  ]) {
+    await withApp(async (page) => {
+      await page.evaluate(`${module.replaceAll("export ", "")}; window.pictureOf = pictureOf;`);
+      const el = page.locator(chart);
+      await el.waitFor();
+      const taken = () =>
+        el.evaluate((el) =>
+          window.pictureOf(el, "chart").then(
+            () => "a picture",
+            (refused) => refused.message
+          )
+        );
+      assert.equal(await taken(), "a picture", `${path}, before anything is typed`);
+      await type(page, boxes);
+      await el.locator(".plot-own").waitFor({ state: "attached" });
+      assert.match(await taken(), /the reader's figure/, path);
+    }, path);
+  }
+});
+
 test("a picture of a chart is the chart the page draws", { skip }, async () => {
   // Two lines told apart by a dash, their keys, a hollow dot past the last
   // reading, a paler column: each of them is a word of the chart, and a picture

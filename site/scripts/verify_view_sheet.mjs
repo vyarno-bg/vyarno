@@ -201,3 +201,14 @@ test("a deal's sheet says whether a broker is in its sum", () => {
     }
   }
 });
+
+test("whatever lays the reader's figure over a chart marks it for the camera", () => {
+  // `photo.js` knows such a chart by this class and by nothing else.
+  const src = new URL("../src/", import.meta.url);
+  const laying = readdirSync(src, { recursive: true })
+    .filter((file) => file.endsWith(".svelte"))
+    .map((file) => [file, readFileSync(new URL(file, src), "utf8")])
+    .filter(([, text]) => /\bwithLevel\(/.test(text));
+  assert.ok(laying.length > 1, "no chart takes the reader's figure");
+  for (const [file, text] of laying) assert.match(text, /class="plot-own"/, file);
+});
