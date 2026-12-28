@@ -341,6 +341,8 @@ async function newPage(options) {
  *   `#app[data-live]` in the task that swaps it out (`lib/swap.js`), so
  *   the mark is both facts at once; the element half rules out a page that
  *   mounted something else.
+ *   `/market/` fills its folded tables a moment later, so it is ready with
+ *   them: a check of every cell would pass on tables that have none yet.
  * - **`/sdelka/`, `/obezshteteniya/` and `/naem-ili-pokupka/`** — the method is
  *   prerendered and the calculator is not, so the box they ask for is the
  *   element that proves the client ran, and the mark rules out reading the
@@ -369,7 +371,7 @@ async function newPage(options) {
 const READY_BY_ROUTE = {
   "/": () => document.querySelector("#app[data-live] :is(.m-pay, .load-fail)") !== null,
   "/how/": () => document.querySelector("#app[data-live] #basket table") !== null,
-  "/market/": () => document.querySelector("#app[data-live] #prices table.fig-table") !== null,
+  "/market/": () => document.querySelector("#app[data-live] .numbers tbody tr") !== null,
   "/credit/": () => document.querySelector("#app[data-live] main.credit .stat .src") !== null,
   "/salary/": () => document.querySelector("#app[data-live] main.salary #averages") !== null,
   "/obezshteteniya/": () =>

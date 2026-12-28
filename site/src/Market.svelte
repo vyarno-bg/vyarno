@@ -142,6 +142,16 @@
     if (!payloads) data = await loadAll("market");
   });
 
+  /**
+   * Whether the tables under the charts have their rows: 355 of them, folded
+   * twice. The build writes them; a browser draws the page without, then fills
+   * them once it is idle, for a search, or when one is opened before that.
+   */
+  let rowsIn = $state(typeof window === "undefined");
+  onMount(() => {
+    (window.requestIdleCallback ?? setTimeout)(() => (rowsIn = true));
+  });
+
   const fmt = (x, d = 1) => number(x, d, $lang);
   const fmt0 = (x) => integer(x, $lang);
   const money = (x, d = 0) => euro(x, $lang, d);
@@ -1342,7 +1352,7 @@
   when a cell is ours, carried past the publisher: it has no cents to print.
 -->
 {#snippet numbersTable({ open, name, cols, rows, format, from, flagged = false, head, explain })}
-  <details class="numbers">
+  <details class="numbers" ontoggle={() => (rowsIn = true)}>
     <summary class="disclose">
       <span class="dc-caret" aria-hidden="true">›</span>
       {@render both(open)}
@@ -1357,7 +1367,7 @@
           </tr>
         </thead>
         <tbody>
-          {#each rows as r (r.period)}
+          {#each rowsIn ? rows : [] as r (r.period)}
             <tr class:ahead={r.ahead || r.carried?.some(Boolean)}>
               <th scope="row">
                 {#if r.label}{@render both(r.label)}{:else}{periodMonths(
