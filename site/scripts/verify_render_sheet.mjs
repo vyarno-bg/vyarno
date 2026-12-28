@@ -667,17 +667,33 @@ test(
           assert.deepEqual(wordless, ["cities"]);
 
           // A phone with no sheet of its own: the panel, whole and under a thumb.
+          // Every way out is on the smallest screen with nothing scrolled.
           await page.evaluate(() => (window.takes = false));
-          await cards[0].locator(".send").tap();
+          await page.setViewportSize({ width: 320, height: 640 });
           const panel = page.locator(".panel:popover-open");
-          await panel.waitFor();
-          const small = await panel.evaluate((el) => {
-            const { left, right, top, bottom } = el.getBoundingClientRect();
-            const inside = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
-            const all = [...el.querySelectorAll("a, button")].map((b) => b.getBoundingClientRect());
-            return [inside, all.length, all.filter((b) => b.width < 44 || b.height < 44).length];
-          });
-          assert.deepEqual(small, [true, 7, 0], "the panel does not fit the phone or a thumb");
+          for (const card of cards) {
+            await card.locator(".send").tap();
+            await panel.waitFor();
+            const small = await panel.evaluate((el) => {
+              const all = [...el.querySelectorAll("a, button")].map((b) =>
+                b.getBoundingClientRect()
+              );
+              const { bottom } = el.getBoundingClientRect();
+              return {
+                off: all.filter((b) => b.top < 0 || b.bottom > Math.min(bottom, innerHeight))
+                  .length,
+                tight: all.filter((b) => b.width < 44 || b.height < 44).length,
+                ways: all.length - el.querySelectorAll("img").length * 2,
+              };
+            });
+            const id = await card.getAttribute("data-figure");
+            assert.deepEqual(small, { off: 0, tight: 0, ways: 6 }, id);
+            const out = panel.getByRole("button", {
+              name: at === "/kalendar/" ? "Затвори" : "Close",
+            });
+            await out.tap();
+            await panel.waitFor({ state: "detached" });
+          }
           assert.deepEqual(asked, [], "sharing made a request");
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -825,7 +841,7 @@ test("an item of /ceni/ is sent over the window the list is on", { skip }, async
 });
 
 test(
-  "a card's panel stands over the page, and leaves by the key, the button or a press beside it",
+  "a card's panel stands over the page, and leaves by the key, a button or a press beside it",
   {
     skip,
   },
@@ -840,6 +856,7 @@ test(
       for (const leave of [
         () => page.keyboard.press("Escape"),
         () => button.click(),
+        () => open.locator(".top button").click(),
         () => page.mouse.click(4, 400),
       ]) {
         await button.click();
