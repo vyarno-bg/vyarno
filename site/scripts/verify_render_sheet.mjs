@@ -775,7 +775,7 @@ for (const [path, places] of Object.entries(SENDS))
               // A page may sign the change whose name already says which way it goes.
               const value = words(figures[i]).replace(/^\+/, "");
               assert.ok(words(text).includes(value), `${where}: ${value} is not in ${text}`);
-              const hash = where === "main" ? "" : where;
+              const hash = where === "main" ? "" : where.split(" ")[0];
               assert.ok(text.endsWith(`https://vyarno.bg${at}${hash}`), text);
               // No term of имот.bg's lets a picture of their prices go (`reuse.js`).
               const wordless = path === "/market/sofiya/" && where === "main";
@@ -783,7 +783,9 @@ for (const [path, places] of Object.entries(SENDS))
               pressed += 1;
             }
           }
-          assert.equal(pressed, await page.locator(".send").count(), "a button nobody pressed");
+          // A calculator's own answer is sent beside «Запази сметката», and tested there.
+          const all = await page.locator(".send:not(.hand *)").count();
+          assert.equal(pressed, all, "a button nobody pressed");
           assert.deepEqual(asked, [], "sharing made a request");
           assert.deepEqual(errors, [], errors.join(" | "));
         },
@@ -898,55 +900,60 @@ test("a picture of a chart is the chart the page draws", { skip }, async () => {
   // Two lines told apart by a dash, their keys, a hollow dot past the last
   // reading, a paler column: each of them is a word of the chart, and a picture
   // that drops one says something else. So the two are laid over each other, a
-  // square of twelve pixels at a time.
+  // square of twelve pixels at a time. Under `desk.css`'s width, where every
+  // chart is a box of its own to photograph.
   const module = readFileSync(new URL("../src/lib/photo.js", import.meta.url), "utf8");
-  await withApp(async (page) => {
-    await page.evaluate(`${module.replaceAll("export ", "")}; window.pictureOf = pictureOf;`);
-    // What is pinned over the page would be on a screenshot, and is on no picture.
-    await page.evaluate(() => {
-      for (const el of document.querySelectorAll("body *")) {
-        if (/sticky|fixed/.test(getComputedStyle(el).position)) el.style.visibility = "hidden";
-      }
-    });
-    const charts = await page.locator("main .chart:visible").all();
-    assert.ok(charts.length > 5, `${charts.length} charts, so nearly nothing was compared`);
-    for (const chart of charts) {
-      const shot = `data:image/png;base64,${(await chart.screenshot()).toString("base64")}`;
-      const { said, worst } = await chart.evaluate(async (el, shot) => {
-        const { src } = await window.pictureOf(el, "chart");
-        const [w, h] = [Math.floor(el.clientWidth), Math.floor(el.clientHeight)];
-        const read = async (from) => {
-          const img = new Image();
-          img.src = from;
-          await img.decode();
-          const canvas = document.createElement("canvas");
-          [canvas.width, canvas.height] = [w, h];
-          const pen = canvas.getContext("2d");
-          pen.imageSmoothingQuality = "high";
-          pen.fillStyle = getComputedStyle(document.body).backgroundColor;
-          pen.fillRect(0, 0, w, h);
-          pen.drawImage(img, 0, 0, w, (img.naturalHeight * w) / img.naturalWidth);
-          return pen.getImageData(0, 0, w, h).data;
-        };
-        const [page, picture] = [await read(shot), await read(src)];
-        const SQUARE = 12;
-        let worst = { off: 0 };
-        for (let y = 0; y + SQUARE <= h; y += SQUARE) {
-          for (let x = 0; x + SQUARE <= w; x += SQUARE) {
-            const sum = [0, 0, 0];
-            for (let i = 0; i < SQUARE ** 2; i++) {
-              const at = 4 * ((y + Math.floor(i / SQUARE)) * w + x + (i % SQUARE));
-              for (const c of [0, 1, 2]) sum[c] += page[at + c] - picture[at + c];
-            }
-            const off = Math.max(...sum.map(Math.abs)) / SQUARE ** 2;
-            if (off > worst.off) worst = { off, x, y };
-          }
+  await withApp(
+    async (page) => {
+      await page.evaluate(`${module.replaceAll("export ", "")}; window.pictureOf = pictureOf;`);
+      // What is pinned over the page would be on a screenshot, and is on no picture.
+      await page.evaluate(() => {
+        for (const el of document.querySelectorAll("body *")) {
+          if (/sticky|fixed/.test(getComputedStyle(el).position)) el.style.visibility = "hidden";
         }
-        return { said: el.innerText.slice(0, 60), worst };
-      }, shot);
-      assert.ok(worst.off < 32, `«${said}» differs by ${JSON.stringify(worst)}`);
-    }
-  }, "/market/");
+      });
+      const charts = await page.locator("main .chart:visible").all();
+      assert.ok(charts.length > 5, `${charts.length} charts, so nearly nothing was compared`);
+      for (const chart of charts) {
+        const shot = `data:image/png;base64,${(await chart.screenshot()).toString("base64")}`;
+        const { said, worst } = await chart.evaluate(async (el, shot) => {
+          const { src } = await window.pictureOf(el, "chart");
+          const [w, h] = [Math.floor(el.clientWidth), Math.floor(el.clientHeight)];
+          const read = async (from) => {
+            const img = new Image();
+            img.src = from;
+            await img.decode();
+            const canvas = document.createElement("canvas");
+            [canvas.width, canvas.height] = [w, h];
+            const pen = canvas.getContext("2d");
+            pen.imageSmoothingQuality = "high";
+            pen.fillStyle = getComputedStyle(document.body).backgroundColor;
+            pen.fillRect(0, 0, w, h);
+            pen.drawImage(img, 0, 0, w, (img.naturalHeight * w) / img.naturalWidth);
+            return pen.getImageData(0, 0, w, h).data;
+          };
+          const [page, picture] = [await read(shot), await read(src)];
+          const SQUARE = 12;
+          let worst = { off: 0 };
+          for (let y = 0; y + SQUARE <= h; y += SQUARE) {
+            for (let x = 0; x + SQUARE <= w; x += SQUARE) {
+              const sum = [0, 0, 0];
+              for (let i = 0; i < SQUARE ** 2; i++) {
+                const at = 4 * ((y + Math.floor(i / SQUARE)) * w + x + (i % SQUARE));
+                for (const c of [0, 1, 2]) sum[c] += page[at + c] - picture[at + c];
+              }
+              const off = Math.max(...sum.map(Math.abs)) / SQUARE ** 2;
+              if (off > worst.off) worst = { off, x, y };
+            }
+          }
+          return { said: el.innerText.slice(0, 60), worst };
+        }, shot);
+        assert.ok(worst.off < 32, `«${said}» differs by ${JSON.stringify(worst)}`);
+      }
+    },
+    "/market/",
+    { viewport: { width: 1000, height: 900 } }
+  );
 });
 
 test.after(shutdown);

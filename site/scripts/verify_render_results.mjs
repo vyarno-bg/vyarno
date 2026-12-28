@@ -300,7 +300,7 @@ test("the average basket's rate is one figure, whichever page is asked", { skip 
       await page.locator("#inAnchor").selectOption(value);
       const anchor = value === "y1" ? value : Number(value);
       const { pct, url } = averageRate({ headline, categories, anchor });
-      assert.equal(await said(page.locator(".r-big")), `${number(pct, 1, "bg")}%`, value);
+      assert.equal(await said(page.locator(".r-big")), percentSigned(pct, 1, "bg"), value);
       const link = page.locator(".vbars a.vlink");
       assert.equal(await link.count(), url ? 1 : 0, `${value}: no way to check the figure`);
       if (url) assert.equal(await link.getAttribute("href"), url);
@@ -1646,7 +1646,7 @@ test("each row is worked out from the figure it is about", { skip }, async () =>
       .filter({ has: page.locator(".lab", { hasText: COPY.averageBasket.bg }) });
     assert.equal(
       (await official.locator(".num").innerText()).trim(),
-      `${number(off, 1, "bg")}%`,
+      percentSigned(off, 1, "bg"),
       "the official bar is not the official rate over the window the reader chose"
     );
 
