@@ -1302,6 +1302,13 @@ function headerBlocks(src) {
   return blocks;
 }
 
+test("every page names the map of the site for an agent, and the map is there", () => {
+  const link = headerBlocks(HEADERS)["/*"].find((line) => line.startsWith("Link:"));
+  const [, path, rel] = /^Link: <([^>]+)>; rel="([^"]+)"/.exec(link ?? "") ?? [];
+  assert.equal(rel, "describedby", "no page says where llms.txt is");
+  assert.ok(existsSync(site("public", path)), `every page points an agent at ${path}, a 404`);
+});
+
 test("the CSP still forbids everything the privacy notice says it forbids", () => {
   const csp = /^\s*Content-Security-Policy:\s*(.+)$/m.exec(HEADERS)?.[1] ?? "";
   assert.ok(csp, "there is no Content-Security-Policy in _headers at all");
