@@ -16,7 +16,6 @@
    * Which law and which months feed a sum is `view/benefits.js`; the arithmetic
    * is `lib/benefits.js`; the words are here and in COPY.
    */
-  import { onMount } from "svelte";
   import {
     keepPay,
     keptPay,
@@ -40,7 +39,6 @@
   import RememberInputs from "./components/RememberInputs.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import {
     benefitsAssumed,
@@ -85,16 +83,12 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("benefits")), ready: !prerender })
   );
   // The build has no reader: it prints the law of its own day (`lawDay`).
   const today = prerender ? "" : sofiaDay(Date.now());
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("benefits");
-  });
 
   let kind = $state("sick");
   let basis = $state("net");

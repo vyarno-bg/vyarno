@@ -31,7 +31,6 @@
    * honest form: the comparison and the number, with what to do about it left
    * where it belongs. `verify_copy.mjs` holds the vocabulary.
    */
-  import { onMount } from "svelte";
   import { home as averageHome } from "virtual:loan-example";
   import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
@@ -45,7 +44,6 @@
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import Keep from "./lib/Keep.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
@@ -113,7 +111,7 @@
   // `"credit"` rather than the whole manifest: the calculator's payroll table
   // and percentile ladder render nothing here, and `payloadsFor` is what stops
   // a reader of this page paying for them (`payloads.js`).
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Which payloads are overdue, and which are not here. Never at build: the
   // verdict is a function of the clock, and the build's clock is not the
   // reader's. Judged again when a late file lands (`data.js#loadSoon`).
@@ -123,12 +121,6 @@
   // The reader's day in Sofia, empty at build for the same reason: which БНБ
   // limits bind is a function of it (view/home.js#mortgageInForce).
   const today = prerender ? "" : sofiaDay(Date.now());
-
-  // `credit-main.js` hands the payloads in, fetched before it mounts
-  // (`Market.svelte` says why); the fetch here is for a mount without them.
-  onMount(async () => {
-    if (!payloads) data = await loadAll("credit");
-  });
 
   const mortgage = $derived(data.mortgage ?? null);
 

@@ -18,7 +18,6 @@
    * who ticks the box under it (`stores.js#keepPay`). Which payload state feeds
    * each figure is decided in `view/salary.js`, never in a `$derived` here.
    */
-  import { onMount } from "svelte";
   import {
     SLIP_FIELDS,
     keepPay,
@@ -49,7 +48,6 @@
   import { listed } from "./lib/words.js";
   import { typing } from "./lib/typing.js";
   import { COPY, SECTOR_HINTS, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { convertPay, payrollNotice } from "./lib/view/payroll.js";
@@ -87,17 +85,13 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Neither is known at build: which payloads are late, and which day's law
   // applies, are the reader's clock to decide (`Credit.svelte`).
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("salary")), ready: !prerender })
   );
   const today = prerender ? "" : sofiaDay(Date.now());
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("salary");
-  });
 
   // Opens on gross: the contract figure is the one a reader has on paper.
   let basis = $state("gross");

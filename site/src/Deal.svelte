@@ -18,7 +18,6 @@
    *
    * Which number feeds which formula is `view/deal.js`; the words are here.
    */
-  import { onMount } from "svelte";
   import { lang, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
@@ -34,7 +33,6 @@
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
   import { COPY, HOME, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, lawDay, sofiaDay } from "./lib/view/freshness.js";
   import {
@@ -72,17 +70,13 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("deal")), ready: !prerender })
   );
   // The reader's day in Sofia, and "" at build: the build has no deal to date.
   const today = prerender ? "" : sofiaDay(Date.now());
   const [todayY, todayM, todayD] = today ? today.split("-") : ["", "", ""];
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("deal");
-  });
 
   // The receipt the deal tile quotes, in words, for the build: the calculator
   // opens on the same one drawn in full (`view/deal.js#priceAsked`).

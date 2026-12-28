@@ -20,7 +20,6 @@
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, PRICE_GROUP_NAMES, t } from "./lib/content.js";
   import { PRICE_NAMES } from "./lib/price-names.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { REUSE, citation, csvText, downloadCsv } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
@@ -78,12 +77,11 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   let notice = $state(null);
   let menu = $state();
 
-  onMount(async () => {
-    if (!payloads) data = await loadAll("prices");
+  onMount(() => {
     notice = dataNotice({ age: dataAge(data, payloadsFor("prices")), ready: true });
     // A division far along the row is off a phone's screen until brought in.
     const chosen = menu?.querySelector("[aria-current]");

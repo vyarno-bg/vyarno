@@ -25,7 +25,6 @@
   import CityMove from "./lib/CityMove.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import { COPY, HOME, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
@@ -70,7 +69,7 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // Both from the reader's clock: the build's day is not theirs (`Credit.svelte`
   // says the same of its limits).
   const notice = $derived(
@@ -78,8 +77,7 @@
   );
   let today = $state("");
 
-  onMount(async () => {
-    if (!payloads) data = await loadAll("city");
+  onMount(() => {
     today = sofiaDay(Date.now());
   });
 

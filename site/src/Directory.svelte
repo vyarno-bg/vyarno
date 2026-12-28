@@ -19,7 +19,6 @@
   import { COPY } from "./lib/content.js";
   import { euro } from "./lib/format.js";
   import { lang, langHref } from "./lib/stores.js";
-  import { loadAll } from "./lib/data.js";
   import { ALSO, TABS, toolsIn } from "./lib/nav.js";
   import { cityRoster } from "./lib/view/city.js";
   import { sofiaDay } from "./lib/view/freshness.js";
@@ -28,15 +27,12 @@
   const { payloads = null, servedLang = null } = $props();
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   // The reader's day, empty at build: whether a figure is too old to quote is
   // a question for their clock (`view/nav.js`).
   let today = $state("");
 
-  // `directory-main.js` hands the payloads in; the fetch is for a mount
-  // without them.
-  onMount(async () => {
-    if (!payloads) data = await loadAll("directory");
+  onMount(() => {
     today = sofiaDay(Date.now());
   });
 

@@ -10,7 +10,6 @@
    * the payload's to decide, so the build may serve them. The box stays empty
    * (P7), and what is sent is always the round sum's and never the reader's (P2).
    */
-  import { onMount } from "svelte";
   import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
   import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
@@ -22,7 +21,6 @@
   import ExampleLine from "./components/ExampleLine.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { asTyped, movedSince, oldmoneySent, oldmoneySheet } from "./lib/sheets/oldmoney.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
@@ -56,14 +54,10 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("oldmoney")), ready: !prerender })
   );
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("oldmoney");
-  });
 
   // ---- what the reader asks -------------------------------------------------
   const text = (x) => typeof x === "string";

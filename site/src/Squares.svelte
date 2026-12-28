@@ -11,7 +11,6 @@
    * (`stores.js#carryAcrossLanguage`; P1, P2). Which figure is which is
    * `view/squares.js`; the words are here.
    */
-  import { onMount } from "svelte";
   import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
@@ -24,7 +23,6 @@
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
-  import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { typing } from "./lib/typing.js";
   import { inCity, sizeOf, squaresSent, squaresSheet } from "./lib/sheets/squares.js";
@@ -43,14 +41,10 @@
 
   if (servedLang) lang.set(servedLang);
 
-  let data = $state(payloads ?? {});
+  const data = $state(payloads ?? {});
   const notice = $derived(
     dataNotice({ age: dataAge(data, payloadsFor("squares")), ready: !prerender })
   );
-
-  onMount(async () => {
-    if (!payloads) data = await loadAll("squares");
-  });
 
   let sumText = $state("");
   const CARRIED = { sumText: (x) => typeof x === "string" && x.length <= 40 };
