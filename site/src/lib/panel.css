@@ -1,0 +1,38 @@
+/**
+ * The ways out of a result, inside the panel «Сподели» or «Запази сметката»
+ * opens (`Send.svelte`, `Keep.svelte`). `card.css` imports it for the pages
+ * with a calculator, and a page that only sends brings it by itself.
+ */
+/* Its buttons stand in whole rows, equal in width, the chats two by two. */
+.panel .ways {
+  flex: 1 1 14rem;
+  max-width: 27rem;
+  container-type: inline-size;
+}
+.panel .row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.panel .row .btn {
+  padding-inline: 5px;
+  text-align: center;
+}
+.panel .row.chats {
+  grid: auto-flow / 1fr 1fr;
+}
+.panel .ways > .btn {
+  display: flex;
+  width: 100%;
+  margin-top: 8px;
+}
+/* Three across leave no room for «картинката»: two, and the third under both. */
+@container (max-width: 19rem) {
+  .panel .row {
+    grid: auto-flow / 1fr 1fr;
+  }
+  .panel .row > .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

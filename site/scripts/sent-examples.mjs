@@ -1,15 +1,17 @@
 /**
- * Everything the ten calculators send, as `Send.svelte` would be handed it, for
+ * Everything the ten calculators and the new figures send, as `Send.svelte` would be handed it, for
  * a given day's payloads. `verify_worlds.mjs` reads the sentences in every world
  * it has, and `verify_view_sheet.mjs` the addresses and the lengths.
  *
  * The filename carries no `verify_` prefix: nothing here is a test.
  */
+import { readFileSync } from "node:fs";
 import { contributions, officialInflation } from "../src/lib/mirror.js";
 import { benefitsSent } from "../src/lib/sheets/benefits.js";
 import { contractsSent } from "../src/lib/sheets/contracts.js";
 import { loanSent } from "../src/lib/sheets/credit.js";
 import { dealSent } from "../src/lib/sheets/deal.js";
+import { figureSent } from "../src/lib/sheets/figure.js";
 import { homeSent } from "../src/lib/sheets/home.js";
 import { oldmoneySent } from "../src/lib/sheets/oldmoney.js";
 import { rentbuySent } from "../src/lib/sheets/rentbuy.js";
@@ -17,11 +19,16 @@ import { salarySent } from "../src/lib/sheets/salary.js";
 import { squaresSent } from "../src/lib/sheets/squares.js";
 import { taxbackSent } from "../src/lib/sheets/taxback.js";
 import { EURO_BASE_YEAR, euroWindow, officialBasketWeights } from "../src/lib/view/basket.js";
+import { board } from "../src/lib/view/calendar.js";
 import { creditLoanBasis } from "../src/lib/view/credit.js";
 import { marketAverageDeal, newestHousing } from "../src/lib/view/market.js";
 import { oldMoneyYears, openingYear } from "../src/lib/view/oldmoney.js";
+import { releaseRows } from "../src/lib/view/releases.js";
 import { rentBuyBasis } from "../src/lib/view/rentbuy.js";
 import { sharePayload } from "../src/lib/view/share.js";
+import { WINDOWS } from "./release-rows.mjs";
+
+const windows = JSON.parse(readFileSync(WINDOWS, "utf8"));
 
 /**
  * What the home page can have on its hands: the country's basket, one over it,
@@ -80,6 +87,10 @@ const SENT = {
     ),
   taxback: ({ taxRules }, day, lang) => [taxbackSent(taxRules, day, lang)],
   contracts: ({ taxRules, payroll }, day, lang) => [contractsSent(taxRules, payroll, day, lang)],
+  calendar: (data, day, lang) =>
+    data.hicpHeadline
+      ? board(releaseRows(data, windows)).map((card) => figureSent(card, lang))
+      : [],
 };
 
 export const SENDING = Object.keys(SENT);
@@ -99,11 +110,15 @@ export const sentFrom = (name, payloads, day, lang) =>
 export const linesOn = ({ says, sheet }) =>
   [
     says,
-    sheet.title,
-    `${sheet.value} ${sheet.says}`,
-    ...[...(sheet.asked ?? []), ...(sheet.lines ?? [])].map(([k, v]) => `${k}: ${v}`),
-    sheet.note,
-    ...sheet.sources,
+    ...(sheet
+      ? [
+          sheet.title,
+          `${sheet.value} ${sheet.says}`,
+          ...[...(sheet.asked ?? []), ...(sheet.lines ?? [])].map(([k, v]) => `${k}: ${v}`),
+          sheet.note,
+          ...sheet.sources,
+        ]
+      : []),
   ]
     .filter(Boolean)
     .map((line) => line.replace(/\s+/g, " "));

@@ -7,6 +7,7 @@
 import "./lib/tokens.css";
 import "./lib/desk.css";
 import "./lib/chart.css";
+import "./lib/panel.css";
 import "./lib/print.js";
 import Calendar from "./Calendar.svelte";
 import { startAnalytics } from "./lib/analytics.js";

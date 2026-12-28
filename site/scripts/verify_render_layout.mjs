@@ -1352,7 +1352,8 @@ test("every control on every page takes a thumb", { skip }, async () => {
   // and `/credit/` the third, filled so its answer and the way back to the
   // published rate are drawn; `/naem-ili-pokupka/` is given a price and a rate,
   // for the least own money and the same way back; `/ceni/` is searched, so its
-  // box draws the button that clears it.
+  // box draws the button that clears it. What opens over the page lies on the
+  // rest of it, so its own suite measures it (`verify_render_sheet.mjs`).
   let arrowsMeasured = 0;
   for (const path of BAR_ROUTES) {
     await withApp(
@@ -1374,7 +1375,8 @@ test("every control on every page takes a thumb", { skip }, async () => {
         }
         const { found, measured, arrows } = await page.evaluate(async () => {
           for (const d of document.querySelectorAll("details")) d.open = true;
-          for (const b of document.querySelectorAll('[aria-expanded="false"]')) b.click();
+          const shut = '[aria-expanded="false"]:not([aria-haspopup="dialog"])';
+          for (const b of document.querySelectorAll(shut)) b.click();
           const frame = () => new Promise((done) => requestAnimationFrame(done));
           await frame();
           await frame();

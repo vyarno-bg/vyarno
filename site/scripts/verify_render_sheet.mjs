@@ -122,7 +122,12 @@ const sharing = (takes) => (page) =>
       if (!window.takes) throw new DOMException("no sheet in this browser", "NotAllowedError");
       const [file] = what.files ?? [];
       const bytes = file && new Uint8Array(await file.arrayBuffer());
-      window.sent.push({ text: what.text, url: what.url, name: file?.name, bytes: [...bytes] });
+      window.sent.push({
+        text: what.text,
+        url: what.url,
+        name: file?.name,
+        bytes: [...(bytes ?? [])],
+      });
     };
   }, takes);
 
@@ -629,6 +634,106 @@ test("the buttons beside a picture stand in whole rows on any phone", { skip }, 
     );
   }
 });
+
+test(
+  "every new figure goes in one tap, with its picture where its publisher lets one",
+  {
+    skip,
+  },
+  async () => {
+    for (const at of ["/kalendar/", "/en/kalendar/"]) {
+      await withApp(
+        async (page, errors) => {
+          await page.locator(".card .send:enabled").first().waitFor();
+          await page.waitForLoadState("networkidle");
+          const asked = asking(page);
+          const cards = await page.locator(".card").all();
+          assert.ok(cards.length > 8, `${cards.length} cards`);
+          const wordless = [];
+          for (const card of cards) {
+            const id = await card.getAttribute("data-figure");
+            await card.locator(".send").tap();
+            await page.waitForFunction(() => window.sent.length);
+            const sent = await page.evaluate(() => window.sent.pop());
+            const figure = words(await card.locator(".reads b").innerText());
+            assert.ok(words(sent.text).includes(figure), `${id}: ${figure} is not in ${sent.text}`);
+            const { pathname, hash } = new URL(
+              await card.locator("h2 a:visible").evaluate((a) => a.href)
+            );
+            assert.ok(sent.text.endsWith(`https://vyarno.bg${pathname}${hash}`), sent.text);
+            if (!sent.bytes?.length) wordless.push(id);
+          }
+          // No term of имот.bg's lets a picture of their prices go (`reuse.js`).
+          assert.deepEqual(wordless, ["cities"]);
+
+          // A phone with no sheet of its own: the panel, whole and under a thumb.
+          await page.evaluate(() => (window.takes = false));
+          await cards[0].locator(".send").tap();
+          const panel = page.locator(".panel:popover-open");
+          await panel.waitFor();
+          const small = await panel.evaluate((el) => {
+            const { left, right, top, bottom } = el.getBoundingClientRect();
+            const inside = left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight;
+            const all = [...el.querySelectorAll("a, button")].map((b) => b.getBoundingClientRect());
+            return [inside, all.length, all.filter((b) => b.width < 44 || b.height < 44).length];
+          });
+          assert.deepEqual(small, [true, 7, 0], "the panel does not fit the phone or a thumb");
+          assert.deepEqual(asked, [], "sharing made a request");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        at,
+        PHONE,
+        sharing(true)
+      );
+    }
+  }
+);
+
+test(
+  "a card's panel stands over the page, and leaves by the key, the button or a press beside it",
+  {
+    skip,
+  },
+  async () => {
+    await withApp(async (page, errors) => {
+      const card = page.locator(".card").first();
+      const button = card.locator(".send:enabled");
+      await button.waitFor();
+      const tall = () => page.evaluate(() => document.documentElement.scrollHeight);
+      const before = await tall();
+      const open = page.locator(".panel:popover-open");
+      for (const leave of [
+        () => page.keyboard.press("Escape"),
+        () => button.click(),
+        () => page.mouse.click(4, 400),
+      ]) {
+        await button.click();
+        await open.locator("img").waitFor();
+        assert.equal(await tall(), before, "the panel pushed the cards apart");
+        // The newest bar, which is the coloured one, ends the picture's own width:
+        // the first card lays its chart beside its figure, and the picture does not.
+        const reach = await open.locator("img").evaluate((img) => {
+          const { naturalWidth: w, naturalHeight: h } = img;
+          const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+          const pen = canvas.getContext("2d");
+          pen.drawImage(img, 0, 0);
+          const { data } = pen.getImageData(0, 0, w, h);
+          let far = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const [r, g, b] = data.subarray(i, i + 3);
+            if (Math.max(r, g, b) - Math.min(r, g, b) > 90) far = Math.max(far, (i / 4) % w);
+          }
+          return far / w;
+        });
+        assert.ok(reach > 0.85, `the chart ends at ${Math.round(reach * 100)}% of the picture`);
+        await leave();
+        await page.waitForFunction(() => !document.querySelector(".panel:popover-open"));
+        assert.equal(await button.getAttribute("aria-expanded"), "false");
+      }
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/kalendar/");
+  }
+);
 
 test("no picture is made of a chart with the reader's figure on it", { skip }, async () => {
   const module = readFileSync(new URL("../src/lib/photo.js", import.meta.url), "utf8");

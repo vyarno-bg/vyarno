@@ -14,7 +14,8 @@
   rests on where that is not the newest one.
 
   With `what`, a `{bg, en}` pair naming what is drawn, the line is the block's own
-  big figure (`Reading.svelte`), and `told` is the sentence under it.
+  big figure (`Reading.svelte`), and `told` is the sentence under it. `bare` is a
+  plot in a picture, which nobody reads point by point.
 -->
 <script>
   import { COPY, t } from "./content.js";
@@ -22,7 +23,17 @@
   import { placeOf, readout } from "./readout.js";
   import { lang } from "./stores.js";
 
-  const { n, kind = "line", start = n - 1, read, class: cls = "", what, told, children } = $props();
+  const {
+    n,
+    kind = "line",
+    start = n - 1,
+    read,
+    class: cls = "",
+    what,
+    told,
+    bare = false,
+    children,
+  } = $props();
 
   /** The point the reader is on, and -1 while they are on none. */
   let at = $state(-1);
@@ -52,7 +63,9 @@
 </script>
 
 <div class="plotted">
-  {#if what}
+  {#if bare}
+    <!-- The sheet it stands on has said the number (`Sheet.svelte`). -->
+  {:else if what}
     <Reading {said} {room} {what} {told} moved={at >= 0} />
   {:else}
     <p class="reads">

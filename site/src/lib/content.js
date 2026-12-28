@@ -3550,6 +3550,11 @@ export const COPY = {
     bg: "Тук отиват само думите, без картинката. Facebook взима само връзката.",
     en: "These take the words without the picture. Facebook takes the link alone.",
   },
+  // Where there is no picture, for a publisher who lets none be made.
+  sendChatsBare: {
+    bg: "Facebook взима само връзката.",
+    en: "Facebook takes the link alone.",
+  },
   sendViber: { bg: "във Viber", en: "Viber" },
   sendFacebook: { bg: "във Facebook", en: "Facebook" },
   sendWhatsApp: { bg: "в WhatsApp", en: "WhatsApp" },

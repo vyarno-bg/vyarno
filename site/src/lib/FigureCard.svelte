@@ -5,12 +5,15 @@
   follows a finger along the picture and comes back to the newest.
 
   The card is `view/board.js`'s, built with the page. All this adds is the
-  picture and, once the reader's clock is in, whether the figure is still news.
+  picture, the way to send it (`sheets/figure.js`) and, once the reader's clock
+  is in, whether the figure is still news.
 -->
 <script>
   import { COPY, t } from "./content.js";
   import Reading from "./Reading.svelte";
+  import Send from "./Send.svelte";
   import SeriesChart from "./SeriesChart.svelte";
+  import { figureSent } from "./sheets/figure.js";
   import { lang, langHref } from "./stores.js";
   import { dayWords, forPeriod, isNews } from "./view/calendar.js";
 
@@ -18,6 +21,55 @@
 
   const LANGS = ["bg", "en"];
 </script>
+
+{#snippet ranking()}
+  {#if card.over}
+    <p class="over">{card.over[$lang]}</p>
+  {/if}
+  <ol class="order">
+    {#each card.rows as row (row.name.bg)}
+      <li class:own={row.own} class:average={row.average}>
+        <span class="who">
+          <span class="l-bg">{row.name.bg}</span>
+          <span class="l-en">{row.name.en}</span>
+        </span>
+        <span class="much">
+          <span class="l-bg">{row.text.bg}</span>
+          <span class="l-en">{row.text.en}</span>
+        </span>
+        <span class="bar" aria-hidden="true"><i style="width:{row.width}%"></i></span>
+      </li>
+    {/each}
+  </ol>
+{/snippet}
+
+{#snippet run({ w, h, years, thin = false, bare = false })}
+  <SeriesChart
+    series={card}
+    {w}
+    {h}
+    {years}
+    {thin}
+    {bare}
+    aria={t(COPY.newAria, $lang, {
+      name: card.draws[$lang],
+      from: forPeriod(card.points[0].period, $lang),
+      to: card.when[$lang],
+      value: card.value[$lang],
+    })}
+  />
+{/snippet}
+
+<!-- The card's own drawing at the size a phone shows a picture at. -->
+{#snippet art()}
+  <div class={["art", card.of && `of-${card.of}`]}>
+    {#if card.form === "ranks"}
+      {@render ranking()}
+    {:else}
+      {@render run({ w: 400, h: 220, years: 5, bare: true })}
+    {/if}
+  </div>
+{/snippet}
 
 <li class={["card", card.of && `of-${card.of}`]} class:lead data-figure={card.id}>
   <div class="came">
@@ -48,43 +100,17 @@
       said={{ values: [{ text: card.value[$lang] }], when: card.when[$lang] }}
       what={card.what}
     />
-    {#if card.over}
-      <p class="over">{card.over[$lang]}</p>
-    {/if}
-    <ol class="order">
-      {#each card.rows as row (row.name.bg)}
-        <li class:own={row.own} class:average={row.average}>
-          <span class="who">
-            <span class="l-bg">{row.name.bg}</span>
-            <span class="l-en">{row.name.en}</span>
-          </span>
-          <span class="much">
-            <span class="l-bg">{row.text.bg}</span>
-            <span class="l-en">{row.text.en}</span>
-          </span>
-          <span class="bar" aria-hidden="true"><i style="width:{row.width}%"></i></span>
-        </li>
-      {/each}
-    </ol>
+    {@render ranking()}
   {:else}
-    <SeriesChart
-      series={card}
-      w={lead ? 640 : 300}
-      h={lead ? 340 : 150}
-      years={lead ? 7 : 4}
-      thin={lead}
-      aria={t(COPY.newAria, $lang, {
-        name: card.draws[$lang],
-        from: forPeriod(card.points[0].period, $lang),
-        to: card.when[$lang],
-        value: card.value[$lang],
-      })}
-    />
+    {@render run(lead ? { w: 640, h: 340, years: 7, thin: true } : { w: 300, h: 150, years: 4 })}
   {/if}
 
   {#if card.note}
     <p class="note">{card.note[$lang]}</p>
   {/if}
+  <p class="foot">
+    <Send line {art} served={!today} sent={(l) => figureSent(card, l)} />
+  </p>
 </li>
 
 <style>
@@ -174,6 +200,18 @@
     margin-top: 12px;
     color: var(--muted);
   }
+  .foot {
+    margin: 10px 0 0;
+  }
+  /* It answers nothing without a script. */
+  @media (scripting: none) {
+    .foot {
+      display: none;
+    }
+  }
+  .art {
+    margin-top: 14px;
+  }
   /* Beside a taller card the rows share its height and their bars thicken. */
   .order {
     display: grid;
@@ -235,7 +273,7 @@
   /* Beside a card of half its width the newest reads across: the figure, then its
      picture, which over the whole card would stand half a screen tall. */
   @media (min-width: 1024px) {
-    .lead :global(.plotted) {
+    .lead > :global(.chart .plotted) {
       display: grid;
       grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
       column-gap: 28px;

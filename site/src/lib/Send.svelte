@@ -30,11 +30,14 @@
    *   note?: {bg: string, en: string},
    *   art?: import("svelte").Snippet | null,
    *   served?: boolean,
+   *   line?: boolean,
    * }}
    *   `served` draws the button before the page can press it, so that nothing
-   *   under it moves when it can.
+   *   under it moves when it can. `line` is a figure's own foot, where the button
+   *   is one word: whose figures go is already said beside it, and the panel is
+   *   over the page, since a card has no room for it and its row would stretch.
    */
-  const { sent, note = COPY.sendNote, art = null, served = false } = $props();
+  const { sent, note = COPY.sendNote, art = null, served = false, line = false } = $props();
 
   const what = $derived(sent($lang));
   const uid = $props.id();
@@ -47,10 +50,14 @@
   let panel = $state(/** @type {HTMLElement | null} */ (null));
   let done = $state("");
 
+  /** A press outside a popover shuts it, and that press may be on the button. */
+  let shutting = false;
+
   /** Begun as the finger lands, so that the tap it becomes can open the sheet. */
   let taking = /** @type {Promise<typeof picture> | null} */ (null);
   const take = () => (taking ??= shoot().catch(() => null));
   async function shoot() {
+    if (!what.sheet) return null;
     posing = true;
     await tick();
     try {
@@ -61,14 +68,16 @@
   }
 
   async function press() {
-    if (shown) return void (shown = false);
+    if (shown || shutting) return void (shown = shutting = false);
     picture = await take();
     taking = null;
     done = "";
     if (matchMedia("(pointer: coarse)").matches && (await opened())) return;
     shown = true;
     await tick();
-    panel.scrollIntoView({ block: "nearest" });
+    // A browser without popovers has it in its place, like the others.
+    if (line && panel.showPopover) panel.showPopover();
+    else panel.scrollIntoView({ block: "nearest" });
   }
 
   // A year or a basket picked with the panel open changes the words in it, so
@@ -121,7 +130,9 @@
     }
   }
 
-  const alt = $derived(what && `${what.sheet.title}: ${what.sheet.value} ${what.sheet.says}`);
+  const alt = $derived(
+    what?.sheet && `${what.sheet.title}: ${what.sheet.value} ${what.sheet.says}`
+  );
   const encoded = $derived(encodeURIComponent(what?.message ?? ""));
   const address = $derived(encodeURIComponent(what?.url ?? ""));
   // Telegram puts the address over the words itself, so it is not in them twice.
@@ -140,21 +151,35 @@
 {#if what}
   <button
     type="button"
-    class="btn send"
+    class={line ? "act tap send" : "btn send"}
     disabled={served}
+    aria-haspopup={line ? "dialog" : undefined}
     aria-expanded={shown}
     aria-controls="send-{uid}"
-    onpointerdown={() => shown || take()}
+    onpointerdown={() => (shown ? (shutting = line) : take())}
     onclick={press}
   >
     <span class="l-bg">{COPY.send.bg}</span>
     <span class="l-en">{COPY.send.en}</span>
   </button>
-  <p class="sends">
-    <span class="l-bg">{note.bg}</span>
-    <span class="l-en">{note.en}</span>
-  </p>
-  <div class="panel" id="send-{uid}" hidden={!shown} bind:this={panel}>
+  {#if !line}
+    <p class="sends">
+      <span class="l-bg">{note.bg}</span>
+      <span class="l-en">{note.en}</span>
+    </p>
+  {/if}
+  <!-- A span, so that a source line, which is a paragraph, can hold it. -->
+  <span
+    class="panel"
+    class:line
+    id="send-{uid}"
+    popover={line ? "auto" : undefined}
+    role={line ? "dialog" : undefined}
+    aria-label={line ? t(COPY.send, $lang) : undefined}
+    ontoggle={(e) => (shown = e.newState !== "closed")}
+    hidden={!shown}
+    bind:this={panel}
+  >
     {#if shown}
       {#if picture}<img src={picture.src} {alt} />{/if}
       <div class="ways">
@@ -174,7 +199,7 @@
             </button>
           {/if}
         </div>
-        <p class="only">{t(COPY.sendChats, $lang)}</p>
+        <p class="only">{t(picture ? COPY.sendChats : COPY.sendChatsBare, $lang)}</p>
         <div class="row chats">
           {#each chats as [name, href] (href)}
             <a class="btn" {href} target="_blank" rel="noopener">{t(name, $lang)}</a>
@@ -182,7 +207,7 @@
         </div>
       </div>
     {/if}
-  </div>
+  </span>
   {#if posing}
     <div class="pose" bind:this={poser} inert><Sheet sheet={what.sheet} {art} /></div>
   {/if}
@@ -191,6 +216,41 @@
 <style>
   .panel {
     order: 1;
+  }
+  .line:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    box-sizing: border-box;
+    width: min(46rem, 100vw - 32px);
+    max-height: calc(100dvh - 48px);
+    padding: 20px;
+    overflow: auto;
+    font-size: var(--fs-body);
+    text-align: start;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  /* Shut by another card's before this one has heard of it. */
+  @supports selector(:popover-open) {
+    .line:not(:popover-open) {
+      display: none;
+    }
+  }
+  /* Words alone take the width of their buttons. */
+  .line:not([hidden], :has(img)) {
+    width: min(27rem + 42px, 100vw - 32px);
+  }
+  /* The page steps back in its own ground, light or dark. */
+  .line::backdrop {
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+  }
+  @media print {
+    .panel {
+      display: none !important;
+    }
   }
   .panel img {
     display: block;
