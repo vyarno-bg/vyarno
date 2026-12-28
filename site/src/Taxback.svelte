@@ -192,7 +192,9 @@
 </script>
 
 <svelte:head>
-  <title>{says(COPY.tbkTitle)}</title>
+  {#if shown}
+    <title>{says(COPY.tbkTitle, { year: yearText(shown.year.income_year) })}</title>
+  {/if}
 </svelte:head>
 
 <SiteHeader page="/za-decata/" tagline={COPY.tbkTagline} />

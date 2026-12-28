@@ -75,7 +75,11 @@ for (const lang of ["bg", "en"]) {
     { skip },
     async () => {
       await withApp(async (page, errors) => {
-        assert.equal(await page.title(), say(COPY.benTitle, lang));
+        const { effective_year: year } = benefitsInForce(
+          benefits,
+          caseDay({ benefits, today: today() }).day
+        );
+        assert.equal(await page.title(), say(COPY.benTitle, lang, { year: yearText(year) }));
         assert.equal(await page.inputValue("#benPay"), "", "a pay nobody typed is in the field");
         const [pay] = EXAMPLE_PAY.amounts;
         const label = say(COPY.benExample, lang, { pay: euro(pay, lang) });

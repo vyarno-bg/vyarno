@@ -134,7 +134,9 @@
 </script>
 
 <svelte:head>
-  <title>{says(COPY.ctrTitle)}</title>
+  {#if law}
+    <title>{says(COPY.ctrTitle, { year: law.year })}</title>
+  {/if}
 </svelte:head>
 
 <SiteHeader page="/honorar/" tagline={COPY.ctrTagline} />

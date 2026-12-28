@@ -223,7 +223,11 @@
 </script>
 
 <svelte:head>
-  <title>{t(COPY.benTitle, $lang)}</title>
+  <!-- With no law the entry's own title stands, on this page and on every
+       other whose title names a year. -->
+  {#if law}
+    <title>{t(COPY.benTitle, $lang, { year: yearText(law.effective_year) })}</title>
+  {/if}
 </svelte:head>
 
 {#snippet both(bg, en)}

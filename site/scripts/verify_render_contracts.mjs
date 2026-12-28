@@ -60,7 +60,7 @@ const onDay = (day, fn) =>
 for (const lang of ["bg", "en"]) {
   test(`${ROUTE[lang]} opens on a labelled example and answers a sum`, { skip }, async () => {
     await withApp(async (page, errors) => {
-      assert.equal(await page.title(), say(COPY.ctrTitle, lang));
+      assert.equal(await page.title(), say(COPY.ctrTitle, lang, { year: law().year }));
       assert.equal(await page.inputValue("#ctrCost"), "", "an amount nobody typed is in the box");
       const costs = (n) => costOf(contractAnswers(n, law(), "gross"), lang);
       assert.equal(

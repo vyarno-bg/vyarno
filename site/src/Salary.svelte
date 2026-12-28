@@ -467,6 +467,7 @@
         <p class="intro">
           {t(COPY.salPayslipIntro, $lang, {
             cap: euro(rates.maxInsurable, $lang),
+            year: yearText(rates.year),
           })}
         </p>
         <div

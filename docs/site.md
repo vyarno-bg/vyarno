@@ -122,7 +122,7 @@ site/
 │   ├── city-pages.mjs         # one page per city from the _city template, and its head
 │   ├── copy-data.mjs          # post-build: ../data/published/*.json → dist/
 │   ├── gen-sitemap.mjs        # dist/sitemap.xml, lastmod = newest as_of the page reads
-│   ├── gen-jsonld.mjs         # post-build: the dateModified and payroll-year slots
+│   ├── gen-jsonld.mjs         # post-build: the dateModified and title-year slots
 │   ├── gen-llms.mjs           # post-build: llms.txt's figures, dated and sourced
 │   ├── gen-feed.mjs           # post-build: feed.xml, /kalendar/'s newest figures as Atom
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of

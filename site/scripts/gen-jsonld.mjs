@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Post-build step: fill the `dateModified` slot in each entry's JSON-LD, and
- * the payroll year in the salary page's title.
+ * the year in the titles that name one.
  *
  * ## Why the date is not written into the entry
  *
@@ -52,7 +52,12 @@ import { dirname, resolve, join } from "node:path";
 import { LEGAL_LASTMOD, dataLastmod } from "./gen-sitemap.mjs";
 import { readPayloads } from "./read-payloads.mjs";
 import { cityPagePaths } from "./city-pages.mjs";
+import { benefitsRules } from "../src/lib/view/benefits.js";
+import { contractRules } from "../src/lib/view/contracts.js";
+import { inflationYear } from "../src/lib/view/country.js";
+import { pricesYear } from "../src/lib/view/market.js";
 import { payrollShown } from "../src/lib/view/payroll.js";
+import { reliefShown } from "../src/lib/view/taxback.js";
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -145,18 +150,30 @@ export function fillDate(html, slot, value) {
 }
 
 /**
- * The entries whose title names the payroll year, and the token marking it.
+ * The entries whose title names a year, and what decides it.
  *
- * The same rule as the date: the year a search result reads is that of the
- * payroll set the page opens on (`view/payroll.js#payrollShown`), a payload's
- * decision and never the build's clock, or one commit builds two titles.
+ * The same rule as the date: the year a search result reads is that of the law
+ * or the figures the page opens on, asked of the function the page itself asks.
+ * It is never the build's clock, or one commit builds two titles.
  */
-export const PAYROLL_YEAR_SLOT = "__PAYROLL_YEAR__";
+export const YEAR_SLOT = "__PAGE_YEAR__";
 export const YEARED = Object.freeze(
   [
-    ["salary", "index.html"],
-    ["en", "salary", "index.html"],
-  ].map(Object.freeze)
+    { route: "salary", year: ({ payroll }) => payrollShown(payroll, "")?.effective_year },
+    {
+      route: "obezshteteniya",
+      year: ({ benefits }) => benefitsRules({ benefits })?.effective_year,
+    },
+    { route: "za-decata", year: ({ taxRules }) => reliefShown(taxRules)?.year.income_year },
+    {
+      route: "honorar",
+      year: ({ taxRules: rules, payroll }) => contractRules({ rules, payroll })?.year,
+    },
+    { route: "how", year: ({ hicpHeadline }) => inflationYear(hicpHeadline) },
+    { route: "market", year: ({ cityPrice }) => pricesYear(cityPrice) },
+  ].flatMap(({ route, year }) =>
+    [[route], ["en", route]].map((at) => Object.freeze({ page: [...at, "index.html"], year }))
+  )
 );
 
 /**
@@ -165,14 +182,14 @@ export const YEARED = Object.freeze(
  *
  * @param {string} html  the built entry
  * @param {string} slot  the token to substitute
- * @param {number | string | null} value  the payroll set's `effective_year`
+ * @param {number | string | null} value  the year `YEARED` read off a payload
  * @returns {string}
  */
 export function fillYear(html, slot, value) {
   if (!/^\d{4}$/.test(String(value ?? ""))) {
     throw new Error(
       `gen-jsonld: ${JSON.stringify(value)} is not a year, and ${slot} names the ` +
-        "rates this page computes with in its title. An unreadable one is a " +
+        "law or the figures of this page in its title. An unreadable one is a " +
         "broken payload rather than a year to invent."
     );
   }
@@ -208,10 +225,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await writeFile(file, fillDate(await readFile(file, "utf8"), "__DATA_LASTMOD__", cityDate));
   }
   console.log(`[gen-jsonld] ${cities.length} city pages — dateModified ${cityDate}`);
-  for (const page of YEARED) {
+  for (const { page, year } of YEARED) {
     const file = join(SITE, "dist", ...page);
-    const year = payrollShown(payloads.payroll, "")?.effective_year;
-    await writeFile(file, fillYear(await readFile(file, "utf8"), PAYROLL_YEAR_SLOT, year), "utf8");
-    console.log(`[gen-jsonld] dist/${page.join("/")} — payroll year ${year}`);
+    const named = year(payloads);
+    await writeFile(file, fillYear(await readFile(file, "utf8"), YEAR_SLOT, named), "utf8");
+    console.log(`[gen-jsonld] dist/${page.join("/")} — the title's year ${named}`);
   }
 }

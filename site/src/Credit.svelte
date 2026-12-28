@@ -1074,12 +1074,12 @@
         </h2>
         <p>
           <span class="l-bg">
-            Когато сравняваш оферти, гледай ГПР, годишния процент на разходите: в него са и
-            задължителните такси.
+            Когато сравняваш оферти за ипотечен или потребителски кредит, гледай ГПР, годишния
+            процент на разходите: в него са и задължителните такси.
           </span>
           <span class="l-en">
-            When you compare offers, look at the APRC, the annual percentage rate of charge: it
-            includes the compulsory fees too.
+            When you compare offers for a mortgage or a consumer loan, look at the APRC, the annual
+            percentage rate of charge: it includes the compulsory fees too.
           </span>
         </p>
       </div>

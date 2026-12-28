@@ -4,16 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--
-      The words a reader searches with, and the year is a SLOT: `__PAYROLL_YEAR__`
+      The words a reader searches with, and the year is a SLOT: `__PAGE_YEAR__`
       is the payroll set's own `effective_year`, filled by scripts/gen-jsonld.mjs
       from the payload shipped beside this file. Typed here it would name last
       year's rates on every result page from the first refresh that forgot it.
       The rest of the title is COPY.salTitle, which Salary.svelte sets on mount.
     -->
-    <title>Калкулатор за заплата __PAYROLL_YEAR__: от бруто към нето и обратно | Вярно</title>
+    <title>Калкулатор за заплата __PAGE_YEAR__: бруто и нето в евро | Вярно</title>
     <meta
       name="description"
-      content="Колко остава на ръка от брутната заплата през __PAYROLL_YEAR__ г.: осигуровките и данъкът ред по ред, минималната заплата и средните по области."
+      content="Нетната заплата от бруто и обратно през __PAGE_YEAR__ г.: осигуровките, осигурителният праг и данъкът ред по ред, минималната заплата и средните по области."
     />
     <link rel="canonical" href="https://vyarno.bg/salary/" />
     <!-- Reciprocal, and naming itself: credit/index.html says why. -->
@@ -30,7 +30,7 @@
     <meta property="og:url" content="https://vyarno.bg/salary/" />
     <meta
       property="og:title"
-      content="Калкулатор за заплата __PAYROLL_YEAR__: от бруто към нето и обратно | Вярно"
+      content="Калкулатор за заплата __PAGE_YEAR__: бруто и нето в евро | Вярно"
     />
     <meta
       property="og:description"
@@ -51,7 +51,7 @@
       {
         "@context": "https://schema.org",
         "@type": "WebPage",
-        "name": "Калкулатор за нетна заплата __PAYROLL_YEAR__",
+        "name": "Калкулатор за нетна заплата __PAGE_YEAR__",
         "url": "https://vyarno.bg/salary/",
         "inLanguage": "bg",
         "dateModified": "__DATA_LASTMOD__",
@@ -61,7 +61,7 @@
           "url": "https://vyarno.bg/",
           "license": "https://www.apache.org/licenses/LICENSE-2.0"
         },
-        "description": "Калкулатор за заплата от бруто към нето и обратно по ставките за __PAYROLL_YEAR__ г.: всяка осигуровка, данъкът и таванът ред по ред, с връзка към закона. Средните брутни заплати по области и по дейности са на НСИ, с периода и връзка за проверка."
+        "description": "Калкулатор за заплата от бруто към нето и обратно по ставките за __PAGE_YEAR__ г.: всяка осигуровка, данъкът и таванът ред по ред, с връзка към закона. Средните брутни заплати по области и по дейности са на НСИ, с периода и връзка за проверка."
       }
     </script>
 

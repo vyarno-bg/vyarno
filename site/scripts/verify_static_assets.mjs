@@ -21,7 +21,7 @@ import { ORIGIN, citySitemapPages, dataLastmod, newestAsOf, sitemapXml } from ".
 import { CITY_TEMPLATES, cityPagePaths, fillCityHead } from "./city-pages.mjs";
 import { CARDS, cardFile, titleOf } from "./make-cards.mjs";
 import { cityHead, cityPage } from "../src/lib/view/city.js";
-import { fillDate, fillYear, PAYROLL_YEAR_SLOT, YEARED } from "./gen-jsonld.mjs";
+import { fillDate, fillYear, YEAR_SLOT, YEARED } from "./gen-jsonld.mjs";
 import { DEPLOY_GRACE_MINUTES, deployVerdict, edgeSwitch, foreignMarkup } from "./live-site.mjs";
 import { SLOT, figuresBlock, fillFigures } from "./gen-llms.mjs";
 import { HSTS_MIN_AGE, hstsProblems } from "./hsts.mjs";
@@ -1210,24 +1210,29 @@ test("the dateModified slot is filled from a payload, never left in the page", (
   }
 });
 
-test("the salary page's year is a slot the payroll payload fills", () => {
-  // The title a search result shows names the rates the page computes with,
-  // and those move on 1 January. Typed into the entry, the year outlives the
-  // payload that changed it; filled from the build's clock, it names rates
+test("a year in a title is a slot a payload fills", () => {
+  // The title a search result shows names the law or the figures the page opens
+  // on, and those move by themselves. Typed into the entry, the year outlives
+  // the payload that changed it; filled from the build's clock, it names what
   // the payload does not hold yet.
-  for (const page of YEARED) {
+  const payloads = Object.fromEntries(PAYLOADS.map(({ key, file }) => [key, published(file)]));
+  for (const { page, year } of YEARED) {
     const html = read(page.join("/"));
     const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? "";
-    assert.ok(title.includes(PAYROLL_YEAR_SLOT), `${page.join("/")} types its year: ${title}`);
-    assert.ok(!/\b20\d{2}\b/.test(title), `${page.join("/")} carries a literal year: ${title}`);
+    assert.ok(title.includes(YEAR_SLOT), `${page.join("/")} types its year: ${title}`);
+    assert.match(String(year(payloads)), /^20\d{2}$/, `${page.join("/")} has no year to name`);
   }
-  assert.equal(
-    fillYear("<title>x __PAYROLL_YEAR__</title>", PAYROLL_YEAR_SLOT, 2026),
-    "<title>x 2026</title>"
-  );
-  assert.throws(() => fillYear("<title>x</title>", PAYROLL_YEAR_SLOT, 2026), /no __PAYROLL_YEAR__/);
+  const yeared = YEARED.map(({ page }) => page.join("/"));
+  for (const entry of ENTRIES) {
+    const file = entry.file.join("/");
+    const title = /<title>([^<]*)<\/title>/.exec(read(...entry.file))?.[1] ?? "";
+    assert.ok(!/\b20\d{2}\b/.test(title), `${file} carries a literal year: ${title}`);
+    assert.equal(title.includes(YEAR_SLOT), yeared.includes(file), `${file} and YEARED disagree`);
+  }
+  assert.equal(fillYear(`<title>x ${YEAR_SLOT}</title>`, YEAR_SLOT, 2026), "<title>x 2026</title>");
+  assert.throws(() => fillYear("<title>x</title>", YEAR_SLOT, 2026), /no __PAGE_YEAR__/);
   for (const bad of [null, undefined, "", "26", "2026-08-01"]) {
-    assert.throws(() => fillYear(PAYROLL_YEAR_SLOT, PAYROLL_YEAR_SLOT, bad), /is not a year/);
+    assert.throws(() => fillYear(YEAR_SLOT, YEAR_SLOT, bad), /is not a year/);
   }
 });
 
@@ -1687,7 +1692,7 @@ test("a page's title is one string, in the entry and in the bundle that replaces
       const html = read(...file);
       const label = file.join("/");
       // The entry carries the build's slot where COPY carries the component's.
-      const want = COPY[key][lang].replace("{year}", PAYROLL_YEAR_SLOT);
+      const want = COPY[key][lang].replace("{year}", YEAR_SLOT);
       assert.equal(tag(html, /<title>([^<]*)<\/title>/), want, `${label} vs COPY.${key}`);
       assert.equal(
         tag(html, /property="og:title"\s+content="([^"]*)"/),
