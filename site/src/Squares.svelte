@@ -28,7 +28,7 @@
   import { inCity, sizeOf, squaresSent, squaresSheet } from "./lib/sheets/squares.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { QUICK_SUMS, SQUARES_MAX, pictureRows, squaresPage } from "./lib/view/squares.js";
-  import { dateShort, euro, httpUrl, integer, metres, parseAmount } from "./lib/format.js";
+  import { dateShort, euro, httpUrl, integer, metres, number, parseAmount } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -66,9 +66,9 @@
   const inOf = (row) => inCity(row, $lang);
   const figure = (m2) => metres(m2, $lang);
   const size = (m2) => sizeOf(m2, $lang);
+  const cut = (m2) => number(m2, Number.isInteger(m2) ? 0 : 1, $lang);
 
   const MAP_OF = { bg: "кв. м за {e}", en: "m² for {e}" };
-  const MAP_ENDS = { bg: "по-малко|повече", en: "fewer|more" };
   const noTown = (row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang);
 
   const byName = $derived([...page.list].sort((a, b) => nameOf(a).localeCompare(nameOf(b), $lang)));
@@ -207,7 +207,7 @@
         )}
         of={t(MAP_OF, $lang, { e: eur(page.amount) })}
         cuts={page.cuts}
-        ends={t(MAP_ENDS, $lang).split("|")}
+        {cut}
         say={(row) =>
           t({ bg: "{m} при {p} на кв. м", en: "{m} at {p} per m²" }, $lang, {
             m: size(row.value),
@@ -236,7 +236,7 @@
                 short={(row) => figure(row.value)}
                 of={t(MAP_OF, $lang, { e: eur(picture.amount) })}
                 cuts={picture.cuts}
-                ends={t(MAP_ENDS, $lang).split("|")}
+                {cut}
                 none={noTown}
               />
             </div>

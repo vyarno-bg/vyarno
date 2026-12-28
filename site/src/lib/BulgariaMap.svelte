@@ -38,8 +38,6 @@
     of,
     cuts = [],
     cut = (/** @type {number} */ x) => String(x),
-    /** The two ends of the key in words, where the shades have no round cuts. */
-    ends = null,
     /** Why an област has no figure, where one has none: `(row) => string`. */
     none = (/** @type {object} */ _row) => "",
     /** Whether a figure is a town's: each is then drawn as a dot. */
@@ -235,10 +233,9 @@
       {#each { length: cuts.length + 1 }, i (i)}
         <span class="step">
           <i class="s{i + 1}"></i>
-          {#if !ends && i < cuts.length}<b class="mono">{bare(cut(cuts[i]))}</b>{/if}
+          {#if i < cuts.length}<b class="mono">{bare(cut(cuts[i]))}</b>{/if}
         </span>
       {/each}
-      {#if ends}<span class="end">{ends[0]}</span><span class="end last">{ends[1]}</span>{/if}
     </div>
     {#each rows.filter((row) => row.value === null && nameOf(row)) as row (row.code)}
       <p class="blank">{nameOf(row)}: {none(row)}</p>
@@ -470,16 +467,5 @@
     font-weight: 400;
     line-height: 1.5;
     white-space: nowrap;
-  }
-  .end {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    font-size: var(--fs-fine);
-    line-height: 1.5;
-  }
-  .end.last {
-    left: auto;
-    right: 0;
   }
 </style>
