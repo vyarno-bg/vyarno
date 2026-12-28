@@ -72,6 +72,9 @@
   # No camera, mic, geolocation or payment access is used or wanted. A
   # privacy-first product should not merely decline to use them.
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+  # The way from any page to the site in one file. An agent that was sent to a
+  # single page has nothing else on it that says the file is there.
+  Link: </llms.txt>; rel="describedby"; type="text/plain"
 
 # --- Caching ---------------------------------------------------------------
 # Two different lifetimes, and getting them the wrong way round is the classic
