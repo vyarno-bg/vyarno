@@ -32,7 +32,7 @@ const files = (dir, ending) => readdirSync(join(SRC, dir)).filter((name) => name
 const PUBLISHED = {
   basis: "the published rate and БНБ's limits (`view/credit.js#creditLoanBasis`)",
   benefits: "the payload",
-  card: "a figure of `/kalendar/`, built with the page out of the payloads",
+  card: "a figure of `/kalendar/` or `/market/`, out of the payloads (`view/board.js`)",
   headline: "the payload",
   home: "the average home, as `scripts/loan-example.mjs` reads it",
   housing: "the average sale, off two payloads (`view/market.js#newestHousing`)",
@@ -85,7 +85,9 @@ test("every page that has a result sends one, and its message is read whole", as
   const payloads = await readPayloads();
   const day = payloads.cityPrice.as_of;
   // Off the directory, so that a page's file added there is called here.
-  assert.equal(SENDING.length, files("lib/sheets", ".js").length);
+  const calls = readFileSync(new URL("./sent-examples.mjs", import.meta.url), "utf8");
+  const uncalled = files("lib/sheets", ".js").filter((f) => !calls.includes(`/sheets/${f}"`));
+  assert.deepEqual(uncalled, [], "nothing here reads what they send");
   for (const lang of ["bg", "en"]) {
     for (const name of SENDING) {
       const out = sentFrom(name, payloads, day, lang);

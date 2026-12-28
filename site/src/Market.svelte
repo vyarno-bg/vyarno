@@ -106,7 +106,11 @@
   import Plot from "./lib/Plot.svelte";
   import Reading from "./lib/Reading.svelte";
   import { nextSort, sortedBy } from "./lib/sort.js";
+  import { euPrices, homeLoan, homes } from "./lib/view/board.js";
   import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
+  import FigureRun from "./lib/FigureRun.svelte";
+  import Send from "./lib/Send.svelte";
+  import { figureSent } from "./lib/sheets/figure.js";
   import TakeAway from "./lib/TakeAway.svelte";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
@@ -706,6 +710,14 @@
     const file = eurostatFile(spec, "/market/");
     return file && { ...file, period: spec.period };
   };
+
+  // What may be sent off this page, as the cards of `/kalendar/` it is drawn like.
+  const paidCard = $derived(data.nsiHousing ? homes(data)[0] : null);
+  const rateCard = $derived.by(() => {
+    const [card] = homeLoan(data);
+    return card && { ...card, href: "/market/#credit" };
+  });
+  const euCard = $derived(euPrices(eu, euSide, euSpan));
   const PERIOD = { bg: "период", en: "period" };
   const GEO_CODE = { bg: "код", en: "code" };
   const readMarket = $derived(data.houseMarket?.as_of ?? null);
@@ -985,9 +997,12 @@
 
   `items` are `{who, when, href}`, with `what` where one publisher is cited
   twice; `ours` is the pair to print after them, `COPY.mktOurs` for a figure
-  that is ours whole.
+  that is ours whole. `card` is the figure as it may be sent, and a section that
+  draws a quarter worked out from НСИ's change has none: their terms let nothing
+  of the kind be handed on (`reuse.js`).
 -->
-{#snippet src(items, ours = null, spec = null)}
+{#snippet src(items, ours = null, spec = null, card = null)}
+  {#snippet art()}<FigureRun {card} sheet />{/snippet}
   {@const alone = items.every((s) => s.who === COPY.srcEurostat)}
   <p class="src line">
     <span>
@@ -1004,6 +1019,7 @@
         only={alone ? null : COPY.mktFileOnly}
       />
     {/if}
+    {#if card}<Send line {art} sent={(l) => figureSent(card, l)} served={prerender} />{/if}
   </p>
 {/snippet}
 {#snippet cited(items)}
@@ -1551,12 +1567,19 @@
        town: each says which it is in its first word. -->
     {#if first.prices.value != null}
       {@render big(pct(first.prices.value), COPY.mktLead, { when: when(first.prices.period) })}
-      {@render src([
-        {
-          who: first.prices.preliminary ? joinedWith("", COPY.srcNsi, COPY.srcPrelim) : COPY.srcNsi,
-          href: first.prices.sourceUrl,
-        },
-      ])}
+      {@render src(
+        [
+          {
+            who: first.prices.preliminary
+              ? joinedWith("", COPY.srcNsi, COPY.srcPrelim)
+              : COPY.srcNsi,
+            href: first.prices.sourceUrl,
+          },
+        ],
+        null,
+        null,
+        paidCard
+      )}
     {/if}
 
     <!-- Where every city is and what it asks, each one the way to its own page:
@@ -2517,7 +2540,12 @@
               }),
             })}
           {/if}
-          {@render src(ratesFrom.map(({ who, href }) => ({ who, href })))}
+          {@render src(
+            ratesFrom.map(({ who, href }) => ({ who, href })),
+            null,
+            null,
+            rateCard
+          )}
           <details class="method">
             {@render howHead()}
             {@render note({
@@ -2974,7 +3002,8 @@
             },
           ],
           euRank.method ? COPY.mktOurs : null,
-          takeEu
+          takeEu,
+          euCard
         )}
       {/if}
     </div>
@@ -3874,7 +3903,7 @@
     .src.line :global(.takes) {
       margin-bottom: 10px;
     }
-    .src :has(> a ~ a),
+    .src :has(> a:not(.btn) ~ a),
     .src:has(> a ~ a) {
       line-height: 2.2;
     }

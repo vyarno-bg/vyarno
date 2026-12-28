@@ -19,9 +19,15 @@ import { salarySent } from "../src/lib/sheets/salary.js";
 import { squaresSent } from "../src/lib/sheets/squares.js";
 import { taxbackSent } from "../src/lib/sheets/taxback.js";
 import { EURO_BASE_YEAR, euroWindow, officialBasketWeights } from "../src/lib/view/basket.js";
+import { euPrices, homeLoan, homes } from "../src/lib/view/board.js";
 import { board } from "../src/lib/view/calendar.js";
 import { creditLoanBasis } from "../src/lib/view/credit.js";
-import { marketAverageDeal, newestHousing } from "../src/lib/view/market.js";
+import {
+  EU_HORIZONS,
+  marketAverageDeal,
+  marketEuComparison,
+  newestHousing,
+} from "../src/lib/view/market.js";
 import { oldMoneyYears, openingYear } from "../src/lib/view/oldmoney.js";
 import { releaseRows } from "../src/lib/view/releases.js";
 import { rentBuyBasis } from "../src/lib/view/rentbuy.js";
@@ -91,6 +97,15 @@ const SENT = {
     data.hicpHeadline
       ? board(releaseRows(data, windows)).map((card) => figureSent(card, lang))
       : [],
+  market(data, day, lang) {
+    const eu = marketEuComparison(data.houseMarket);
+    const ranked = ["nominal", "real"].flatMap((side) =>
+      EU_HORIZONS.map((span) => euPrices(eu, side, span))
+    );
+    return [homes(data)[0], ...homeLoan(data), ...ranked]
+      .filter(Boolean)
+      .map((card) => figureSent(card, lang));
+  },
 };
 
 export const SENDING = Object.keys(SENT);

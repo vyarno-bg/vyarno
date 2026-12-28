@@ -3108,6 +3108,16 @@ export const COPY = {
     bg: "{n} място от {of} държави по поскъпване, а не по цена.{eu}",
     en: "{n} of {of} countries by the change in price, not by price.{eu}",
   },
+  // What the ranking says to somebody it is sent to, who has no page round it.
+  mktEuSentName: { bg: "Цени на жилищата в ЕС", en: "Home prices in the EU" },
+  mktEuSentWhat: {
+    bg: "България {span}{real}, {n} място от {of} държави",
+    en: "Bulgaria {span}{real}, {n} of {of} countries",
+  },
+  mktEuSentDraws: {
+    bg: "Държавите с най-голяма промяна, България и средното за ЕС",
+    en: "The biggest changes, with Bulgaria and the EU average",
+  },
   mktEuToldAvg: { bg: " Средно за ЕС {v}.", en: " The EU average is {v}." },
   mktUpTo: { bg: "до {v}", en: "up to {v}" },
   mktBorrowedWhat: {
