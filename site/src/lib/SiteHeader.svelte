@@ -623,8 +623,12 @@
     :global(body) {
       padding-bottom: var(--tabbar-h);
     }
+    /* The row comes back once the press that ended the typing is over: under
+       the pointer at once, it takes the press meant for what stood there. */
     :global(html) {
+      --row-stays: sticky;
       scroll-padding-bottom: var(--tabbar-h);
+      transition: --row-stays 0.4s step-end allow-discrete;
     }
     .routes {
       position: fixed;
@@ -655,6 +659,7 @@
     ) {
       --masthead-h: 0px !important;
       --row-stays: static;
+      transition: none;
       --tabs-while-typing: hidden;
       --tabs-down: 100%;
     }
@@ -662,6 +667,7 @@
        the window (`BasketReadout.svelte`) and would be behind the row. */
     :global(html[data-pinned]) {
       --row-stays: static;
+      transition: none;
     }
     .routes ul {
       display: flex;

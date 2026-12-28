@@ -695,6 +695,46 @@ test(
   }
 );
 
+test("the press that ends the typing lands on what it was aimed at", { skip }, async () => {
+  // The row of answers leaves while a box is typed into, and back at once it
+  // would stand under the pointer between the press and its release.
+  for (const opt of [THUMB, { viewport: { width: 600, height: 740 } }]) {
+    await withApp(
+      async (page) => {
+        await page.locator("#salPay").focus();
+        const at = await page
+          .locator("main.salary :is(button, a):visible")
+          .evaluateAll((all, box) => {
+            const under = all.find(
+              (el) =>
+                document.querySelector(box).compareDocumentPosition(el) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+            );
+            window.scrollBy(0, under.getBoundingClientRect().top - 12);
+            under.addEventListener("click", () => (window.landed = true));
+            const { left, top, width } = under.getBoundingClientRect();
+            return [left + width / 2, top + 14];
+          }, "#salPay");
+        if (opt.hasTouch) await page.touchscreen.tap(...at);
+        else {
+          await page.mouse.move(...at);
+          await page.mouse.down();
+          await page.waitForTimeout(80);
+          await page.mouse.up();
+        }
+        assert.ok(await page.evaluate(() => window.landed), "the row took the press");
+        const row = page.locator("nav.sub");
+        await page.waitForFunction(
+          (el) => getComputedStyle(el).position === "sticky",
+          await row.elementHandle()
+        );
+      },
+      "/salary/",
+      opt
+    );
+  }
+});
+
 test("the box a calculator opens with is drawn alike on all of them", { skip }, async () => {
   // It is the one thing a stranger has to find, and going from one page to the
   // next it is found by its look. The page that weighs two homes asks three
