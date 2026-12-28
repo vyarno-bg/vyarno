@@ -66,7 +66,6 @@
     marketConditionsTable,
     marketRegionPopulation,
     marketRegionPopulationLines,
-    rankedWithAverages,
     newestHousing,
     isCarried,
     closingMonth,
@@ -106,11 +105,10 @@
   import Plot from "./lib/Plot.svelte";
   import Reading from "./lib/Reading.svelte";
   import { nextSort, sortedBy } from "./lib/sort.js";
-  import { euPrices, homeLoan, homes } from "./lib/view/board.js";
+  import { rankedWithAverages } from "./lib/view/europe.js";
+  import { euPrices, homeLoan, homes } from "./lib/view/housing.js";
   import { eurostatFile, inUnit, periodTable } from "./lib/reuse.js";
-  import FigureRun from "./lib/FigureRun.svelte";
-  import Send from "./lib/Send.svelte";
-  import { figureSent } from "./lib/sheets/figure.js";
+  import SendFigure from "./lib/SendFigure.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
@@ -1002,13 +1000,13 @@
   of the kind be handed on (`reuse.js`).
 -->
 {#snippet src(items, ours = null, spec = null, card = null)}
-  {#snippet art()}<FigureRun {card} sheet />{/snippet}
   {@const alone = items.every((s) => s.who === COPY.srcEurostat)}
   <p class="src line">
     <span>
       {@render cited(items)}
       {#if ours}<span class="mine">· {@render both(ours)}</span>{/if}
     </span>
+    <SendFigure {card} />
     <!-- The file is Eurostat's and ends where theirs does, so beside a chart
          that runs on by НСИ's figures it says whose it is and up to when. -->
     {#if spec}
@@ -1019,7 +1017,6 @@
         only={alone ? null : COPY.mktFileOnly}
       />
     {/if}
-    {#if card}<Send line {art} sent={(l) => figureSent(card, l)} served={prerender} />{/if}
   </p>
 {/snippet}
 {#snippet cited(items)}
@@ -3893,7 +3890,7 @@
   }
   /* The line has its own gaps here, and most of the room a thumb needs between
      the buttons and the disclosure under them. */
-  .src.line > :global(.takeaway)::before {
+  .src.line > :global(:is(.takeaway, .sendfig))::before {
     content: none;
   }
   @media (pointer: coarse) {

@@ -242,6 +242,7 @@
     padding: 20px;
     overflow: auto;
     font-size: var(--fs-body);
+    line-height: 1.45;
     text-align: start;
     color: var(--ink);
     background: var(--surface);

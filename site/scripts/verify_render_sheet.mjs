@@ -739,6 +739,88 @@ test(
   }
 );
 
+/** Where a page's figures are sent from, and what each prints that the message has to say. */
+const SENDS = {
+  "/how/": { "#inflation": ".reads b", "#basket": ".reads b", "#work": ".reads b" },
+  "/evropa/": {
+    main: "h1 + p b",
+    "#pay": ".reads b",
+    "#gdp": ".reads b",
+    "#min-wage": ".reads b",
+    "#prices": ".reads b",
+    "#inflation": ".reads b",
+    "#unemployment": ".reads b",
+  },
+  "/market/sofiya/": { main: ".reads b", "#nsi": ".reads b" },
+};
+
+for (const [path, places] of Object.entries(SENDS))
+  test(`${path} sends each figure as it prints it, and nothing else`, { skip }, async () => {
+    for (const at of [path, `/en${path}`]) {
+      await withApp(
+        async (page, errors) => {
+          await page.locator(".send:enabled").first().waitFor();
+          await page.waitForLoadState("networkidle");
+          const asked = asking(page);
+          let pressed = 0;
+          for (const [where, figure] of Object.entries(places)) {
+            const buttons = await page.locator(`${where} .send`).all();
+            const figures = await page.locator(`${where} ${figure}:visible`).allInnerTexts();
+            // `main` has every button of the page in it, and only its own is pressed here.
+            for (const [i, button] of buttons.slice(0, where === "main" ? 1 : 9).entries()) {
+              await button.tap();
+              await page.waitForFunction(() => window.sent.length);
+              const { text, bytes } = await page.evaluate(() => window.sent.pop());
+              // A page may sign the change whose name already says which way it goes.
+              const value = words(figures[i]).replace(/^\+/, "");
+              assert.ok(words(text).includes(value), `${where}: ${value} is not in ${text}`);
+              const hash = where === "main" ? "" : where;
+              assert.ok(text.endsWith(`https://vyarno.bg${at}${hash}`), text);
+              // No term of имот.bg's lets a picture of their prices go (`reuse.js`).
+              const wordless = path === "/market/sofiya/" && where === "main";
+              assert.equal(Boolean(bytes?.length), !wordless, `${where}, its picture`);
+              pressed += 1;
+            }
+          }
+          assert.equal(pressed, await page.locator(".send").count(), "a button nobody pressed");
+          assert.deepEqual(asked, [], "sharing made a request");
+          assert.deepEqual(errors, [], errors.join(" | "));
+        },
+        at,
+        PHONE,
+        sharing(true)
+      );
+    }
+  });
+
+test("an item of /ceni/ is sent over the window the list is on", { skip }, async () => {
+  await withApp(
+    async (page, errors) => {
+      await page.waitForLoadState("networkidle");
+      const rows = page.locator(".plist tbody:not(.ref) tr");
+      const row = rows.filter({ has: page.locator("[aria-expanded]") }).first();
+      await row.locator("[aria-expanded]").click();
+      const send = page.locator(".send:enabled");
+      await send.waitFor();
+      const sent = async () => {
+        await send.tap();
+        await page.waitForFunction(() => window.sent.length);
+        const { text } = await page.evaluate(() => window.sent.pop());
+        const shown = await row.locator("td.num:visible").first().innerText();
+        assert.ok(words(text).includes(words(shown).split(" ")[0]), `${shown} is not in ${text}`);
+        return text;
+      };
+      const year = await sent();
+      await page.locator(".seg button[aria-pressed='false']:visible").first().click();
+      assert.notEqual(await sent(), year);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    },
+    "/ceni/",
+    PHONE,
+    sharing(true)
+  );
+});
+
 test(
   "a card's panel stands over the page, and leaves by the key, the button or a press beside it",
   {

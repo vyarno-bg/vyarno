@@ -12,6 +12,7 @@
   import { onMount, tick } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import SendFigure from "./lib/SendFigure.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -42,6 +43,7 @@
     ofHundred,
     priceGroups,
     priceList,
+    priceOf,
     priceSheet,
     priceStory,
     queryTerms,
@@ -496,6 +498,7 @@
         {t(COPY.prcHistLate, $lang, { m: month(story.late), y: list.windows.long.year })}
       </p>
     {/if}
+    <p class="foot"><SendFigure card={priceOf(row, list.windows, win)} /></p>
     {#if Number.isFinite(row.weight) && row.weight < 100}
       <p>{t(COPY.prcStoryShare, $lang, { w: share(row.weight) })}</p>
     {/if}

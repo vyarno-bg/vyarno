@@ -18,6 +18,7 @@ import { CITY_CODE, cityCodeFromPath } from "../src/lib/city-path.js";
 import {
   HOME_SIZES,
   TYPED_SIZES,
+  cityCards,
   cityCompare,
   cityGap,
   cityHistory,
@@ -628,4 +629,28 @@ test("two cities compare figure for figure, and across windows nowhere", () => {
   assert.equal(compareDefault(ranked("sofiya", "varna", "vidin"), "sofiya"), "varna");
   assert.equal(compareDefault(ranked("varna", "sofiya", "vidin"), "sofiya"), "varna");
   assert.equal(compareDefault({ rows: [{ code: "x" }] }, "x"), "");
+});
+
+test("a city sends НСИ's own changes only where НСИ publish them, and имот.bg's price in words", () => {
+  for (const { code } of cityRoster(PAYLOADS.cityPrice).rows) {
+    const page = cityPage(PAYLOADS, code, "");
+    const { asked, sales, paid } = cityCards(page, code);
+    assert.equal(asked.form, undefined, `${code}: a picture of имот.bg's prices`);
+    assert.equal(asked.href, cityHref(code));
+    for (const [card, value, series] of [
+      [sales, page.nsi?.dealsPct, page.nsi?.dealsSeries],
+      [paid, page.nsi?.pricePct, page.nsi?.priceSeries],
+    ]) {
+      assert.equal(Boolean(card), Number.isFinite(value), code);
+      if (!card) continue;
+      assert.equal(card.value.bg, percentSigned(value, 1, "bg"), code);
+      assert.ok(card.name.en.endsWith(page.in.en), card.name.en);
+      assert.equal(card.points.at(-1).value, value, `${code}: the picture ends on another`);
+      const cells = new Set(series.points.map((p) => p.value));
+      assert.ok(
+        card.points.every((p) => cells.has(p.value)),
+        `${code}: a column НСИ did not print`
+      );
+    }
+  }
 });

@@ -11,9 +11,8 @@
 <script>
   import { COPY } from "./content.js";
   import Reading from "./Reading.svelte";
-  import Send from "./Send.svelte";
   import FigureRun from "./FigureRun.svelte";
-  import { figureSent } from "./sheets/figure.js";
+  import SendFigure from "./SendFigure.svelte";
   import { lang, langHref } from "./stores.js";
   import { dayWords, isNews } from "./view/calendar.js";
 
@@ -21,8 +20,6 @@
 
   const LANGS = ["bg", "en"];
 </script>
-
-{#snippet art()}<FigureRun {card} sheet />{/snippet}
 
 <li class={["card", card.of && `of-${card.of}`]} class:lead data-figure={card.id}>
   <div class="came">
@@ -65,7 +62,7 @@
     <p class="note">{card.note[$lang]}</p>
   {/if}
   <p class="foot">
-    <Send line {art} served={!today} sent={(l) => figureSent(card, l)} />
+    <SendFigure {card} />
   </p>
 </li>
 
@@ -148,7 +145,9 @@
     line-height: 1.4;
     color: var(--muted);
   }
+  /* The card's own edge is the room a thumb needs under the button. */
   .foot {
+    --under-send: 0px;
     margin: 10px 0 0;
   }
   /* Its one button answers nothing without a script (`Send.svelte`). */

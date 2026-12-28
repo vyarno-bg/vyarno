@@ -1,6 +1,6 @@
 /**
- * Everything the ten calculators and the new figures send, as `Send.svelte` would be handed it, for
- * a given day's payloads. `verify_worlds.mjs` reads the sentences in every world
+ * Everything a page sends, as `Send.svelte` would be handed it, for a given
+ * day's payloads. `verify_worlds.mjs` reads the sentences in every world
  * it has, and `verify_view_sheet.mjs` the addresses and the lengths.
  *
  * The filename carries no `verify_` prefix: nothing here is a test.
@@ -19,9 +19,12 @@ import { salarySent } from "../src/lib/sheets/salary.js";
 import { squaresSent } from "../src/lib/sheets/squares.js";
 import { taxbackSent } from "../src/lib/sheets/taxback.js";
 import { EURO_BASE_YEAR, euroWindow, officialBasketWeights } from "../src/lib/view/basket.js";
-import { euPrices, homeLoan, homes } from "../src/lib/view/board.js";
 import { board } from "../src/lib/view/calendar.js";
+import { cityCards, cityPage, cityRoster } from "../src/lib/view/city.js";
+import { groupsUp, inflation, jobless } from "../src/lib/view/country.js";
 import { creditLoanBasis } from "../src/lib/view/credit.js";
+import { EU_FIGURES, euHundred, euPlace, europeView } from "../src/lib/view/europe.js";
+import { euPrices, homeLoan, homes } from "../src/lib/view/housing.js";
 import {
   EU_HORIZONS,
   marketAverageDeal,
@@ -29,9 +32,11 @@ import {
   newestHousing,
 } from "../src/lib/view/market.js";
 import { oldMoneyYears, openingYear } from "../src/lib/view/oldmoney.js";
+import { WINDOWS as SPANS, priceList, priceOf } from "../src/lib/view/prices.js";
 import { releaseRows } from "../src/lib/view/releases.js";
 import { rentBuyBasis } from "../src/lib/view/rentbuy.js";
 import { sharePayload } from "../src/lib/view/share.js";
+import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { WINDOWS } from "./release-rows.mjs";
 
 const windows = JSON.parse(readFileSync(WINDOWS, "utf8"));
@@ -66,6 +71,8 @@ export function shares({ hicpCategories }) {
     ].map((over) => sharePayload({ ...given, ...over }));
   });
 }
+
+const told = (cards, lang) => cards.filter(Boolean).map((card) => figureSent(card, lang));
 
 /** Page by page, what it may send: `scripts/page-text.mjs`'s names. */
 const SENT = {
@@ -102,10 +109,32 @@ const SENT = {
     const ranked = ["nominal", "real"].flatMap((side) =>
       EU_HORIZONS.map((span) => euPrices(eu, side, span))
     );
-    return [homes(data)[0], ...homeLoan(data), ...ranked]
-      .filter(Boolean)
-      .map((card) => figureSent(card, lang));
+    return told([homes(data)[0], ...homeLoan(data), ...ranked], lang);
   },
+  how(data, day, lang) {
+    const { categories = [], ref_period } = data.hicpCategories ?? {};
+    return told([...inflation(data), groupsUp(categories, ref_period), ...jobless(data)], lang);
+  },
+  europe(data, day, lang) {
+    // Both units of the minimum wage, the one figure that has a switch.
+    return ["eur", "pps"].flatMap((minimum_wage) => {
+      const { first, rankings, minimumWage } = europeView(data, { minimum_wage }, day);
+      const placed = EU_FIGURES.map(({ key }) => rankings[key]).filter(Boolean);
+      const newer = (r) => (r.key === "minimum_wage" ? minimumWage : null);
+      return told([euHundred(first), ...placed.map((r) => euPlace(r, newer(r)))], lang);
+    });
+  },
+  prices(data, day, lang) {
+    const { rows, windows } = priceList(data, PRICE_NAMES);
+    return told(
+      rows.flatMap((row) => SPANS.map((win) => priceOf(row, windows, win))),
+      lang
+    );
+  },
+  city: (data, day, lang) =>
+    cityRoster(data.cityPrice ?? null).rows.flatMap(({ code }) =>
+      told(Object.values(cityCards(cityPage(data, code, day), code)), lang)
+    ),
 };
 
 export const SENDING = Object.keys(SENT);

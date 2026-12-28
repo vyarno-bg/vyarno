@@ -31,6 +31,7 @@
   import {
     HOME_SIZES,
     TYPED_SIZES,
+    cityCards,
     cityCompare,
     cityGap,
     cityHead,
@@ -60,6 +61,7 @@
   import { columnW, columnX, niceTicks, plotY, tickAt, yearTicks } from "./lib/plot.js";
   import Plot from "./lib/Plot.svelte";
   import Reading from "./lib/Reading.svelte";
+  import SendFigure from "./lib/SendFigure.svelte";
   import { readingAt } from "./lib/view/reading.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
@@ -141,6 +143,7 @@
   const sales = $derived(Number.isFinite(page?.nsi?.dealsPct) ? page.nsi : null);
   const paid = $derived(Number.isFinite(page?.nsi?.pricePct) ? page.nsi : null);
   const past = $derived(cityQuarters(page?.nsi ?? null));
+  const cards = $derived(page && cityCards(page, code));
   /** The two rises beside each other, or НСИ's down in its own section. */
   const beside = $derived(Boolean(paid && history?.move?.yearApart));
   const series = $derived(history?.series ?? { points: [], min: 0, max: 0 });
@@ -711,6 +714,7 @@
               d: dateShort(page.price.pageDate, $lang),
             })
           )}
+          <SendFigure card={cards.asked} />
           <br />
           <WhenNext lang={$lang} />
         </p>
@@ -1068,6 +1072,7 @@
               past?.sales,
               { value: sales.dealsPct, period: sales.dealsPeriod },
               SAID.sales,
+              cards.sales,
               sales.dealsUrl,
               sales.dealsPreliminary
             )}
@@ -1077,6 +1082,7 @@
               past?.paid,
               { value: paid.pricePct, period: paid.pricePeriod },
               SAID.paid,
+              cards.paid,
               paid.priceUrl,
               paid.pricePreliminary
             )}
@@ -1098,7 +1104,7 @@
 
 <!-- One of НСИ's two figures for the city, over its quarters where there are
      enough of them to draw. -->
-{#snippet quarters(series, now, what, url, preliminary)}
+{#snippet quarters(series, now, what, card, url, preliminary)}
   <div>
     {#if series}
       <SeriesChart
@@ -1116,7 +1122,10 @@
     {:else}
       <Reading said={{ values: [{ text: pct(now.value) }], when: at(now.period) }} {what} />
     {/if}
-    <p class="src">{@render src(url, nsiSaid(preliminary))}</p>
+    <p class="src">
+      {@render src(url, nsiSaid(preliminary))}
+      <SendFigure {card} />
+    </p>
   </div>
 {/snippet}
 

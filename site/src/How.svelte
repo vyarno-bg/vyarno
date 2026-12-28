@@ -48,14 +48,18 @@
   import Plot from "./lib/Plot.svelte";
   import Reading from "./lib/Reading.svelte";
   import { readingAt } from "./lib/view/reading.js";
+  import SendFigure from "./lib/SendFigure.svelte";
   import TakeAway from "./lib/TakeAway.svelte";
   import {
     QUARTERS,
     countryFirstScreen,
     datasetIds,
+    groupsUp,
     hundredAYearOn,
     hundredOfPay,
+    inflation,
     inflationByYear,
+    jobless,
     tenPeople,
     unemploymentHistory,
   } from "./lib/view/country.js";
@@ -811,6 +815,7 @@
           {:else}
             {@render link(COPY.howSrcOurEstat, years.apiUrl || ESTAT_HEADLINE_URL)}
           {/if}
+          <SendFigure card={inflation(calc.data)[0]} />
           <TakeAway file={fileYears.file} csv={fileYears.csv} cite={fileYears.cite} />
           <br />
           <WhenNext lang={$lang} />
@@ -1089,6 +1094,7 @@
           )}
           <span class="l-bg">и</span><span class="l-en">and</span>
           {@render cited(COPY.howShares, basketSharesQuery(calc.data.hicpCategories), sharesWhen)}
+          <SendFigure card={groupsUp(calc.categories, calc.basketRefPeriod)} />
           <TakeAway file={fileBasket.file} csv={fileBasket.csv} cite={fileBasket.cite} />
         </p>
       {/if}
@@ -1818,6 +1824,7 @@
         </figure>
         <p class="src">
           {@render link(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL)}
+          <SendFigure card={jobless(calc.data)[0]} />
           <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
         </p>
       </div>
@@ -2017,7 +2024,7 @@
     }
   }
   /* The group's name is half of the answer to its heading. */
-  #basket :global(.who) {
+  #basket :global(.reads .who) {
     font-size: var(--fs-strong);
     font-weight: 600;
     color: var(--ink);
