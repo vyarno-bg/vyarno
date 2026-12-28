@@ -8,7 +8,7 @@
  * picture before the tab bar, the country a reader picks reaches every bar, a
  * desk draws the rankings a phone folds, each names all its members and reads
  * by pointer and key, each file is the table beside it, and the minimum wage's
- * unit moves the column, the readout, the sentence and the file together.
+ * unit moves the column, the readout, the figure and the file together.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -27,7 +27,7 @@ import {
   europeFirstScreen,
   minimumWageSince,
 } from "../src/lib/view/europe.js";
-import { dateLong, euro, number } from "../src/lib/format.js";
+import { dateLong, euro, number, percentSigned } from "../src/lib/format.js";
 import { sofiaDay } from "../src/lib/view/freshness.js";
 
 test.after(shutdown);
@@ -124,6 +124,18 @@ test(
         // prices here are the lowest.
         const h2 = words(/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(section)[1]).trim();
         assert.equal(h2, flat(euStandingText(r, lang)), `#${spec.anchor} is headed otherwise`);
+        // And the figure under it is Bulgaria's own row of the ranking.
+        const own = r.bg.value;
+        const figure = /<p class="reads figure[^>]*>[\s\S]*?<b[^>]*>([\s\S]*?)<\/b>/.exec(section);
+        assert.equal(
+          words(figure?.[1] ?? "").trim(),
+          flat(
+            spec.key === "inflation"
+              ? percentSigned(own, 1, lang)
+              : euFigureText(spec.key, own, lang)
+          ),
+          `#${spec.anchor} opens on another figure`
+        );
         // The ones without a figure are named rather than counted.
         for (const code of [...r.missing, ...r.excused]) {
           assert.ok(
@@ -136,7 +148,7 @@ test(
         if (spec.key === "minimum_wage") {
           const day = euPeriodText(r.period, lang);
           assert.ok(
-            text.includes(flat(lang === "bg" ? `, към ${day}` : `, as of ${day}`)),
+            text.includes(flat(lang === "bg" ? `към ${day}` : `as of ${day}`)),
             `#${spec.anchor} does not say the wage is as of ${day}`
           );
         }
@@ -437,7 +449,7 @@ test("each ranking's file is Eurostat's table beside it", { skip: noData }, asyn
 });
 
 test(
-  "the minimum wage's unit moves its column, readout, sentence and file together",
+  "the minimum wage's unit moves its column, readout, figure and file together",
   { skip: noData },
   async () => {
     const pps = euRanking(EU, "minimum_wage", "pps");
@@ -452,7 +464,7 @@ test(
         await openAll(page);
         assert.ok((await head()).includes(COPY.euColEurMonth[lang]));
         if (newer) {
-          const said = flat(await section.locator(".reading").innerText());
+          const said = flat(await section.locator(".figure").innerText());
           const from = flat(dateLong(since.from, lang));
           assert.ok(said.includes(flat(newer)) && said.includes(from), `${newer} from ${from}`);
         }
@@ -461,13 +473,13 @@ test(
         await pressed.click();
         assert.equal(await pressed.getAttribute("aria-pressed"), "true");
         assert.ok((await head()).includes(COPY.euColPpsMonth[lang]), "the column stayed euro");
-        const reading = await section.locator(".reading").innerText();
+        const reading = await section.locator(".figure").innerText();
         // One PPS buys what a euro does at the EU's average prices, so the
-        // sentence says it in euro and the table in Eurostat's own unit.
+        // figure says it in euro and the table in Eurostat's own unit.
         const bg = euFigureText("minimum_wage", pps.bg.value, lang, "pps");
         const buys = euro(pps.bg.value, lang);
-        assert.ok(flat(reading).includes(flat(buys)), `the sentence does not say ${buys}`);
-        if (newer) assert.ok(!reading.includes(newer), "the sentence sets the law's euro by PPS");
+        assert.ok(flat(reading).includes(flat(buys)), `the figure is not ${buys}`);
+        if (newer) assert.ok(!reading.includes(newer), "the law's euro stand beside PPS");
         assert.equal(
           await section.locator("ol.vals li").count(),
           pps.of,
