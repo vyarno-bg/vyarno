@@ -5308,8 +5308,8 @@ export const COPY = {
   // The answer, over the receipt.
   // Whether a broker is in it, said both ways: the box for one opens empty.
   dealBuyOnTopK: {
-    bg: "плащаш над цената, {broker} ({pct}% от цената)",
-    en: "to pay on top of the price, {broker} ({pct}% of the price)",
+    bg: "плащаш над цената ({pct}% от нея), {broker}",
+    en: "to pay on top of the price ({pct}% of it), {broker}",
   },
   dealNoBroker: { bg: "без комисиона за брокер", en: "with no broker's commission" },
   dealPlusBroker: { bg: "заедно с брокера", en: "broker included" },
