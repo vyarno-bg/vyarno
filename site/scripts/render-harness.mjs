@@ -425,7 +425,7 @@ const MOUNTED = () => document.querySelector("#app > *") !== null;
  * finished loading, from a runner that was merely slow, and those want four
  * different answers. The suite that reports it is whichever one happened to
  * hold the page, which is a fifth misleading thing: the failure names a test
- * about the share card when nothing about the share card is involved.
+ * about a receipt when nothing about the receipt is involved.
  *
  * **Every read here is defensive, and the failure being described is why.**
  * This runs against a page that has already missed one deadline, so the

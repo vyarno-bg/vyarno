@@ -17,16 +17,18 @@
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import BulgariaMap from "./lib/BulgariaMap.svelte";
+  import Keep from "./lib/Keep.svelte";
+  import Send from "./lib/Send.svelte";
   import DataLate from "./components/DataLate.svelte";
   import JumpTo from "./components/JumpTo.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
-  import SquaresPicture from "./components/SquaresPicture.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { typing } from "./lib/typing.js";
-  import { dataAge, dataNotice } from "./lib/view/freshness.js";
+  import { inCity, sizeOf, squaresSent, squaresSheet } from "./lib/sheets/squares.js";
+  import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     QUICK_SUMS,
     SQUARES_MAX,
@@ -35,7 +37,7 @@
     printedM2,
     squaresPage,
   } from "./lib/view/squares.js";
-  import { bgIn, dateShort, euro, httpUrl, integer, number, parseAmount } from "./lib/format.js";
+  import { dateShort, euro, httpUrl, integer, number, parseAmount } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
 
@@ -51,11 +53,12 @@
   });
 
   let sumText = $state("");
-  const carried = prerender
-    ? null
-    : takeCarriedFor("squares", { sumText: (x) => typeof x === "string" && x.length <= 40 });
-  if (carried) sumText = carried.sumText;
-  $effect(() => offerToLanguageSwitch(() => (sumText.trim() ? { sumText } : null), "squares"));
+  const CARRIED = { sumText: (x) => typeof x === "string" && x.length <= 40 };
+  const carried = prerender ? null : takeCarriedFor("squares", CARRIED);
+  const reopen = (held) => (sumText = held.sumText);
+  if (carried) reopen(carried);
+  const held = $derived(sumText.trim() ? { sumText } : null);
+  $effect(() => offerToLanguageSwitch(() => held, "squares"));
   /** A phone's list stops here until it is asked for the rest. */
   const FIRST_TOWNS = 10;
   let everyTown = $state(false);
@@ -73,10 +76,13 @@
 
   const eur = (x) => euro(x, $lang);
   const nameOf = (row) => ($lang === "en" ? row.enName : row.bgName);
-  const inOf = (row) => ($lang === "en" ? `in ${row.enName}` : `${bgIn(row.bgName)} ${row.bgName}`);
+  const inOf = (row) => inCity(row, $lang);
   const figure = (m2) => number(printedM2(m2), m2Digits(m2), $lang);
-  const size = (m2) =>
-    t({ bg: "{m}\u00a0кв.\u00a0м", en: "{m}\u00a0m²" }, $lang, { m: figure(m2) });
+  const size = (m2) => sizeOf(m2, $lang);
+
+  const MAP_OF = { bg: "кв. м за {e}", en: "m² for {e}" };
+  const MAP_ENDS = { bg: "по-малко|повече", en: "fewer|more" };
+  const noTown = (row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang);
 
   const byName = $derived([...page.list].sort((a, b) => nameOf(a).localeCompare(nameOf(b), $lang)));
   const standing = (more, less) => {
@@ -212,16 +218,16 @@
           },
           $lang
         )}
-        of={t({ bg: "кв. м за {e}", en: "m² for {e}" }, $lang, { e: eur(page.amount) })}
+        of={t(MAP_OF, $lang, { e: eur(page.amount) })}
         cuts={page.cuts}
-        ends={$lang === "en" ? ["fewer", "more"] : ["по-малко", "повече"]}
+        ends={t(MAP_ENDS, $lang).split("|")}
         say={(row) =>
           t({ bg: "{m} при {p} на кв. м", en: "{m} at {p} per m²" }, $lang, {
             m: size(row.value),
             p: eur(row.eurPerM2),
           })}
         short={(row) => figure(row.value)}
-        none={(row) => t(row.code === "sofia-oblast" ? COPY.mapNoTown : COPY.mapNoPrice, $lang)}
+        none={noTown}
       />
       {#if page.asOf}
         <p class="src">
@@ -230,6 +236,35 @@
           </a>&nbsp;· {t(COPY.mktOurs, $lang)}
         </p>
       {/if}
+      <div class="hand">
+        <Send sent={(l) => squaresSent(data, l)} served={prerender}>
+          {#snippet art()}
+            <div class="art">
+              <BulgariaMap
+                rows={picture.rows}
+                towns
+                label=""
+                hint=""
+                say={() => ""}
+                short={(row) => figure(row.value)}
+                of={t(MAP_OF, $lang, { e: eur(picture.amount) })}
+                cuts={picture.cuts}
+                ends={t(MAP_ENDS, $lang).split("|")}
+                none={noTown}
+              />
+            </div>
+          {/snippet}
+        </Send>
+        <Keep
+          page="squares"
+          day={sofiaDay(Date.now())}
+          figures={held}
+          fields={CARRIED}
+          sheet={(l) => squaresSheet(page, l)}
+          served={prerender}
+          {reopen}
+        />
+      </div>
     </div>
 
     <div class="m-card more">
@@ -332,25 +367,6 @@
         {/if}
       </details>
     </section>
-
-    {#if !prerender}
-      <section id="send" class="desk">
-        <div class="say">
-          <h2>{t({ bg: "Изпрати на някого", en: "Send it to someone" }, $lang)}</h2>
-          <p>
-            {t(
-              {
-                bg: "Картинката е за {e}. Твоята сума не е на нея.",
-                en: "The picture is for {e}. Your own sum is not on it.",
-              },
-              $lang,
-              { e: eur(picture.amount) }
-            )}
-          </p>
-        </div>
-        <div class="show"><SquaresPicture {picture} /></div>
-      </section>
-    {/if}
   {/if}
 
   <NextQuestions from="squares" />
@@ -374,12 +390,6 @@
     color: var(--real-ink);
   }
 
-  /* Under the words on a phone; beside them on a desk, level with the title. */
-  @media (max-width: 63.99em) {
-    #send .show {
-      margin-top: 14px;
-    }
-  }
   /* The one box, at the size of the thing the page is for. */
   /* No sentence under this title: the box is under it. */
   .front {
@@ -402,6 +412,13 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }
+  }
+  /* The line over the map names what a pointer is on, and a picture has none. */
+  .art :global(.now) {
+    display: none;
+  }
+  .art {
+    margin: 10px 0 4px;
   }
   .said {
     margin: 0 0 10px;

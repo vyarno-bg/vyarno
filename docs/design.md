@@ -313,10 +313,10 @@ placeholder to give them away.
 `--control-line` is 3.16 / 3.31 / 3.56 light and 3.81 / 3.58 / 3.36 dark
 against `--paper` / `--paper-2` / `--surface`, and it paints the edges of
 fields, selects, pills, chips, segmented buttons, the disclosure summaries and
-the share actions. **Card borders, table rules, the footer separators, the
-`.sh-card` picture frame and the mortgage bar's outline stay on `--line`**:
-they identify no control and carry no state, and darkening them buys nothing
-1.4.11 asked for while making every ledger hairline heavier.
+the two buttons under an answer. **Card borders, table rules, the footer
+separators, the frame of the picture sent and the mortgage bar's outline stay on
+`--line`**: they identify no control and carry no state, and darkening them buys
+nothing 1.4.11 asked for while making every ledger hairline heavier.
 
 The second test in `verify_render_contrast.mjs` holds the split — **where a
 control draws a border, that border clears 3:1**, measured in the browser
@@ -704,6 +704,7 @@ selector weight.
 | On paper                                                         | Why                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The dark theme comes out light                                   | Gated in `tokens.css` with `@media screen`; the three grounds go white here, because browsers drop backgrounds by default and half of readers would otherwise get a green-grey wash and half would not                                                                                         |
+| «Отпечатай» prints one result on one sheet and nothing else      | `Keep.svelte` puts a copy of its sheet at the end of the document for as long as the print takes, and the rest of the page is off the paper while it is there. The page printed from the browser's own menu is the whole page                                                                   |
 | The masthead keeps its wordmark, loses its nav and switches      | Sticky prints over the first page break; links that do nothing are the top of the sheet a reader looks at most, and the tab bar and the row under it go with them                                                                                                                              |
 | The row of cities and sections under the masthead goes           | Its lists print open like any disclosure, and twenty-seven links are a first sheet with no figure on it                                                                                                                                                                                        |
 | The footer keeps its credit, loses its lists of pages            | Thirty names of other pages answer nothing on paper. «Данни от Евростат / ЕЦБ / НСИ / БНБ / имот.bg» is a licence condition of the figures above it, whatever carries them                                                                                                                     |

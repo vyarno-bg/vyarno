@@ -135,7 +135,7 @@ export const COPY = {
   //
   // A single string rather than a `{bg, en}` pair in the DOM: `aria-label` is
   // one attribute and ARIA has no bilingual form, so it follows `$lang` the way
-  // the share card's alt text does. The prerender therefore serves the Bulgarian
+  // the alt text of a picture sent does. The prerender therefore serves the Bulgarian
   // name, which is the default language a reader arrives in.
   howTblBasket: { bg: "13-те групи разходи", en: "the 13 spending groups" },
   howTblWedge: {
@@ -2752,22 +2752,27 @@ export const COPY = {
     en: "has no main city of its own",
   },
   mapNoPrice: { bg: "в момента няма цена", en: "has no price at the moment" },
-  /* The picture of /kvadrati/ (`squares-card.js`): the same for everybody, so
-     the sum on it is the page's example and never a reader's. */
+  // The sum on one sheet, and what the page sends of it (`sheets/squares.js`).
+  sqrSize: { bg: "{m}\u00a0кв.\u00a0м", en: "{m}\u00a0m²" },
+  sqrRange: { bg: "от {a} до {b}\u00a0кв.\u00a0м", en: "{a} to {b}\u00a0m²" },
+  sqrSheetTitle: { bg: "За колко квадрата стигат {e}", en: "The square metres {e} buys" },
+  sqrRangeK: {
+    bg: "според града, по обявените цени",
+    en: "depending on the city, at asking prices",
+  },
+  sqrMineK: { bg: "{in}, по обявените цени", en: "{in}, at asking prices" },
+  sqrLeast: { bg: "Най-малко: {c}", en: "Least: {c}" },
+  sqrMost: { bg: "Най-много: {c}", en: "Most: {c}" },
+  sqrSent: {
+    bg: "Виж за колко квадрата стигат {e} в различните градове на България.",
+    en: "See how many square metres {e} buys, city by city in Bulgaria.",
+  },
   sqrCardTitle: { bg: "За колко квадрата стигат", en: "The square metres you get for" },
   sqrCardSays: {
     bg: "кв. м в областния град, по обявените цени",
     en: "m² in each regional capital, at asking prices",
   },
-  sqrCardEnds: {
-    bg: "{a} кв. м {least}, {b} кв. м {most}",
-    en: "{a} m² {least}, {b} m² {most}",
-  },
   sqrCardSource: { bg: "имот.bg, {d}, наша сметка", en: "imot.bg, {d}, our arithmetic" },
-  sqrShareText: {
-    bg: "За колко квадрата стигат {e} в различните градове: {u}",
-    en: "How many square metres {e} buys, city by city in Bulgaria: {u}",
-  },
   // The button under a long table on a phone, which shows a few rows until it
   // is pressed.
   mktAllCities: { bg: "Всички {n} града", en: "All {n} cities" },
@@ -3515,182 +3520,145 @@ export const COPY = {
     en: "our calculation from Eurostat's figures",
   },
 
-  // --- Sharing -------------------------------------------------------------
+  // --- One result on one sheet, and the two buttons under an answer --------
   //
-  // EVERY CLAIM BELOW IS IN THE FIRST PERSON, AND THAT IS THE ONE RULE THIS
-  // BLOCK HAS.
+  // `lib/Sheet.svelte` heads its parts with these: what the sum was worked out
+  // with, its lines, and whose figures went into it.
+  sheetExample: { bg: "пример", en: "example" },
+  sheetAsked: { bg: "Сметнато с", en: "Worked out with" },
+  sheetLines: { bg: "Сметката", en: "The sums" },
+  sheetSources: { bg: "Откъде са числата", en: "Where the figures come from" },
+  // The acts behind any pay worked out here, for a sheet that can carry no link.
+  sheetLaw: { bg: "Сумите са за {y} г.: {acts}", en: "The amounts are for {y}: {acts}" },
+  sheetPayLaw: {
+    bg: "Осигуровки и данък за {y}\u00a0г.: КСО, ЗЗО, ЗДДФЛ",
+    en: "Contributions and tax for {y}: Social Insurance Code, Health Insurance Act, Income Taxes on Natural Persons Act",
+  },
+  savePicture: { bg: "Свали картинката", en: "Download the picture" },
+  // The one line that says what leaves, on every page under the button.
+  send: { bg: "Сподели", en: "Share" },
+  sendNote: {
+    bg: "Споделяш пример, без твоите числа.",
+    en: "You share an example, without your figures.",
+  },
+  sendCopyPicture: { bg: "Копирай картинката", en: "Copy the picture" },
+  sendCopyLink: { bg: "Копирай връзката", en: "Copy the link" },
+  sendCopied: { bg: "Копирано", en: "Copied" },
+  // A chat's address carries text and no file, and the picture stands right over
+  // these buttons, so the line has to say it stays behind.
+  sendChats: {
+    bg: "Тук отиват само думите, без картинката. Facebook взима само връзката.",
+    en: "These take the words without the picture. Facebook takes the link alone.",
+  },
+  sendViber: { bg: "във Viber", en: "Viber" },
+  sendFacebook: { bg: "във Facebook", en: "Facebook" },
+  sendWhatsApp: { bg: "в WhatsApp", en: "WhatsApp" },
+  sendTelegram: { bg: "в Telegram", en: "Telegram" },
+  keep: { bg: "Запази сметката", en: "Save the result" },
+  keepK: { bg: "Твоята сметка", en: "Your result" },
+  keepPrint: { bg: "Отпечатай", en: "Print" },
+  keepHold: {
+    bg: "Задръж пръст върху картинката, за да я запазиш при снимките си.",
+    en: "Press and hold the picture to save it to your photos.",
+  },
+  keepHere: { bg: "Дръж я на това устройство", en: "Keep it on this device" },
+  keepHereHint: {
+    bg: "Остава само в този браузър. Ако устройството го ползва и друг, и той ще я вижда.",
+    en: "It stays in this browser only. Anyone else who uses the device will see it too.",
+  },
+  keepHealth: {
+    bg: "Листът казва нещо за здравето. Затова не го записваме на устройството.",
+    en: "The sheet says something about health, so it is not kept on the device.",
+  },
+  keptDone: { bg: "Запазена е на това устройство.", en: "It is kept on this device." },
+  keptRefused: {
+    bg: "Този браузър не записва нищо. Свали картинката.",
+    en: "This browser stores nothing. Download the picture instead.",
+  },
+  keptFull: {
+    bg: "На това устройство вече има {n} запазени сметки. Изтрий една, за да влезе и тази.",
+    en: "This device already keeps {n} results. Delete one to make room for this one.",
+  },
+  keptK: { bg: "Запазени сметки", en: "Kept results" },
+  keptOpen: { bg: "Отвори", en: "Open" },
+  keptDrop: { bg: "Изтрий", en: "Delete" },
+  // One loan or one deal kept in the autumn and opened in the spring: the law and
+  // the rates are the day's, and the figure is seen to have moved.
+  keptMoved: { bg: "Тогава {then}, сега {now}", en: "Then {then}, now {now}" },
+
+  // --- What `/` sends ------------------------------------------------------
   //
-  // The rest of the app says «ти» because it is talking to the reader. These
-  // sentences are spoken BY the reader TO somebody who has never opened the
-  // site, so «при теб» arrives in a stranger's chat addressing the wrong
-  // person. The reader is the author here, not the audience.
+  // In the FIRST person, where the rest of the site says «ти»: the reader says
+  // these to somebody who has never opened it. No line of it carries a euro sum,
+  // which beside the rate it came from gives the sender's pay away
+  // (docs/principles.md P2).
   //
-  // The invitation is the deliberate exception and is checked for being one:
-  // «А при теб?» is aimed at whoever is reading, and it is what turns a
-  // statement into a reason to open the site.
-  //
-  // Nothing here carries a € amount, and that is a privacy boundary rather
-  // than a stylistic one: `mirror.js#extraPerMonth` is salary × r/(100+r), so
-  // a euro figure printed beside the rate it came from publishes the sender's
-  // pay to everyone the message reaches (docs/principles.md P2, and
-  // `view/share.js#sharePayload` is where the rule is made unexpressible rather than
-  // merely asserted).
-  //
-  // A noun phrase, never «поскъпна с {p}%»: a basket weighted onto the groups
-  // that are FALLING makes the figure negative, and the verb then contradicts
-  // its own number. The comparative closing clause survives either sign — if
-  // both fell and mine fell further, «при мен е по-евтино» is still what
-  // happened.
+  // The verb is in the question and never beside a figure: a basket whose groups
+  // are FALLING would print «поскъпна с −1,2%».
   shareWindowY1: { bg: "за последните 12 месеца", en: "over the past 12 months" },
   shareWindowSince: { bg: "от края на {y} г. насам", en: "since the end of {y}" },
-  // The second figure is the country's by name: «средно» alone says average of
-  // what to nobody.
-  //
-  // A question and two figures, because it is a message to a friend. The verb
-  // is in the question and never beside a figure, so a basket whose groups are
-  // FALLING does not print «поскъпна с −1,2%».
   shareLineMine: {
     bg: "С колко поскъпна животът {w}? При мен {p}, средно за България {o}.",
     en: "How much did the cost of living go up {w}? For me {p}, on average in Bulgaria {o}.",
   },
-  // ONE rate, because before a basket is described the two are the same number
-  // and the sentence above would print it twice. The four chips still say «при
-  // мен»: clicking one is a claim somebody makes, arriving is not.
   shareLineNoBasket: {
     bg: "С колко поскъпна животът {w}? Средно за България: {o}.",
     en: "How much did the cost of living go up {w}? On average in Bulgaria: {o}.",
   },
-  // The full address, not the bare domain: this is the one surface that CAN
-  // carry a link, and P9 asks a format to scale verifiability down only where
-  // it physically cannot. The image, which cannot, falls back to `shareCardCta`
-  // below and the domain in plain text.
-  shareCta: { bg: "А при теб? {u}", en: "What about you? {u}" },
-
-  // --- The generated image -------------------------------------------------
-  //
-  // Read by a stranger, at a glance, with no link to click — so the source
-  // name, the period and the domain are on the picture itself (P9).
-  shareCardKicker: {
+  shareCta: { bg: "А при теб?", en: "What about you?" },
+  shareTitleMine: {
     bg: "С колко ми поскъпна животът {w}",
     en: "How much my cost of living went up {w}",
   },
-  // What the picture is of when the sender has not described a basket. The
-  // kicker names the figure below it, so it has to change with the figure's
-  // owner: a card headed «С колко ми поскъпна» over the country's number
-  // claims it for a sender who has described nothing.
-  shareCardKickerOfficial: {
+  shareTitleNoBasket: {
     bg: "С колко поскъпна животът в България {w}",
     en: "How much the cost of living in Bulgaria went up {w}",
   },
-  shareCardMine: { bg: "при мен", en: "for me" },
-  shareCardAverage: { bg: "средно за България", en: "average for Bulgaria" },
-  // The same three verdicts the results card states in the second person. They
-  // are written out again rather than shared with `m-verdict` because the
-  // person changes; keeping the wording otherwise identical is what stops the
-  // image and the screen it came from reading as two different judgements.
-  shareCardVerdictDearer: {
+  shareMine: { bg: "при мен", en: "for me" },
+  // The results card's three verdicts, in the first person.
+  shareDearer: {
     bg: "При мен поскъпването е над средното.",
     en: "For me prices rose by more than the average.",
   },
-  shareCardVerdictCheaper: {
+  shareCheaper: {
     bg: "При мен поскъпването е под средното.",
     en: "For me prices rose by less than the average.",
   },
-  shareCardVerdictClose: {
+  shareClose: {
     bg: "При мен поскъпването е почти колкото средното.",
     en: "For me prices rose about as much as the average.",
   },
-  // The fourth state, and not a verdict: with no basket described there are not
-  // two things to compare, so the line is the invitation instead. No em dash
-  // on the card, for the reason `shareCardTop` gives below.
-  shareCardVerdictNoBasket: { bg: "А при теб колко е?", en: "What is yours?" },
-  // One group's name, and no figure: a share of the total is a second number to
-  // work out, on a picture read at a glance.
-  //
-  // **No string drawn onto the card may contain an em dash.** «—» is what
-  // `format.js` returns for a value it cannot render, and the card leaves the
-  // device, so the dash the card cannot use is the dash the check looks for
-  // (`verify_copy.mjs` §"every line on the share card is filled in"). The colon
-  // spares {c}, a group's name, from agreeing with the verb.
-  shareCardTop: { bg: "Най-много го вдигна: {c}", en: "What pushed it up most: {c}" },
-  // The same row where its contribution is negative: `ranked[0]` is the largest,
-  // and where every division has fallen that is the least negative one.
-  shareCardTopDown: { bg: "Най-много го смъкна: {c}", en: "What pulled it down most: {c}" },
-  // THE PICTURE HAS TO NAME WHAT ITS BIGGEST OBJECT COUNTS. The card is read by
-  // a stranger in a chat window with nothing else on screen, and the largest
-  // thing on it is a numeral: «6,5» over a kicker naming a basket, two bars and
-  // a verdict about what is dearer. Between them those imply a price rise and
-  // none of them says one, so the word arrives here, on the line that already
-  // carries the publisher and the period P9 asks for.
-  //
-  // A noun, never «поскъпна с». A basket weighted onto the divisions that are
-  // FALLING makes the figure negative, and a verb then contradicts its own
-  // number — the same rule the sentences above this block are written under.
-  // «Инфлация» survives either sign, which is why it and not «поскъпване».
-  shareCardSource: {
-    bg: "Инфлация по данни на Евростат, {d}",
-    en: "Inflation from Eurostat data, {d}",
+  // The largest group where every one has fallen is the least negative.
+  shareTopUp: { bg: "Най-много го вдигна: {c}", en: "What pushed it up most: {c}" },
+  shareTopDown: { bg: "Най-много го смъкна: {c}", en: "What pulled it down most: {c}" },
+  shareNoteMine: {
+    bg: "Споделяш само процента си, без заплатата, наема и спестяванията.",
+    en: "You share only your percentage: no pay, rent or savings.",
   },
-  shareCardCta: { bg: "сметни своята на {u}", en: "work out yours at {u}" },
+  shareNoteAverage: {
+    bg: "Споделяш средното за България, без твоите числа.",
+    en: "You share the average for Bulgaria, without your figures.",
+  },
 
-  // --- The share block in the results card ---------------------------------
-  //
-  // These three ARE the app talking to the reader, and are in the second
-  // person on purpose.
-  shareHead: { bg: "Изпрати на някого", en: "Send it to someone" },
-  // The block renders the picture rather than describing it, and this line is
-  // why: a product whose claim is that a reader's figures stay on their device
-  // should show the whole of what leaves it, not put it behind a button.
-  shareNote: {
-    bg: "Заплатата, наемът и спестяванията ти не се изпращат.",
-    en: "Your salary, rent and savings are not sent.",
+  // --- The reader's own answer from `/`, on one sheet
+  homeSheetTitle: { bg: "С колко поскъпна животът", en: "How much the cost of living went up" },
+  homeSheetNet: { bg: "На ръка на месец", en: "Take-home a month" },
+  homeSheetBasket: { bg: "Разходи", en: "Spending" },
+  homeSheetOwn: { bg: "твоите", en: "yours" },
+  homeSheetPreset: { bg: "{p} (пример)", en: "{p} (an example)" },
+  homeSheetSpan: { bg: "Период", en: "Period" },
+  homeSheetRate: { bg: "Поскъпване при теб", en: "The rise for you" },
+  homeSheetOf: { bg: "{d} от {s}", en: "{d} of {s}" },
+  homeSheetNote: {
+    bg: "За всяка група: колко повече плащаш на месец и колко харчиш за нея сега.",
+    en: "For each group: how much more you pay a month, and what you spend on it now.",
   },
-  shareWait: {
-    bg: "Картинката ще е готова, щом числата се заредят.",
-    en: "The picture is ready once the figures load.",
+  homeSheetRateNote: {
+    bg: "За всяка група: с колко са се променили цените.",
+    en: "For each group: how much prices have changed.",
   },
-  // The button hands the picture to the OS share sheet, whose destinations are
-  // social apps and group chats, so the label names the act rather than the
-  // transport: a word like «изпрати» / "send" promises one named recipient that
-  // the sheet never asks for. The two buttons beside it name their own outcome
-  // the same way — copy the text, download the picture.
-  shareSend: { bg: "Сподели", en: "Share" },
-  shareCopy: { bg: "Копирай текста", en: "Copy the text" },
-  shareCopied: { bg: "Копирано", en: "Copied" },
-  shareDownload: { bg: "Свали картинката", en: "Download the image" },
-  // The chat links, shown where the browser has no share sheet — which is most
-  // desktops.
-  //
-  // **The note says what does NOT travel, and that is the whole reason it is
-  // here.** A `viber://`, `t.me` or `wa.me` address carries text and cannot
-  // attach a file, so the picture the block is showing stays behind. The block
-  // claims to render the whole of what leaves (`shareNote` below); three links
-  // that looked like the button beside them while sending half of it would make
-  // that claim false on the surface it is written on. Naming the absence is the
-  // same move `shareNote` makes about the salary.
-  //
-  // «Изпрати» here where `shareSend` above deliberately avoids it: the share
-  // sheet asks for no recipient, so «изпрати» would promise one it never
-  // requests. Each of these three opens its app on a chat picker, so one named
-  // recipient is exactly what the reader is about to choose.
-  shareChatNote: {
-    bg: "Само текста, без картинката:",
-    en: "The text only, without the picture:",
-  },
-  shareChatViber: { bg: "във Viber", en: "Viber" },
-  shareChatTelegram: { bg: "в Telegram", en: "Telegram" },
-  shareChatWhatsApp: { bg: "в WhatsApp", en: "WhatsApp" },
-  // The alt text describes the picture, so it names the second figure the way
-  // the picture does. A screen-reader user is the one reader who gets this
-  // sentence INSTEAD of the bars, not alongside them.
-  shareCardAlt: {
-    bg: "Картинка за споделяне: при мен {p}, средно за България {o}.",
-    en: "Share image: for me {p}, average for Bulgaria {o}.",
-  },
-  shareCardAltNoBasket: {
-    bg: "Картинка за споделяне: средно за България {o}.",
-    en: "Share image: average for Bulgaria {o}.",
-  },
+  homeKept: { bg: "при {s} на ръка, {w}", en: "on {s} take-home, {w}" },
+  homeKeptRate: { bg: "при твоите разходи, {w}", en: "on your spending, {w}" },
 
   // ---- /credit/ -----------------------------------------------------------
   // Labels, not sentences: the page writes its own prose and these are the
@@ -3921,6 +3889,36 @@ export const COPY = {
     en: "Line by line, if the rate does not change",
   },
   crdColLine: { bg: "Ред", en: "Line" },
+  // The loan on one sheet (`view/loan.js#loanSheet`) and in one sentence.
+  crdSheetPay: { bg: "Колко се плаща по кредита", en: "What the loan costs a month" },
+  crdSheetBorrow: { bg: "Колко може да се вземе", en: "How much can be borrowed" },
+  crdSheetNet: { bg: "Доход на ръка на месец", en: "Take-home income a month" },
+  crdSheetShare: { bg: "Вноската от дохода", en: "The payment's share of it" },
+  crdSheetDown: { bg: "Свои пари", en: "Own money" },
+  crdSheetRate: {
+    bg: "Лихва: средната по новите жилищни кредити, {bank}, {p}",
+    en: "Rate: the average on new home loans, {bank}, {p}",
+  },
+  crdSheetRateOwn: {
+    bg: "Лихвата е въведена на ръка, не е публикувана.",
+    en: "The rate was typed in, it is not a published one.",
+  },
+  crdSheetLimits: {
+    bg: "Граници за кредитите: БНБ, в сила от {d}",
+    en: "Lending limits: BNB, in force from {d}",
+  },
+  crdKept: {
+    bg: "{loan} за {t}\u00a0г. при {r}%",
+    en: "{loan} over {t}\u00a0years at {r}%",
+  },
+  crdKeptBorrow: {
+    bg: "вноска {pay} за {t}\u00a0г. при {r}%",
+    en: "{pay} a month over {t}\u00a0years at {r}%",
+  },
+  crdSent: {
+    bg: "Кредит от {loan} за {t}\u00a0г. се връща с {pay} на месец при средната лихва, {r}% за {p} ({bank}).",
+    en: "A loan of {loan} over {t}\u00a0years costs {pay} a month at the average rate, {r}% for {p} ({bank}).",
+  },
   crdRowLoan: { bg: "Кредит", en: "Loan" },
   crdRowTerm: { bg: "Срок", en: "Term" },
   crdRowTermV: { bg: "{t} г., {n} вноски", en: "{t} years, {n} payments" },
@@ -4361,6 +4359,23 @@ export const COPY = {
   salLineSickness: { bg: "Болнични и майчинство", en: "Sick pay and maternity pay" },
   salLineUnemp: { bg: "Пари, ако останеш без работа", en: "Money if you lose your job" },
   salLineHealth: { bg: "Лекар и болница по Здравната каса", en: "Healthcare" },
+  // One pay on one sheet, and the average one in a sentence (`view/salary.js`).
+  salSheetTitleNet: { bg: "Колко остава на ръка от заплатата", en: "What is left of the pay" },
+  salSheetTitleGross: { bg: "Какво е брутото на заплатата", en: "What the gross pay is" },
+  salSheetNet: {
+    bg: "на ръка {per} от {gross} бруто",
+    en: "take-home {per}, out of {gross} gross",
+  },
+  salSheetGross: { bg: "бруто {per} за {net} на ръка", en: "gross {per}, for {net} take-home" },
+  salSheetTelk: { bg: "Облекчение с ТЕЛК", en: "Relief for a TELK decision" },
+  salSheetAverage: {
+    bg: "Средна брутна заплата: НСИ, {p}",
+    en: "Average gross wage: NSI, {p}",
+  },
+  salSent: {
+    bg: "Средната заплата е {gross} бруто (НСИ, {p}). На ръка остават {net}.",
+    en: "The average wage is {gross} gross (NSI, {p}). Take-home pay is {net}.",
+  },
   salRowGross: { bg: "Бруто", en: "Gross" },
   salRowInsurance: { bg: "Осигуровки общо", en: "Contributions in all" },
   salRowTax: { bg: "Данък", en: "Tax" },
@@ -4632,6 +4647,43 @@ export const COPY = {
     bg: "Ако заплатата ти е растяла, парите може да са по-малко.",
     en: "If your pay has gone up, you may get less.",
   },
+  // One case on one sheet, and what the page sends of it (`sheets/benefits.js`).
+  benSheetSick: { bg: "Колко се взима в болничен", en: "What sick leave pays" },
+  benSheetMaternity: { bg: "Колко се взима в майчинство", en: "What maternity leave pays" },
+  benSheetOut: {
+    bg: "Колко е обезщетението за безработица",
+    en: "How much unemployment benefit is",
+  },
+  benSheetDay: { bg: "НОИ плаща на работен ден", en: "NOI pays for a working day" },
+  benSheetEnd: { bg: "Как свърши договорът", en: "How the contract ended" },
+  benSheetMine: {
+    bg: "по желание, съгласие или вина",
+    en: "by choice, agreement or fault",
+  },
+  benSheetNot: {
+    bg: "съкращение, изтекъл срок или друго",
+    en: "laid off, ran out or other",
+  },
+  benSheetRepeat: {
+    bg: "Такова обезщетение и през последните {n} години",
+    en: "Also paid in the last {n} years",
+  },
+  benSheetYes: { bg: "да", en: "yes" },
+  benSheetYears: { bg: "Осигуровки от 2002 г. насам", en: "Insured since 2002" },
+  benSheetLong: { bg: "Плаща се", en: "Paid for" },
+  benKept: { bg: "заплата {pay} {side}", en: "pay of {pay} {side}" },
+  benSentSick: {
+    bg: "При {pay} на ръка за {n} работни дни в болничен се взимат {total}: {boss} от работодателя и {noi} от държавата (НОИ).",
+    en: "On {pay} take-home pay, {n} working days off sick pay {total}: {boss} from the employer and {noi} from the state (NOI).",
+  },
+  benSentMaternity: {
+    bg: "При {pay} на ръка НОИ плаща около {sum} на месец през първите {days} дни майчинство, после {then} на месец, докато детето стане на 2 години.",
+    en: "On {pay} take-home pay, the state (NOI) pays about {sum} a month for the first {days} days of maternity leave, then {then} a month until the child is 2.",
+  },
+  benSentOut: {
+    bg: "При {pay} на ръка обезщетението за безработица е около {sum} на месец и се плаща {months}, според стажа.",
+    en: "On {pay} take-home pay, unemployment benefit is about {sum} a month, paid for {months} depending on the years insured.",
+  },
   benLow: {
     bg: "Смятаме само за пълен работен ден, а за него заплатата е поне {gross} бруто, {net} на ръка.",
     en: "This is for full-time pay only. That is at least {gross} gross, {net} take-home.",
@@ -4766,6 +4818,36 @@ export const COPY = {
 
   // The two paths at the end of the years asked for.
   rbAfter: { bg: "След {n} години", en: "After {n} years" },
+  // The two paths on one sheet (`sheets/rentbuy.js`). `{after}` is `rbReadAt`.
+  rbSheetTitle: {
+    bg: "Кога наемът и покупката излизат наравно",
+    en: "When renting and buying come out even",
+  },
+  rbSheetFirst: { bg: "Още през първата година", en: "Within the first year" },
+  rbSheetNever: { bg: "Не и за {max} години", en: "Not within {max} years" },
+  rbSheetRentHas: { bg: "Имаш с наем {after}", en: "Renting, you have {after}" },
+  rbSheetRentPaid: { bg: "Платено общо с наем", en: "Paid in total, renting" },
+  rbSheetBuyHas: { bg: "Имаш с покупка {after}", en: "Buying, you have {after}" },
+  rbSheetBuyPaid: { bg: "Платено общо с покупка", en: "Paid in total, buying" },
+  rbSheetUpkeep: {
+    bg: "Ремонти, данък и застраховка за година",
+    en: "Repairs, tax and insurance a year",
+  },
+  rbSheetSelling: { bg: "Разходи, ако после го продадеш", en: "Costs of selling it later" },
+  rbSheetUncounted: { bg: "не са сметнати", en: "not counted" },
+  rbSheetPrice: {
+    bg: "Средна цена на продадено жилище, {p}: наша сметка по данни на Евростат и НСИ",
+    en: "Average price of a home sold, {p}: our arithmetic from Eurostat and NSI data",
+  },
+  rbSheetDeal: {
+    bg: "Данъци и такси при покупката: ЗМДТ, тарифите на нотариусите и на Агенцията по вписванията",
+    en: "Taxes and fees on the purchase: Local Taxes and Fees Act, the notary and Registry Agency tariffs",
+  },
+  rbKept: { bg: "жилище за {price}, наем {rent}", en: "a home for {price}, rent {rent}" },
+  rbSent: {
+    bg: "{even} Сметнато е за жилище за {price} и наем {rent}.",
+    en: "{even} That is for a home at {price} and a rent of {rent}.",
+  },
   rbAfterOne: { bg: "След 1 година", en: "After 1 year" },
   rbRenting: { bg: "Плащаш наем", en: "You rent" },
   rbBuying: { bg: "Купуваш", en: "You buy" },
@@ -4919,6 +5001,33 @@ export const COPY = {
   },
   dealColLine: { bg: "За какво", en: "What for" },
   dealColSum: { bg: "Сума", en: "Amount" },
+  // One deal on one sheet, and the example in a sentence (`sheets/deal.js`).
+  dealSheetBuy: { bg: "Колко струва да купиш имот", en: "What buying a property costs" },
+  dealSheetSell: { bg: "Колко остава на продавача", en: "What the seller keeps" },
+  dealSheetLoan: {
+    bg: "Вноска по кредита за {t}\u00a0г. при {r}%",
+    en: "Loan payment over {t}\u00a0years at {r}%",
+  },
+  dealSheetHome: { bg: "Вид на имота", en: "Kind of property" },
+  dealSheetIsHome: { bg: "жилище", en: "a home" },
+  dealSheetNotHome: { bg: "друг имот", en: "not a home" },
+  dealSheetGot: { bg: "Как е придобит", en: "How it was acquired" },
+  dealSheetInherited: { bg: "наследен", en: "inherited" },
+  dealSheetUsed: {
+    bg: "Вече продадени без данък през {y}\u00a0г.",
+    en: "Already sold tax-free in {y}",
+  },
+  dealSheetRate: { bg: "Лихва: {bank}, {p}", en: "Interest rate: {bank}, {p}" },
+  dealKeptBuy: { bg: "покупка за {price}", en: "buying for {price}" },
+  dealKeptSell: { bg: "продажба за {price}", en: "selling for {price}" },
+  dealSentBuy: {
+    bg: "При цена {price} купувачът плаща още {costs} за такси и данъци, с местен данък {pct}% като в София.",
+    en: "At a price of {price} the buyer pays another {costs} in fees and taxes, with a municipal tax of {pct}% as in Sofia.",
+  },
+  dealSentSell: {
+    bg: "Имот, купен за {from} и продаден за {to} преди да минат {n}\u00a0години: данъкът е {tax}, на продавача остават {kept}.",
+    en: "A property bought for {from} and sold for {to} within {n}\u00a0years: the tax is {tax} and the seller keeps {kept}.",
+  },
   dealRowPrice: { bg: "Цена", en: "Price" },
   dealRowCosts: { bg: "Разходи общо", en: "Costs in total" },
   dealRowTotal: { bg: "Цена и разходи", en: "Price and costs" },
@@ -5699,24 +5808,26 @@ export const COPY = {
   omNowK: { bg: "сега", en: "now" },
   omYearAverage: { bg: "средно за {y} г.", en: "the {y} average" },
   omSay: {
-    bg: "Това, което струваше {sum} € в края на {y} г., през {m} струва {now} €.",
-    en: "What cost €{sum} at the end of {y} cost €{now} in {m}.",
+    bg: "Това, което струваше {sum} € в края на {y} г., през {m} струва {now}.",
+    en: "What cost €{sum} at the end of {y} cost {now} in {m}.",
   },
-  // Gross and asking are said inside the sentence: it is read without the page.
-  omMetres: {
-    bg: "През {y} г. една средна брутна заплата стигаше за {then} кв.\u00a0м жилище {where} по цените в обявите, а сега стига за {now} кв.\u00a0м.",
-    en: "In {y} one month's average gross pay bought {then} m² of home {where} at asking prices; now it buys {now} m².",
+  omSheetTitle: {
+    bg: "На колко се равняват днес {sum} € от {y} г.",
+    en: "What €{sum} from {y} is worth today",
   },
-  omShareK: { bg: "Изпрати на някого", en: "Send it to someone" },
-  omShareNote: {
-    bg: "Сумата, която пишеш, не влиза нито в картинката, нито в текста.",
-    en: "The sum you type goes into neither the picture nor the text.",
+  omSheetSays: {
+    bg: "струва днес това, което в края на {y} г. струваше {sum} €",
+    en: "is the price today of what cost €{sum} at the end of {y}",
   },
-  omCardAlt: {
-    bg: "Картинка: това, което струваше {sum} € в края на {y} г., днес струва {now} €. По данни на Евростат.",
-    en: "Picture: what cost €{sum} at the end of {y} costs €{now} today. From Eurostat data.",
+  omSheetBack: {
+    bg: "{sum} € днес са били в края на {y} г.",
+    en: "€{sum} today was, at the end of {y}",
   },
-  omCardSource: { bg: "Евростат, цени до {m}", en: "Eurostat, prices to {m}" },
+  omKept: { bg: "{sum} € от {y} г.", en: "€{sum} from {y}" },
+  omCardSource: {
+    bg: "Евростат, цени до {m}, наша сметка",
+    en: "Eurostat, prices to {m}, our arithmetic",
+  },
   omHowK: { bg: "Как е сметнато", en: "How it is worked out" },
 
   // ---- /za-decata/: the child tax relief -----------------------------------
@@ -5912,6 +6023,30 @@ export const COPY = {
     bg: "Заедно с облекчението за самите деца ти връщат до {both}. За цялата сума заплатата ти трябва да е поне {net} на ръка през цялата година.",
     en: "Together with the tax relief for the children themselves, that makes up to {both}. For the full sum you need a salary of at least {net} take-home all year.",
   },
+  // The relief on one sheet, and what the page sends of it (`sheets/taxback.js`).
+  tbkSheetTitle: { bg: "Данъчно облекчение за деца, {y} г.", en: "Child tax relief, {y}" },
+  tbkSheetUpTo: { bg: "до {sum}", en: "up to {sum}" },
+  tbkSheetSays: { bg: "връщат за годината за {kids}", en: "back for the year, for {kids}" },
+  tbkSheetDis: {
+    bg: "Дете с ТЕЛК от 50% нагоре",
+    en: "A child with a disability of 50% or more",
+  },
+  tbkSheetMonths: { bg: "Месеци на заплата", en: "Months on a salary" },
+  tbkSheetMonth: { bg: "Или всеки месец към заплатата", en: "Or every month with the pay" },
+  tbkSheetLeft: { bg: "Може да поиска другият родител", en: "The other parent can claim" },
+  tbkSheetMost: {
+    bg: "Повече от данъка за годината не връщат.",
+    en: "No more than the year's tax comes back.",
+  },
+  tbkSheetBoth: { bg: "{sum} ({month} на месец)", en: "{sum} ({month} a month)" },
+  tbkSent: {
+    bg: "За {y} г. връщат от данъка до {one} за 1 дете, до {two} за 2 деца и до {three} за 3 или повече деца.",
+    en: "For {y} Bulgaria gives back up to {one} of income tax for 1 child, {two} for 2 children and {three} for 3 or more children.",
+  },
+  tbkSendNote: {
+    bg: "Споделяш сумите по закона, без твоите числа.",
+    en: "You share the amounts in the law, without your figures.",
+  },
   tbkTableK: { bg: "Колко връщат за {year} г.", en: "What comes back for {year}" },
   tbkColMonth: { bg: "на месец", en: "a month" },
   tbkColYear: { bg: "за годината", en: "for the year" },
@@ -6007,6 +6142,33 @@ export const COPY = {
   ctrAuthors: {
     bg: "На авторите, занаятчиите, адвокатите и нотариусите остава повече, защото законът им признава повече разходи.",
     en: "A civil contract (grazhdanski dogovor) pays for one piece of work, not for employment. Authors, craftspeople, lawyers and notaries keep more, because the law allows them higher expenses.",
+  },
+  // The three on one sheet, and what the page sends of them (`sheets/contracts.js`).
+  ctrSheetTitle: {
+    bg: "Колко остава на ръка от {sum} на месец",
+    en: "What you take home out of {sum} a month",
+  },
+  ctrSheetGross: { bg: "{sum} бруто", en: "{sum} gross" },
+  ctrSheetSays: { bg: "на месец, според договора", en: "a month, depending on the contract" },
+  ctrSheetSalary: { bg: "Бруто по трудов договор", en: "Gross on an employment contract" },
+  ctrSheetCost: {
+    bg: "Фирмата плаща общо, с осигуровките",
+    en: "The company pays in all, contributions included",
+  },
+  ctrSheetCovers: {
+    bg: "Болнични, майчинство, безработица",
+    en: "Sick pay, maternity, unemployment",
+  },
+  ctrSheetChoice: {
+    bg: "болнични и майчинство по избор",
+    en: "sick pay and maternity, optional",
+  },
+  ctrSheetNone: { bg: "сумата не стига", en: "the sum is too small" },
+  ctrKept: { bg: "{sum} на месец от фирмата", en: "{sum} a month from the company" },
+  ctrKeptGross: { bg: "{sum} бруто на месец", en: "{sum} gross a month" },
+  ctrSent: {
+    bg: "При {gross} бруто фирмата плаща общо {cost}. На ръка остават {salary} на трудов договор, {civil} на граждански и {self} на свободна практика.",
+    en: "On {gross} gross the company pays {cost}. You take home {salary} on an employment contract, {civil} on a civil contract, {self} self-employed.",
   },
   ctrWorkK: { bg: "Къде отиват парите", en: "Where the money goes" },
   ctrRowPaid: { bg: "Плащат за теб", en: "Paid for you" },

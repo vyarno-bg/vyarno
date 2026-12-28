@@ -730,8 +730,7 @@ test("every page a stranger is sent unfurls as a card, and the card is a file", 
     // card from og:image:width/height before it has fetched the file, so a pair
     // that disagrees with the pixels is a preview drawn at the wrong aspect and
     // cropped to fit. 1200x630 is what every unfurler crops least, and it is
-    // what `share-card.js` exports too — the generated card and the site's own
-    // are one shape in a feed.
+    // what `make-cards.mjs` draws.
     const head = readFileSync(png).subarray(16, 24);
     const size = `${head.readUInt32BE(0)}x${head.readUInt32BE(4)}`;
     assert.equal(size, "1200x630", `${image} is ${size}`);

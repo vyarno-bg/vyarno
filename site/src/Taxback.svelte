@@ -25,7 +25,9 @@
     takeCarriedFor,
     whenInputsChange,
   } from "./lib/stores.js";
+  import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Send from "./lib/Send.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -38,6 +40,7 @@
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
+  import { taxbackSent, taxbackSheet } from "./lib/sheets/taxback.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { convertPay } from "./lib/view/payroll.js";
   import {
@@ -93,14 +96,11 @@
     months: (x) => Number.isInteger(x) && x >= 1 && x <= 12,
   };
   const carried = prerender ? null : takeCarriedFor("taxback", CARRIED);
-  if (carried) {
-    children = carried.children;
-    disability = carried.disability;
-    basis = carried.basis;
-    typed = carried.typed;
-    months = carried.months;
-    exact = Boolean(carried.typed.trim());
+  function reopen(held) {
+    ({ children, disability, basis, typed, months } = held);
+    exact = Boolean(typed.trim());
   }
+  if (carried) reopen(carried);
 
   /** The pay this device was asked to keep, on the side it was typed on. */
   function recall(kept) {
@@ -118,15 +118,12 @@
     if (typed) keep();
   }
 
-  $effect(() =>
-    offerToLanguageSwitch(
-      () =>
-        children !== 1 || disability || typed.trim()
-          ? { children, disability, basis, typed, months }
-          : null,
-      "taxback"
-    )
+  const held = $derived(
+    children !== 1 || disability || typed.trim()
+      ? { children, disability, basis, typed, months }
+      : null
   );
+  $effect(() => offerToLanguageSwitch(() => held, "taxback"));
 
   const rules = $derived(data.taxRules ?? null);
   const family = $derived({ children, disability });
@@ -275,6 +272,23 @@
               </span>
             {/if}
           </p>
+          <div class="hand">
+            <Send
+              sent={(l) => taxbackSent(rules, today, l)}
+              note={COPY.tbkSendNote}
+              served={prerender}
+            />
+            <Keep
+              page="taxback"
+              day={today}
+              figures={held}
+              fields={CARRIED}
+              health={disability}
+              served={prerender}
+              sheet={(l) => taxbackSheet({ now, year: shown.year, family, pay }, l)}
+              {reopen}
+            />
+          </div>
           <PayrollNote note={{ ahead: shown.ahead }} />
           <p class="why">{why}</p>
           {#if disability && children > 1}<p class="why">{says(COPY.tbkDisMore)}</p>{/if}

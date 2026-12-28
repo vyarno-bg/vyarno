@@ -30,7 +30,7 @@
  */
 import { get, writable } from "svelte/store";
 
-function writeLocalStorage(key, value) {
+export function writeLocalStorage(key, value) {
   try {
     localStorage.setItem(key, value);
   } catch {
@@ -38,7 +38,7 @@ function writeLocalStorage(key, value) {
   }
 }
 
-function removeLocalStorage(key) {
+export function removeLocalStorage(key) {
   try {
     localStorage.removeItem(key);
   } catch {
@@ -377,7 +377,7 @@ const isList = (v, ok) => Array.isArray(v) && v.every(ok);
  * whether a saved code is a real област. `Calculator#restore` owns those, and
  * drops the blob when they do not match.
  */
-const INPUT_FIELDS = {
+export const INPUT_FIELDS = {
   earners: (v) =>
     isList(v, (e) => !!e && typeof e === "object" && isAmount(e.amount) && isText(e.raiseText)),
   // The two "has a human been here" flags. They travel with the amounts
@@ -669,12 +669,12 @@ export function takeCarriedFor(page, fields) {
 }
 
 /** `/salary/`'s amount, which side of the payslip it is, and month or year. */
-export const takeCarriedPay = () =>
-  takeCarriedFor("salary", {
-    basis: (x) => x === "gross" || x === "net",
-    amount: (x) => Number.isFinite(x) && x > 0,
-    months: (x) => x === 1 || x === 12,
-  });
+export const SLIP_FIELDS = {
+  basis: (x) => x === "gross" || x === "net",
+  amount: (x) => Number.isFinite(x) && x > 0,
+  months: (x) => x === 1 || x === 12,
+};
+export const takeCarriedPay = () => takeCarriedFor("salary", SLIP_FIELDS);
 
 // ---------------------------------------------------------------------------
 // Toggle helpers

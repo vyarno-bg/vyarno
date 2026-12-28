@@ -20,20 +20,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import {
-  sharePayload,
-  shareSentence,
-  barCeiling,
-  barShare,
-  SHARE_FIELDS,
-  SHARE_COPY_KEYS,
-  SHARE_ORIGIN,
-  SHARE_DOMAIN,
-} from "../src/lib/view/share.js";
-import { ellipsize, shareCardText } from "../src/lib/share-card.js";
-import { COPY } from "../src/lib/content.js";
+import { sharePayload, barCeiling, barShare, SHARE_FIELDS } from "../src/lib/view/share.js";
+import { homeSent } from "../src/lib/sheets/home.js";
+import { SHARE_DOMAIN, SHARE_ORIGIN } from "../src/lib/view/sheet.js";
 import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
-import { monthShort, periodLong } from "../src/lib/format.js";
+import { periodLong } from "../src/lib/format.js";
 import { ORIGIN as SITEMAP_ORIGIN } from "./gen-sitemap.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +38,10 @@ const SHARE_RANKED = [
   { division: { bg_name: "Транспорт", en_name: "Transport" }, contributionPp: 1.62 },
   { division: { bg_name: "Храна", en_name: "Food" }, contributionPp: 1.1 },
 ];
+
+/** Every line of it that a stranger reads: the message, and the picture's. */
+const linesOf = ({ message, sheet: { title, value, says, note, sources } }) =>
+  [message, title, value, says, note, ...sources].filter(Boolean);
 
 /** The since-the-euro window as `view/basket.js#euroWindow` hands it over. */
 const EURO_WINDOW = { from: `${EURO_BASE_YEAR}-12`, to: "2026-06" };
@@ -165,19 +160,19 @@ test("no share sentence carries a currency, in either language", () => {
     for (const over of verdicts) {
       for (const lang of ["bg", "en"]) {
         const share = sharePayload(shareArgs({ anchor, ...over }));
-        const sentence = shareSentence({ share, copy: COPY, lang });
-        // Lookarounds, not `\b`: JavaScript's word boundary is defined over
-        // ASCII, so it does nothing either side of Cyrillic, and a plain
-        // substring test flags «Евростат» for containing «евро». The source
-        // name has to stay sayable — P9 puts it on the surfaces that cannot
-        // carry a link.
-        assert.doesNotMatch(
-          sentence,
-          /€|(?<!\p{L})(EUR|евро|лв)(?!\p{L})/iu,
-          `${lang} @ ${anchor}: ${sentence}`
-        );
-        assert.doesNotMatch(sentence, /[{}]/, `unsubstituted placeholder: ${sentence}`);
-        assert.ok(sentence.includes(SHARE_ORIGIN), `no way back to the site: ${sentence}`);
+        for (const sentence of linesOf(homeSent(share, lang))) {
+          // Lookarounds, not `\b`: JavaScript's word boundary is defined over
+          // ASCII, so it does nothing either side of Cyrillic, and a plain
+          // substring test flags «Евростат» for containing «евро». The source
+          // name has to stay sayable — P9 puts it on the surfaces that cannot
+          // carry a link.
+          assert.doesNotMatch(
+            sentence,
+            /€|(?<!\p{L})(EUR|евро|лв)(?!\p{L})/iu,
+            `${lang} @ ${anchor}: ${sentence}`
+          );
+          assert.doesNotMatch(sentence, /[{}]/, `unsubstituted placeholder: ${sentence}`);
+        }
       }
     }
   }
@@ -190,11 +185,10 @@ test("a since-the-euro figure travels with the two months it covers", () => {
   const share = sharePayload(shareArgs({ anchor: EURO_BASE_YEAR }));
   assert.deepEqual([share.windowFrom, share.windowTo], [EURO_WINDOW.from, EURO_WINDOW.to]);
   for (const lang of ["bg", "en"]) {
-    const sentence = shareSentence({ share, copy: COPY, lang });
-    const { kicker } = shareCardText({ share, copy: COPY, lang });
+    const { message: sentence, sheet } = homeSent(share, lang);
     for (const end of [EURO_WINDOW.from, EURO_WINDOW.to]) {
       assert.ok(sentence.includes(periodLong(end, lang)), `${end} is not in: ${sentence}`);
-      assert.ok(kicker.includes(monthShort(end, lang)), `${end} is not in: ${kicker}`);
+      assert.ok(sheet.title.includes(periodLong(end, lang)), `${end} is not in: ${sheet.title}`);
     }
     assert.ok(
       !new RegExp(`${EURO_BASE_YEAR}( г\\.)? насам`).test(sentence) &&
@@ -215,12 +209,12 @@ test("the share sentence speaks the reader's own numbers in their own locale", (
   const share = sharePayload(shareArgs());
   // A decimal comma in BG and a point in EN — the reader is sending this on,
   // so it has to read as their language writes numbers.
-  assert.match(shareSentence({ share, copy: COPY, lang: "bg" }), /7,2%/);
-  assert.match(shareSentence({ share, copy: COPY, lang: "en" }), /7\.2%/);
+  assert.match(homeSent(share, "bg").message, /7,2%/);
+  assert.match(homeSent(share, "en").message, /7\.2%/);
   // The national figure travels with it. A lone personal rate is the number
   // nobody can place, and placing it is the whole point of sending it.
-  assert.match(shareSentence({ share, copy: COPY, lang: "bg" }), /5,2%/);
-  assert.equal(shareSentence({ share: null, copy: COPY, lang: "bg" }), "");
+  assert.match(homeSent(share, "bg").message, /5,2%/);
+  assert.equal(homeSent(null, "bg"), null);
 });
 
 test("a basket the reader has not described is not sent as theirs", () => {
@@ -232,7 +226,7 @@ test("a basket the reader has not described is not sent as theirs", () => {
   assert.equal(official.ownBasket, false);
 
   for (const lang of ["bg", "en"]) {
-    const sentence = shareSentence({ share: official, copy: COPY, lang });
+    const { message: sentence } = homeSent(official, lang);
     assert.ok(
       sentence.includes(lang === "bg" ? "5,2%" : "5.2%"),
       `the national figure is gone: ${sentence}`
@@ -258,20 +252,11 @@ test("a basket the reader has not described is not sent as theirs", () => {
       `activePreset=${preset} is not being treated as the reader's own basket`
     );
     assert.match(
-      shareSentence({
-        share: sharePayload(shareArgs({ activePreset: preset })),
-        copy: COPY,
-        lang: "bg",
-      }),
+      homeSent(sharePayload(shareArgs({ activePreset: preset })), "bg").message,
       /7,2%/,
       `activePreset=${preset} lost the reader's own rate`
     );
   }
-});
-
-test("every COPY key the share text needs exists", () => {
-  const missing = SHARE_COPY_KEYS.filter((key) => !COPY[key]?.bg || !COPY[key]?.en);
-  assert.deepEqual(missing, [], `share copy keys missing a language: ${missing.join(", ")}`);
 });
 
 test("the share link is the address the sitemap publishes", () => {
@@ -305,70 +290,4 @@ test("a bar is the length of a rise, and a fall has none", () => {
   // whatever width the stylesheet or the last render gave it.
   assert.equal(barShare(-3, 8), 0);
   assert.equal(barShare(NaN, 8), 0);
-});
-
-// ---------------------------------------------------------------------------
-// ellipsize — the share card's overflow guard
-// ---------------------------------------------------------------------------
-
-/**
- * A canvas context whose `measureText` reports each char as a fixed-width
- * cell, the way IBM Plex Mono and Consolas both do. The pixel-per-char value
- * is the runner's monospace advance at 22 px, which is roughly 13.2 on Linux
- * Chromium and around 12 on Windows headless Chromium. The test is robust to
- * either: it asserts shape (truncated, ends with `…`, fits the budget), not
- * pixel parity.
- */
-function monoCtx(charWidth = 13.2) {
-  return {
-    measureText: (s) => ({ width: [...String(s)].length * charWidth }),
-  };
-}
-
-test("ellipsize returns the input unchanged when it already fits", () => {
-  const ctx = monoCtx(13.2);
-  // 8 chars × 13.2 = 105.6; budget 200. No truncation needed.
-  assert.equal(ellipsize(ctx, "Септ 2026", 200), "Септ 2026");
-});
-
-test("ellipsize drops characters and adds the horizontal ellipsis when the input is too wide", () => {
-  const ctx = monoCtx(13.2);
-  // 50 chars × 13.2 = 660; budget 200. The helper must return a string whose
-  // own reported width is at or below 200, ending with `…`.
-  const source = "Инфлация по данни на Евростат (HICP), септември 2026";
-  const out = ellipsize(ctx, source, 200);
-  assert.ok(out.endsWith("…"), `ellipsize did not add an ellipsis: ${JSON.stringify(out)}`);
-  // The returned string's width, plus the ellipsis that the helper already
-  // counted when it picked the cut, is at or below the budget.
-  const ellipsisWidth = ctx.measureText("…").width;
-  const body = out.slice(0, -1);
-  assert.ok(
-    ctx.measureText(body).width + ellipsisWidth <= 200,
-    `ellipsize returned a string wider than the budget: body=${body} (${ctx.measureText(body).width}px) + ellipsis (${ellipsisWidth}px) > 200px`
-  );
-});
-
-test("ellipsize on a Windows-narrow font still fits the same pixel budget", () => {
-  // Consolas at 22 px is ~12 px/char — the runner that broke on the
-  // September HICP share card. The helper must make the same source fit the
-  // same budget regardless of the font's advance, which is the only
-  // robustness claim it makes.
-  const ctx = monoCtx(12);
-  const source = "Инфлация по данни на Евростат (HICP), септември 2026";
-  const out = ellipsize(ctx, source, 200);
-  assert.ok(out.endsWith("…"));
-  const ellipsisWidth = ctx.measureText("…").width;
-  const body = out.slice(0, -1);
-  assert.ok(ctx.measureText(body).width + ellipsisWidth <= 200);
-});
-
-test("ellipsize never returns an empty string when the budget is impossibly small", () => {
-  // A budget of 0 means the helper cannot fit even the ellipsis. Returning
-  // the empty string would make the canvas draw nothing and the test
-  // (`widest > 0`) would fail on a different line. The helper must always
-  // return a string the canvas can draw.
-  const ctx = monoCtx(13.2);
-  const out = ellipsize(ctx, "Инфлация, септември 2026", 0);
-  assert.ok(out.length > 0, `ellipsize returned an empty string`);
-  assert.ok(out.endsWith("…"));
 });

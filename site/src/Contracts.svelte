@@ -24,7 +24,9 @@
     takeCarriedFor,
     whenInputsChange,
   } from "./lib/stores.js";
+  import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Send from "./lib/Send.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -38,18 +40,17 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { typing } from "./lib/typing.js";
+  import { contractsSent, contractsSheet, contractsThree } from "./lib/sheets/contracts.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     CONTRACT_TERMS,
     contractAnswers,
-    contractReceipt,
     contractRules,
     EXAMPLE_AMOUNT,
     keptGross,
   } from "./lib/view/contracts.js";
   import {
     amountText,
-    euro,
     euroSpan,
     httpUrl,
     integer,
@@ -78,14 +79,15 @@
 
   let basis = $state("gross");
   let typed = $state("");
-  const carried = prerender
-    ? null
-    : takeCarriedFor("contracts", {
-        typed: (x) => typeof x === "string" && x.length <= 40,
-        basis: (x) => x === "gross" || x === "cost",
-      });
-  if (carried) ({ basis, typed } = carried);
-  $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { basis, typed } : null), "contracts"));
+  const CARRIED = {
+    typed: (x) => typeof x === "string" && x.length <= 40,
+    basis: (x) => x === "gross" || x === "cost",
+  };
+  const carried = prerender ? null : takeCarriedFor("contracts", CARRIED);
+  const reopen = (held) => ({ basis, typed } = held);
+  if (carried) reopen(carried);
+  const held = $derived(typed.trim() ? { basis, typed } : null);
+  $effect(() => offerToLanguageSwitch(() => held, "contracts"));
   $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
 
   /** What the box was filled with off this device, which it says of itself. */
@@ -108,72 +110,16 @@
   const answers = $derived(contractAnswers(figure, law, basis));
 
   const says = (copy, args = {}) => t(copy, $lang, args);
-  const whole = (x) => euro(x, $lang);
   /** Whole euro where the amount is one, cents where it is not. */
   const sum = (x) => moneyExact(x, $lang);
-  const span = (low, high) => euroSpan(low, high, $lang);
-  /** One field of a contract, from the one end to the other. */
-  const ends = (one, field) => span(one.low[field], one.high[field]);
-  const cost = $derived(answers ? span(answers.cost.low, answers.cost.high) : "");
+  const cost = $derived(answers ? euroSpan(answers.cost.low, answers.cost.high, $lang) : "");
   const isGross = $derived(basis === "gross");
   const monthly = (base) => says(COPY.ctrPensionOn, { base });
 
-  /**
-   * The three in one shape: a figure with the rows under it, or the line that
-   * stands in for it, which has no contract to insure anybody by.
-   */
-  const three = $derived.by(() => {
-    if (!answers) return [];
-    const { salary, civil, self, selfWithSickness } = answers;
-    return [
-      {
-        key: "salary",
-        name: COPY.ctrSalaryK,
-        keep: salary.from ? null : ends(salary, "onHand"),
-        stands: salary.from
-          ? says(isGross ? COPY.ctrSalaryFromGross : COPY.ctrSalaryFrom, { from: sum(salary.from) })
-          : "",
-        leave: says(COPY.ctrLeaveYes, { n: CONTRACT_TERMS.leaveDays.days }),
-        sick: says(COPY.ctrInsured),
-        states: [COPY.ctrStatesK, salary.from ? null : ends(salary, "gross")],
-        pension: salary.from ? null : ends(salary, "insuredOn"),
-        jobless: says(COPY.ctrInsured),
-        receipt: salary.from ? null : contractReceipt(answers.cost.low, salary.high),
-      },
-      {
-        key: "civil",
-        name: COPY.ctrCivilK,
-        keep: civil.from ? null : ends(civil, "onHand"),
-        stands: civil.from
-          ? says(isGross ? COPY.ctrCivilFromGross : COPY.ctrCivilFrom, { from: whole(civil.from) })
-          : "",
-        leave: says(COPY.ctrLeaveNo),
-        sick: says(COPY.ctrNotInsured),
-        states: [COPY.ctrStatesK, civil.from ? null : ends(civil, "gross")],
-        pension: civil.from ? null : ends(civil, "insuredOn"),
-        jobless: says(COPY.ctrNotInsured),
-        receipt: civil.from ? null : contractReceipt(answers.cost.low, civil.low),
-      },
-      {
-        key: "self",
-        name: COPY.ctrSelfK,
-        keep: self.owed ? null : ends(self, "onHand"),
-        stands: self.owed ? says(COPY.ctrSelfOwed, { owed: whole(self.owed) }) : "",
-        leave: says(COPY.ctrLeaveNo),
-        sick:
-          selfWithSickness.low.onHand > 0
-            ? says(COPY.ctrSickChoice, { net: ends(selfWithSickness, "onHand") })
-            : says(COPY.ctrNotInsured),
-        states: [COPY.ctrFeeK, cost],
-        pension: self.owed ? null : ends(self, "insuredOn"),
-        jobless: says(COPY.ctrNotInsured),
-        receipt: self.owed ? null : contractReceipt(answers.cost.low, self.low),
-      },
-    ];
-  });
+  const three = $derived(contractsThree(answers, basis, $lang));
   const spoken = $derived(
     three
-      .map((c) => `${says(c.name)}: ${c.keep ? `${c.keep} ${says(COPY.salBasisNet)}.` : c.stands}`)
+      .map((c) => `${c.name}: ${c.keep ? `${c.keep} ${says(COPY.salBasisNet)}.` : c.stands}`)
       .join(" ")
   );
   const receipts = $derived(three.filter((c) => c.receipt));
@@ -276,7 +222,7 @@
       <ul class="sums">
         {#each three as c (c.key)}
           <li>
-            <span>{says(c.name)}</span>
+            <span>{c.name}</span>
             {#if c.keep}
               <span class="sum">
                 <strong data-answer>{c.keep}</strong>
@@ -291,7 +237,7 @@
       <ul class="three" style:--longest={longest}>
         {#each three as c (c.key)}
           <li class="m-card" class:only={!c.keep} data-contract={c.key}>
-            <h2>{says(c.name)}</h2>
+            <h2>{c.name}</h2>
             {#if c.keep}
               <p class="keep">
                 <strong data-answer>{c.keep}</strong>
@@ -299,7 +245,7 @@
               </p>
               <dl>
                 <div data-row="states">
-                  <dt>{says(c.states[0])}</dt>
+                  <dt>{c.states[0]}</dt>
                   <dd>{monthly(c.states[1])}</dd>
                 </div>
                 <div data-row="pension">
@@ -325,6 +271,27 @@
           </li>
         {/each}
       </ul>
+      <!-- Under the cards on a desk. A phone has it under the three figures
+           (the order below), where the answer is. -->
+      <div class="hand">
+        <Send
+          sent={(l) => contractsSent(data.taxRules, data.payroll, today, l)}
+          served={prerender}
+        />
+        <Keep
+          page="contracts"
+          day={today}
+          figures={held}
+          fields={CARRIED}
+          served={prerender}
+          sheet={(l) =>
+            contractsSheet(
+              { answers, amount: figure, basis, example, law, rules: data.taxRules },
+              l
+            )}
+          {reopen}
+        />
+      </div>
       <p class="authors">{says(COPY.ctrAuthors)}</p>
     {/if}
 
@@ -350,7 +317,7 @@
                   <tr>
                     <td>€</td>
                     {#each receipts as c (c.key)}
-                      <th scope="col" class="num">{says(c.name)}</th>
+                      <th scope="col" class="num">{c.name}</th>
                     {/each}
                   </tr>
                 </thead>

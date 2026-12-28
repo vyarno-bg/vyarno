@@ -16,20 +16,17 @@ import assert from "node:assert/strict";
 
 import {
   ROUND_SUM,
-  metresLine,
   oldMoney,
   oldMoneyCities,
-  oldMoneyMessage,
   oldMoneyPath,
-  oldMoneyShare,
   oldMoneyYears,
   openingYear,
   payThenAndNow,
   payYears,
   rememberedFor,
-  yearLink,
   yearOf,
 } from "../src/lib/view/oldmoney.js";
+import { oldmoneySent } from "../src/lib/sheets/oldmoney.js";
 import { savingsSince2020 } from "../src/lib/view/results.js";
 import { near } from "./near.mjs";
 import { published } from "./published-payload.mjs";
@@ -247,8 +244,8 @@ test("no year is set beside a figure of its own, whichever publisher is behind",
   const february = { ...HEADLINE, index_by_year, latest_index, everyday: rows };
   const sofia = city("sofiya", "София", "Sofia", [{ year: 2026, eur_per_m2_median: 2500 }]);
   const payloads = { ...PAYLOADS, hicpHeadline: february, cityPrice: { cities: [sofia] } };
-  const { pay, home, metres, everyday } = rememberedFor(payloads, 2026, "");
-  assert.deepEqual([pay, home, metres, everyday.length], [null, null, null, 1]);
+  const { pay, home, everyday } = rememberedFor(payloads, 2026, "");
+  assert.deepEqual([pay, home, everyday.length], [null, null, 1]);
 });
 
 test("the method names the years each pay series answers for", () => {
@@ -293,18 +290,14 @@ test("what nobody published for the year is left out, never borrowed", () => {
     [["bread", 4]],
     "no fuel index for 2005, so no fuel row"
   );
-  assert.ok(near(at2005.metres.then, 200 / 400, 1e-12), at2005.metres.then);
-  assert.ok(near(at2005.metres.now, 1500 / 2500, 1e-12), at2005.metres.now);
+  assert.deepEqual([at2005.home.then, at2005.home.now], [400, 2500]);
 
   const at2006 = rememberedFor(PAYLOADS, 2006, "burgas");
   assert.equal(at2006.home.code, "sofiya", "Бургас has no 2006, and София does");
   assert.equal(at2006.everyday.length, 2);
 
   const at2004 = rememberedFor(PAYLOADS, 2004, "burgas");
-  assert.deepEqual(
-    [at2004.pay, at2004.home, at2004.everyday, at2004.metres],
-    [null, null, [], null]
-  );
+  assert.deepEqual([at2004.pay, at2004.home, at2004.everyday], [null, null, []]);
 });
 
 test("the picture is the answer for every year, and nothing else", () => {
@@ -313,36 +306,19 @@ test("the picture is the answer for every year, and nothing else", () => {
   }
 });
 
-test("what is sent is the round sum's, whatever the reader typed", () => {
+test("what is sent is the round sum's, for the year on the page and with no city", () => {
   // The guarantee is in the signature: there is no argument to pass a sum in.
-  assert.equal(oldMoneyShare.length, 2);
-  const share = oldMoneyShare(HEADLINE, 2005);
-  assert.deepEqual(Object.keys(share).sort(), ["month", "now", "path", "pct", "sum", "year"]);
-  assert.equal(share.sum, ROUND_SUM);
-  assert.equal(oldMoneyShare(HEADLINE, 2010), null);
-});
-
-test("the message carries both ends of the pay line, or not the line", () => {
-  const share = oldMoneyShare(HEADLINE, 2005);
-  const remembered = rememberedFor(PAYLOADS, 2005, "burgas");
-  const said = oldMoneyMessage({ share, remembered, lang: "bg" });
-  assert.match(said, /2005\u00a0г\./);
-  assert.match(said, /200\u00a0€/);
-  assert.match(said, /0,50\u00a0кв\.\u00a0м жилище в Бургас/);
-  assert.match(said, /0,60\u00a0кв\.\u00a0м/);
-  assert.ok(said.endsWith("https://vyarno.bg/inflacia/#2005"), said);
-  assert.doesNotMatch(said, /[{}]/);
-
-  const bare = { ...remembered, metres: null };
-  assert.equal(metresLine({ remembered: bare, year: 2005, lang: "bg" }), "");
-  const short = oldMoneyMessage({ share, remembered: bare, lang: "en" });
-  assert.doesNotMatch(short, /sq\u00a0m/);
-  assert.ok(short.endsWith("https://vyarno.bg/en/inflacia/#2005"), short);
+  assert.equal(oldmoneySent.length, 3);
+  const said = oldmoneySent(HEADLINE, 2005, "bg");
+  assert.match(said.message, /100\u00a0€ в края на 2005\u00a0г\./);
+  assert.match(said.message, /200\u00a0€/);
+  assert.ok(said.message.endsWith("https://vyarno.bg/inflacia/#2005"), said.message);
+  assert.equal(oldmoneySent(HEADLINE, 2010, "bg"), null);
 });
 
 test("a link opens on the year it names, and on no year we do not hold", () => {
   const years = oldMoneyYears(HEADLINE);
-  const fragment = new URL(yearLink(2005, "bg")).hash;
+  const fragment = new URL(oldmoneySent(HEADLINE, 2005, "bg").url).hash;
   assert.equal(yearOf(fragment, years), 2005);
   for (const other of ["", "#", "#1999", "#2010", "#pay", "#20055", undefined]) {
     assert.equal(yearOf(other, years), null, String(other));

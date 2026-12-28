@@ -194,7 +194,7 @@ test("no other code on any page sends anything", () => {
     );
   assert.deepEqual(
     found(SENDS),
-    ['lib/analytics.js: "POST"'],
+    ['lib/analytics.js: "POST"', "lib/photo.js: new Image("],
     "P1 leaves one request a page may post, and it is the visit's two words. A " +
       "second one is where a salary, a rent or a basket could leave the device."
   );
@@ -202,6 +202,15 @@ test("no other code on any page sends anything", () => {
     found(/\bfetch\(/g),
     ["lib/analytics.js: fetch(", "lib/analytics.js: fetch(", "lib/data.js: fetch("],
     "a new fetch: its address is a second place a figure could be put"
+  );
+  // The image a picture is drawn from is written into its own address, which is
+  // no address at all, so it asks nobody for anything.
+  assert.deepEqual(
+    sources().flatMap(([file, text]) =>
+      [...text.matchAll(/\.src\s*=\s*([^$;]*)/g)].map(([, from]) => `${file}: ${from}`)
+    ),
+    ["lib/photo.js: `data:image/svg+xml,"],
+    "an image given an address in script is a request with whatever is in it"
   );
 });
 

@@ -47,13 +47,16 @@
   import { scrollCue } from "./lib/scrollCue.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import Keep from "./lib/Keep.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
   import Plot from "./lib/Plot.svelte";
+  import Send from "./lib/Send.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead, lendingLimitsAhead, mortgageInForce } from "./lib/view/home.js";
   import { bankOf } from "./lib/view/lending.js";
   import { loanExample, loanPanel, loanRate, rateIsUsable } from "./lib/view/loan.js";
+  import { loanSent, loanSheet } from "./lib/sheets/credit.js";
   import {
     creditArrears,
     creditBusinessSpread,
@@ -134,9 +137,8 @@
   let amountText = $state("");
   let paymentText = $state("");
   let term = $state(HOME.termDefaultYears);
-  // The rate box shows the published rate until the reader types over it, and
-  // is refilled from it rather than re-derived from a number, so «3,» is left
-  // alone mid-keystroke (`InputsCard.svelte` §rateDraft is the same contract).
+  // The rate box shows the published rate until the reader types over it. What
+  // they typed is kept as text, so «3,» is left alone mid-keystroke.
   let rateText = $state("");
   let rateOwn = $state(false);
   let netText = $state("");
@@ -156,30 +158,22 @@
     priceText: text,
   };
   const carried = prerender ? null : takeCarriedFor("credit", CARRIED);
-  if (carried) {
-    ask = carried.ask;
-    amountText = carried.amountText;
-    paymentText = carried.paymentText;
-    term = carried.term;
-    rateText = carried.rateText;
-    rateOwn = carried.rateOwn;
-    netText = carried.netText;
-    priceText = carried.priceText;
-  }
-  $effect(() =>
-    offerToLanguageSwitch(
-      () =>
-        amountText.trim() || paymentText.trim() || netText.trim() || priceText.trim() || rateOwn
-          ? { ask, amountText, paymentText, term, rateText, rateOwn, netText, priceText }
-          : null,
-      "credit"
-    )
+  const reopen = (held) => {
+    ({ ask, amountText, paymentText, term, rateText, rateOwn, netText, priceText } = held);
+  };
+  if (carried) reopen(carried);
+  const held = $derived(
+    amountText.trim() || paymentText.trim() || netText.trim() || priceText.trim() || rateOwn
+      ? {
+          ...{ ask, amountText, paymentText, term, rateOwn, netText, priceText },
+          rateText: rateOwn ? rateText : "",
+        }
+      : null
   );
+  $effect(() => offerToLanguageSwitch(() => held, "credit"));
 
   const basis = $derived(creditLoanBasis(mortgage, today, data.credit ?? null));
-  $effect(() => {
-    if (!rateOwn) rateText = basis.rate ? decimalText(basis.rate.value, $lang) : "";
-  });
+  const publishedText = $derived(basis.rate ? decimalText(basis.rate.value, $lang) : "");
   const rate = $derived(
     loanRate(rateOwn ? parsePercent(rateText) : null, basis.rate?.value ?? null)
   );
@@ -198,6 +192,19 @@
   });
   const example = $derived(loanExample(averageHome, asked));
   const loan = $derived(example?.loan ?? loanPanel(asked));
+  const sheet = (l) =>
+    loanSheet(
+      {
+        loan,
+        ask,
+        example: Boolean(example),
+        rateOwn: rate.own,
+        netIncome: asked.netIncome,
+        basis,
+        limitsFrom: limits?.effectiveFrom,
+      },
+      l
+    );
   // The first year and the last, which on a one-year loan are the same row: a
   // key drawn twice throws, and stops the answer above it at the loan before.
   const splitEnds = $derived(
@@ -595,7 +602,7 @@
                 type="text"
                 inputmode="decimal"
                 autocomplete="off"
-                value={rateText}
+                value={rateOwn ? rateText : publishedText}
                 oninput={(e) => {
                   rateText = e.currentTarget.value;
                   rateOwn = true;
@@ -671,6 +678,10 @@
               {#if loan.termCut}
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
               {/if}
+              <div class="hand">
+                <Send sent={(l) => loanSent(averageHome, basis, l)} />
+                <Keep page="credit" day={today} figures={held} fields={CARRIED} {sheet} {reopen} />
+              </div>
             </div>
 
             <!-- Fixed steps on the same loan, said to be arithmetic. All of them
@@ -817,10 +828,6 @@
                   {@render row(COPY.crdRowTotal, money(loan.totalPaid, $lang), "sum grand")}
                 </tbody>
               </table>
-              <button type="button" class="btn print" onclick={() => window.print()}>
-                <span class="l-bg">Отпечатай сметката</span>
-                <span class="l-en">Print the sums</span>
-              </button>
               <p class="note bank">{t(COPY.crdBankMore, $lang)}</p>
               {#if example}
                 <p class="note">
@@ -2737,9 +2744,6 @@
     margin: 10px 0 0;
     font-size: var(--fs-small);
     color: var(--ink-2);
-  }
-  .lines > .print {
-    margin: 14px 0 4px;
   }
   .bank,
   .bank + .note {

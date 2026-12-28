@@ -3,10 +3,12 @@
   side by side so "stopped writing" can never leave yesterday's on the disk.
   A page draws it under the pay box once there is a pay to keep: over an empty
   one it costs a phone 80px of the screen the answer opens on. Off is drawn as
-  off (P7), and the delete control only while something is kept.
+  off (P7), and the delete control only while something is kept: these figures,
+  or a result from any page.
 -->
 <script>
-  import { rememberInputs, setRememberInputs, forgetInputs } from "$lib/stores.js";
+  import { rememberInputs, setRememberInputs } from "$lib/stores.js";
+  import { forgetEverything, saved } from "$lib/saved.js";
   import { COPY } from "$lib/content.js";
 
   /**
@@ -20,7 +22,7 @@
 
   // The button goes with what it deleted, and the focus with it.
   function forget() {
-    forgetInputs();
+    forgetEverything();
     box.focus();
   }
 
@@ -42,7 +44,7 @@
       <span class="l-bg">{COPY.rememberToggle.bg}</span>
       <span class="l-en">{COPY.rememberToggle.en}</span>
     </label>
-    {#if $rememberInputs}
+    {#if $rememberInputs || $saved.length}
       <button type="button" class="forget" onclick={forget}>
         <span class="l-bg">{COPY.rememberForget.bg}</span>
         <span class="l-en">{COPY.rememberForget.en}</span>

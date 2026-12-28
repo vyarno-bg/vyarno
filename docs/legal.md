@@ -972,6 +972,17 @@ Verified against the code on 2026-07-30 and corrected where it did not hold.
   which write only the pay back. That is the same service on the reader's own
   request, so the footing does not move, and it is one record, so switching off
   on any of them deletes the calculator's figures with it.
+- **`vyarno_saved` is the results a reader kept, one press each**, at most
+  eight: the figures typed, the answer and the day. The footing is the same
+  «изрично поискана», and the press is under the result it keeps. **What says
+  something about a person's health is never offered** (art. 9): sick leave,
+  maternity, a ТЕЛК decision, a child with a disability. «Изтрий запазеното от
+  това устройство» clears this record and the one above in one press, wherever
+  it stands, because that is what the words say. The sheet itself, on paper or
+  as a picture, says «с ТЕЛК» where the relief is in the figure: it is the
+  reader's own act on what is on their screen, and a net that hid why it is
+  higher would be a wrong one. Notice version 1.17 adds the section «Ако запазиш
+  сметка», which says both.
 - **`vyarno_carry` is the same figures for the length of a language switch**,
   and only while the switch above is off, plus what the other pages the notice
   names hold, which is stored nowhere else and so always goes across.

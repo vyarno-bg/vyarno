@@ -786,3 +786,86 @@ test("a junk saved region is ignored rather than rendered", async () => {
     assert.equal(current, "", `${junk} was accepted as a region code`);
   }
 });
+
+// --------------------------------------------------------------------------
+// The results a reader asked to keep — `saved.js`
+// --------------------------------------------------------------------------
+
+/** One result as `Keep.svelte` hands it over; `n` tells two of them apart. */
+const RESULT = (n = 0) => ({
+  page: "credit",
+  day: "2026-10-05",
+  title: { bg: "Колко се плаща по кредита", en: "What the loan costs a month" },
+  label: { bg: `кредит ${n}`, en: `loan ${n}` },
+  value: { bg: "532,52 €", en: "€532.52" },
+  state: { amountText: String(100000 + n), term: 25 },
+});
+
+/** `saved.js` over a storage of its own, with `stores.js` under it. */
+async function loadSaved(storage) {
+  await loadStores({ storage });
+  return import(`../src/lib/saved.js?case=${++caseId}`);
+}
+
+test("a result is on the device once it is asked for, and opens as it was", async () => {
+  const storage = fakeStorage({});
+  const mod = await loadSaved(storage);
+  assert.equal(storage.map.size, 0, "loading wrote something nobody asked for");
+  assert.equal(mod.saveResult(RESULT()), "kept");
+  assert.deepEqual([...storage.map.keys()], [mod.SAVED_KEY]);
+  assert.deepEqual(mod.readSaved(), [RESULT()]);
+
+  // The same figures again are the same result: today's answer over the old one.
+  const later = { ...RESULT(), day: "2027-01-04" };
+  assert.equal(mod.saveResult(later), "kept");
+  assert.deepEqual(mod.readSaved(), [later]);
+});
+
+test("past eight results the page asks, and never drops one by itself", async () => {
+  const mod = await loadSaved(fakeStorage({}));
+  for (let n = 0; n < mod.SAVED_MAX; n++) assert.equal(mod.saveResult(RESULT(n)), "kept");
+  assert.equal(mod.saveResult(RESULT(99)), "full");
+  assert.equal(mod.readSaved().length, mod.SAVED_MAX);
+  mod.dropResult(RESULT(3));
+  assert.equal(mod.saveResult(RESULT(99)), "kept");
+  assert.deepEqual(
+    mod.readSaved().map((one) => one.label.en),
+    [99, 7, 6, 5, 4, 2, 1, 0].map((n) => `loan ${n}`)
+  );
+});
+
+test("one press deletes every figure of the reader's the site ever kept", async () => {
+  const storage = fakeStorage(storedInputs());
+  const mod = await loadSaved(storage);
+  mod.saveResult(RESULT());
+  mod.forgetEverything();
+  assert.deepEqual([...storage.map.keys()], []);
+  // The last one deleted by hand leaves no empty record either.
+  mod.saveResult(RESULT());
+  mod.dropResult(RESULT());
+  assert.deepEqual([...storage.map.keys()], []);
+});
+
+test("a record of results this build cannot read is deleted, not left lying", async () => {
+  const record = (kept, v = 1) => JSON.stringify({ v, kept });
+  for (const raw of [
+    "not json",
+    "null",
+    record([RESULT()], 2),
+    record([{ ...RESULT(), day: "вчера" }]),
+    record([{ ...RESULT(), state: null }]),
+    record([{ ...RESULT(), label: { bg: "само на български" } }]),
+    record(Array.from({ length: 40 }, (_, n) => RESULT(n))),
+  ]) {
+    const storage = fakeStorage({ vyarno_saved: raw });
+    const mod = await loadSaved(storage);
+    assert.deepEqual(mod.readSaved(), [], raw.slice(0, 60));
+    assert.equal(storage.map.size, 0, `${raw.slice(0, 60)} was left on the device`);
+  }
+});
+
+test("a browser that stores nothing says so instead of pretending", async () => {
+  const mod = await loadSaved(fakeStorage({}, { throwing: true }));
+  assert.equal(mod.saveResult(RESULT()), "refused");
+  assert.doesNotThrow(() => mod.forgetEverything());
+});

@@ -18,7 +18,9 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref, offerToLanguageSwitch, takeCarriedFor } from "./lib/stores.js";
+  import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Send from "./lib/Send.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -28,6 +30,17 @@
   import { COPY, HOME, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import {
+    assumed,
+    by,
+    digitsOf,
+    evenAt,
+    moves,
+    movesAYear,
+    rentbuySent,
+    rentbuySheet,
+    stays,
+  } from "./lib/sheets/rentbuy.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { downPaymentAhead } from "./lib/view/home.js";
   import { loanRate, rateIsUsable } from "./lib/view/loan.js";
@@ -43,7 +56,6 @@
     rentBuyPast,
   } from "./lib/view/rentbuy.js";
   import {
-    bgWith,
     dateLong,
     decimalText,
     ecbPage,
@@ -58,7 +70,6 @@
     periodMonths,
     unreadable,
   } from "./lib/format.js";
-  import { direction } from "./lib/words.js";
   import { hitW, hitX, niceTicks, pathOf, plotY, tickAt } from "./lib/plot.js";
   import Plot from "./lib/Plot.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
@@ -85,7 +96,7 @@
   let priceText = $state("");
   let ownText = $state("");
   let years = $state(YEARS_DEFAULT);
-  // Refilled from the published rate until the reader types over it, the
+  // The box shows the published rate until the reader types over it, the
   // contract `Credit.svelte` keeps for the same box.
   let rateText = $state("");
   let rateOwn = $state(false);
@@ -116,35 +127,20 @@
     rentPct: Number.isFinite,
   };
   const carried = prerender ? null : takeCarriedFor("rentbuy", CARRIED);
-  if (carried) {
-    ({ rentText, priceText, ownText, years, rateText, rateOwn } = carried);
-    ({ term, upkeepText, saveText, brokerText, pricePct, rentPct } = carried);
-  }
-  $effect(() =>
-    offerToLanguageSwitch(
-      () => ({
-        rentText,
-        priceText,
-        ownText,
-        years,
-        rateText,
-        rateOwn,
-        term,
-        upkeepText,
-        saveText,
-        brokerText,
-        pricePct,
-        rentPct,
-      }),
-      "rentbuy"
-    )
-  );
+  const reopen = (held) => {
+    ({ rentText, priceText, ownText, years, rateText, rateOwn } = held);
+    ({ term, upkeepText, saveText, brokerText, pricePct, rentPct } = held);
+  };
+  if (carried) reopen(carried);
+  const held = $derived({
+    ...{ rentText, priceText, ownText, years, rateText: rateOwn ? rateText : "", rateOwn },
+    ...{ term, upkeepText, saveText, brokerText, pricePct, rentPct },
+  });
+  $effect(() => offerToLanguageSwitch(() => held, "rentbuy"));
 
   // ---- the two paths --------------------------------------------------------
   const basis = $derived(rentBuyBasis(data.mortgage ?? null, data.credit ?? null, today));
-  $effect(() => {
-    if (!rateOwn) rateText = basis.rate ? decimalText(basis.rate.value, $lang) : "";
-  });
+  const publishedText = $derived(basis.rate ? decimalText(basis.rate.value, $lang) : "");
   const rate = $derived(
     loanRate(rateOwn ? parsePercent(rateText) : null, basis.rate?.value ?? null)
   );
@@ -207,29 +203,6 @@
 
   // ---- the words ------------------------------------------------------------
   const pct = (x, l) => number(x, 2, l);
-  /** «с 3%», «със 7%», in the word the figure is read with. */
-  const by = (x, digits, l) =>
-    `${l === "bg" ? bgWith(number(x, digits, l)) : "by"} ${number(x, digits, l)}%`;
-  const digitsOf = (x) => (Number.isInteger(x) ? 0 : 1);
-  /** Whether it is printed as nought. */
-  const stays = (x) => direction(x, digitsOf(x)) === "flat";
-  /** An assumption as a clause: «растат с 3%», or that nothing moves. */
-  const moves = (x, l, still = COPY.rbStaying) =>
-    stays(x)
-      ? t(still, l)
-      : `${t(x > 0 ? COPY.rbUp : COPY.rbDown, l)} ${by(Math.abs(x), digitsOf(x), l)}`;
-  const movesAYear = (x, l, still) =>
-    stays(x) ? moves(x, l, still) : `${moves(x, l)} ${t(COPY.rbAYear, l)}`;
-  const assumed = (p, l) =>
-    stays(p.pricePct) && stays(p.rentPct)
-      ? t(COPY.rbIfBoth, l)
-      : `${t(COPY.rbIfPrices, l)} ${movesAYear(p.pricePct, l, COPY.rbStay)}, ` +
-        `${t(COPY.rbAndRents, l)} ${movesAYear(p.rentPct, l, COPY.rbStay)}.`;
-  const evenAt = (p, l) => {
-    const first = p.crossings[0];
-    if (!first) return t(COPY.rbEvenNever, l, { max: YEARS_MAX });
-    return first.year === 1 ? t(COPY.rbEvenFirst, l) : t(COPY.rbEven, l, { n: first.year });
-  };
   const stepAt = (first, l) => {
     if (!first) return t(COPY.rbStepNever, l, { max: YEARS_MAX });
     return first.year === 1 ? t(COPY.rbStepFirst, l) : t(COPY.rbStepIn, l, { n: first.year });
@@ -608,6 +581,17 @@
             {/if}
             {t(COPY.rbNoSelling, $lang)}
           </p>
+          <div class="hand">
+            <Send sent={(l) => rentbuySent(housing, basis, today, l)} />
+            <Keep
+              page="rentbuy"
+              day={today}
+              figures={held}
+              fields={CARRIED}
+              sheet={(l) => rentbuySheet({ shown, example, asked, basis }, l)}
+              {reopen}
+            />
+          </div>
 
           <div class="steps" role="group" aria-labelledby="rbSteps">
             <p class="k" id="rbSteps">{t(COPY.rbStepsK, $lang)}</p>
@@ -860,7 +844,7 @@
                   type="text"
                   inputmode="decimal"
                   autocomplete="off"
-                  value={rateText}
+                  value={rateOwn ? rateText : publishedText}
                   oninput={(e) => {
                     rateText = e.currentTarget.value;
                     rateOwn = true;

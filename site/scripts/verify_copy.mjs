@@ -36,10 +36,9 @@ import { COPY, t } from "../src/lib/content.js";
 import { PAYLOADS } from "../src/lib/payloads.js";
 import { PRICE_NAMES } from "../src/lib/price-names.js";
 import { regionRow, cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
-import { SHARE_COPY_KEYS, SHARE_DOMAIN, SHARE_ORIGIN } from "../src/lib/view/share.js";
-import { EURO_BASE_YEAR } from "../src/lib/view/basket.js";
-import { shareCardText, SHARE_CARD_COPY_KEYS } from "../src/lib/share-card.js";
+import { homeSent } from "../src/lib/sheets/home.js";
 import { published } from "./published-payload.mjs";
+import { linesOn, shares } from "./sent-examples.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "src");
@@ -153,19 +152,6 @@ test("every COPY string is written in its own alphabet", () => {
   assert.deepEqual(offenders, [], offenders.join("; "));
 });
 
-/**
- * The keys a component reaches by name rather than by `COPY.key`.
- *
- * Both sets are imported as values, so a key added to the share text or the
- * share card joins this automatically.
- *
- * Everything NOT here has to appear as `COPY.key`. Accepting a bare `"key"`
- * string for every key is what let a name mentioned in passing count as a
- * render site, and it is why three sections kept their own stricter copy of
- * this check.
- */
-const REACHED_BY_NAME = new Set([...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS]);
-
 test("no COPY key is dead, and no rendered key is missing", () => {
   const sources = LIVE_SOURCES;
   const declared = new Set(Object.keys(COPY));
@@ -173,11 +159,7 @@ test("no COPY key is dead, and no rendered key is missing", () => {
   // A key with no render site is dead weight that reads as shipped. This is
   // the only check on that for any key in the file — the sections that carry
   // editorial rules below assert their own rules and leave this one here.
-  const unused = [...declared].filter((key) =>
-    REACHED_BY_NAME.has(key)
-      ? !new RegExp(`["']${key}["']`).test(sources)
-      : !new RegExp(`COPY\\.${key}\\b`).test(sources)
-  );
+  const unused = [...declared].filter((key) => !new RegExp(`COPY\\.${key}\\b`).test(sources));
   assert.deepEqual(
     unused,
     [],
@@ -370,10 +352,10 @@ const DIRECTION_ALLOWED = {
   // structural — a question, and the signed figure after it is its answer
   shareLineMine: "structural: «с колко поскъпна» is asked, and {p} answers it with its own sign",
   shareLineNoBasket: "structural: the same question, answered for the country alone",
-  shareCardKicker: "structural: the same question, as the heading over the signed figure",
-  shareCardKickerOfficial: "structural: the same heading over the country's figure",
   // state — read off the series the sentence is under
   mktPtiRising: "state: rendered only where view/market.js#marketPti found no fall since the low",
+  shareTitleMine: "structural: the same question, as the heading over the signed figure",
+  shareTitleNoBasket: "structural: the same heading over the country's figure",
   // state — read off the two figures the sentence compares
   statMedianVsMean: "state: rendered only where the published mean sits a euro above the median",
   // state — view/basket.js#divisionRateState, on the rate a year of cash is held at
@@ -1574,105 +1556,21 @@ const CURRENCY = /€|(?<!\p{L})(EUR|евро|лв)(?!\p{L})/iu;
 const SECOND_PERSON =
   /(?<!\p{L})(тво\p{L}*|теб\p{L}*|ти|ви|вие|ваш\p{L}*|you|your|yours)(?!\p{L})/iu;
 
-/** Enough of a payload to draw a card, at every kind of anchor and every verdict. */
-function shareCases() {
-  const base = {
-    piPct: 7.24,
-    officialPct: 5.2,
-    anchor: "y1",
-    windowFrom: "",
-    windowTo: "",
-    ownBasket: true,
-    refPeriod: "2026-06",
-    topBgName: "Транспорт",
-    topEnName: "Transport",
-    topPp: 1.62,
-    domain: SHARE_DOMAIN,
-    url: SHARE_ORIGIN,
-  };
-  const cases = [];
-  // The since-the-euro anchor carries its two months, as `sharePayload` sets them.
-  const euro = { anchor: EURO_BASE_YEAR, windowFrom: `${EURO_BASE_YEAR}-12`, windowTo: "2026-06" };
-  for (const window of [{ anchor: "y1" }, { anchor: 2020 }, euro]) {
-    const at = { ...base, ...window };
-    for (const verdict of ["dearer", "cheaper", "close"]) {
-      cases.push({ ...at, verdict });
-      // A basket weighted onto the falling groups, which the noun-phrase
-      // wording has to survive: «поскъпна с −1,2%» contradicts its own number.
-      cases.push({ ...at, verdict, piPct: -1.2, topPp: -0.4 });
-      // No division leads, so there is no biggest bite to name.
-      cases.push({ ...at, verdict, topBgName: "", topEnName: "", topPp: NaN });
-    }
-    // The basket every visitor arrives on. `verdict` is still whatever the two
-    // rates compare to — they are the same number here, so it is "close" — and
-    // the card is drawn from `ownBasket` instead, which is the point: a picture
-    // that read the verdict would put a comparison on a surface where only one
-    // basket has been described.
-    cases.push({ ...at, verdict: "close", ownBasket: false, piPct: 5.2 });
-  }
-  return cases;
-}
+/** Every string a stranger is handed off `/`, over every share it can make. */
+const handedOn = (lang) =>
+  shares({ hicpCategories: published("hicp_categories") })
+    .map((share) => homeSent(share, lang))
+    .flatMap(({ message, ...out }) => [message, ...linesOn(out)]);
 
-/** Which slots a case is allowed to leave blank, and why each one is allowed. */
-const CARD_MAY_BE_BLANK = (share, slot) =>
-  // `detail` — an empty basket has no leading division, and a dangling
-  // «Най-тежко удря:» with nothing after it is worse than the silence.
-  (slot === "detail" && !Number.isFinite(share.topPp)) ||
-  // The reader's own bar — with no basket described it is the average bar
-  // again, at the same width, under a label calling it the sender's.
-  (!share.ownBasket && (slot === "mineLabel" || slot === "mineValue"));
-
-test("every line on the share card is filled in, in both languages", () => {
-  const offenders = [];
-  for (const share of shareCases()) {
-    for (const lang of ["bg", "en"]) {
-      const text = shareCardText({ share, copy: COPY, lang });
-      for (const [slot, value] of Object.entries(text)) {
-        if (CARD_MAY_BE_BLANK(share, slot)) continue;
-        if (!value || !String(value).trim()) {
-          offenders.push(`${lang} ${share.verdict}@${share.anchor}: ${slot} is blank`);
-        }
-        if (/[{}]/.test(String(value))) {
-          offenders.push(`${lang} ${share.verdict}@${share.anchor}: ${slot} = ${value}`);
-        }
-        // An em dash is what `format.js` returns for a value it cannot render,
-        // and a picture already in somebody's chat is the wrong place to find
-        // out that the period was unparseable.
-        if (String(value).includes("—")) {
-          offenders.push(`${lang} ${share.verdict}@${share.anchor}: ${slot} = ${value}`);
-        }
-      }
-    }
-  }
-  assert.deepEqual(offenders, [], offenders.join("; "));
-});
-
-test("no share surface prints a currency", () => {
+test("nothing `/` sends prints a currency", () => {
   // P2: `mirror.js#extraPerMonth` is salary × r/(100+r) and inverts exactly,
   // so a euro figure beside the rate it came from publishes the sender's pay
   // to everyone the picture reaches. The closed list in principles.md names
   // this case in as many words.
-  const offenders = [];
-  for (const share of shareCases()) {
-    for (const lang of ["bg", "en"]) {
-      for (const [slot, value] of Object.entries(shareCardText({ share, copy: COPY, lang }))) {
-        if (CURRENCY.test(String(value))) offenders.push(`${lang} ${slot}: ${value}`);
-      }
-    }
-  }
-  assert.deepEqual(offenders, [], offenders.join("; "));
-});
-
-test("the share card carries its source, its period and the domain", () => {
-  // P9: verifiability scales down, not away. A picture cannot carry a link, so
-  // it carries the publisher's name, the period the figures are from and the
-  // address a stranger can type. A shared number with no provenance is the
-  // thing this project exists not to be.
   for (const lang of ["bg", "en"]) {
-    const text = shareCardText({ share: shareCases()[0], copy: COPY, lang });
-    assert.match(text.source, lang === "bg" ? /Евростат/ : /Eurostat/, text.source);
-    assert.match(text.source, /2026/, text.source);
-    assert.ok(text.cta.includes(SHARE_DOMAIN), text.cta);
+    const lines = handedOn(lang);
+    assert.ok(lines.length > 0, "`/` has nothing to send, so nothing here was read");
+    assert.deepEqual([...new Set(lines.filter((line) => CURRENCY.test(line)))], []);
   }
 });
 
@@ -1680,38 +1578,16 @@ test("the copy that leaves the device speaks in the first person", () => {
   // Every other sentence in the app says «ти» because it is talking to the
   // reader. These are spoken BY the reader to somebody who has never opened
   // the site, and «при теб» arriving in a stranger's chat addresses the
-  // wrong person entirely.
-  //
-  // The set is the two key lists the share surfaces are actually assembled
-  // from, not every key beginning "share": `shareHead` and `shareNote` are the
-  // app talking to the reader about what is about to leave, and are correctly
-  // in the second person. A heuristic over key names would need an exception
-  // list that grows silently; these lists are the code's own.
-  // The exception is the invitation, and it is the point rather than an
-  // oversight: «Сметни своята» / "Work out yours" is the one clause the sender
-  // aims at whoever is reading, and it is what turns a statement into a reason
-  // to open the site. So the split is CLAIM in the first person, INVITATION in
-  // the second — and the invitation is checked for doing its own job below
-  // rather than merely excused from this one.
-  // The picture with no basket on it asks its one question outright, above the
-  // address the other invitation carries.
-  const invitations = ["shareCta", "shareCardCta"];
-  const asks = [...invitations, "shareCardVerdictNoBasket"];
-  const spoken = [...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS].filter((key) => !asks.includes(key));
-  assert.ok(spoken.length > 0, "no share copy found — did the keys get renamed?");
-  const offenders = [];
-  for (const key of spoken) {
-    for (const lang of ["bg", "en"]) {
-      if (SECOND_PERSON.test(COPY[key][lang])) offenders.push(`COPY.${key}.${lang}`);
-    }
-  }
-  assert.deepEqual(offenders, [], `share copy addressing the recipient: ${offenders.join(", ")}`);
-
-  // A recipient with no way back has been sent a statistic and no product.
-  for (const key of invitations) {
-    for (const lang of ["bg", "en"]) {
-      assert.ok(COPY[key][lang].includes("{u}"), `COPY.${key}.${lang} names no address`);
-    }
+  // wrong person entirely. The exception is the invitation, which is aimed at
+  // whoever is reading and turns a statement into a reason to open the site.
+  for (const lang of ["bg", "en"]) {
+    const asks = t(COPY.shareCta, lang);
+    const claims = handedOn(lang).map((line) => line.replace(asks, ""));
+    assert.deepEqual([...new Set(claims.filter((line) => SECOND_PERSON.test(line)))], []);
+    assert.ok(
+      handedOn(lang).some((line) => line.includes(asks)),
+      `nobody is asked for theirs (${lang})`
+    );
   }
 });
 
@@ -1720,7 +1596,7 @@ test("the share surfaces say whose average the comparison figure is", () => {
   // the one surface with no link to check it against. So it is the country's
   // by name, in both languages, wherever it leaves the device.
   const offenders = [];
-  for (const key of ["shareLineMine", "shareLineNoBasket", "shareCardAverage"]) {
+  for (const key of ["shareLineMine", "shareLineNoBasket", "averageBasket"]) {
     if (!/средно за България/i.test(COPY[key].bg)) offenders.push(`COPY.${key}.bg`);
     if (!/average (in|for) Bulgaria/i.test(COPY[key].en)) offenders.push(`COPY.${key}.en`);
   }
@@ -1728,55 +1604,29 @@ test("the share surfaces say whose average the comparison figure is", () => {
 });
 
 test("the chat links say the picture stays behind", () => {
-  // The block's claim is that it shows the whole of what leaves the device.
   // A `viber://`, `t.me` or `wa.me` address carries text and cannot attach a
-  // file, so the picture rendered right above the row does NOT go with it —
-  // and the row sits one line under the buttons that send both. The line
-  // between them is the only thing telling those two apart, which is why the
-  // wording is a commitment here rather than a preference.
-  //
-  // Matched on the two nouns rather than on a phrase: what has to be said is
-  // which of the two things on the block travels, and the sentence is free
-  // otherwise. Bulgarian inflects, so the stems are what is matched.
-  //
-  // Not checked here: that both languages exist and are non-empty. The loop
-  // over every COPY entry at the top of this file already fails on that, for
-  // these keys and for every key added after them.
-  const travels = { bg: /текст/i, en: /text/i };
-  const stays = { bg: /картинк/i, en: /picture|image/i };
+  // file, so the picture right above the row does NOT go with it, and the row
+  // stands under the buttons that take it. The line between them is the only
+  // thing telling the two apart.
+  const travels = { bg: /думите/i, en: /words/i };
+  const stays = { bg: /без картинката/i, en: /without the picture/i };
   for (const lang of ["bg", "en"]) {
-    const note = COPY.shareChatNote[lang];
-    assert.match(note, travels[lang], `the chat note does not say what is sent: ${note}`);
-    assert.match(note, stays[lang], `the chat note does not say what stays behind: ${note}`);
-  }
-
-  // And the labels name their destination, so a reader can tell the three
-  // apart before pressing one. A brand name is the same word in both
-  // languages, which is what makes this one list rather than two.
-  for (const [key, app] of [
-    ["shareChatViber", "Viber"],
-    ["shareChatTelegram", "Telegram"],
-    ["shareChatWhatsApp", "WhatsApp"],
-  ]) {
-    for (const lang of ["bg", "en"]) {
-      assert.ok(
-        COPY[key][lang].includes(app),
-        `COPY.${key}.${lang} names no app: ${COPY[key][lang]}`
-      );
-    }
+    assert.match(COPY.sendChats[lang], travels[lang]);
+    assert.match(COPY.sendChats[lang], stays[lang]);
   }
 });
 
 test("the share note states the boundary rather than advertising it", () => {
-  // The line under the preview is the one place the app claims something about
-  // its own privacy, so it has to be a description of what is on the picture —
-  // checkable by looking at it — and not a badge. It names what is absent.
+  // The line under the button is where the page claims something about its own
+  // privacy, so it describes what goes, which anybody can check by pressing,
+  // and is not a badge. On `/` it names what is absent.
   for (const lang of ["bg", "en"]) {
-    const note = COPY.shareNote[lang];
-    const named =
-      lang === "bg" ? ["Заплата", "наем", "спестявания"] : ["salary", "rent", "savings"];
+    const note = COPY.shareNoteMine[lang];
+    const named = lang === "bg" ? ["заплата", "наем", "спестявания"] : ["pay", "rent", "savings"];
     for (const word of named) assert.ok(note.includes(word), `${lang}: ${note}`);
-    assert.doesNotMatch(note, /100%|напълно|гарантирано|completely|fully guaranteed/i, note);
+    for (const key of ["sendNote", "shareNoteMine", "shareNoteAverage", "tbkSendNote"]) {
+      assert.doesNotMatch(COPY[key][lang], /100%|напълно|гарантирано|completely|guaranteed/i, key);
+    }
   }
 });
 

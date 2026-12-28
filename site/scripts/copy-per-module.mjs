@@ -12,8 +12,6 @@
  */
 import { fileURLToPath } from "node:url";
 import { COPY } from "../src/lib/content.js";
-import { SHARE_CARD_COPY_KEYS } from "../src/lib/share-card.js";
-import { SHARE_COPY_KEYS } from "../src/lib/view/share.js";
 
 // Vite names a module with forward slashes on every system, and a path that
 // never matches one is a build that splits nothing and says so nowhere.
@@ -22,7 +20,6 @@ const CONTENT = `${SRC}lib/content.js`;
 
 /** The modules that hand the object on whole, and every name it is asked for there. */
 const WHOLE = {
-  "components/ShareCard.svelte": [...SHARE_COPY_KEYS, ...SHARE_CARD_COPY_KEYS],
   "lib/view/europe.js": Object.keys(COPY).filter((key) => key.startsWith("geo")),
 };
 

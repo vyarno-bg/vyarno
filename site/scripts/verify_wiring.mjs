@@ -570,9 +570,9 @@ test("the figure's window is two months off the data, under the select that sets
   }
 });
 
-test("the share card carries the reader's rate, the official one and the month both describe", () => {
-  // The date drawn beneath the two percentages — «Инфлация по данни на Евростат
-  // (HICP), юни 2026 г.» — has to be the divisions' month. Eurostat's flash publishes the
+test("what `/` sends carries the reader's rate, the official one and the month both describe", () => {
+  // The date under the two percentages, «Евростат, цени до юни 2026 г.», has to
+  // be the divisions' month. Eurostat's flash publishes the
   // all-items rate about two weeks ahead of them, and for that fortnight
   // `headlineRefPeriod` names a month the basket figures do not cover: the card
   // then read «юли 2026 г.»
@@ -581,9 +581,7 @@ test("the share card carries the reader's rate, the official one and the month b
   //
   // Pinned here rather than in `verify_view_share.mjs`, which proves
   // `sharePayload` returns whatever period it was handed and structurally
-  // cannot see which one the caller chose. And the card is a canvas, so no
-  // render test can read the string back off the DOM either — this wiring is
-  // the only place it is visible.
+  // cannot see which one the caller chose.
   const call = /sharePayload\(\{[\s\S]*?\}\)/.exec(LIVE);
   assert.ok(call, "the calculator no longer builds its share payload through sharePayload");
   assert.match(

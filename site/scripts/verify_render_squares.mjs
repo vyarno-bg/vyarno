@@ -146,19 +146,13 @@ test("a reader's own city is outlined, counted and marked in the list", { skip }
   }, URL);
 });
 
-test("the sum reaches no address, no request, no storage and no picture", { skip }, async () => {
+test("the sum reaches no address, no request and no storage", { skip }, async () => {
   await withApp(async (page) => {
     const asked = [];
     page.on("request", (r) => asked.push(`${r.url()} ${r.postData() ?? ""}`));
-    const drawn = () => page.locator("#send canvas").evaluate((canvas) => canvas.toDataURL());
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(200);
-    const before = await drawn();
     await page.locator("#sqrSum").fill("87654");
     await page.waitForTimeout(400);
     assert.match((await page.evaluate(read)).said, /87 654/, "the sum was not taken");
-    // The same bytes, so nothing about the reader is on it anywhere.
-    assert.ok((await drawn()) === before, "the picture changed with the reader's sum");
     const kept = await page.evaluate(() =>
       JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
     );
@@ -210,7 +204,7 @@ test(
         assert.match(seen.said, /^Пример за 100 000 €/);
         assert.deepEqual(seen.links, squares(100_000));
         assert.equal(seen.list.length, PRICE.size);
-        for (const control of ["#sqrSum", ".quick", "#sqrTown", "#send"]) {
+        for (const control of ["#sqrSum", ".quick", "#sqrTown", ".hand"]) {
           assert.equal(await page.locator(`${control}:visible`).count(), 0, `${control} is drawn`);
         }
         assert.match(await page.locator(".nojs").innerText(), /има нужда от JavaScript/);

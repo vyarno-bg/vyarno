@@ -1188,7 +1188,7 @@ export class Calculator {
    * The fields a share surface may carry, and nothing else.
    *
    * `sharePayload` takes no salary, so no € figure can be derived from what
-   * this hands to `ShareCard.svelte` — the inversion `salary × π/(100+π)` has
+   * this hands to `sheets/home.js` — the inversion `salary × π/(100+π)` has
    * nothing to invert (docs/principles.md P2). `verdict` is passed rather than
    * recomputed so the picture and the verdict above it cannot disagree
    * about the same basket.
@@ -1206,7 +1206,8 @@ export class Calculator {
           verdict: this.verdict,
           // The string, not a comparison of it: the rule lives where
           // `verify_view_share.mjs` can exercise it.
-          activePreset: this.activePreset,
+          // Thirteen rows at zero are no basket: the rate is then the country's.
+          activePreset: this.enteredTotal > 0 ? this.activePreset : "official",
           anchor: this.anchor,
           euroWindow: this.euroWindow,
           ranked: this.ranked,

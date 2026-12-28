@@ -533,3 +533,84 @@
     border-bottom: 0;
   }
 }
+
+/**
+ * What a reader does with an answer: sends the page's example (`Send.svelte`) and
+ * keeps their own result (`Keep.svelte`). One row under the figure on every
+ * calculator, and here because the two are components of their own that share it:
+ * the buttons, the line that says what leaves, and under both what either opened.
+ */
+.hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+/* Neither works without a script, and a control that cannot answer is not drawn. */
+@media (scripting: none) {
+  .hand {
+    display: none;
+  }
+}
+.hand > :not(.btn) {
+  flex: 1 0 100%;
+  order: 2;
+  margin: 0;
+}
+.hand > .sends {
+  order: 1;
+  font-size: var(--fs-small);
+  color: var(--muted);
+}
+/* Brought into view when it opens, with the button that opened it over it. */
+.hand > .panel {
+  scroll-margin-top: calc(var(--masthead-h, 0px) + 6rem);
+}
+.hand > .panel:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  padding: 14px 0 4px;
+  border-top: 1px solid var(--line);
+}
+/* Its buttons stand in whole rows, equal in width, the chats two by two. */
+.hand .ways {
+  flex: 1 1 14rem;
+  max-width: 27rem;
+  container-type: inline-size;
+}
+.hand .row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.hand .row .btn {
+  padding-inline: 5px;
+  text-align: center;
+}
+.hand .row.chats {
+  grid: auto-flow / 1fr 1fr;
+}
+.hand .ways > .btn {
+  display: flex;
+  width: 100%;
+  margin-top: 8px;
+}
+/* Three across leave no room for «картинката»: two, and the third under both. */
+@container (max-width: 19rem) {
+  .hand .row {
+    grid: auto-flow / 1fr 1fr;
+  }
+  .hand .row > .btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+.hand .hint {
+  margin: 8px 0;
+  max-width: 46ch;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--muted);
+}

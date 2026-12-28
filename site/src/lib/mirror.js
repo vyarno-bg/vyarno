@@ -1951,19 +1951,6 @@ export function worthNow(sum, cumPct) {
 }
 
 /**
- * How many square metres one month's pay buys. НСИ's or Eurostat's pay over
- * имот.bg's price, so it is worked here and published nowhere (docs/legal.md).
- *
- * @param {number|null|undefined} monthlyEur
- * @param {number|null|undefined} eurPerM2
- * @returns {number|null}
- */
-export function metresOfPay(monthlyEur, eurPerM2) {
-  if (!Number.isFinite(monthlyEur) || !Number.isFinite(eurPerM2) || eurPerM2 <= 0) return null;
-  return monthlyEur / eurPerM2;
-}
-
-/**
  * A year of equal monthly savings held as cash, and what it buys at year end.
  *
  * One amount is set aside at the END of each month and held to the end of the

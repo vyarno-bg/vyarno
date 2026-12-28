@@ -23,7 +23,9 @@
   import NextQuestions from "./lib/NextQuestions.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
+  import Keep from "./lib/Keep.svelte";
   import LimitsNote from "./lib/LimitsNote.svelte";
+  import Send from "./lib/Send.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import JumpTo from "./components/JumpTo.svelte";
@@ -48,6 +50,7 @@
     sellerExample,
     sellerPanel,
   } from "./lib/view/deal.js";
+  import { DEAL_ACT_NAMES, DEAL_LINES, dealSent, dealSheet } from "./lib/sheets/deal.js";
   import { bankInText, bankOf } from "./lib/view/lending.js";
   import { rateIsUsable } from "./lib/view/loan.js";
   import {
@@ -150,60 +153,28 @@
     sellCommissionText: text,
   };
   const carried = prerender ? null : takeCarriedFor("deal", CARRIED);
-  if (carried) {
-    side = carried.side;
-    priceText = carried.priceText;
-    withLoan = carried.withLoan;
-    withBroker = carried.withBroker;
-    ownText = carried.ownText;
-    netText = carried.netText;
-    term = carried.term;
-    valuationText = carried.valuationText;
-    transferText = carried.transferText;
-    notaryDrafts = carried.notaryDrafts;
-    reliefClaimed = carried.reliefClaimed;
-    buyCommissionText = carried.buyCommissionText;
-    how = carried.how;
-    acquisitionText = carried.acquisitionText;
-    home = carried.home;
-    homesUsed = carried.homesUsed;
-    anyUsed = carried.anyUsed;
-    sellCommissionText = carried.sellCommissionText;
-    Object.assign(deal, carried.deal);
-    Object.assign(acq, carried.acq);
-  }
-  $effect(() =>
-    offerToLanguageSwitch(
-      () =>
-        [priceText, ownText, netText, valuationText, buyCommissionText]
-          .concat(acquisitionText, sellCommissionText)
-          .some((x) => x.trim())
-          ? {
-              side,
-              priceText,
-              deal: { y: deal.y, m: deal.m, d: deal.d },
-              withLoan,
-              withBroker,
-              ownText,
-              netText,
-              term,
-              valuationText,
-              transferText,
-              notaryDrafts,
-              reliefClaimed,
-              buyCommissionText,
-              how,
-              acquisitionText,
-              acq: { y: acq.y, m: acq.m, d: acq.d },
-              home,
-              homesUsed,
-              anyUsed,
-              sellCommissionText,
-            }
-          : null,
-      "deal"
-    )
+  const reopen = (held) => {
+    ({ side, priceText, withLoan, withBroker, ownText, netText, term } = held);
+    ({ valuationText, transferText, notaryDrafts, reliefClaimed, buyCommissionText } = held);
+    ({ how, acquisitionText, home, homesUsed, anyUsed, sellCommissionText } = held);
+    Object.assign(deal, held.deal);
+    Object.assign(acq, held.acq);
+  };
+  if (carried) reopen(carried);
+  const held = $derived(
+    [priceText, ownText, netText, valuationText, buyCommissionText]
+      .concat(acquisitionText, sellCommissionText)
+      .some((x) => x.trim())
+      ? {
+          ...{ side, priceText, withLoan, withBroker, ownText, netText, term },
+          ...{ valuationText, transferText, notaryDrafts, reliefClaimed, buyCommissionText },
+          ...{ how, acquisitionText, home, homesUsed, anyUsed, sellCommissionText },
+          deal: { y: deal.y, m: deal.m, d: deal.d },
+          acq: { y: acq.y, m: acq.m, d: acq.d },
+        }
+      : null
   );
+  $effect(() => offerToLanguageSwitch(() => held, "deal"));
 
   // ---- what the page makes of it --------------------------------------------
   const picked = $derived(dayOf(deal));
@@ -253,56 +224,40 @@
   const lines = $derived(buyer?.lines ?? (seller?.covered ? seller.lines : []));
   // Of the receipt and not of the tick: a commission nobody typed is not in it.
   const hasBroker = $derived(lines.some((line) => line.key === "commission"));
+  const sheet = (l) =>
+    dealSheet(
+      {
+        ...{ buyer, seller, sale, day, term, example: asked.example },
+        valuation: parseAmount(valuationText),
+        netSalary: parseAmount(netText),
+      },
+      l
+    );
   // The acts this receipt cites, once each, for the list a printed sheet keeps.
   const cited = $derived([...new Set(lines.flatMap((line) => line.sources))]);
 
   // ---- the words ------------------------------------------------------------
-  // Each line's name, what it is for, and the article it comes from.
+  // What each line is for, and the article it comes from.
   const LINE = {
-    notary: [COPY.dealLnNotary, COPY.dealForNotary, COPY.dealCiteNotary],
-    notaryDraft: [COPY.dealLnNotaryDraft, COPY.dealForNotaryDraft, COPY.dealCiteNotaryDraft],
-    notaryVat: [COPY.dealLnNotaryVat, COPY.dealForVat, COPY.dealCiteVat],
-    registry: [COPY.dealLnRegistry, COPY.dealForRegistry, COPY.dealCiteRegistry],
-    transferTax: [COPY.dealLnTransferTax, COPY.dealForTransferTax, COPY.dealCiteTransferTax],
-    transferRelief: [
-      COPY.dealLnTransferRelief,
-      COPY.dealForTransferRelief,
-      COPY.dealCiteTransferRelief,
-    ],
-    commission: [COPY.dealLnCommission, COPY.dealForCommission, COPY.dealCiteCommission],
-    mortgageNotary: [
-      COPY.dealLnMortgageNotary,
-      COPY.dealForMortgageNotary,
-      COPY.dealCiteMortgageNotary,
-    ],
-    mortgageNotaryVat: [COPY.dealLnMortgageNotaryVat, COPY.dealForVat, COPY.dealCiteVat],
-    mortgageRegistry: [
-      COPY.dealLnMortgageRegistry,
-      COPY.dealForMortgageRegistry,
-      COPY.dealCiteRegistry,
-    ],
-    incomeTax: [COPY.dealLnIncomeTax, COPY.dealForIncomeTax, COPY.dealCiteIncomeTax],
-    inheritedTax: [COPY.dealLnIncomeTax, COPY.dealForInherited, COPY.dealCiteInherited],
+    notary: [COPY.dealForNotary, COPY.dealCiteNotary],
+    notaryDraft: [COPY.dealForNotaryDraft, COPY.dealCiteNotaryDraft],
+    notaryVat: [COPY.dealForVat, COPY.dealCiteVat],
+    registry: [COPY.dealForRegistry, COPY.dealCiteRegistry],
+    transferTax: [COPY.dealForTransferTax, COPY.dealCiteTransferTax],
+    transferRelief: [COPY.dealForTransferRelief, COPY.dealCiteTransferRelief],
+    commission: [COPY.dealForCommission, COPY.dealCiteCommission],
+    mortgageNotary: [COPY.dealForMortgageNotary, COPY.dealCiteMortgageNotary],
+    mortgageNotaryVat: [COPY.dealForVat, COPY.dealCiteVat],
+    mortgageRegistry: [COPY.dealForMortgageRegistry, COPY.dealCiteRegistry],
+    incomeTax: [COPY.dealForIncomeTax, COPY.dealCiteIncomeTax],
+    inheritedTax: [COPY.dealForInherited, COPY.dealCiteInherited],
   };
   /** What a line is for. The municipal tax says which amount it was charged on. */
   const purpose = (key, l) => {
     if (key === "transferTax" && buyer?.baseIsValuation)
       return t(COPY.dealForTransferTaxValuation, l, { pct: pct(buyer.transfer.pct, l) });
     const rate = key === "transferTax" ? (buyer?.transfer.pct ?? 0) : law.vatPct;
-    return t(LINE[key][1], l, { pct: pct(rate, l) });
-  };
-  const ACT = {
-    notaryTariff: COPY.dealActNotaryTariff,
-    notaryAct: COPY.dealActNotaryAct,
-    registryTariff: COPY.dealActRegistryTariff,
-    euroAct: COPY.dealActEuroAct,
-    vat: COPY.dealActVat,
-    localTax: COPY.dealActLocalTax,
-    sofia: COPY.dealActSofia,
-    relief: COPY.dealActRelief,
-    incomeTax: COPY.dealActIncomeTax,
-    incomeTax2009: COPY.dealActIncomeTax2009,
-    incomeTaxRate: COPY.dealActIncomeTaxRate,
+    return t(LINE[key][0], l, { pct: pct(rate, l) });
   };
 
   // Whole euros say so in a sentence; the receipt keeps both decimals so its
@@ -485,13 +440,13 @@
 {#snippet basis(line)}
   {@const ask = line.key === "commission" ? COPY.dealByWhom : COPY.dealByLaw}
   <details class="basis">
-    <summary class="tap" aria-label="{t(ask, $lang)}: {t(LINE[line.key][0], $lang)}">
+    <summary class="tap" aria-label="{t(ask, $lang)}: {t(DEAL_LINES[line.key], $lang)}">
       <span class="l-bg">{ask.bg}</span>
       <span class="l-en">{ask.en}</span>
     </summary>
     <p class="cite">
-      <span class="l-bg">{LINE[line.key][2].bg}</span>
-      <span class="l-en">{LINE[line.key][2].en}</span>
+      <span class="l-bg">{LINE[line.key][1].bg}</span>
+      <span class="l-en">{LINE[line.key][1].en}</span>
     </p>
     <p class="why">
       <span class="l-bg">{why(line.key, "bg")}</span>
@@ -502,8 +457,8 @@
         {#each line.sources as id (id)}
           <li>
             <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
-              <span class="l-bg">{ACT[id].bg}</span>
-              <span class="l-en">{ACT[id].en}</span>
+              <span class="l-bg">{DEAL_ACT_NAMES[id].bg}</span>
+              <span class="l-en">{DEAL_ACT_NAMES[id].en}</span>
             </a>
           </li>
         {/each}
@@ -1160,6 +1115,11 @@
           {/if}
         </div>
 
+        <div class="hand">
+          <Send sent={(l) => dealSent(side, today, l)} />
+          <Keep page="deal" day={today} figures={held} fields={CARRIED} {sheet} {reopen} />
+        </div>
+
         {#if buyer || (seller?.covered && seller.ready)}
           <!-- What a printed sheet needs and the screen already shows above:
                the side, the price and the day the receipt was priced for. -->
@@ -1188,8 +1148,8 @@
                 <tr>
                   <th scope="row">
                     <span class="ln">
-                      <span class="l-bg">{LINE[line.key][0].bg}</span>
-                      <span class="l-en">{LINE[line.key][0].en}</span>
+                      <span class="l-bg">{DEAL_LINES[line.key].bg}</span>
+                      <span class="l-en">{DEAL_LINES[line.key].en}</span>
                     </span>
                     <span class="for">
                       <span class="l-bg">{purpose(line.key, "bg")}</span>
@@ -1216,10 +1176,6 @@
               {/if}
             </tbody>
           </table>
-          <button type="button" class="btn print" onclick={() => window.print()}>
-            <span class="l-bg">Отпечатай сметката</span>
-            <span class="l-en">Print the breakdown</span>
-          </button>
         {/if}
 
         <div class="rest">
@@ -1297,8 +1253,8 @@
                 {#each cited as id (id)}
                   <li>
                     <a href={httpUrl(DEAL_ACTS[id])} target="_blank" rel="noopener noreferrer">
-                      <span class="l-bg">{ACT[id].bg}</span>
-                      <span class="l-en">{ACT[id].en}</span>
+                      <span class="l-bg">{DEAL_ACT_NAMES[id].bg}</span>
+                      <span class="l-en">{DEAL_ACT_NAMES[id].en}</span>
                     </a>
                     <!-- The address as a reader types it: the euro act's file name
                        is Cyrillic, and percent-encoded it prints as 300
@@ -1682,11 +1638,6 @@
   .cited {
     margin-top: 16px;
   }
-  .print {
-    display: flex;
-    width: fit-content;
-    margin-top: 14px;
-  }
   .print-only {
     display: none;
   }
@@ -1732,7 +1683,6 @@
     .eg :global([data-jump]),
     .ask,
     .more,
-    .print,
     .tally .for,
     .basis summary,
     .basis .why,

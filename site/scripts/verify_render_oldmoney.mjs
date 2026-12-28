@@ -3,8 +3,8 @@
  *
  * Which reading answers which year is `verify_view_oldmoney.mjs`. What only a
  * browser can see is that the three ways of choosing a year move one answer,
- * that a served page already answers, and that the sum a reader types never
- * reaches the picture or the line they send (P2).
+ * that a served page already answers, and that the year goes with what is sent.
+ * That the sum does not is `verify_render_sheet.mjs`'s, for every page.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -33,12 +33,6 @@ const noData = skip || (!YEARS.length && "no hicp_headline.json with December re
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const big = (page) => page.locator(".answer .figure strong").innerText();
 const answer = (sum, year, lang = "bg") => euro(oldMoney(HEADLINE, sum, year).now, lang);
-/** Every pixel of the picture, as one string to compare. */
-const picture = async (page) => {
-  await page.waitForTimeout(250);
-  return page.evaluate(() => document.querySelector("#send canvas").toDataURL());
-};
-
 test("the served page answers for the round sum, and offers no box", { skip: noData }, async () => {
   for (const [path, lang] of [
     ["/inflacia/", "bg"],
@@ -50,7 +44,6 @@ test("the served page answers for the round sum, and offers no box", { skip: noD
         assert.equal(await page.locator("main :is(input, select, button):visible").count(), 0);
         // Every year is there to read without a script to pick one.
         assert.equal(await page.locator("#how tbody tr").count(), YEARS.length);
-        assert.equal(await page.locator("#send .card").isVisible(), false, "an empty picture");
       },
       path,
       { javaScriptEnabled: false }
@@ -173,25 +166,33 @@ test(
   }
 );
 
-test("nothing the reader can send carries the sum they typed", { skip: noData }, async () => {
-  await withApp(async (page, errors) => {
-    const line = page.locator("#send .msg");
-    const before = { text: await line.innerText(), png: await picture(page) };
-    assert.match(before.text, new RegExp(`https://vyarno\\.bg/inflacia/#${OPENS}$`));
-    assert.ok(before.text.includes(answer(ROUND_SUM, OPENS)), before.text);
-
-    await page.locator("#omSum").fill("7341");
-    assert.equal(await big(page), answer(7341, OPENS));
-    assert.equal(await line.innerText(), before.text, "the typed sum reached the text");
-    assert.equal(await picture(page), before.png, "the typed sum reached the picture");
-    assert.doesNotMatch(page.url(), /7341/);
-
-    await page.selectOption("#omYear", String(YEARS[0]));
-    assert.notEqual(await line.innerText(), before.text);
-    assert.notEqual(await picture(page), before.png, "the picture kept the year before");
-    assert.deepEqual(errors, [], errors.join(" | "));
-  }, "/inflacia/");
-});
+test(
+  "the year on the page goes with what is sent, picture and words",
+  { skip: noData },
+  async () => {
+    await withApp(async (page, errors) => {
+      await page.locator("#omSum").fill("7341");
+      await page.locator(".hand .send").click();
+      const picture = page.locator(".hand .panel img");
+      const words = page.locator(".hand .panel .words");
+      for (const year of [OPENS, YEARS[0]]) {
+        const before = await picture.getAttribute("src");
+        if (year !== OPENS) {
+          await page.selectOption("#omYear", String(year));
+          await page.waitForFunction(
+            (src) => document.querySelector(".hand .panel img").src !== src,
+            before
+          );
+        }
+        assert.match(await words.innerText(), new RegExp(`https://vyarno\\.bg/inflacia/#${year}$`));
+        assert.match(await picture.getAttribute("alt"), new RegExp(`${year}`));
+      }
+      assert.equal(await big(page), answer(7341, YEARS[0]));
+      assert.doesNotMatch(page.url(), /7341/);
+      assert.deepEqual(errors, [], errors.join(" | "));
+    }, "/inflacia/");
+  }
+);
 
 test("the link that was sent opens on its year, in either language", { skip: noData }, async () => {
   const year = YEARS[3];

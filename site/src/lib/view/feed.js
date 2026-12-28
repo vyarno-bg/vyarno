@@ -22,7 +22,7 @@ import { dateShort } from "../format.js";
 import { IDENTITY } from "../legal.js";
 import { langHref } from "../stores.js";
 import { FEED, forPeriod, latestFirst } from "./calendar.js";
-import { SHARE_ORIGIN } from "./share.js";
+import { SHARE_ORIGIN } from "./sheet.js";
 
 const PROVIDER = IDENTITY.find((row) => row.id === "legal_name").value;
 

@@ -18,7 +18,7 @@ import {
   printedM2,
   squaresPage,
 } from "../src/lib/view/squares.js";
-import { squaresCardText } from "../src/lib/squares-card.js";
+import { squaresSent, squaresSheet } from "../src/lib/sheets/squares.js";
 import { dateShort } from "../src/lib/format.js";
 import { imotDay } from "../src/lib/payloads.js";
 import { published } from "./published-payload.mjs";
@@ -116,31 +116,28 @@ test("the picture says what its figures are for, from where, and how to check th
   assert.match(dated, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(picture.asOf, dated);
   assert.equal(squaresPage(PAYLOADS, null).asOf, dated);
+  const plain = (s) => s.replace(/\s/g, " ");
   for (const [lang, sum, way] of [
     ["bg", "100 000 €", "vyarno.bg/kvadrati/"],
     ["en", "€100,000", "vyarno.bg/en/kvadrati/"],
   ]) {
-    const text = squaresCardText(picture, lang);
-    const plain = (s) => s.replace(/\s/g, " ");
-    assert.equal(plain(text.sum), sum);
-    assert.equal(text.way, way);
-    assert.match(text.source, lang === "bg" ? /^имот\.bg, / : /^imot\.bg, /);
-    assert.ok(plain(text.source).includes(plain(dateShort(dated, lang))), text.source);
+    const { sheet } = squaresSent(PAYLOADS, lang);
+    assert.equal(plain(sheet.value), sum);
+    assert.equal(sheet.address, way);
+    const [source] = sheet.sources;
+    assert.match(source, lang === "bg" ? /^имот\.bg, / : /^imot\.bg, /);
+    assert.ok(plain(source).includes(plain(dateShort(dated, lang))), source);
     // Asking prices, on the picture itself: it travels without the page.
-    assert.match(text.says, /обявените цени|asking prices/);
-    assert.equal(text.figures.length, PAYLOADS.cityPrice.cities.length);
-    const words = [
-      text.title,
-      text.says,
-      text.ends,
-      text.source,
-      ...text.figures.map((f) => f.text),
-    ];
-    for (const word of words) {
-      assert.ok(word.length, "a blank line on the picture");
-      assert.doesNotMatch(word, /[{}]|undefined|NaN/, word);
-    }
+    assert.match(sheet.says, /обявените цени|asking prices/);
   }
+});
+
+test("the sheet a reader keeps names every city we have a price for, and theirs", () => {
+  const own = squaresPage(PAYLOADS, 85_000, "burgas");
+  const sheet = squaresSheet(own, "bg");
+  assert.equal(sheet.lines.length, own.list.length);
+  assert.equal(sheet.example, false);
+  assert.equal(sheet.value, sheet.lines.find(([name]) => name === "Бургас")[1]);
 });
 
 test("a town a refresh did not read is blank on the map and absent from the list", () => {
