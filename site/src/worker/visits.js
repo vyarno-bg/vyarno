@@ -125,16 +125,14 @@ async function personOf(salt, request) {
   return { part: hash[0], key: `h${hex(hash.slice(1, 5))}` };
 }
 
-/** Whether a count was sent by a page of the live site in a person's browser. */
-function fromAReader(headers) {
-  const browser = headers.get("User-Agent") ?? "";
+/** Whether a count was sent by a page of the live site, in something with a name. */
+function fromOurPage(headers) {
   // Safari before 16.4 sends no Sec-Fetch-Site, so its absence is not a refusal.
   const site = headers.get("Sec-Fetch-Site") ?? "same-origin";
   return (
     headers.get("Origin") === SITE_ORIGIN &&
     site === "same-origin" &&
-    browser !== "" &&
-    !CRAWLER.test(browser)
+    Boolean(headers.get("User-Agent"))
   );
 }
 
@@ -324,7 +322,12 @@ async function numbers(db, now) {
 export async function answer(request, env, { now = Date.now(), random = Math.random } = {}) {
   const counts = request.method === "POST";
   if (!counts && request.method !== "GET") return reply({ error: "method" }, 405);
-  if (counts && !fromAReader(request.headers)) return reply({ error: "not counted" }, 403);
+  if (counts && !fromOurPage(request.headers)) return reply({ error: "not counted" }, 403);
+  // A crawler that runs our page sends the count the page told it to. It is not
+  // a person, and an error would stand as a broken request in its report on us.
+  if (counts && CRAWLER.test(request.headers.get("User-Agent"))) {
+    return new Response(null, { status: 204, headers: HEADERS });
+  }
   const words = counts ? await wordsOf(request) : null;
   if (counts && !words) return reply({ error: "not a page of this site" }, 400);
   if (!env.VISITS) return reply({ counting: false });
