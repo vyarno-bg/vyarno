@@ -316,8 +316,8 @@ export const DIRECTORY = Object.freeze({
 
 /**
  * Answers with no entry of their own, which `/vsichko/` names in a line under
- * their tab. `as` is the entry marked for a reader who arrives at one whose
- * page would mark another tab.
+ * their tab. `as` is the entry marked for a reader who arrives at one that the
+ * page's own entry does not answer.
  */
 export const ALSO = Object.freeze({
   prices: [
@@ -331,8 +331,8 @@ export const ALSO = Object.freeze({
   family: [],
   homes: [],
   loans: [
-    { href: "/credit/#deposits", label: COPY.navAlsoDeposits },
-    { href: "/credit/#other", label: COPY.navAlsoCards },
+    { href: "/credit/#deposits", label: COPY.navAlsoDeposits, as: "rates" },
+    { href: "/credit/#other", label: COPY.navAlsoCards, as: "rates" },
   ],
 });
 
