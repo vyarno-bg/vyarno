@@ -128,6 +128,7 @@ site/
 │   ├── gen-version.mjs        # dist/version.json — commit + build time + as_of
 │   ├── gen-worker.mjs         # dist/_worker.js: the visit counter, bundled for the host
 │   ├── strip-sourcemaps.mjs   # moves maps OUT of dist/; fails if source survives
+│   ├── keep-assets.mjs        # live build only: recent builds' /assets/ files, served on
 │   ├── check-identity.mjs     # release guard on the ЗЕТ чл. 4 identity
 │   ├── published-payload.mjs  # the suites' reader for data/published/*.json
 │   ├── payroll-2027.mjs       # one year's payroll law, for the sums worked by hand
@@ -218,6 +219,7 @@ site/
 │   ├── verify_support.mjs         # the donation rules (support.js ↔ FUNDING.yml)
 │   ├── verify_template_safety.mjs # the {@html} invariants, both directions
 │   ├── verify_static_assets.mjs   # robots · llms · security.txt · sitemap · CSP
+│   ├── verify_keep_assets.mjs     # which old asset files a deploy serves on, and for how long
 │   ├── verify_indexnow.mjs        # which pages IndexNow is told of, and what its answers mean
 │   ├── verify_analytics.mjs       # the one request a page posts, and its section in the notice
 │   ├── verify_visits.mjs          # the counter itself: who is one person, what is kept
@@ -1424,7 +1426,9 @@ precise widening the test refuses.
   `/data/published/*` five minutes with revalidation, because it is the product
   and a refresh has to reach people the day it lands; every HTML entry point
   `max-age=0, must-revalidate`, or a visitor keeps loading a bundle whose hashed
-  assets no longer exist.
+  assets no longer exist. A tab left open and a crawler between two requests hold
+  that bundle anyway, so `keep-assets.mjs` carries the files of recent builds
+  over on the live build, from the list in `/version.json`.
 - **`X-Robots-Tag: noindex` on `/data/published/*`** — belt and braces on
   `robots.txt`'s `Disallow`, which stops a fetch but not indexing from a link.
 - **`Permissions-Policy`** denies camera, mic, geolocation, payment and the rest.
