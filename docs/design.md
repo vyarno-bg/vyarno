@@ -447,6 +447,12 @@ From `64em` the words take a 20rem column on the left and the figure the rest,
 with `.more` directly under `.say`. `.pair` sets two figures of one weight side
 by side. The query is `screen`, so paper keeps the phone's order.
 
+**A section's figure is under its heading, whatever it opens on.** `Plot.svelte`
+writes the figure over its plot, which is where a phone wants it, so in a section
+that opens on a chart `desk.css` lifts it into the words' column and starts the
+plot level with the heading. It is one rule on the markup every such section
+shares; a chart in a `.pair` or under a row of tiles keeps its figure over it.
+
 **A fold that holds a table goes under both columns.** The words' 20rem cuts a
 table of cities with an empty page beside it. Its button stays at the left edge,
 the table opens to `--col`, and since the row it is in is the section's last,

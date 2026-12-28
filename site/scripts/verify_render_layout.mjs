@@ -1625,11 +1625,18 @@ test("a table folded on a desk opens whole, and moves nothing above it", { skip 
         const { cut, moved } = await page.evaluate(() => {
           for (const fold of document.querySelectorAll("main details.fold")) fold.open = true;
           const tops = () =>
-            [...document.querySelectorAll("main .desk > .show")].map((el) =>
-              Math.round(
-                el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top
-              )
-            );
+            // A section that opens on a chart has no `.show` to measure (`desk.css`).
+            [
+              ...document.querySelectorAll(
+                "main .desk > .show, main .desk > .show > figure:first-child .plot"
+              ),
+            ]
+              .filter((el) => el.getClientRects().length)
+              .map((el) =>
+                Math.round(
+                  el.getBoundingClientRect().top - el.closest(".desk").getBoundingClientRect().top
+                )
+              );
           const before = tops();
           for (const fold of document.querySelectorAll("main details")) fold.open = true;
           return {
@@ -1651,6 +1658,47 @@ test("a table folded on a desk opens whole, and moves nothing above it", { skip 
     );
   }
 });
+
+test(
+  "on a desk a section's figure is under its heading, and its chart is not stretched",
+  { skip },
+  async () => {
+    // One section with its figure over the chart and the next with it under the
+    // heading is two pages' layouts on one. And a plot in a grid takes the height
+    // of the words beside it: at 1040px «+15%» stood 25px off its gridline.
+    for (const [path, width] of ["/how/", "/market/", "/market/sofiya/"].flatMap((p) =>
+      [1040, 1440].map((w) => [p, w])
+    )) {
+      await withApp(
+        async (page) => {
+          const opening = await page.evaluate(() =>
+            [...document.querySelectorAll("main .desk")]
+              .filter((el) => el.querySelector(":scope > .show > figure:first-child .reads.figure"))
+              .map((el) => {
+                const box = (what) => el.querySelector(what)?.getBoundingClientRect();
+                const [plot, pane, reads] = [".plot", ".plot .pane", ".reads"].map(box);
+                const heading = box("h2");
+                return {
+                  left: reads.left - el.getBoundingClientRect().left,
+                  over: heading ? Math.round(reads.top - heading.bottom) : null,
+                  beside: plot.left > reads.left + 100 && plot.top < reads.top + 40,
+                  years: Math.round(plot.height - pane.height),
+                };
+              })
+          );
+          assert.ok(opening.length, `${path} opens no section on a chart`);
+          for (const { left, over, beside, years } of opening) {
+            assert.ok(left < 2 && beside, `${path} at ${width}: ${left}px in, beside: ${beside}`);
+            if (over !== null) assert.ok(over < 16, `${path}: ${over}px under its heading`);
+            assert.ok(years < 24, `${path} at ${width}: ${years}px of plot under its own box`);
+          }
+        },
+        path,
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+);
 
 test("no word is cut in two where its box ends", { skip }, async () => {
   // «57,8 млр» over «д. €»: a figure or a name wider than its column breaks
