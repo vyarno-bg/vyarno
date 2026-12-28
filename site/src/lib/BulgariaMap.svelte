@@ -252,9 +252,6 @@
        whole screen on a phone, so the queries below ask the box. */
     container-type: inline-size;
     margin: 0;
-    /* Paper drops backgrounds, and white figures need theirs. */
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
   .now {
     margin: 0 0 10px;

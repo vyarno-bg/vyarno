@@ -794,9 +794,6 @@
     list-style: none;
     display: grid;
     gap: 5px;
-    /* A printer drops backgrounds, and the bars are nothing else. */
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
   }
   .bar {
     display: flex;

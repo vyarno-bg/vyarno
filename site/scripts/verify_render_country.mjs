@@ -1550,29 +1550,17 @@ test("at 320px and 200% text, every note open, nothing scrolls sideways", { skip
   }
 });
 
-test("on paper the pictures keep their colour and a row stays a row", { skip }, async () => {
-  // Drawn in backgrounds, which a printer drops unless told; and each group's
-  // link prints its address, which in a column a thumb wide ran 21 lines.
+test("on paper a row of the basket stays a row", { skip }, async () => {
+  // Each group's link prints its address, which in a column a thumb wide ran 21
+  // lines.
   await withApp(
     async (page, errors) => {
       await page.emulateMedia({ media: "print" });
-      const sheet = await page.evaluate(() => ({
-        dropped: ["#ladder .body", "#pay .pay-bar > *", "#basket .track i"].filter(
-          (sel) =>
-            getComputedStyle(document.querySelector(sel)).getPropertyValue(
-              "-webkit-print-color-adjust"
-            ) !== "exact"
-        ),
-        rows: [...document.querySelectorAll("#basket tbody tr")].map((tr) =>
-          Math.round(tr.getBoundingClientRect().height)
-        ),
-      }));
-      assert.deepEqual(sheet.dropped, [], "these print as white on white");
-      assert.equal(sheet.rows.length, 13);
-      assert.ok(
-        Math.max(...sheet.rows) < 110,
-        `a printed row is ${Math.max(...sheet.rows)}px tall`
-      );
+      const rows = await page
+        .locator("#basket tbody tr")
+        .evaluateAll((all) => all.map((tr) => Math.round(tr.getBoundingClientRect().height)));
+      assert.equal(rows.length, 13);
+      assert.ok(Math.max(...rows) < 110, `a printed row is ${Math.max(...rows)}px tall`);
       assert.deepEqual(errors, [], errors.join(" | "));
     },
     "/how/",

@@ -295,6 +295,12 @@
   .plot-hit {
     display: none;
   }
+  /* The rule and the dot on the point being read. Chromium draws a box placed
+     in a grid like this on the first sheet, whichever one its plot is on, so
+     they cross the page's title. The line over the plot names the point. */
+  .plot > .reading {
+    display: none;
+  }
   .side .plot {
     padding-right: 10px;
   }

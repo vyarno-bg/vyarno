@@ -95,6 +95,42 @@ test("a page printed in the dark theme comes out on a light ground", { skip }, a
   });
 });
 
+test(
+  "what is drawn in a ground keeps its colour, and no reading leaves its plot",
+  { skip },
+  async () => {
+    // A printer drops backgrounds unless told: a bar is then white on white, a key
+    // names two lines by no colour, a button's pale words stand on nothing. And
+    // Chromium put the rule on the point being read across the first sheet's
+    // title, off a plot two sheets on.
+    for (const path of ["/", "/how/", "/market/", "/market/sofiya/", "/credit/", "/kalendar/"]) {
+      await withApp(async (page) => {
+        await page.waitForLoadState("networkidle");
+        await printing(page);
+        const { painted, dropped, read } = await page.evaluate(() => {
+          const clear = ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"];
+          const grounds = [...document.querySelectorAll("body *")]
+            .filter((el) => el.checkVisibility())
+            .flatMap((el) => [null, "::before"].map((part) => [el, getComputedStyle(el, part)]))
+            .filter(([, s]) => s.backgroundImage !== "none" || !clear.includes(s.backgroundColor));
+          return {
+            painted: grounds.length,
+            dropped: grounds
+              .filter(([, s]) => s.getPropertyValue("-webkit-print-color-adjust") !== "exact")
+              .map(([el]) => el.className),
+            read: [...document.querySelectorAll(".plot > .reading")].filter((el) =>
+              el.checkVisibility()
+            ).length,
+          };
+        });
+        assert.ok(painted, `${path} paints nothing on paper`);
+        assert.deepEqual(dropped, [], `${path} loses these on paper`);
+        assert.equal(read, 0, `${path} prints a mark on the point being read`);
+      }, path);
+    }
+  }
+);
+
 test("every source address prints, once, at the first link to it", { skip }, async () => {
   // The links are the product. On screen «точно това число» is a click; on
   // paper it was underlined text pointing nowhere, so a printed page of sourced

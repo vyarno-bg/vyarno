@@ -48,14 +48,17 @@
    * Paper is white, and the screen's ground is not.
    *
    * `--paper` is #eceee8 — a green-grey the ledger look rests on and a
-   * full-bleed wash of toner across every sheet. Browsers drop backgrounds by
-   * default when printing, so half of readers would get white and half the
-   * wash depending on one checkbox in their print dialog; whitening the three
-   * grounds makes the two outcomes the same page. Every border, rule and ink
-   * token keeps its screen value, which is what still separates a card from
-   * the page around it once the fill is gone.
+   * full-bleed wash of toner across every sheet, so the three grounds are
+   * white. Every border, rule and ink token keeps its screen value, which is
+   * what still separates a card from the page around it once the fill is gone.
+   *
+   * What is still painted is data, and a browser drops that too unless told: a
+   * bar, a map's shading, the stroke beside a line's name in a key. Said here
+   * once, because it inherits and the next bar would have to remember it.
    */
   :root {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
     --paper: #fff;
     --paper-2: #fff;
     --surface: #fff;

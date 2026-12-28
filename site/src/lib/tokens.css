@@ -869,10 +869,6 @@ a.src:hover {
   min-width: 3px;
   border-radius: 1px;
 }
-:is(.pay-bar, .pay-key) {
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
 .pay-bar .pay-net,
 .pay-key .pay-net::before {
   background: var(--real);
