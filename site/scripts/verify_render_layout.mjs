@@ -1700,6 +1700,39 @@ test(
   }
 );
 
+test(
+  "every section's figure stands as far under its heading as the next one's",
+  {
+    skip,
+  },
+  async () => {
+    // Over a plot it came 22px under, and with no plot 10: two rhythms down a page.
+    for (const [path, width] of ["/how/", "/market/", "/salary/"].flatMap((p) =>
+      [390, 1440].map((w) => [p, w])
+    )) {
+      await withApp(
+        async (page) => {
+          const gaps = await page.evaluate(() =>
+            [...document.querySelectorAll("main section h2")]
+              .filter((h) => !h.closest("details"))
+              .flatMap((h) => {
+                const figure = h.closest("section").querySelector(".reads.figure");
+                if (!figure || !figure.getClientRects().length) return [];
+                const [over, box] = [h, figure].map((el) => el.getBoundingClientRect());
+                const px = Math.round(box.top - over.bottom);
+                return px >= 0 && px < 30 ? [`${px}px`] : [];
+              })
+          );
+          assert.ok(gaps.length > 1, `${path} at ${width} has ${gaps.length} such sections`);
+          assert.equal(new Set(gaps).size, 1, `${path} at ${width}: ${gaps.join(" ")}`);
+        },
+        path,
+        { viewport: { width, height: 900 } }
+      );
+    }
+  }
+);
+
 test("no word is cut in two where its box ends", { skip }, async () => {
   // «57,8 млр» over «д. €»: a figure or a name wider than its column breaks
   // anywhere, and nothing overflows for another test to see. Tiles are narrowest

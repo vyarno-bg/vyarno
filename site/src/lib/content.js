@@ -3123,7 +3123,7 @@ export const COPY = {
     bg: "{p} спрямо същите месеци година по-рано",
     en: "{p} on the same months a year earlier",
   },
-  mktPermitsQuarter: { bg: "само за {q} {n}, {p}", en: "{q} alone {n}, {p}" },
+  mktPermitsQuarter: { bg: "Само за {q}: {n}, {p}", en: "{q} alone: {n}, {p}" },
   mktEuWhat: {
     bg: "цените на жилищата в България {span}{real}",
     en: "home prices in Bulgaria {span}{real}",
