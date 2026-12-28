@@ -335,6 +335,7 @@ site/
         ├── sheets/       # what each calculator puts on one sheet: the reader's
         │                 # own, and the example it sends. A file a page, so
         │                 # that none loads another's words
+        │   └── figure.js   # …and what a card on /kalendar/ sends
         ├── format.js     # how a number or a date is written
         ├── words.js      # …and the words a figure chooses: up, down or neither
         ├── fragment.js   # the answer a URL names: opened, pressed, landed on
@@ -372,7 +373,8 @@ site/
         ├── CityMove.svelte    # the city list and the section links, one nav
         │                      # for every /market/<city>/, and the section
         │                      # links alone on /market/ and /how/
-        ├── Send.svelte        # «Сподели»: the page's example, the only way out
+        ├── Mark.svelte        # the mark, in the masthead and on every sheet
+        ├── Send.svelte        # «Сподели»: an example or a new figure, the only way out
         ├── Keep.svelte        # «Запази сметката»: the reader's own, with no way out
         ├── Sheet.svelte       # the one sheet both are drawn on
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
@@ -387,8 +389,8 @@ site/
         ├── AskLinks.svelte    # pages as the questions they answer, a line each
         ├── NextQuestions.svelte # the two an answer leads to, off `nav.js`
         ├── VisitsLine.svelte  # yesterday's visitors, the footer's last line
-        └── tokens.css · disclosure.css · pick.css · print.css · card.css ·
-            result-row.css · fig-table.css · chart.css · desk.css
+        └── tokens.css · disclosure.css · pick.css · panel.css · print.css ·
+            card.css · result-row.css · fig-table.css · chart.css · desk.css
 ```
 
 **The components under `lib/` are the ones more than one entry mounts**, and

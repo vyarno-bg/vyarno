@@ -29,7 +29,17 @@
   import { axisOf, forPeriod, unitText } from "./view/calendar.js";
   import { readingAt } from "./view/reading.js";
 
-  const { series, title: over = "", w, h, years, thin = false, aria, own = null } = $props();
+  const {
+    series,
+    title: over = "",
+    w,
+    h,
+    years,
+    thin = false,
+    aria,
+    own = null,
+    bare = false,
+  } = $props();
 
   const columns = $derived(series.form === "columns");
   const n = $derived(series.points.length);
@@ -52,6 +62,7 @@
     kind={columns ? "column" : "line"}
     what={series.what}
     told={series.told}
+    {bare}
     read={(i) =>
       readingAt(i, {
         lines: [{ points: series.points, breaks: series.breaks }],

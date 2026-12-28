@@ -1540,8 +1540,7 @@ test("every HTML entry carries a <noscript> with the upstream attribution", () =
 });
 
 test("every drawing of the mark joins the two bars with one unbroken rule", () => {
-  // The mark is drawn three times — here, in the masthead, and in
-  // `make_icons.py`. Drawings drift, and this brand has
+  // The mark is drawn three times: here, on the page, and in `make_icons.py`. Drawings drift, and this brand has
   // a fourth copy nobody can re-render: the Facebook profile picture, uploaded
   // once and cropped round by Facebook. The rule joining the bars is what
   // drifted before — dashed in one place, missing in another, solid in the
@@ -1551,7 +1550,7 @@ test("every drawing of the mark joins the two bars with one unbroken rule", () =
   // that moved shows up in the diff as pixels a reviewer can look at.
   const DRAWINGS = [
     ["public", "favicon.svg"],
-    ["src", "lib", "SiteHeader.svelte"],
+    ["src", "lib", "Mark.svelte"],
   ];
   for (const parts of DRAWINGS) {
     const svg = read(...parts).match(/<svg[\s\S]*?<\/svg>/)?.[0];

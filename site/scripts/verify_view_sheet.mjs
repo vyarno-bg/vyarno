@@ -32,6 +32,7 @@ const files = (dir, ending) => readdirSync(join(SRC, dir)).filter((name) => name
 const PUBLISHED = {
   basis: "the published rate and БНБ's limits (`view/credit.js#creditLoanBasis`)",
   benefits: "the payload",
+  card: "a figure of `/kalendar/`, built with the page out of the payloads",
   headline: "the payload",
   home: "the average home, as `scripts/loan-example.mjs` reads it",
   housing: "the average sale, off two payloads (`view/market.js#newestHousing`)",
@@ -95,7 +96,11 @@ test("every page that has a result sends one, and its message is read whole", as
         assert.ok(message.endsWith(` ${url}`), message);
         assert.equal(pathname.startsWith("/en/"), lang === "en", `${name}, ${lang}: ${url}`);
         // On the picture there is no link to press, so it says whose figures
-        // these are and where to check them.
+        // these are and where to check them. имот.bg's go as words alone.
+        if (!sheet) {
+          assert.match(message, /имот\.bg|imot\.bg/, message);
+          continue;
+        }
         assert.ok(sheet.sources.length && sheet.value, `${name}: ${JSON.stringify(sheet)}`);
         assert.ok(`https://${sheet.address}`.startsWith("https://vyarno.bg"), sheet.address);
       }

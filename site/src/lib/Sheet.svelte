@@ -6,6 +6,7 @@
   the address, which on paper and in a picture has to be readable, not a link.
 -->
 <script>
+  import Mark from "./Mark.svelte";
   import { lang } from "./stores.js";
   import { COPY, t } from "./content.js";
   import { dateLong } from "./format.js";
@@ -36,7 +37,7 @@
 
 <div class="sheet">
   <p class="hd">
-    <b>{SHARE_DOMAIN}</b>
+    <b><Mark size={18} />{SHARE_DOMAIN}</b>
     <span>{day ? dateLong(day, $lang) : ""}</span>
   </p>
   <p class="q">{sheet.title}{sheet.example ? ` (${t(COPY.sheetExample, $lang)})` : ""}</p>
@@ -81,6 +82,11 @@
     padding-bottom: 7px;
     margin-bottom: 11px;
     border-bottom: 1px solid var(--line);
+  }
+  .hd b {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
   }
   .hd span,
   .h,

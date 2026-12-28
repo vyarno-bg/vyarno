@@ -45,6 +45,7 @@
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
   import Icon from "$lib/Icon.svelte";
+  import Mark from "$lib/Mark.svelte";
 
   /**
    * `query` is the part of this page's address that says what it shows, where
@@ -301,14 +302,7 @@
 <header class="site" class:loose={barLoose} bind:this={bar}>
   <div class="wrap bar">
     <a class="brand" href={brandHref}>
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <rect x="2" y="6" width="4" height="14" rx="1" fill="var(--muted)" />
-        <rect x="16" y="2" width="4" height="18" rx="1" fill="var(--real)" />
-        <!-- One unbroken rule, matching favicon.svg, which every picture of
-             ours is drawn from. Solid because the Facebook profile picture is
-             solid, and that copy of the mark is not ours to re-render. -->
-        <path d="M6 19.25 L16 19.25" stroke="var(--real)" stroke-width="1.5" fill="none" />
-      </svg>
+      <Mark />
       <span class="wm">
         <span class="l-bg">Вярно</span>
         <span class="l-en">Vyarno</span>
@@ -499,9 +493,6 @@
     font-size: var(--fs-h3);
     letter-spacing: -0.01em;
     text-decoration: none;
-  }
-  .brand svg {
-    flex: none;
   }
   .brand .wm {
     display: flex;

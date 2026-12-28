@@ -71,13 +71,14 @@ export const sheetOf = ({ path, lang, ...sheet }) => ({ ...sheet, address: addre
  * @param {string} [what.hash]  the section it opens on, where one says more
  * @param {"bg"|"en"} what.lang
  * @param {string} what.says   the sentence, without the address
- * @param {Omit<Sheet, "address">} what.sheet  what is on the picture
+ * @param {Omit<Sheet, "address"> | null} what.sheet  what is on the picture, null
+ *   where a publisher's terms let none go (`reuse.js#mayOffer`)
  */
 export function sendable({ path, hash = "", lang, says, sheet }) {
   const url = `https://${addressOf(path, lang)}${hash}`;
   return {
     file: `vyarno${path === "/" ? "" : `-${path.replaceAll("/", "")}`}`,
-    sheet: sheetOf({ path, lang, ...sheet }),
+    sheet: sheet && sheetOf({ path, lang, ...sheet }),
     says,
     url,
     message: `${says} ${url}`,

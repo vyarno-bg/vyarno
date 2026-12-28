@@ -11,6 +11,7 @@
  *
  * Loaded once per entry point, next to tokens.css.
  */
+@import "./panel.css";
 
 /* What the reader changes on the left, what it changes on the right, over the
    order a phone reads them in: ask, answer, refine. The answer spans both rows
@@ -573,39 +574,6 @@
   gap: 14px 22px;
   padding: 14px 0 4px;
   border-top: 1px solid var(--line);
-}
-/* Its buttons stand in whole rows, equal in width, the chats two by two. */
-.hand .ways {
-  flex: 1 1 14rem;
-  max-width: 27rem;
-  container-type: inline-size;
-}
-.hand .row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.hand .row .btn {
-  padding-inline: 5px;
-  text-align: center;
-}
-.hand .row.chats {
-  grid: auto-flow / 1fr 1fr;
-}
-.hand .ways > .btn {
-  display: flex;
-  width: 100%;
-  margin-top: 8px;
-}
-/* Three across leave no room for «картинката»: two, and the third under both. */
-@container (max-width: 19rem) {
-  .hand .row {
-    grid: auto-flow / 1fr 1fr;
-  }
-  .hand .row > .btn:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
 }
 .hand .hint {
   margin: 8px 0;
