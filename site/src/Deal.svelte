@@ -410,6 +410,36 @@
   </div>
 {/snippet}
 
+{#snippet sides()}
+  <div class="seg side" role="group" aria-label={t(COPY.dealSideK, $lang)}>
+    <button
+      type="button"
+      class="segbtn"
+      disabled={prerender}
+      aria-pressed={side === "buy"}
+      onclick={() => (side = "buy")}
+    >
+      <span class="l-bg">Купувам</span>
+      <span class="l-en">I am buying</span>
+    </button>
+    <button
+      type="button"
+      class="segbtn"
+      disabled={prerender}
+      id="sell"
+      aria-pressed={side === "sell"}
+      onclick={() => (side = "sell")}
+    >
+      <span class="l-bg">Продавам</span>
+      <span class="l-en">I am selling</span>
+    </button>
+  </div>
+{/snippet}
+
+{#snippet priceField()}
+  {@render amountField("dealPrice", COPY.dealPriceK, null, priceText, (v) => (priceText = v))}
+{/snippet}
+
 {#snippet commissionField(id, value, onInput)}
   {@const note = commissionNote(value)}
   <div class="field">
@@ -816,15 +846,14 @@
   </p>
 
   {#if prerender}
-    <!-- The calculator's place, held by the build (the module comment says
-         why). A window tall, so the method under it starts below the first
-         screen either way and nothing a reader is looking at moves when the
-         bundle mounts. -->
+    <!-- The calculator's first box and the place of the rest, held by the build
+         (the module comment says why). A window tall, so the method under it
+         starts below the first screen either way and nothing a reader is
+         looking at moves when the bundle mounts. -->
     <div class="ask-grid wait">
-      <div class="m-card">
-        <span class="shape seg-shape" id="sell" aria-hidden="true"></span>
-        <span class="shape label" aria-hidden="true"></span>
-        <span class="shape box" aria-hidden="true"></span>
+      <div class="m-card ask">
+        {@render sides()}
+        {@render priceField()}
         {#if example}
           <p class="nojs">
             <span class="l-bg">{exampleLine("bg")}</span>
@@ -851,29 +880,9 @@
     <div class="ask-grid" use:typing={".answer"}>
       <!-- ASK: the side, the price and the day, and what decides the rest. -->
       <div class="m-card ask">
-        <div class="seg side" role="group" aria-label={t(COPY.dealSideK, $lang)}>
-          <button
-            type="button"
-            class="segbtn"
-            aria-pressed={side === "buy"}
-            onclick={() => (side = "buy")}
-          >
-            <span class="l-bg">Купувам</span>
-            <span class="l-en">I am buying</span>
-          </button>
-          <button
-            type="button"
-            class="segbtn"
-            id="sell"
-            aria-pressed={side === "sell"}
-            onclick={() => (side = "sell")}
-          >
-            <span class="l-bg">Продавам</span>
-            <span class="l-en">I am selling</span>
-          </button>
-        </div>
+        {@render sides()}
 
-        {@render amountField("dealPrice", COPY.dealPriceK, null, priceText, (v) => (priceText = v))}
+        {@render priceField()}
         {#if side === "sell"}
           <!-- The seller's verdict turns on this day, so it is asked first;
                the buyer's figures only move with it at a change in the law,
@@ -1404,30 +1413,12 @@
     min-height: 100svh;
     align-items: start;
   }
-  .wait .m-card {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .shape {
-    display: block;
-    background: var(--paper-2);
-    border-radius: var(--radius);
-  }
-  .seg-shape {
-    width: 220px;
-    height: 34px;
-  }
-  .label {
-    width: 140px;
-    height: 14px;
-  }
-  .box {
-    height: 40px;
-  }
   .nojs {
     margin: 0;
     color: var(--ink-2);
+  }
+  noscript .nojs {
+    margin-top: 12px;
   }
 
   .m-card h2 {

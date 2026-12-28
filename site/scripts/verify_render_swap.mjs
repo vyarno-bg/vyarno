@@ -166,6 +166,8 @@ test("a box takes a figure before the script is here, and it is worked out", { s
     ["/en/inflacia/", "#omSum", "300"],
     ["/naem-ili-pokupka/", "#rbRent", "500"],
     ["/kvadrati/", "#sqrSum", "80000"],
+    ["/honorar/", "#ctrCost", "1700"],
+    ["/en/sdelka/", "#dealPrice", "145000"],
   ]) {
     const place = (page) =>
       page.locator(box).evaluate((el) => {
@@ -184,7 +186,7 @@ test("a box takes a figure before the script is here, and it is worked out", { s
         await page.keyboard.type(digits.at(-1));
         assert.equal(await page.locator(box).inputValue(), digits, route);
         assert.deepEqual(await place(page), served, `${route}: the box moved under the reader`);
-        const said = await page.locator("main :is(.answer, .said)").first().innerText();
+        const said = await page.locator("main :is(.answer, .said, .lead)").first().innerText();
         // Three more figures are needed there, and the answer asks for them.
         if (route === "/naem-ili-pokupka/") assert.match(said, /напиши и/);
         else assert.doesNotMatch(said, /Пример|Example/, `${route} answers for the example`);
@@ -229,6 +231,19 @@ test(
     );
   }
 );
+
+test("a price typed by whoever came to sell stays with them as a seller", { skip }, async () => {
+  // The served switch can only stand on «Купувам», and it is pressed again with
+  // what was typed under it. The section the link names is pressed after that.
+  await acrossTheSwap(
+    "/sdelka/#sell",
+    async (page) => page.locator("#dealPrice").fill("145000"),
+    async (page) => {
+      assert.equal(await page.locator("#dealPrice").inputValue(), "145000");
+      assert.equal(await page.locator("#sell").getAttribute("aria-pressed"), "true");
+    }
+  );
+});
 
 test("with no script no page offers a box to type in", { skip }, async () => {
   for (const { loads, pages } of PRERENDERED) {

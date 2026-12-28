@@ -354,7 +354,8 @@ for (const lang of ["bg", "en"]) {
     for (const { source_url } of rules.sources) {
       assert.ok(html.includes(source_url), `no link to ${source_url}`);
     }
-    assert.doesNotMatch(html, /id="ctrCost"/, "a field nobody can use was served");
+    // Hidden where no script will read it: `verify_render_swap.mjs`.
+    assert.match(html, /id="ctrCost"/, "the served page has no box to type in");
     assert.doesNotMatch(html, /__[A-Z_]+__/, "a build slot reached the served page");
   });
 }
