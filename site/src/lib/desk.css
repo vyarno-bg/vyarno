@@ -42,6 +42,40 @@
   .desk > .show > :first-child {
     margin-top: 0;
   }
+  /* A section that opens on one chart: the figure over the plot goes under the
+     heading, where the sections that open on a table have theirs, and the plot
+     starts level with both. The boxes between the grid and the two are dropped
+     from the layout, so the markup stays in a phone's order. */
+  .desk:has(> .show > figure:first-child > .plotted > .reads.figure) {
+    grid-template-rows: auto auto 1fr;
+
+    & > .show,
+    & > .show > figure:first-child,
+    & > .show > figure:first-child > .plotted {
+      display: contents;
+    }
+    & > .show > figure:first-child > .plotted > .reads {
+      grid-area: 2 / 1;
+      margin-top: 0;
+    }
+    & > .show > figure:first-child > .plotted > .plot {
+      grid-area: 1 / 2 / span 3;
+      align-self: start;
+      margin-top: 8px;
+    }
+    & > .show > :not(figure:first-child),
+    & > .show > figure:first-child > :not(.plotted) {
+      grid-column: 2;
+    }
+    /* Down beside whatever is under the plot too, or words taller than the plot
+       would push that away from it. */
+    & > .more {
+      grid-area: 3 / 1 / span 12;
+    }
+    & > .more:has(> details .scroll):not(:has(> .chart)) {
+      grid-area: auto / 1 / auto / -1;
+    }
+  }
   /* Two figures of one weight side by side: two short tables, or a table and
      the chart of the same thing. */
   .pair {
