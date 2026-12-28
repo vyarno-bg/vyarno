@@ -621,47 +621,9 @@
           </div>
 
           <div class="duo">
-            {#snippet sums()}
-              <table class="two-paths">
-                <thead>
-                  <tr>
-                    <th scope="col">{afterYears(shown.years, $lang)}</th>
-                    <th scope="col" class="num rent">{t(COPY.rbRenting, $lang)}</th>
-                    <th scope="col" class="num buy">{t(COPY.rbBuying, $lang)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {@render pathRow(
-                    COPY.rbHas,
-                    euro(shown.renting.has, $lang),
-                    euro(shown.buying.has, $lang),
-                    "has"
-                  )}
-                  {@render pathRow(COPY.rbHome, "–", euro(shown.buying.home, $lang))}
-                  {@render pathRow(
-                    COPY.rbOwed,
-                    "–",
-                    shown.buying.owed ? euro(-shown.buying.owed, $lang) : euro(0, $lang)
-                  )}
-                  {@render pathRow(
-                    COPY.rbKeeps,
-                    euro(shown.renting.has, $lang),
-                    euro(shown.buying.keeps, $lang)
-                  )}
-                  {@render pathRow(
-                    COPY.rbPaid,
-                    euro(shown.renting.paid, $lang),
-                    euro(shown.buying.paid, $lang),
-                    "paid"
-                  )}
-                </tbody>
-              </table>
-            {/snippet}
-            {@render boxed(sums, afterYears(shown.years, $lang))}
-
             <figure class="chart">
-              <p class="point" id="rbChartK">{t(COPY.rbChartK, $lang)}</p>
-              <Plot n={chart.yearly.length} start={shown.years} read={readYear}>
+              <p class="sr" id="rbChartK">{t(COPY.rbChartK, $lang)}</p>
+              <Plot n={chart.yearly.length} start={shown.years} read={readYear} what={COPY.rbHasK}>
                 <div class="yaxis" aria-hidden="true">
                   {#each chart.axis.values as v (v)}
                     <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">
@@ -752,6 +714,44 @@
               </Plot>
               <p class="xname" aria-hidden="true">{t(COPY.rbChartX, $lang)}</p>
             </figure>
+
+            {#snippet sums()}
+              <table class="two-paths">
+                <thead>
+                  <tr>
+                    <th scope="col">{afterYears(shown.years, $lang)}</th>
+                    <th scope="col" class="num rent">{t(COPY.rbRenting, $lang)}</th>
+                    <th scope="col" class="num buy">{t(COPY.rbBuying, $lang)}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {@render pathRow(COPY.rbHome, "–", euro(shown.buying.home, $lang))}
+                  {@render pathRow(
+                    COPY.rbOwed,
+                    "–",
+                    shown.buying.owed ? euro(-shown.buying.owed, $lang) : euro(0, $lang)
+                  )}
+                  {@render pathRow(
+                    COPY.rbKeeps,
+                    euro(shown.renting.has, $lang),
+                    euro(shown.buying.keeps, $lang)
+                  )}
+                  {@render pathRow(
+                    COPY.rbHas,
+                    euro(shown.renting.has, $lang),
+                    euro(shown.buying.has, $lang),
+                    "has"
+                  )}
+                  {@render pathRow(
+                    COPY.rbPaid,
+                    euro(shown.renting.paid, $lang),
+                    euro(shown.buying.paid, $lang),
+                    "paid"
+                  )}
+                </tbody>
+              </table>
+            {/snippet}
+            {@render boxed(sums, afterYears(shown.years, $lang))}
           </div>
 
           <div class="assumes">
@@ -1192,14 +1192,17 @@
     </details>
   {/if}
 
-  <section id="counted" class="desk" aria-labelledby="countedHead">
-    <div class="say">
-      <h2 id="countedHead">
+  <!-- What the sums rest on, in the words of whoever asks: the two things left
+       out that lean the answer are beside it. -->
+  <details class="fold" id="counted">
+    <summary>
+      <span class="dc-caret" aria-hidden="true">›</span>
+      <h2>
         <span class="l-bg">Какво е в сметката и какво не е</span>
         <span class="l-en">What is counted and what is not</span>
       </h2>
-    </div>
-    <div class="show">
+    </summary>
+    <div class="counted">
       <ul class="plain">
         <li>
           <span class="l-bg">
@@ -1248,61 +1251,54 @@
           </span>
         </li>
       </ul>
-      <details>
-        <summary class="disclose">
-          <span class="dc-caret" aria-hidden="true">›</span>
-          <span class="l-bg">Как е сметнато</span>
-          <span class="l-en">How it is worked out</span>
-        </summary>
-        <div class="how-said">
-          <p>
-            <span class="l-bg">
-              <b>С наем имаш</b> парите, които при покупка отиват в деня на сделката. Към тях се добавя
-              разликата от всеки месец, в който наемът е по-малък от вноската и разходите на собственика,
-              взети заедно, и лихвата по тези пари, ако си избереш такава.
-            </span>
-            <span class="l-en">
-              <b>If you rent, you have</b> the money you would otherwise have paid on the day of the deal.
-              Added to it is the difference from every month in which the rent is lower than the loan
-              payment and the owner's costs together, and the interest on that money if you choose a rate.
-            </span>
-          </p>
-          <p>
-            <span class="l-bg">
-              <b>С покупка имаш</b> толкова, колкото струва жилището тогава, минус това, което още дължиш.
-              Към това се добавя разликата от всеки месец, в който наемът е по-голям от вноската и разходите
-              на собственика, взети заедно.
-            </span>
-            <span class="l-en">
-              <b>If you buy, you have</b> what the home is worth at that time, less what you still owe.
-              Added to it is the difference from every month in which the rent is higher than the loan
-              payment and the owner's costs together.
-            </span>
-          </p>
-          <p>
-            <span class="l-bg">
-              <b>Изравняват се</b> в първата година, в края на която с покупка имаш поне колкото с
-              наем. Търсим я до {YEARS_MAX} години напред.
-            </span>
-            <span class="l-en">
-              <b>They come out even</b> in the first year at the end of which buying leaves you with
-              at least as much as renting. We look for it up to {YEARS_MAX} years ahead.
-            </span>
-          </p>
-          <p>
-            <span class="l-bg">
-              Вноската е сметната както в
-              <a href={langHref("/credit/", "bg")}>кредитния калкулатор</a>.
-            </span>
-            <span class="l-en">
-              The payment is worked out as in the
-              <a href={langHref("/credit/", "en")}>loan calculator</a>.
-            </span>
-          </p>
-        </div>
-      </details>
+      <div class="how-said">
+        <p>
+          <span class="l-bg">
+            <b>С наем имаш</b> парите, които при покупка отиват в деня на сделката. Към тях се добавя
+            разликата от всеки месец, в който наемът е по-малък от вноската и разходите на собственика,
+            взети заедно, и лихвата по тези пари, ако си избереш такава.
+          </span>
+          <span class="l-en">
+            <b>If you rent, you have</b> the money you would otherwise have paid on the day of the deal.
+            Added to it is the difference from every month in which the rent is lower than the loan payment
+            and the owner's costs together, and the interest on that money if you choose a rate.
+          </span>
+        </p>
+        <p>
+          <span class="l-bg">
+            <b>С покупка имаш</b> толкова, колкото струва жилището тогава, минус това, което още дължиш.
+            Към това се добавя разликата от всеки месец, в който наемът е по-голям от вноската и разходите
+            на собственика, взети заедно.
+          </span>
+          <span class="l-en">
+            <b>If you buy, you have</b> what the home is worth at that time, less what you still owe.
+            Added to it is the difference from every month in which the rent is higher than the loan payment
+            and the owner's costs together.
+          </span>
+        </p>
+        <p>
+          <span class="l-bg">
+            <b>Изравняват се</b> в първата година, в края на която с покупка имаш поне колкото с
+            наем. Търсим я до {YEARS_MAX} години напред.
+          </span>
+          <span class="l-en">
+            <b>They come out even</b> in the first year at the end of which buying leaves you with
+            at least as much as renting. We look for it up to {YEARS_MAX} years ahead.
+          </span>
+        </p>
+        <p>
+          <span class="l-bg">
+            Вноската е сметната както в
+            <a href={langHref("/credit/", "bg")}>кредитния калкулатор</a>.
+          </span>
+          <span class="l-en">
+            The payment is worked out as in the
+            <a href={langHref("/credit/", "en")}>loan calculator</a>.
+          </span>
+        </p>
+      </div>
     </div>
-  </section>
+  </details>
 
   <NextQuestions from="rentbuy" />
 </main>
@@ -1518,7 +1514,7 @@
   /* The two sums and their picture. */
   .duo {
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px;
     align-items: start;
   }
@@ -1552,46 +1548,18 @@
     color: var(--ink);
     border-bottom: 1px solid var(--line);
   }
-  /* The key: each head carries the stroke its line is drawn with. */
-  .two-paths thead .rent::before,
-  .two-paths thead .buy::before {
-    content: "";
-    display: block;
-    width: 28px;
-    height: 0;
-    margin: 0 0 6px auto;
-    border-top: 3px solid var(--tone);
-  }
-  .two-paths thead .rent::before {
-    height: 3px;
-    border: 0;
-    background: repeating-linear-gradient(90deg, var(--ink) 0 5px, transparent 5px 8px);
-  }
-  .two-paths .has td {
-    padding-left: 18px;
-    font-size: var(--fs-h2);
+  /* The figures over the picture, as what the lines above add up to. */
+  .two-paths .has :is(th, td) {
+    border-top: 2px solid var(--ink);
     font-weight: 700;
-    letter-spacing: -0.02em;
     color: var(--ink);
   }
-  .two-paths .has th {
-    font-weight: 600;
-    color: var(--ink);
-  }
-  .two-paths .paid th,
-  .two-paths .paid td {
+  .two-paths .paid :is(th, td) {
     border-bottom: 0;
-    border-top: 1px solid var(--line);
   }
 
   .chart {
     margin: 0;
-  }
-  .point {
-    margin: 0 0 8px;
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--ink);
   }
   .chart .pane {
     grid-row: 1;
@@ -1839,7 +1807,11 @@
     padding: 8px 0;
     border-bottom: 1px solid var(--rule);
   }
-  .how-said {
+  /* The list and the working abreast where there is room for both. */
+  .counted {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 8px 3rem;
     margin-top: 12px;
   }
 
@@ -1870,18 +1842,10 @@
     .head {
       font-size: var(--fs-h3);
     }
-    .two-paths .has td {
-      padding-left: 12px;
-      font-size: var(--fs-h3);
-    }
   }
   @media (max-width: 359.98px) {
     .two-paths {
       font-size: var(--fs-small);
-    }
-    .two-paths .has td {
-      padding-left: 8px;
-      font-size: var(--fs-strong);
     }
   }
   @media (pointer: coarse) {

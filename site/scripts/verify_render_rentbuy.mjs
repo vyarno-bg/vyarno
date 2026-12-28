@@ -63,10 +63,10 @@ const cells = (page) =>
 
 /** The table the view says the page should be showing. */
 const wanted = (panel, lang) => [
-  [euro(panel.renting.has, lang), euro(panel.buying.has, lang)],
   ["–", euro(panel.buying.home, lang)],
   ["–", euro(-panel.buying.owed, lang)],
   [euro(panel.renting.has, lang), euro(panel.buying.keeps, lang)],
+  [euro(panel.renting.has, lang), euro(panel.buying.has, lang)],
   [euro(panel.renting.paid, lang), euro(panel.buying.paid, lang)],
 ];
 
@@ -293,12 +293,12 @@ test("a filled page scrolls sideways on no phone and no narrow desk", { skip }, 
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth
         );
         assert.equal(over, 0, `${lang} at ${width}px is ${over}px too wide`);
-        // The table and the picture beside it, never one over the other.
+        // The picture and the table beside it, never one over the other.
         const table = await page.locator(".two-paths").boundingBox();
         const chart = await page.locator("figure.chart").boundingBox();
         assert.ok(
-          chart.x >= table.x + table.width - 1 || chart.y >= table.y + table.height - 1,
-          `${lang} at ${width}px draws the chart over the table`
+          table.x >= chart.x + chart.width - 1 || table.y >= chart.y + chart.height - 1,
+          `${lang} at ${width}px draws the table over the chart`
         );
       },
       PATH[lang],

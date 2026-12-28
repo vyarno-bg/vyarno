@@ -4776,6 +4776,8 @@ export const COPY = {
   rbRenting: { bg: "Плащаш наем", en: "You rent" },
   rbBuying: { bg: "Купуваш", en: "You buy" },
   rbHas: { bg: "Имаш", en: "You have" },
+  // Beside the year being read, over the picture of both.
+  rbHasK: { bg: "толкова имаш", en: "what you have" },
   rbPaid: { bg: "Платено общо", en: "Paid in total" },
   rbHome: { bg: "Жилището струва", en: "The home is worth" },
   rbOwed: { bg: "Още дължиш", en: "Still owed" },
@@ -4791,13 +4793,13 @@ export const COPY = {
     en: "For the deal you need {cash} of your own money, {costs} of it taxes and fees. If you rent, you keep that money.",
   },
   rbNoUpkeep: {
-    bg: "Тук не влизат ремонтите, данъкът и застраховката, които плаща собственикът.",
-    en: "The repairs, tax and insurance an owner pays are not included.",
+    bg: "Без ремонтите, данъка и застраховката, които плаща собственикът.",
+    en: "Without the repairs, tax and insurance an owner pays.",
   },
   rbNoUpkeepAdd: { bg: "Добави ги", en: "Add them" },
   rbNoSelling: {
-    bg: "Не е сметнато и какво ще платиш, ако после продадеш жилището.",
-    en: "The cost of selling the home later is not counted.",
+    bg: "Без разходите, ако после продадеш.",
+    en: "Without the cost of selling later.",
   },
 
   rbChartK: { bg: "Колко имаш след всяка година", en: "What you have after each year" },
@@ -4832,12 +4834,12 @@ export const COPY = {
     en: "What would have to change to come out even",
   },
   rbFlipSay: {
-    bg: "Ако само едно от тези числа стане колкото в колоната „Наравно при“, след {n} години ще имаш еднакво и с наем, и с покупка.",
-    en: "Change just one figure to its value under “Even at”, and after {n} years renting and buying leave you with the same.",
+    bg: "Достатъчно е едно от тези числа да стане колкото вдясно, за да си наравно след {n} години.",
+    en: "One of these figures moving to the value on the right is enough to be even after {n} years.",
   },
   rbFlipSayOne: {
-    bg: "Ако само едно от тези числа стане колкото в колоната „Наравно при“, след 1 година ще имаш еднакво и с наем, и с покупка.",
-    en: "Change just one figure to its value under “Even at”, and after a year renting and buying leave you with the same.",
+    bg: "Достатъчно е едно от тези числа да стане колкото вдясно, за да си наравно след 1 година.",
+    en: "One of these figures moving to the value on the right is enough to be even after a year.",
   },
   rbColWhat: { bg: "Какво", en: "What" },
   rbColNow: { bg: "Сега", en: "Now" },
