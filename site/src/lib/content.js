@@ -3587,6 +3587,7 @@ export const COPY = {
   sendCopyPicture: { bg: "Копирай картинката", en: "Copy the picture" },
   sendCopyLink: { bg: "Копирай връзката", en: "Copy the link" },
   sendCopied: { bg: "Копирано", en: "Copied" },
+  sendClose: { bg: "Затвори", en: "Close" },
   // A chat's address carries text and no file, and the picture stands right over
   // these buttons, so the line has to say it stays behind.
   sendChats: {

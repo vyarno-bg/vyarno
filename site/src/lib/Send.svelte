@@ -107,6 +107,11 @@
     return () => clearTimeout(wait);
   });
 
+  function close() {
+    panel.hidePopover?.();
+    shown = false;
+  }
+
   /** Whether the phone's own sheet took it. A reader who closed it has answered. */
   async function opened() {
     if (typeof navigator.share !== "function") return false;
@@ -190,6 +195,12 @@
     bind:this={panel}
   >
     {#if shown}
+      {#if line}
+        <p class="top">
+          <b>{t(COPY.send, $lang)}</b>
+          <button type="button" class="act" onclick={close}>{t(COPY.sendClose, $lang)}</button>
+        </p>
+      {/if}
       {#if picture}<img src={picture.src} {alt} />{/if}
       <div class="ways">
         <p class="words" bind:this={words}>{what.message}</p>
@@ -238,8 +249,8 @@
     gap: 14px 22px;
     box-sizing: border-box;
     width: min(46rem, 100vw - 32px);
-    max-height: calc(100dvh - 48px);
-    padding: 20px;
+    max-height: calc(100dvh - 24px);
+    padding: 8px 20px 20px;
     overflow: auto;
     font-size: var(--fs-body);
     line-height: 1.45;
@@ -273,6 +284,36 @@
     width: 100%;
     max-width: 20rem;
     border: 1px solid var(--line);
+  }
+  /* Its name and the way out stay in reach where large text makes it scroll. */
+  .top {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 -12px;
+    background: var(--surface);
+  }
+  .top button {
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    text-align: end;
+  }
+  /* What is sent is shown whole and as large as the buttons leave room for:
+     beside them on a wide screen, over them on a phone. */
+  .line img {
+    align-self: flex-start;
+    width: auto;
+    max-width: min(100%, 20rem);
+    max-height: max(7rem, 100dvh - 7rem);
+  }
+  @media (max-width: 40rem) {
+    .line img {
+      max-height: max(7rem, 100dvh - 30rem);
+    }
   }
   .words {
     margin: 0 0 12px;
