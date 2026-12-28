@@ -28,7 +28,7 @@
   const { calc, cost, ends, preset, ceiling, fill } = $props();
 
   const share = $derived(calc.share);
-  const mine = $derived(calc.earnersDirty || share?.ownBasket);
+  const mine = $derived(calc.earnersDirty || !!share?.ownBasket);
 
   // A rate and a basket that are the published ones are the day's when the
   // result is opened (`Calculator#restore`), so they are not kept as figures: a
@@ -69,6 +69,7 @@
 
 <div class="hand">
   <Send
+    {mine}
     sent={(l) => homeSent(share, l)}
     note={share?.ownBasket ? COPY.shareNoteMine : COPY.shareNoteAverage}
     art={share?.ownBasket ? bars : null}

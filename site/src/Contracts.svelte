@@ -271,6 +271,7 @@
            (the order below), where the answer is. -->
       <div class="hand">
         <Send
+          mine={!example}
           sent={(l) => contractsSent(data.taxRules, data.payroll, today, l)}
           served={prerender}
         />

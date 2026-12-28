@@ -1125,7 +1125,7 @@
         </div>
 
         <div class="hand">
-          <Send sent={(l) => dealSent(side, today, l)} />
+          <Send mine={!asked.example} sent={(l) => dealSent(side, today, l)} />
           <Keep page="deal" day={today} figures={held} fields={CARRIED} {sheet} {reopen} />
         </div>
 

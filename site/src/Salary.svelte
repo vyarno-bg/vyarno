@@ -418,6 +418,7 @@
             </div>
             <div class="hand">
               <Send
+                mine={!example}
                 sent={(l) => salarySent(everyones, data.sectorSalary ?? null, today, l)}
                 served={prerender}
               />

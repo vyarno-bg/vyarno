@@ -274,6 +274,7 @@
           </p>
           <div class="hand">
             <Send
+              mine={!!held}
               sent={(l) => taxbackSent(rules, today, l)}
               note={COPY.tbkSendNote}
               served={prerender}

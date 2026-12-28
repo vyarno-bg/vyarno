@@ -679,7 +679,7 @@
                 <p class="note">{t(COPY.crdTermCut, $lang, { max: integer(loan.term, $lang) })}</p>
               {/if}
               <div class="hand">
-                <Send sent={(l) => loanSent(averageHome, basis, l)} />
+                <Send mine={!example} sent={(l) => loanSent(averageHome, basis, l)} />
                 <Keep page="credit" day={today} figures={held} fields={CARRIED} {sheet} {reopen} />
               </div>
             </div>

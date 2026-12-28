@@ -237,7 +237,7 @@
         </p>
       {/if}
       <div class="hand">
-        <Send sent={(l) => squaresSent(data, l)} served={prerender}>
+        <Send mine={!page.example} sent={(l) => squaresSent(data, l)} served={prerender}>
           {#snippet art()}
             <div class="art">
               <BulgariaMap
