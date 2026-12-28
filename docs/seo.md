@@ -385,13 +385,13 @@ calculator in them, asked by people who will never type a salary into anything.
 contributor; `/how/` is it written for a reader, in both languages, with every
 figure rendered from a payload and dated.
 
-Five questions, in the order the row under the opening sentence lists them: what
-100 € of last year costs now, which of the 13 divisions rose most, what people
-are paid, what is left of 100 € of pay, and how many are out of work; then two
-stops, `#loan` and `#home`, below. The heading is the question, the sentence
-under it is the answer with its figure, and one picture draws it: a bar a year,
-a bar in each row of the division table, ten people in a row, 100 € cut into its
-parts, a line. Everything else about the section is in ONE closed `<details>`:
+Three figures, then five questions, in the order the row under those figures
+lists them: how much prices rose in a year, which of the 13 divisions rose most,
+what people are paid, what is left of 100 € of pay, and how many are out of work;
+then two stops, `#loan` and `#home`, below. The heading is the question, the
+figure under it is the answer with its period, and one picture draws it: a bar a
+year, a bar in each row of the division table, ten people in a row, 100 € cut
+into its parts, a line. Everything else about the section is in ONE closed `<details>`:
 НСИ's quarterly cells and the SES ladder with each rung marked surveyed or
 modelled, the system wedge at five gross levels and what a worker costs. The
 note is in the served HTML, so a crawler reads it closed, and a fragment naming

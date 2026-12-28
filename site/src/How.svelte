@@ -46,6 +46,7 @@
   import { scrollCue } from "./lib/scrollCue.js";
   import { eurostatFile, inUnit } from "./lib/reuse.js";
   import Plot from "./lib/Plot.svelte";
+  import Reading from "./lib/Reading.svelte";
   import { readingAt } from "./lib/view/reading.js";
   import TakeAway from "./lib/TakeAway.svelte";
   import {
@@ -74,7 +75,6 @@
   import { monthsSplit as monthsAreSplit } from "./lib/view/results.js";
   import {
     moneyExact,
-    bgWith,
     euro,
     number,
     integer,
@@ -90,7 +90,7 @@
     yearText,
   } from "./lib/format.js";
   import { openPayYears } from "./lib/view/region.js";
-  import { direction, listed } from "./lib/words.js";
+  import { listed } from "./lib/words.js";
   import {
     columnW,
     columnX,
@@ -254,7 +254,7 @@
   const unemployment = $derived(unemploymentHistory(calc.data.unemployment));
   const oldYear = $derived(openingYear(oldMoneyYears(calc.data.hicpHeadline)));
 
-  /** The opening sentence and the answers, `view/country.js#countryFirstScreen`. */
+  /** The figures the page opens on, `view/country.js#countryFirstScreen`. */
   const first = $derived(
     countryFirstScreen({
       hicpHeadline: calc.data.hicpHeadline,
@@ -262,7 +262,24 @@
       unemployment: calc.data.unemployment,
     })
   );
-  const abs1 = (x) => fmt(Math.abs(x));
+  /** The three a reader came for, one row; whose each is and for when is said in
+      its own section. */
+  const glance = $derived(
+    [
+      first.inflation && {
+        name: t({ bg: "цените за година", en: "prices in a year" }, $lang),
+        text: percentSigned(first.inflation.value, 1, $lang),
+      },
+      ten && {
+        name: t({ bg: "средна заплата на ръка", en: "average take-home pay" }, $lang),
+        text: money(ten.average.net),
+      },
+      first.unemployment && {
+        name: t({ bg: "без работа", en: "out of work" }, $lang),
+        text: `${fmt(first.unemployment.value)}%`,
+      },
+    ].filter(Boolean)
+  );
   const leastWage = $derived(moneyExact(calc.systemWedge.minWageGross, $lang));
   const leastPay = $derived(
     labelFrom(
@@ -300,7 +317,7 @@
   });
 
   /**
-   * The sections, as the row of links under the sentence, in the order a
+   * The sections, as the row of links under the figures, in the order a
    * reader's questions come: what prices did, which ones, what people earn, what
    * is left of it, who has no work, and the two subjects with pages of their own.
    */
@@ -337,17 +354,13 @@
   // middle of its column, or at its month on the line.
   const overColumn = (i, n) => columnX(i, n, 100) + columnW(n, 100) / 2;
   const onLine = (i, n) => plotX(i, n, 100);
-  // Whether the newest column's figure can stand under the zero line: over it, on
-  // a phone, it lies on the columns of the years before and reads as theirs.
-  const clearUnder = (series, axis) =>
-    axis.values[0] < 0 && series.points.slice(-5).every((p) => p.value >= 0);
   const placeOf = (series, period) => series.points.findIndex((p) => p.period === period);
 
   /** Each year's inflation, December on December (`view/country.js#inflationByYear`). */
   const years = $derived(inflationByYear(calc.data.hicpHeadline));
   /** A basket group's own list on `/ceni/`, as that page's menu addresses it. */
   const ceniGroup = (code) => langHref(`/ceni/${groupQuery(code)}`, $lang);
-  /** The last column in words, while its year has no December to be drawn by. */
+  /** The last column for a screen reader, while its year has no December. */
   const openYear = $derived.by(() => {
     const open = years?.open;
     if (!open) return null;
@@ -361,6 +374,14 @@
   });
   const yearOn = $derived(hundredAYearOn(calc.data.hicpHeadline));
   const ten = $derived(tenPeople({ ladder: calc.payLadderRows, payroll: calc.payrollNow }));
+  /** The words on the average's line: how many stand under it, where most do. */
+  const tenLine = $derived(
+    both((l) =>
+      ten?.underAverage > 5
+        ? t(COPY.howTenUnder, l, { n: ten.underAverage })
+        : COPY.howTenAverage[l]
+    )
+  );
   const split = $derived(hundredOfPay(calc.payrollNow));
   const basket = $derived(basketByRise(calc.categories));
   /** The two rows of the basket its sentences name, selected rather than summed. */
@@ -531,6 +552,14 @@
   </a>
 {/snippet}
 
+<!-- The same under a chart, whose figure has said the period. -->
+{#snippet link(source, href)}
+  <a href={httpUrl(href)} target="_blank" rel="noopener">
+    <span class="l-bg">{source.bg}</span>
+    <span class="l-en">{source.en}</span>
+  </a>
+{/snippet}
+
 <!-- What a sum over the rates is worked from: the contributions, the act that
      holds the ceiling and the one that sets the tax. -->
 {#snippet payActs()}
@@ -557,16 +586,8 @@
   </p>
 {/snippet}
 
-<!-- The line over a picture: what one mark in it stands for. -->
-{#snippet axisLine(label)}
-  <p class="axis">
-    <span class="l-bg">{label.bg}</span>
-    <span class="l-en">{label.en}</span>
-  </p>
-{/snippet}
-
-<!-- The figures a reader takes off a plot, written on it, so nothing has to be
-     pointed at to be read. The plot's own name says them too. -->
+<!-- A chart's peak, written on it, so nothing has to be pointed at to be read:
+     the newest point is the figure over it. The plot's own name says them too. -->
 {#snippet marks(list)}
   <div class="marks" aria-hidden="true">
     {#each list as m, i (i)}
@@ -680,28 +701,8 @@
     <span class="l-en">Inflation, wages and tax in Bulgaria</span>
   </h1>
 
-  <!-- What a reader came to ask, in one breath; whose figure each is and for
-       when stands in its own section. -->
-  {#if first.inflation}
-    {@const prices = direction(first.inflation.value)}
-    <p class="lead">
-      <span class="l-bg">
-        За една година цените {#if prices === "up"}се вдигнаха {bgWith(abs1(first.inflation.value))}
-          <b>
-            {abs1(first.inflation.value)}%
-          </b>{:else if prices === "down"}паднаха {bgWith(abs1(first.inflation.value))}
-          <b>{abs1(first.inflation.value)}%</b>{:else}останаха на нивото си{/if}.
-        {#if ten}Средната заплата на ръка е <b>{euro(ten.average.net, "bg")}</b> на месец.{/if}
-        {#if first.unemployment}Безработицата е <b>{fmt(first.unemployment.value)}%</b>.{/if}
-      </span>
-      <span class="l-en">
-        In a year prices {#if prices === "up"}rose by
-          <b>{abs1(first.inflation.value)}%</b>{:else if prices === "down"}fell by
-          <b>{abs1(first.inflation.value)}%</b>{:else}held level{/if}.
-        {#if ten}The average wage is <b>{euro(ten.average.net, "en")}</b> a month take-home.{/if}
-        {#if first.unemployment}Unemployment is <b>{fmt(first.unemployment.value)}%</b>.{/if}
-      </span>
-    </p>
+  {#if glance.length}
+    <div class="glance"><Reading said={{ values: glance }} /></div>
   {/if}
 
   <CityMove
@@ -710,8 +711,8 @@
   />
 
   <!--
-    Every section is a question a neighbour asks, its answer in a sentence and
-    the answer drawn. How it was made, what the terms mean and the numbers as a
+    Every section is a question a neighbour asks, one figure that answers it and
+    the figure drawn. How it was made, what the terms mean and the numbers as a
     table are behind the section's one disclosure, which prints open
     (`print.css`); a caveat that changes how the figure reads stays outside it.
   -->
@@ -723,70 +724,6 @@
         <span class="l-bg">С колко поскъпна животът</span>
         <span class="l-en">How much the cost of living went up</span>
       </h2>
-      {#if yearOn}
-        <p class="answer">
-          <span class="l-bg">
-            Каквото струваше 100&nbsp;€ през {periodLong(yearOn.from, "bg")}, през {periodLong(
-              yearOn.to,
-              "bg"
-            )} струва <b>{money(yearOn.now, yearOn.now % 1 ? 2 : 0)}</b>.
-          </span>
-          <span class="l-en">
-            What cost €100 in {periodLong(yearOn.from, "en")} cost
-            <b>{money(yearOn.now, yearOn.now % 1 ? 2 : 0)}</b> in {periodLong(yearOn.to, "en")}.
-          </span>
-        </p>
-        <p class="src">
-          {@render cited(
-            COPY.srcEurostat,
-            atMonth(first.inflation.apiUrl || ESTAT_HEADLINE_URL, first.inflation.refPeriod),
-            first.inflation.isFlash
-              ? both((l) => periodLong(first.inflation.refPeriod, l) + t(COPY.srcFlash, l))
-              : when(first.inflation.refPeriod)
-          )}
-        </p>
-        <!-- Whoever kept cash or lent money years ago comes to this page first,
-             and one year's rate is no answer to them. -->
-        {#if oldYear}
-          {@render route(
-            "/inflacia/",
-            both((l) => t(COPY.howToOldMoney, l, { y: yearText(oldYear) }))
-          )}
-        {/if}
-      {/if}
-      {#if first.sinceEuro}
-        {@const euros = direction(first.sinceEuro.value)}
-        <!-- A time and never a cause, and the sentence says so itself. -->
-        <p>
-          <span class="l-bg">
-            Откакто плащаме в евро, цените {#if euros === "up"}се вдигнаха {bgWith(
-                abs1(first.sinceEuro.value)
-              )}
-              {abs1(first.sinceEuro.value)}%{:else if euros === "down"}паднаха {bgWith(
-                abs1(first.sinceEuro.value)
-              )}
-              {abs1(first.sinceEuro.value)}%{:else}останаха на нивото си{/if}. Тези данни не
-            показват каква част е заради самото евро.
-          </span>
-          <span class="l-en">
-            Since we began paying in euros, prices have {#if euros === "up"}risen {abs1(
-                first.sinceEuro.value
-              )}%{:else if euros === "down"}fallen {abs1(first.sinceEuro.value)}%{:else}held level{/if}.
-            These figures do not show how much of it is down to the euro itself.
-          </span>
-        </p>
-        <p class="src">
-          {@render cited(
-            COPY.howSrcOurEstat,
-            first.sinceEuro.apiUrl,
-            both(
-              (l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`
-            )
-          )}
-          <br />
-          <WhenNext lang={$lang} />
-        </p>
-      {/if}
     </div>
 
     <div class="show">
@@ -794,14 +731,19 @@
         {@const drawn = years.drawn}
         {@const axis = niceTicks(drawn.min, drawn.max, 4)}
         {@const n = drawn.points.length}
-        {@const newest = drawn.points[n - 1]}
         {@const peakAt = placeOf(drawn, years.peak.period)}
-        {@const said = (p) => `${p.period}: ${percentSigned(p.value, 1, $lang)}`}
-        {@render axisLine(
-          both((l) => t(COPY.howAxisYears, l) + (openYear ? ` ${openYear[l]}` : ""))
-        )}
-        <figure class="chart">
-          <Plot {n} kind="column" read={yearAt(axis)} class="written">
+        <figure class="chart of-prices">
+          <Plot
+            {n}
+            kind="column"
+            read={yearAt(axis)}
+            class="written"
+            what={COPY.howWhatYear}
+            told={yearOn &&
+              both((l) =>
+                t(COPY.howToldHundred, l, { v: euro(yearOn.now, l, yearOn.now % 1 ? 2 : 0) })
+              )}
+          >
             {@render yAxis(
               axis.values.map((v) => ({ at: tickAt(v, axis), label: percentShare(v, 0, $lang) }))
             )}
@@ -843,45 +785,72 @@
                 top: tickAt(years.peak.value, axis),
                 side: "dated",
                 rose: years.peak.value > 0,
-                text: said(years.peak),
+                text: `${years.peak.period}: ${percentSigned(years.peak.value, 1, $lang)}`,
               },
-              ...(newest.period !== years.peak.period
-                ? [
-                    {
-                      at: overColumn(n - 1, n),
-                      ...(newest.value <= 0 || clearUnder(drawn, axis)
-                        ? {
-                            top: tickAt(Math.min(0, newest.value), axis),
-                            side: "dated under",
-                          }
-                        : { top: tickAt(newest.value, axis), side: "dated" }),
-                      rose: newest.value > 0,
-                      text: said(newest),
-                    },
-                  ]
-                : []),
             ])}
             {@render xYears(xTicks(drawn))}
           </Plot>
+          {#if years.open}
+            <!-- The one column that is not a whole year is drawn another way,
+                 and a mark with no key is one a reader cannot account for. -->
+            <figcaption>
+              <span class="key year">{t(COPY.howKeyYear, $lang)}</span>
+              <span class="key open">
+                {t(COPY.howKeyOpen, $lang, { to: periodLong(years.open.month, $lang) })}
+              </span>
+            </figcaption>
+          {/if}
         </figure>
         <p class="src">
-          {@render cited(
-            COPY.howSrcOurEstat,
-            years.apiUrl || ESTAT_HEADLINE_URL,
-            asIs(`${years.from}–${years.to}`)
-          )}
           {#if years.open}
-            · {@render cited(
-              COPY.srcEurostat,
-              years.open.apiUrl || ESTAT_HEADLINE_URL,
-              when(years.open.month)
+            {@render link(
+              both((l) => COPY.srcEurostat[l] + (first.inflation?.isFlash ? COPY.srcFlash[l] : "")),
+              atMonth(first.inflation?.apiUrl || ESTAT_HEADLINE_URL, years.open.month)
             )}
+            · {@render link(COPY.howOursColumns, years.apiUrl || ESTAT_HEADLINE_URL)}
+          {:else}
+            {@render link(COPY.howSrcOurEstat, years.apiUrl || ESTAT_HEADLINE_URL)}
           {/if}
+          <TakeAway file={fileYears.file} csv={fileYears.csv} cite={fileYears.cite} />
+          <br />
+          <WhenNext lang={$lang} />
         </p>
       {/if}
     </div>
 
     <div class="more">
+      {#if first.sinceEuro}
+        <!-- A time and never a cause, and the words say so themselves. A line and
+             not a figure: beside the year's it would stand under the heading as
+             a second answer. -->
+        <p>
+          <span class="l-bg">
+            Цените, откакто плащаме в евро:
+            <b>{percentSigned(first.sinceEuro.value, 1, "bg")}</b>. Данните не показват каква част е
+            заради самото евро.
+          </span>
+          <span class="l-en">
+            Prices since we began paying in euros:
+            <b>{percentSigned(first.sinceEuro.value, 1, "en")}</b>. The figures do not show how much
+            of it is down to the euro itself.
+          </span>
+        </p>
+        <p class="src">
+          {@render cited(
+            COPY.howSrcOurEstat,
+            first.sinceEuro.apiUrl,
+            both(
+              (l) => `${periodLong(first.sinceEuro.from, l)} – ${periodLong(first.sinceEuro.to, l)}`
+            )
+          )}
+        </p>
+      {/if}
+      {#if oldYear}
+        {@render route(
+          "/inflacia/",
+          both((l) => t(COPY.howToOldMoney, l, { y: yearText(oldYear) }))
+        )}
+      {/if}
       {@render route("/evropa/#inflation", COPY.howToEuInflation)}
     </div>
 
@@ -918,14 +887,6 @@
             </span>
           </p>
           {#if years}
-            <p class="src">
-              {@render cited(
-                COPY.howSrcOurEstat,
-                years.apiUrl || ESTAT_HEADLINE_URL,
-                asIs(`${years.from}–${years.to}`)
-              )}
-              <TakeAway file={fileYears.file} csv={fileYears.csv} cite={fileYears.cite} />
-            </p>
             {@render numbers(
               countLabel(COPY.mktOpenYears, years.points.length),
               COPY.howTblYears,
@@ -1012,44 +973,30 @@
         <span class="l-bg">Какво поскъпна най-много</span>
         <span class="l-en">What rose most</span>
       </h2>
-      <!-- Two rows of the table beside it, selected and named, so the sentences
-           state nothing the table does not. -->
+      <!-- Two rows of the table beside it, selected and named, so the figure and
+           the line under it state nothing the table does not. -->
       {#if fastest && divisionRateState(fastest.annual_rate_pct) === "up"}
-        <p class="answer">
-          <span class="l-bg">
-            Най-много се вдигнаха цените в „{fastest.bg_name}“: {bgWith(
-              fmt(fastest.annual_rate_pct)
-            )}
-            <b>{fmt(fastest.annual_rate_pct)}%</b> за 12 месеца.
-          </span>
-          <span class="l-en">
-            Prices rose most in “{fastest.en_name}”: by <b>{fmt(fastest.annual_rate_pct)}%</b> in 12 months.
-          </span>
-        </p>
-      {/if}
-      {#if heaviest}
-        {@const moved = divisionRateState(heaviest.annual_rate_pct)}
-        <p>
-          <span class="l-bg">
-            Домакинствата харчат най-много за „{heaviest.bg_name}“: около {money(
-              heaviest.weight_pct
-            )} от всеки 100&nbsp;€{#if moved === "up"}, а цените там се вдигнаха {bgWith(
-                abs1(heaviest.annual_rate_pct)
-              )}
-              {abs1(heaviest.annual_rate_pct)}%{:else if moved === "down"}, а цените там паднаха {bgWith(
-                abs1(heaviest.annual_rate_pct)
-              )}
-              {abs1(heaviest.annual_rate_pct)}%{/if}.
-          </span>
-          <span class="l-en">
-            Households spend most on “{heaviest.en_name}”: about {money(heaviest.weight_pct)} of every
-            €100{#if moved === "up"}, and prices there rose {abs1(
-                heaviest.annual_rate_pct
-              )}%{:else if moved === "down"}, and prices there fell {abs1(
-                heaviest.annual_rate_pct
-              )}%{/if}.
-          </span>
-        </p>
+        <Reading
+          said={{
+            values: [
+              {
+                name: $lang === "en" ? fastest.en_name : fastest.bg_name,
+                text: signedPct(fastest.annual_rate_pct),
+              },
+            ],
+            when: periodLong(calc.basketRefPeriod, $lang),
+          }}
+          what={COPY.howWhatGroup}
+          told={heaviest && heaviest !== fastest
+            ? both((l) =>
+                t(COPY.howToldGroup, l, {
+                  name: l === "en" ? heaviest.en_name : heaviest.bg_name,
+                  w: euro(heaviest.weight_pct, l),
+                  p: percentSigned(heaviest.annual_rate_pct, 1, l),
+                })
+              )
+            : null}
+        />
       {/if}
     </div>
 
@@ -1189,29 +1136,31 @@
         <span class="l-en">What people earn</span>
       </h2>
       {#if ten}
-        <p class="answer">
-          <span class="l-bg">
-            Средната заплата е <b>{money(ten.average.gross)}</b> бруто на месец, или
-            {money(ten.average.net)} на ръка. Около половината хора взимат на ръка под
-            <b>{money(ten.middleNet)}</b>.
-          </span>
-          <span class="l-en">
-            The average wage is <b>{money(ten.average.gross)}</b> gross a month, or
-            {money(ten.average.net)} take-home. About half of people take home less than
-            <b>{money(ten.middleNet)}</b>.
-          </span>
-        </p>
+        <Reading
+          said={{
+            values: [{ text: money(ten.average.net) }],
+            when: periodMonths(calc.payLadderRows.anchorPeriod, $lang),
+          }}
+          what={COPY.howWhatPay}
+          told={both((l) => {
+            const before = first.wage?.yearAgo;
+            return t(before ? COPY.howToldGrossAgo : COPY.howToldGross, l, {
+              v: euro(ten.average.gross, l),
+              before: euro(before?.value, l),
+              open: before?.isPreliminary ? COPY.srcPrelim[l] : "",
+            });
+          })}
+        />
       {:else if first.wage}
         <!-- НСИ's figure needs neither the survey nor the law, so it stands
              where one of those files did not arrive. -->
-        <p class="answer">
-          <span class="l-bg">
-            Средната заплата е <b>{money(first.wage.value)}</b> бруто на месец.
-          </span>
-          <span class="l-en">
-            The average wage is <b>{money(first.wage.value)}</b> gross a month.
-          </span>
-        </p>
+        <Reading
+          said={{
+            values: [{ text: money(first.wage.value) }],
+            when: periodMonths(first.wage.refPeriod, $lang),
+          }}
+          what={COPY.howWhatGross}
+        />
         <p class="src">
           {@render cited(
             COPY.srcNsiWages,
@@ -1220,52 +1169,16 @@
           )}
         </p>
       {/if}
-      {#if first.wage?.yearAgo}
-        <p>
-          <span class="l-bg">
-            Преди година беше {money(first.wage.yearAgo.value)} бруто{first.wage.yearAgo
-              .isPreliminary
-              ? COPY.srcPrelim.bg
-              : ""}.
-          </span>
-          <span class="l-en">
-            A year earlier it was {money(first.wage.yearAgo.value)} gross{first.wage.yearAgo
-              .isPreliminary
-              ? COPY.srcPrelim.en
-              : ""}.
-          </span>
-        </p>
-      {/if}
-      {#if calc.payroll}
-        <!-- The day it starts, while that day is ahead: nobody is owed it before. -->
-        <p class="least">
-          <!-- A Bulgarian date ends in a full stop of its own. -->
-          <span class="l-bg">{leastPay.bg}{calc.payrollNote.ahead ? "" : "."}</span>
-          <span class="l-en">{leastPay.en}.</span>
-        </p>
-        <p class="src">
-          {@render cited(COPY.howSrcDv, acts.minWage.url, acts.minWage.when)}
-        </p>
-      {/if}
-      {#if ten?.underAverage > 5}
-        <p>
-          <span class="l-bg">
-            Поне {ten.underAverage} от всеки 10 души взимат по-малко от средната, защото най-високите
-            заплати я вдигат.
-          </span>
-          <span class="l-en">
-            At least {ten.underAverage} in every 10 people earn less than the average, because the highest
-            pay pulls it up.
-          </span>
-        </p>
-      {/if}
     </div>
 
     <div class="show">
       {#if ten}
         <!-- Ten people out of the published cuts, and no reader among them: the
              page asks for no salary, so there is nobody to mark (P2). -->
-        {@render axisLine(COPY.howAxisTen)}
+        <p class="axis">
+          <span class="l-bg">{COPY.howAxisTen.bg}</span>
+          <span class="l-en">{COPY.howAxisTen.en}</span>
+        </p>
         <figure class="ten">
           <ol>
             {#each ten.people as person (person.nth)}
@@ -1289,8 +1202,8 @@
           </ol>
           <p class="average">
             <span class="line" style="bottom:{ten.average.height.toFixed(1)}%">
-              <span class="l-bg">{t(COPY.howTenAverage, "bg", { v: money(ten.average.net) })}</span>
-              <span class="l-en">{t(COPY.howTenAverage, "en", { v: money(ten.average.net) })}</span>
+              <span class="l-bg">{tenLine.bg}</span>
+              <span class="l-en">{tenLine.en}</span>
             </span>
           </p>
           <figcaption>
@@ -1331,6 +1244,17 @@
     </div>
 
     <div class="more">
+      {#if calc.payroll}
+        <!-- The day it starts, while that day is ahead: nobody is owed it before. -->
+        <p class="least">
+          <!-- A Bulgarian date ends in a full stop of its own. -->
+          <span class="l-bg">{leastPay.bg}{calc.payrollNote.ahead ? "" : "."}</span>
+          <span class="l-en">{leastPay.en}.</span>
+        </p>
+        <p class="src">
+          {@render cited(COPY.howSrcDv, acts.minWage.url, acts.minWage.when)}
+        </p>
+      {/if}
       {@render route("/evropa/#pay", COPY.howToEuPay)}
     </div>
 
@@ -1545,28 +1469,16 @@
         <span class="l-en">What is left of your pay</span>
       </h2>
       {#if split}
-        <p class="answer">
-          <span class="l-bg">
-            От всеки 100&nbsp;€ бруто ти остават <b>{money(split.net, 2)}</b> на ръка.
-          </span>
-          <span class="l-en">
-            Of every €100 of gross pay, you take home <b>{money(split.net, 2)}</b>.
-          </span>
-        </p>
-        <p>
-          <span class="l-bg">
-            Така е до {money(split.upTo)} бруто на месец. Над тях се взима само данък.
-          </span>
-          <span class="l-en">
-            That holds up to {money(split.upTo)} gross a month. Above it only income tax is taken.
-          </span>
-        </p>
+        <Reading
+          said={{ values: [{ text: money(split.net, 2) }] }}
+          what={COPY.howWhatKept}
+          told={both((l) => t(COPY.howToldKept, l, { v: euro(split.upTo, l) }))}
+        />
       {/if}
     </div>
 
     <div class="show">
       {#if split}
-        {@render axisLine(COPY.howAxisHundred)}
         <figure class="hundred">
           <div class="pay-bar" aria-hidden="true">
             <i class="pay-net" style="flex-grow:{split.net}"></i>
@@ -1825,46 +1737,16 @@
       {@const axis = niceTicks(0, unemployment.max, 4)}
       {@const n = unemployment.points.length}
       {@const peakAt = onLine(placeOf(unemployment, unemployment.peak.period), n)}
-      {@const span = both(
-        (l) => `${periodLong(unemployment.from, l)} – ${periodLong(unemployment.to, l)}`
-      )}
       <div class="say">
         <h2>
           <span class="l-bg">Колко хора са без работа</span>
           <span class="l-en">How many people have no job</span>
         </h2>
-        <p class="answer">
-          <span class="l-bg">
-            Без работа са <b>{fmt(first.unemployment.value)}%</b> от хората, които работят или
-            търсят работа{#if first.unemployment.yearAgo}. Преди година бяха {fmt(
-                first.unemployment.yearAgo.value
-              )}%{/if}.
-          </span>
-          <span class="l-en">
-            <b>{fmt(first.unemployment.value)}%</b> of everyone working or looking for work{#if first.unemployment.yearAgo}.
-              A year ago it was {fmt(first.unemployment.yearAgo.value)}%{/if}.
-          </span>
-        </p>
-        <!-- The caveat that stops the figure being read as the one in the news,
-             so it stays in the open beside it. -->
-        <p class="note">
-          <span class="l-bg">
-            Това не са записаните в бюрата по труда, а хората, които казват в проучване, че търсят
-            работа.
-          </span>
-          <span class="l-en">
-            These are not the people registered at the labour offices but the ones who say in a
-            survey that they are looking for work.
-          </span>
-        </p>
       </div>
 
       <div class="show">
-        {@render axisLine(
-          both((l) => t(COPY.howAxisWork, l, { y: unemployment.from.slice(0, 4) }))
-        )}
         <figure class="chart">
-          <Plot {n} read={monthAt(axis)} class="written">
+          <Plot {n} read={monthAt(axis)} class="written" what={COPY.howKUnempShare}>
             {@render yAxis(
               axis.values.map((v) => ({ at: tickAt(v, axis), label: `${number(v, 0, $lang)}%` }))
             )}
@@ -1911,9 +1793,7 @@
                 </rect>
               {/each}
             </svg>
-            <!-- The peak is written on its far side from the edge, and today's
-                 figure only where the peak's own words leave it room: the
-                 sentence beside the chart says it either way. -->
+            <!-- The peak is written on its far side from the edge. -->
             {@render marks([
               {
                 at: peakAt,
@@ -1921,16 +1801,6 @@
                 side: peakAt > 60 ? "before" : "after",
                 text: `${periodLong(unemployment.peak.period, $lang)}: ${number(unemployment.peak.value, 1, $lang)}%`,
               },
-              ...(peakAt > 80
-                ? []
-                : [
-                    {
-                      at: 100,
-                      top: tickAt(unemployment.latest.value, axis),
-                      side: "before",
-                      text: `${number(unemployment.latest.value, 1, $lang)}%`,
-                    },
-                  ]),
             ])}
             {@render xYears(xTicks(unemployment))}
           </Plot>
@@ -1946,10 +1816,23 @@
             </figcaption>
           {/if}
         </figure>
-        <p class="src">{@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}</p>
+        <p class="src">
+          {@render link(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL)}
+          <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
+        </p>
       </div>
 
       <div class="more">
+        <!-- The caveat that stops the figure being read as the one in the news,
+             so it stays in the open beside it. -->
+        <p class="note">
+          <span class="l-bg">
+            По проучване сред хората, а не по записаните в бюрата по труда.
+          </span>
+          <span class="l-en">
+            From a survey of people, not from who is registered at the labour offices.
+          </span>
+        </p>
         {@render route("/evropa/#unemployment", COPY.howToEuWork)}
       </div>
 
@@ -1983,10 +1866,6 @@
             </p>
           </div>
           <div>
-            <p class="src">
-              {@render cited(COPY.srcEurostat, ESTAT_UNEMPLOYMENT_URL, span)}
-              <TakeAway file={fileWork.file} csv={fileWork.csv} cite={fileWork.cite} />
-            </p>
             <!-- Newest first: the month a reader opens this for is the latest. -->
             {@render numbers(
               countLabel(COPY.howOpenMonths, n),
@@ -2119,22 +1998,29 @@
     line-height: 1.55;
     color: var(--ink-2);
   }
-  /* The sentence people repeat, in the opening and in each section: in ink, its
-     figures the only bold in it. */
-  .lead,
-  .answer {
+  /* The three the page opens on, side by side on a phone too. */
+  .glance {
+    margin-top: 12px;
+  }
+  .glance :global(.vals) {
+    align-items: end;
+    gap: 6px clamp(18px, 4vw, 56px);
+  }
+  /* A name breaks before the row does, and at a raised font size the row does. */
+  .glance :global(.who) {
+    max-width: 6.5rem;
+    line-height: 1.25;
+  }
+  @media (min-width: 48em) {
+    .glance :global(.who) {
+      max-width: none;
+    }
+  }
+  /* The group's name is half of the answer to its heading. */
+  #basket :global(.who) {
     font-size: var(--fs-strong);
-    line-height: 1.45;
-    color: var(--ink);
-  }
-  /* As near the title as the sentence under any other. */
-  .lead {
-    margin-top: 6px;
-  }
-  .lead b,
-  .answer b {
     font-weight: 600;
-    white-space: nowrap;
+    color: var(--ink);
   }
   .vh {
     position: absolute;
@@ -2222,9 +2108,6 @@
   .marks .rose {
     color: var(--erode-ink);
   }
-  .marks .under {
-    transform: translate(-50%, 7px);
-  }
   /* The one label longer than a phone at a raised font size: it wraps in what
      is left of the plot. */
   .marks .after {
@@ -2236,8 +2119,23 @@
     --reach: 0px;
     transform: translate(-100%, calc(-100% - 8px));
   }
-  /* This page's one legend entry: the break rule `chart.css#.plot-break` draws
-     where Eurostat flag their own series. */
+  /* What a whole year's column is, and the one still running. */
+  .chart figcaption .key:is(.year, .open)::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 11px;
+    margin-right: 5px;
+    background: var(--tone);
+    vertical-align: -1px;
+  }
+  .chart figcaption .key.open::before {
+    background: var(--tone-soft);
+    outline: 1.5px dashed var(--tone);
+    outline-offset: -1.5px;
+  }
+  /* The break rule `chart.css#.plot-break` draws where Eurostat flag their own
+     series. */
   .chart figcaption .key.brk::before {
     content: "";
     display: inline-block;

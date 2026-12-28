@@ -106,7 +106,7 @@ test("the country page mounts over its prerender rather than beside it", { skip 
     ]) {
       assert.equal(await page.locator(selector).count(), 1, `${what} appears twice on /how/`);
     }
-    // Every section the row under the sentence promises, drawn, in its order.
+    // Every section the row under the figures promises, drawn, in its order.
     const ids = await page
       .locator("main.national section[id]")
       .evaluateAll((els) => els.map((el) => `#${el.id}`));
@@ -128,9 +128,11 @@ test("the country page mounts over its prerender rather than beside it", { skip 
 });
 
 /**
- * Where the first screen ends, measured in the tab: the sentence, the section
- * row, the first answer, its way to old money and its chart, each by its bottom
- * edge, against the top of the tab bar a phone keeps fixed over the window's foot.
+ * Where the first screen ends, measured in the tab: the three figures, the
+ * section row, the first answer, the way to old money and the chart, each by its
+ * bottom edge, against the top of the tab bar a phone keeps over the window's
+ * foot. The way to old money is any link a finger can reach, the page's own or
+ * the row of tabs over it.
  *
  * Self-contained, because `page.evaluate` ships it to the browser as source.
  */
@@ -144,25 +146,30 @@ const firstScreen = () => {
   return {
     screen: bar ? bar.getBoundingClientRect().top : window.innerHeight,
     width: document.documentElement.scrollWidth,
-    values: [...main.querySelectorAll(":scope > p.lead b")]
-      .filter((b) => b.checkVisibility())
-      .map((b) => b.textContent.trim()),
-    lead: bottom(main.querySelector(":scope > p.lead")),
+    values: [...main.querySelectorAll(":scope > .glance .val")].map((val) => ({
+      who: val.querySelector(".who")?.innerText.trim() ?? "",
+      text: val.querySelector("b").innerText.trim(),
+    })),
+    glance: bottom(main.querySelector(":scope > .glance")),
     chips: bottom(main.querySelector(":scope > nav.move")),
     first: first.id,
-    answer: bottom(first.querySelector(".answer")),
-    oldMoney: bottom(first.querySelector('.say a[href$="/inflacia/"]')),
+    answer: bottom(first.querySelector(".figure")),
+    oldMoney: Math.min(
+      ...[...document.querySelectorAll('a[href$="/inflacia/"]')]
+        .filter((a) => a.checkVisibility() && a.getBoundingClientRect().right <= window.innerWidth)
+        .map(bottom)
+    ),
     chart: bottom(first.querySelector("svg.pane")),
   };
 };
 
 test(
-  "inflation, now and by year, is on the first screen under the sentence that sums the page up",
+  "inflation, now and by year, is on the first screen under the three figures the page opens on",
   { skip },
   async () => {
     // The menu's word for this page is «Инфлация», so that is the section it
     // opens on: answered above a phone's tab bar, and drawn by year as well on a
-    // desk. The sentence over it is what prices did, what people earn and who
+    // desk. The figures over it are what prices did, what people earn and who
     // has no work, and the row of sections is one tap to the rest. A paragraph
     // added above is the edit that undoes this, and it reads as an improvement
     // while making it. Coarse pointer on the phone, because it pitches the
@@ -178,13 +185,14 @@ test(
       await withApp(
         async (page, errors) => {
           const probe = await page.evaluate(firstScreen);
-          assert.equal(probe.values.length, 3, `${path} opens on ${probe.values.join(", ")}`);
-          for (const value of probe.values) {
-            assert.match(value, /\d/, `${path}: the sentence says "${value}" with no digit in it`);
+          assert.equal(probe.values.length, 3, `${path} opens on ${JSON.stringify(probe.values)}`);
+          for (const { who, text } of probe.values) {
+            assert.match(text, /\d/, `${path}: «${who}» is "${text}" with no digit in it`);
+            assert.ok(who, `${path}: nothing says what ${text} is`);
           }
           assert.equal(probe.first, "inflation", `${path} opens on another section`);
           for (const [part, edge] of [
-            ["the sentence", probe.lead],
+            ["the row of figures", probe.glance],
             ["the section row", probe.chips],
             ["inflation's answer", probe.answer],
             ["the way to what old money is worth", probe.oldMoney],
@@ -291,22 +299,23 @@ test("every figure on the country page names a source and a period", { skip }, a
       );
     }
 
-    // The sentence a section opens on carries its figure in words, and the first
-    // caption under it is where that figure is checked.
-    const answers = await page.locator("main.national section:has(.answer)").evaluateAll((els) =>
+    // The figure a section opens on says its period beside it, and the first
+    // caption under it is where that figure is checked. A figure that is the law
+    // and not a month's has its year there.
+    const answers = await page.locator("main.national section:has(.figure)").evaluateAll((els) =>
       els.map((el) => {
         const cite = [...el.querySelectorAll("p.src")].find((cap) => cap.querySelector("a"));
         return {
           id: el.id,
-          caption: cite?.textContent ?? "",
+          dated: el.querySelector(".figure .when")?.textContent ?? cite?.textContent ?? "",
           href: cite?.querySelector("a").getAttribute("href") ?? "",
         };
       })
     );
     assert.ok(answers.length >= 5, `/how/ opens ${answers.length} sections on a figure`);
-    for (const { id, caption, href } of answers) {
+    for (const { id, dated, href } of answers) {
       assert.match(href, /^https:\/\//, `#${id}'s first figure links to «${href}»`);
-      assert.match(caption, /\d{4}/, `#${id}'s first figure is undated: «${caption}»`);
+      assert.match(dated, /\d{4}/, `#${id}'s first figure is undated: «${dated}»`);
     }
 
     // **And the имот.bg captions say WHICH date they carry.** The payload holds
@@ -772,7 +781,7 @@ test(
           links: [...document.querySelectorAll('main.national a[href^="http"]')]
             .filter((a) => a.checkVisibility())
             .map((a) => a.innerText.replace(/\s+/g, " ").trim()),
-          ours: [...document.querySelectorAll("#inflation .say .src a, #ladder .show .src a")]
+          ours: [...document.querySelectorAll("#inflation .src a, #ladder .show .src a")]
             .filter((a) => a.checkVisibility())
             .map((a) => a.getAttribute("href")),
           barred: [...document.querySelectorAll("main.national .ours")].filter(
@@ -1216,7 +1225,7 @@ test(
 );
 
 test(
-  "a figure written on the yearly columns names its year and lies on none",
+  "a figure written on the yearly columns names its year and lies on none, and the newest is over them",
   { skip },
   async () => {
     // Over a phone's columns a figure is as wide as three of them, so one that
@@ -1238,12 +1247,11 @@ test(
               text: el.textContent.trim(),
               on: bars.filter((b) => over(el.getBoundingClientRect(), b.box)).map((b) => b.year),
             }));
-            return { labels, newest: bars.at(-1).year };
+            const when = figure.querySelector(".figure .when").textContent;
+            return { labels, when, newest: bars.at(-1).year };
           });
-          assert.ok(
-            seen.labels.some((l) => l.text.startsWith(`${seen.newest}: `)),
-            JSON.stringify(seen)
-          );
+          assert.ok(seen.labels.length, "the plot has no figure of its own written on it");
+          assert.ok(seen.when.includes(seen.newest), JSON.stringify(seen));
           for (const { text, on } of seen.labels) {
             assert.match(text, /^\d{4}: [+−-]/, `«${text}» names no year`);
             assert.deepEqual(on, [], `at ${width}px «${text}» lies on the column of ${on}`);
@@ -1259,8 +1267,8 @@ test(
 
 test("a chart's own words stay apart when its series turns", { skip }, async () => {
   // Today the peaks are years back and the newest year rose. With a peak a few
-  // months ago its label lay on today's figure, and a year of falling prices
-  // was the one the chart did not name.
+  // months ago its label can run past the edge, and a year of falling prices has
+  // to be said with its sign by the figure over the columns.
   const prices = structuredClone(published("hicp_headline"));
   const [before, newest] = Object.keys(prices.index_by_year).slice(-2);
   prices.index_by_year[newest] = prices.index_by_year[before] * 0.98;
@@ -1285,6 +1293,10 @@ test("a chart's own words stay apart when its series turns", { skip }, async () 
               a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
             return {
               said: labels.map(({ text }) => text),
+              figure: (marks.closest("figure").querySelector(".figure")?.innerText ?? "").replace(
+                /\s+/g,
+                " "
+              ),
               crossed: labels
                 .filter(({ box }, i) => labels.some((b, j) => j !== i && over(box, b.box)))
                 .map(({ text }) => text),
@@ -1299,7 +1311,7 @@ test("a chart's own words stay apart when its series turns", { skip }, async () 
           assert.deepEqual(out, [], `${width}px: past the plot's edge in ${said}`);
         }
         assert.ok(
-          charts.some(({ said }) => said.includes(`${last}: −2,0%`)),
+          charts.some(({ figure }) => figure.startsWith("−2,0%") && figure.includes(last)),
           JSON.stringify(charts)
         );
         assert.deepEqual(errors, [], errors.join(" | "));
@@ -1368,26 +1380,37 @@ test("each basket group opens its own list on /ceni/", { skip }, async () => {
   }
 });
 
-test("every section says its answer in a sentence with the figure in it", { skip }, async () => {
-  // The page's own order: a question, the answer, then the picture of it. A
-  // section that opens on its chart, or on a sentence with no figure, leaves a
-  // reader to work the answer out, which is what the notes under it are for.
+test("every section answers its heading with one figure, then draws it", { skip }, async () => {
+  // The page's own order: a question, the figure that answers it, then the
+  // picture. A section that opens on its chart, or puts a paragraph before the
+  // figure, leaves a reader to work the answer out, which is what the notes
+  // under it are for.
   for (const path of ["/how/", "/en/how/"]) {
     await withApp(async (page, errors) => {
       const said = await page.locator("main.national section.desk").evaluateAll((els) =>
-        els.map((el) => ({
-          id: el.id,
-          answer: el.querySelector(".say > h2 + .answer")?.innerText.trim() ?? "",
-          drawn: Boolean(el.querySelector(".show :is(.chart, table, .ten, .hundred)")),
-          open: el.querySelectorAll("details[open]").length,
-        }))
+        els.map((el) => {
+          const figure = el.querySelector(".figure");
+          const between = document.createRange();
+          between.setStartAfter(el.querySelector(".say > h2"));
+          between.setEndBefore(figure);
+          return {
+            id: el.id,
+            answer: figure.querySelector("b").innerText.trim(),
+            what: figure.querySelector(".what").innerText.trim(),
+            before: between.toString().trim(),
+            drawn: Boolean(el.querySelector(".show :is(.chart, table, .ten, .hundred)")),
+            open: el.querySelectorAll("details[open]").length,
+          };
+        })
       );
       assert.deepEqual(
         said.map((s) => s.id),
         ["inflation", "basket", "ladder", "pay", "work"]
       );
-      for (const { id, answer, drawn, open } of said) {
+      for (const { id, answer, what, before, drawn, open } of said) {
         assert.match(answer, /\d/, `${path}#${id} answers «${answer}»`);
+        assert.ok(what, `${path}#${id} never says what ${answer} is`);
+        assert.equal(before, "", `${path}#${id} puts words between its question and its figure`);
         assert.ok(drawn, `${path}#${id} draws nothing beside its answer`);
         assert.equal(open, 0, `${path}#${id} opens on its working`);
       }
@@ -1402,7 +1425,7 @@ test(
   async () => {
     // The picture carries two claims: the people grow with their pay, and
     // whoever stands under the line earns less than the average. Both are read
-    // off the drawing, because the sentence beside it is right either way.
+    // off the drawing, because the words on the line are right either way.
     for (const width of [1280, 360]) {
       await withApp(
         async (page, errors) => {
@@ -1417,7 +1440,7 @@ test(
                 pay: Number(li.querySelector(".pay").innerText.replace(/\D/g, "")),
                 said: box(li.querySelector(".pay")),
               })),
-              sentence: document.querySelector("#ladder .say").innerText,
+              words: row.querySelector(".line").innerText,
             };
           });
           assert.equal(seen.people.length, 10);
@@ -1434,11 +1457,7 @@ test(
           assert.equal(seen.people[9].pay, seen.people[8].pay);
           assert.ok(seen.people[9].tall > seen.people[8].tall);
           const under = seen.people.filter((p) => p.top >= seen.line).length;
-          assert.match(
-            seen.sentence,
-            new RegExp(`Поне ${under} от всеки 10`),
-            `${under} are under it`
-          );
+          assert.match(seen.words, new RegExp(`поне ${under}$`), `${under} are under it`);
           // Ten figures of four digits on a phone, none running into the next.
           for (const [i, person] of seen.people.slice(1).entries()) {
             assert.ok(

@@ -1041,22 +1041,24 @@ test(
     // Without a script a picture is all a chart is, and the one figure a reader
     // came for is a dot on its edge. The line over it holds the point it rests on
     // from the first byte, and the live region beside it is filled by a move only.
+    // A figure over a table is the same line with no live region, and no chart's.
     let seen = 0;
     for (const page of SERVED_PAGES) {
       const html = await servedText(...page);
       const lines = [
-        ...html.matchAll(/<p class="reads[^>]*>(.*?)<\/p>\s*<p class="aloud[^>]*>(.*?)<\/p>/gs),
+        ...html.matchAll(
+          /<p class="reads[^>]*>((?:(?!<\/p>).)*)<\/p>\s*<p class="aloud[^>]*>(.*?)<\/p>/gs
+        ),
       ];
       for (const [, line, aloud] of lines) {
+        seen++;
         const where = `${page.join("/")}: «${line}»`;
         assert.match(line, /<span class="when[^>]*>[^<]+<\/span>/, where);
         assert.match(line, /<b [^>]*>[^<]*\d[^<]*<\/b>/, where);
         assert.equal(aloud, "", where);
       }
-      // A number can stand in the same type with no chart (`Reading.svelte`), so
-      // what is counted is the charts and the lines that belong to one.
-      assert.equal(lines.length, html.match(/class="plotted/g)?.length ?? 0, page.join("/"));
-      seen += lines.length;
+      const charts = html.match(/class="plotted/g)?.length ?? 0;
+      assert.equal(lines.length, charts, `${page.join("/")}: a chart with no line over it`);
     }
     assert.ok(seen > 20, `${seen} served charts say a point`);
   }

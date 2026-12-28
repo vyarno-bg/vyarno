@@ -269,7 +269,6 @@ const NEVER_MOVES = [
     /(?<![\d.,])(?:€\s?)?(?:100[ ,]000|1[ ,]?000|100|1)(?![\d.,]*\d)/g,
     "the round sum or the one thing a figure is given on",
   ],
-  [/(?:от всеки|in every|in each) 10(?!\d)/g, "«от всеки 10 души»: the count beside it is a slot"],
   [/(?<!\d)12[ -](?:месец\p{L}*|месечн\p{L}*|months?)|× 12|12 ×|\/12/gu, "the months in a year"],
   // where a rule is printed
   [
@@ -423,13 +422,9 @@ const NO_CLAIM = [
  */
 const FIXED = [
   {
-    why: "a mean of wages sits over the median, and /how/ says it only where the survey has it so",
-    bg: ["вдигат я най-високите заплати", "заплати я вдигат", "заплати вдигат средната"],
-    en: [
-      "the highest wages pull it up",
-      "the highest pay pulls it up",
-      "salaries pull the average up",
-    ],
+    why: "a mean of wages sits over the median",
+    bg: ["вдигат я най-високите заплати", "заплати вдигат средната"],
+    en: ["the highest wages pull it up", "salaries pull the average up"],
   },
   {
     why: "the page draws it only where a wage of the survey's is under the minimum",
