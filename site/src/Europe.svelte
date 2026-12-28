@@ -12,6 +12,7 @@
   import { onMount } from "svelte";
   import { lang, langHref } from "./lib/stores.js";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Reading from "./lib/Reading.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import WhenNext from "./lib/WhenNext.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
@@ -23,7 +24,6 @@
   import { readout } from "./lib/readout.js";
   import { eurostatFile } from "./lib/reuse.js";
   import { scrollCue } from "./lib/scrollCue.js";
-  import { divisionRateState } from "./lib/view/basket.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { statusLettersUsed } from "./lib/view/flags.js";
   import {
@@ -42,13 +42,13 @@
   } from "./lib/view/europe.js";
   import {
     bgIn,
-    bgWith,
     dateLong,
     euro,
     httpUrl,
     integer,
     moneyExact,
     number,
+    percentSigned,
   } from "./lib/format.js";
 
   const { prerender = false, payloads = null, servedLang = null } = $props();
@@ -85,43 +85,45 @@
 
   /**
    * How each figure is named: `label` over its bars and in its chart's name,
-   * `file` where a table that leaves the page needs a plainer one, `axis` for
-   * what a ranking's bars are, `col` for the table's unit, `of` for the class
-   * that colours what is drawn (`tokens.css#--tone`), where it is not neutral.
+   * `file` where a table that leaves the page needs a plainer one, `what` for
+   * Bulgaria's figure over its ranking, `axis` where the bars are in a unit that
+   * figure is not, `col` for the table's unit, `of` for the class that colours
+   * what is drawn (`tokens.css#--tone`), where it is not neutral.
    */
   const FIG = {
     price_level: {
       label: COPY.euFigPriceLevel,
       file: { bg: "Цени спрямо средните за ЕС", en: "Prices against the EU average" },
-      axis: { eur: COPY.euAxisPriceLevel },
+      what: { eur: COPY.euWhatPriceLevel },
       col: { eur: COPY.euColShareEu },
     },
     net_earnings: {
       of: "of-pay",
       label: COPY.euFigNetEarnings,
-      axis: { eur: COPY.euAxisNetEarnings },
+      what: { eur: COPY.euWhatNetEarnings },
       col: { eur: COPY.euColEurYear },
     },
     minimum_wage: {
       of: "of-pay",
       label: COPY.euFigMinimumWage,
-      axis: { eur: COPY.euAxisMinimumWage, pps: COPY.euAxisMinimumPps },
+      what: { eur: COPY.euWhatMinimumWage, pps: COPY.euWhatMinimumPps },
+      axis: COPY.euAxisMinimumPps,
       col: { eur: COPY.euColEurMonth, pps: COPY.euColPpsMonth },
     },
     inflation: {
       of: "of-prices",
       label: COPY.euFigInflation,
-      axis: { eur: COPY.euColRateYear },
+      what: { eur: COPY.howWhatYear },
       col: { eur: COPY.euColRateYear },
     },
     unemployment: {
       label: COPY.euFigUnemployment,
-      axis: { eur: COPY.euColLabour },
+      what: { eur: COPY.howKUnempShare },
       col: { eur: COPY.euColLabour },
     },
     gdp_per_head: {
       label: COPY.euFigGdp,
-      axis: { eur: COPY.euAxisGdp },
+      what: { eur: COPY.euWhatGdp },
       col: { eur: COPY.euColGdp },
     },
   };
@@ -139,6 +141,44 @@
   /** «Евростат, 2025 г.»: whose it is and for when. The dataset is in the link. */
   const source = (period, l) => `${COPY.srcEurostat[l]}, ${euPeriodText(period, l)}`;
   const when = (r, l) => euPeriodText(r.period, l);
+
+  /** A change over a year carries its sign over the ranking, as on `/how/`. */
+  const lead = (r, v, l) =>
+    r.key === "inflation" ? percentSigned(v, 1, l) : r.unit === "pps" ? euro(v, l) : fig(r, v, l);
+
+  /** Bulgaria's figure over a ranking: the number and the day or year it is for. */
+  const figureOf = (r) => ({
+    values: [{ text: lead(r, r.bg.value, $lang) }],
+    when: r.key === "minimum_wage" ? t(COPY.euAsOf, $lang, { d: when(r, $lang) }) : when(r, $lang),
+  });
+
+  /**
+   * The one line under it, which is what the bars cannot say: the EU's figure,
+   * and what stops the number being taken for another. Prices name the dearest
+   * country instead, every one level at the top, and none when Bulgaria is one.
+   */
+  const toldOf = (r, l) => {
+    if (r.key === "gdp_per_head") return t(COPY.euToldGdp, l);
+    if (r.key === "minimum_wage") {
+      const since = r.unit === "eur" ? view.minimumWage : null;
+      return since
+        ? t(COPY.euToldNewer, l, { d: dateLong(since.from, l), v: moneyExact(since.wage, l) })
+        : "";
+    }
+    if (r.key === "price_level") {
+      const top = r.bg.rank > 1 ? r.rows.filter((row) => row.rank === 1) : [];
+      const name = names(
+        top.map((row) => row.geo),
+        l
+      );
+      return top.length
+        ? t(COPY.euToldTop, l, { in: bgIn(name), name, v: fig(r, top[0].value, l) })
+        : "";
+    }
+    const eu = r.eu ? t(COPY.euToldEu, l, { v: lead(r, r.eu.value, l) }) : "";
+    return r.key === "net_earnings" ? `${eu} ${t(COPY.euToldPay, l)}`.trim() : eu;
+  };
+  const told = (r) => (toldOf(r, "bg") ? { bg: toldOf(r, "bg"), en: toldOf(r, "en") } : null);
 
   /** The page's picture: a hundred in the EU, and what stands for it here. */
   const HUNDRED = [
@@ -221,6 +261,11 @@
   {/each}
 {/snippet}
 
+{#snippet both(pair)}
+  <span class="l-bg">{pair.bg}</span>
+  <span class="l-en">{pair.en}</span>
+{/snippet}
+
 <!-- One figure's ranking: the names down the left, the bars, the figures down
      the right, and the EU's figure as a dashed rule across every row. The
      names and figures are HTML beside the box (`chart.css` says why). -->
@@ -228,10 +273,11 @@
   {@const top = r.rows[0]}
   {@const bottom = r.rows.at(-1)}
   <figure class={["chart rank", FIG[r.key].of]}>
-    <p class="axis">
-      <span class="l-bg">{FIG[r.key].axis[r.unit].bg}</span>
-      <span class="l-en">{FIG[r.key].axis[r.unit].en}</span>
-    </p>
+    {#if r.unit === "pps"}
+      <p class="axis">
+        {@render both(FIG[r.key].axis)}
+      </p>
+    {/if}
     <div class="plot ranked" style="--n: {r.rows.length}" use:readout={reads(r)}>
       <ol class="names" aria-hidden="true">
         {#each r.rows as row (row.geo)}
@@ -296,117 +342,31 @@
     {#if r.eu}
       <figcaption>
         <span class="key euk">
-          <span class="l-bg">{COPY.geoEU.bg}: {fig(r, r.eu.value, "bg")}</span>
-          <span class="l-en">{COPY.geoEU.en}: {fig(r, r.eu.value, "en")}</span>
+          {@render both(COPY.geoEU)}
         </span>
       </figcaption>
     {/if}
+    <!-- Who is not in the list, under the list they are missing from. -->
+    {#if r.missing.length || r.excused.length}
+      {@const one = r.excused.length === 1}
+      <p class="absent">
+        <span class="l-bg">
+          {#if r.missing.length}За {names(r.missing, "bg")} още няма число.{/if}
+          {#if r.excused.length}
+            {names(r.excused, "bg")}
+            {one ? "няма" : "нямат"} минимална заплата за цялата страна.
+          {/if}
+        </span>
+        <span class="l-en">
+          {#if r.missing.length}There is no figure yet for {names(r.missing, "en")}.{/if}
+          {#if r.excused.length}
+            {names(r.excused, "en")}
+            {one ? "has" : "have"} no national minimum wage.
+          {/if}
+        </span>
+      </p>
+    {/if}
   </figure>
-{/snippet}
-
-<!-- What a heading leaves to say: Bulgaria's figure in words somebody could
-     repeat, the EU's beside it, and why any country is not in the list. GDP
-     opens on what it is, since the abbreviation says nothing. -->
-{#snippet reading(r)}
-  {@const v = (l) => fig(r, r.bg.value, l)}
-  {@const eu = (l) => (r.eu ? fig(r, r.eu.value, l) : "")}
-  {@const since = r.key === "minimum_wage" && r.unit === "eur" ? view.minimumWage : null}
-  {@const newer = (l) => moneyExact(since.wage, l)}
-  {@const one = (codes) => codes.length === 1}
-  <!-- Every country level at the top, and none when Bulgaria is one of them:
-       set beside itself it compares nothing. -->
-  {@const dearest = r.bg.rank > 1 ? r.rows.filter((row) => row.rank === 1) : []}
-  {@const there = (l) =>
-    names(
-      dearest.map((row) => row.geo),
-      l
-    )}
-  {@const moved = divisionRateState(r.bg.value)}
-  <p class="reading">
-    <span class="l-bg">
-      {#if r.key === "price_level"}
-        {#if dearest.length}
-          Най-високи са цените {bgIn(there("bg"))}
-          {there("bg")}: каквото там струва {euro(dearest[0].value, "bg")}, в България струва около
-          <b>{euro(r.bg.value, "bg")}</b>.
-        {/if}
-      {:else if r.key === "net_earnings"}
-        В България човек със средна заплата и без деца взима <b>{v("bg")}</b> на ръка за цяла
-        година. Средно за ЕС са {eu("bg")}. Държавната администрация, училищата и болниците не са
-        включени.
-      {:else if r.key === "minimum_wage" && r.unit === "pps"}
-        С минималната заплата в България се купува толкова, колкото {bgWith(euro(r.bg.value, "bg"))}
-        <b>
-          {euro(r.bg.value, "bg")}
-        </b>
-        при средните цени в ЕС. Така са сметнати числата за всяка държава.
-      {:else if r.key === "minimum_wage"}
-        <b>{v("bg")}</b> на месец преди данъка и осигуровките, към {when(r, "bg")}
-        {#if since}От {dateLong(since.from, "bg")} е {newer("bg")}.{/if}
-      {:else if r.key === "inflation"}
-        За 12 месеца, до {when(r, "bg")}, цените в България {#if moved === "flat"}
-          останаха същите.
-        {:else}
-          {moved === "down" ? "паднаха" : "се вдигнаха"}
-          {bgWith(fig(r, Math.abs(r.bg.value), "bg"))}
-          <b>{fig(r, Math.abs(r.bg.value), "bg")}</b>.
-        {/if}
-        Средно за ЕС: {eu("bg")}.
-      {:else if r.key === "unemployment"}
-        През {when(r, "bg")} без работа са <b>{v("bg")}</b> от хората, които работят или търсят
-        работа. Средно за ЕС: {eu("bg")}.
-      {:else}
-        БВП на човек показва колко произвежда страната за година, разделено на всички хора в нея, а
-        не колко взима всеки. С поправка за цените България има <b>{v("bg")}</b> от средното за ЕС.
-      {/if}
-      {#if r.missing.length}
-        За {names(r.missing, "bg")} още няма число.
-      {/if}
-      {#if r.excused.length}
-        {names(r.excused, "bg")}
-        {one(r.excused) ? "няма" : "нямат"} минимална заплата за цялата страна.
-      {/if}
-    </span>
-    <span class="l-en">
-      {#if r.key === "price_level"}
-        {#if dearest.length}
-          Prices are highest in {there("en")}: what costs {euro(dearest[0].value, "en")} there costs about
-          <b>{euro(r.bg.value, "en")}</b> in Bulgaria.
-        {/if}
-      {:else if r.key === "net_earnings"}
-        In Bulgaria, a person without children on the average wage takes home <b>{v("en")}</b> for a
-        whole year. The EU average is {eu("en")}. Public administration, schools and hospitals are
-        not included.
-      {:else if r.key === "minimum_wage" && r.unit === "pps"}
-        Bulgaria's minimum wage buys as much as <b>{euro(r.bg.value, "en")}</b> would at average EU prices.
-        Every country here is worked out that way.
-      {:else if r.key === "minimum_wage"}
-        <b>{v("en")}</b> a month before tax and contributions, as of {when(r, "en")}.
-        {#if since}From {dateLong(since.from, "en")} it is {newer("en")}.{/if}
-      {:else if r.key === "inflation"}
-        In the 12 months to {when(r, "en")} prices in Bulgaria {#if moved === "flat"}
-          stayed the same.
-        {:else}
-          {moved === "down" ? "fell" : "rose"} by
-          <b>{fig(r, Math.abs(r.bg.value), "en")}</b>.
-        {/if}
-        The EU average: {eu("en")}.
-      {:else if r.key === "unemployment"}
-        In {when(r, "en")}, <b>{v("en")}</b> of the people working or looking for work were out of
-        work. The EU average: {eu("en")}.
-      {:else}
-        GDP per person is what the country produces in a year divided by everyone in it, not what
-        people earn. Adjusted for prices, Bulgaria has <b>{v("en")}</b> of the EU average.
-      {/if}
-      {#if r.missing.length}
-        There is no figure yet for {names(r.missing, "en")}.
-      {/if}
-      {#if r.excused.length}
-        {names(r.excused, "en")}
-        {one(r.excused) ? "has" : "have"} no national minimum wage.
-      {/if}
-    </span>
-  </p>
 {/snippet}
 
 <!-- The numbers as a table, the EU placed where its figure falls and given no
@@ -491,9 +451,8 @@
 
 <main id="main" class="europe wrap">
   <!-- The two figures a reader most asks this page for. A share of the EU's
-       says nothing to most people, so each is money out of 100 €, said once
-       and drawn once; the exact shares and the division that is ours are one
-       tap under it. Each sentence dates itself where the two calendars part. -->
+       says nothing to most people, so each is money out of 100 €; the exact
+       shares and the division that is ours are one tap under them. -->
   {#if first.prices && first.pay}
     {@const level = (l) => euFigureText("price_level", first.prices.value, l)}
     {@const share = (l) => `${number(first.pay.value, 1, l)}%`}
@@ -509,14 +468,14 @@
         </h1>
         <p class="lead">
           <span class="l-bg">
-            За каквото в ЕС плащат средно 100&nbsp;€, в България плащаме около
-            <b>{euro(first.prices.value, "bg")}</b>. А ако средната заплата на ръка в ЕС е
-            100&nbsp;€, в България е около <b>{euro(first.pay.value, "bg")}</b>.
+            Ако средното за ЕС е 100&nbsp;€, в България същите покупки струват
+            <b>{euro(first.prices.value, "bg")}</b>, а средната заплата на ръка е
+            <b>{euro(first.pay.value, "bg")}</b>.
           </span>
           <span class="l-en">
-            What costs €100 on average in the EU costs about
-            <b>{euro(first.prices.value, "en")}</b> in Bulgaria. For every €100 of average take-home
-            pay in the EU, the average in Bulgaria is about <b>{euro(first.pay.value, "en")}</b>.
+            If the EU average is €100, the same shopping costs
+            <b>{euro(first.prices.value, "en")}</b> in Bulgaria and average take-home pay is
+            <b>{euro(first.pay.value, "en")}</b>.
           </span>
         </p>
       </div>
@@ -665,7 +624,7 @@
               <span class="l-bg">{@render whole(euStandingText(r, "bg"))}</span>
               <span class="l-en">{@render whole(euStandingText(r, "en"))}</span>
             </h2>
-            {@render reading(r)}
+            <Reading said={figureOf(r)} what={FIG[r.key].what[r.unit]} told={told(r)} />
 
             {#if r.key === "minimum_wage"}
               <div class="seg unit" role="group" aria-label={t(COPY.euUnitK, $lang)}>
@@ -695,8 +654,7 @@
 
             <p class="src">
               <a href={httpUrl(r.pageUrl)} target="_blank" rel="noopener">
-                <span class="l-bg">{source(r.period, "bg")}</span>
-                <span class="l-en">{source(r.period, "en")}</span>
+                {@render both(COPY.srcEurostat)}
               </a>
             </p>
 
@@ -1016,13 +974,6 @@
   .nb {
     display: inline-block;
   }
-  .reading {
-    margin-top: 6px;
-  }
-  .reading b {
-    font-weight: 600;
-    color: var(--ink);
-  }
   .unit {
     margin-top: 12px;
   }
@@ -1097,6 +1048,11 @@
     .vals {
       display: none;
     }
+  }
+  .absent {
+    margin: 6px 0 0;
+    font-size: var(--fs-meta);
+    line-height: 1.5;
   }
   .plot-bar {
     fill: var(--muted);

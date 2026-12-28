@@ -5703,20 +5703,43 @@ export const COPY = {
     en: "GDP per person, adjusted for prices",
   },
   // What a ranking's bars are, over the chart: its axis said in words.
-  euAxisPriceLevel: {
-    bg: "цените спрямо средните в ЕС, които са 100%",
-    en: "prices against the EU average, which is 100%",
-  },
-  euAxisNetEarnings: { bg: "евро на ръка за година", en: "euros a year, take-home" },
-  euAxisMinimumWage: { bg: "евро на месец, бруто", en: "euros a month, gross" },
+  // The one unit a ranking's figure cannot say for its bars.
   euAxisMinimumPps: {
     bg: "на месец, преизчислено по цените във всяка държава",
     en: "a month, adjusted for prices in each country",
   },
-  euAxisGdp: {
-    bg: "с поправка за цените във всяка държава, средното за ЕС е 100%",
-    en: "adjusted for prices in each country, the EU average is 100%",
+  // What Bulgaria's figure over a ranking is, read straight after the number.
+  // `/kalendar/` links here by this name (`calOfEuPrices`).
+  euWhatPriceLevel: {
+    bg: "цените спрямо средните в ЕС, които са 100%",
+    en: "prices against the EU average, which is 100%",
   },
+  euWhatNetEarnings: {
+    bg: "на ръка за година при средна заплата, без деца",
+    en: "take-home a year on the average wage, no children",
+  },
+  euWhatMinimumWage: { bg: "бруто на месец", en: "gross a month" },
+  euWhatMinimumPps: {
+    bg: "струва средно в ЕС това, което купува нашата минимална заплата",
+    en: "is what it costs on average in the EU to buy what Bulgaria's minimum wage buys",
+  },
+  euWhatGdp: {
+    bg: "от средното за ЕС, с поправка за цените",
+    en: "of the EU average, adjusted for prices",
+  },
+  euToldEu: { bg: "Средно за ЕС: {v}.", en: "EU average: {v}." },
+  euToldTop: { bg: "Най-скъпо е {in} {name}: {v}.", en: "Prices are highest in {name}: {v}." },
+  // Whom the pay leaves out: beside НСИ's average it is another wage.
+  euToldPay: {
+    bg: "Без държавната администрация, училищата и болниците.",
+    en: "Without public administration, schools and hospitals.",
+  },
+  euToldNewer: { bg: "От {d} е {v}.", en: "From {d} it is {v}." },
+  euToldGdp: {
+    bg: "Това е произведеното за година, разделено на всички хора, а не техните доходи.",
+    en: "It is what the country makes in a year divided by everyone in it, not what people earn.",
+  },
+  euAsOf: { bg: "към {d}", en: "as of {d}" },
   // The unit a table's figures are in, as its column says it.
   euColShareEu: { bg: "% от средното за ЕС", en: "% of the EU average" },
   euColGdp: {
@@ -5773,10 +5796,7 @@ export const COPY = {
   euTbl: { bg: "{what}: всяка държава и ЕС", en: "{what}: every member and the EU" },
   euOpenAll: { bg: "Виж всички {n} държави", en: "See all {n} countries" },
   euFileWhat: { bg: "{what}, по държави от ЕС", en: "{what}, by EU member" },
-  euWhatK: {
-    bg: "Какво точно се мери (с цялата таблица)",
-    en: "What exactly this measures, and the numbers as a table",
-  },
+  euWhatK: { bg: "Какво точно се мери", en: "What exactly this measures" },
 
   // --- /inflacia/: a sum from an earlier year ------------------------------
   omTagline: { bg: "преди и сега", en: "then and now" },

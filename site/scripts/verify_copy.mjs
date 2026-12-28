@@ -323,10 +323,11 @@ const DIRECTION_WORD = new RegExp(
 
 /**
  * The words printed beside one signed figure: a tile's, a row's of
- * `/kalendar/`, an axis's on `/evropa/`. They hold no slot, and a noun names a
- * direction there as a verb does: «−2,3% поскъпване на жилищата».
+ * `/kalendar/`, an axis's on `/evropa/`, a section's there and on `/how/`. They
+ * hold no slot, and a noun names a direction there as a verb does: «−2,3%
+ * поскъпване на жилищата».
  */
-const BESIDE_A_FIGURE = /^(navFig|calFig|calOf|euFig|euAxis)/;
+const BESIDE_A_FIGURE = /^(navFig|calFig|calOf|euFig|euAxis|euWhat|howWhat)/;
 const DIRECTION_NOUN =
   /поскъпван|поевтиняван|увеличени|намалени|(ръст|спад)(ът|а|ове)?(?!\p{L})|\b(increases?|decreases?|growth|decline)\b/iu;
 
