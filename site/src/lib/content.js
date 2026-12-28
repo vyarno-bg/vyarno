@@ -1087,8 +1087,8 @@ export const COPY = {
   // below it and in the data panel. {p} is periodLong(mortgageRateData.refPeriod):
   // the month as a reader says it, because nobody reads «2026-10» as October.
   rateDefaultLive: {
-    bg: "източник: <b>{src}</b> · {pct}% · {p}",
-    en: "source: <b>{src}</b> · {pct}% · {p}",
+    bg: "Средната лихва е {pct}%: <b>{src}</b> · {p}",
+    en: "The average rate is {pct}%: <b>{src}</b> · {p}.",
   },
 
   // Sliders / basket
@@ -1694,7 +1694,6 @@ export const COPY = {
     bg: "До <b>{day} число</b> работиш за наема, после за всичко останало.",
     en: "Until the <b>{day}</b> you work for the rent, then for everything else.",
   },
-  homeK: { bg: "жилището", en: "a home" },
   cashK: { bg: "инфлацията изяде", en: "eaten by inflation" },
   // {y} is the method's start (`view/results.js#SAVINGS_BASE_YEAR`),
   // not a date the reader gave, so the sentence makes it the premise. Read as a
@@ -2035,13 +2034,6 @@ export const COPY = {
     bg: "(за {city} по обявите: {pm2} € на кв.\u00a0м)",
     en: "({city} asking prices: €{pm2}/m²)",
   },
-  // Where the square metres a reader could afford would be. The €/m² behind
-  // them is whichever град they picked, so a sentence naming София put a real
-  // figure under the wrong place. A reader in manual price mode has typed a
-  // price for somewhere they did not name, and the template ends the sentence
-  // after the area rather than reaching for a place — this key is added to a
-  // sentence, never substituted for the end of one.
-  affordWhere: { bg: "{v} {city}.", en: "in {city}." },
   // The home row with no €/m² behind it. Says what to do rather than which of
   // the three absences it is — the housing card in the strip says which, in
   // имот.bg's name or in ours as the case may be, and repeating it here would
@@ -2237,11 +2229,9 @@ export const COPY = {
   //   {pm2}   per-m² asking price (that city's median from city_price.json)
   //   {basis} what the €/m² beside it IS — a median, or the reader's own
   //   {y}     years of monthly net pay
-  //   {src}   short source caption: имот.bg, that city's district count, the
-  //           date
   homeYears: {
-    bg: "{m} кв.\u00a0м {v} <b>{city}</b> струва ≈ {p} € ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y} години</b>.",
-    en: "{m} m² in <b>{city}</b> costs ≈ €{p} ({pm2} €/m², {basis}). That is <b>{y} years</b> of your entire pay.",
+    bg: "{m} кв.\u00a0м {v} <b>{city}</b> струва ≈\u00a0{p}\u00a0€ ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y}\u00a0години</b>.",
+    en: "{m} m² in <b>{city}</b> costs ≈\u00a0€{p} ({pm2} €/m², {basis}). That is <b>{y}\u00a0years</b> of your entire pay.",
   },
   // The same sentence with no place in it. A reader who typed their own price
   // without choosing an област has told the page what a home costs and not
@@ -2249,13 +2239,18 @@ export const COPY = {
   // dangling preposition round an empty <b>. There is nothing to put in the
   // slot and nothing that needs to go there: the price is theirs.
   homeYearsNoCity: {
-    bg: "{m} кв.\u00a0м струва ≈ {p} € ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y} години</b>.",
-    en: "{m} m² costs ≈ €{p} ({pm2} €/m², {basis}). That is <b>{y} years</b> of your entire pay.",
+    bg: "{m} кв.\u00a0м струва ≈\u00a0{p}\u00a0€ ({pm2} € на кв.\u00a0м, {basis}). Толкова изкарваш за <b>{y}\u00a0години</b>.",
+    en: "{m} m² costs ≈\u00a0€{p} ({pm2} €/m², {basis}). That is <b>{y}\u00a0years</b> of your entire pay.",
   },
   // A price the reader typed with no size beside it: nothing to divide by.
   homeYearsNoArea: {
-    bg: "Жилището струва {p} €. Толкова изкарваш за <b>{y} години</b>.",
-    en: "The home costs €{p}. That is <b>{y} years</b> of your entire pay.",
+    bg: "Жилището струва {p} €. Толкова изкарваш за <b>{y}\u00a0години</b>.",
+    en: "The home costs €{p}. That is <b>{y}\u00a0years</b> of your entire pay.",
+  },
+  // After either of them: the least the bank asks for, which is БНБ's share.
+  homeOwn: {
+    bg: "Поне <b>{own}\u00a0€</b> ({d}% от цената) трябва да са твои пари.",
+    en: "At least <b>€{own}</b> ({d}% of the price) has to be your own money.",
   },
   // Whose the €/m² in that sentence is: имот.bg's median, or the reader's own
   // price over their own square metres. A slot, so the sentence cannot say
@@ -2263,12 +2258,45 @@ export const COPY = {
   homeBasisMedian: { bg: "по обявите", en: "asking prices" },
   homeBasisOwn: { bg: "твоята цена", en: "your price" },
   homeYearsSrc: {
-    bg: "Цената е от <b>{src}</b>",
-    en: "The price is from <b>{src}</b>",
+    bg: "Цената е от <b>имот.bg</b> · {n} квартала · {dated}",
+    en: "The price is from <b>imot.bg</b> · {n} districts · {dated}.",
   },
   homeMort: {
-    bg: "Вноската е <b>{pm} €</b> на месец, или <b>{s}%</b> от парите на ръка. Срок {t}\u00a0г., лихва {r}%, {d}% свои пари ({own} €).",
-    en: "The payment is <b>€{pm}</b> a month, or <b>{s}%</b> of take-home pay. Over {t}\u00a0yrs at {r}%, with {d}% of the price paid from your own money (€{own}).",
+    bg: "на месец, {s}% от парите на ръка",
+    en: "a month, {s}% of take-home pay",
+  },
+  // Folded under it: what the payment runs on, and whose the line is. The share
+  // seen is new loans in one quarter years back, and said without its period it
+  // is taken for today's borrowers.
+  homeHow: {
+    bg: "Вноската е за {t}\u00a0г. при лихва {r}%. Границата от {cap}% е наша, не на закона: БНБ допуска до {dsti}%.",
+    en: "The payment is over {t}\u00a0years at {r}%. The {cap}% line is ours, not the law's: BNB allows up to {dsti}%.",
+  },
+  homeSeen: {
+    bg: "При новите кредити от {p} вноската е средно ~{x}% от дохода.",
+    en: "On new loans in {p} the payment averaged ~{x}% of income.",
+  },
+  // The side of our line that share falls on, under it. The last two print as
+  // the line and are a few euro off it.
+  homeSideOver: {
+    bg: "<b>{gap}\u00a0€ над</b> нашата граница от {cap}%",
+    en: "<b>€{gap} over</b> our {cap}% line",
+  },
+  homeSideUnder: {
+    bg: "<b>{gap}\u00a0€ под</b> нашата граница от {cap}%",
+    en: "<b>€{gap} under</b> our {cap}% line",
+  },
+  homeSideOn: {
+    bg: "<b>Точно на</b> нашата граница от {cap}%",
+    en: "<b>Right on</b> our {cap}% line",
+  },
+  homeSideAtOver: {
+    bg: "<b>Почти на</b> нашата граница от {cap}%, {gap}\u00a0€ над нея",
+    en: "<b>At</b> our {cap}% line, €{gap} over it",
+  },
+  homeSideAtUnder: {
+    bg: "<b>Почти на</b> нашата граница от {cap}%, {gap}\u00a0€ под нея",
+    en: "<b>At</b> our {cap}% line, €{gap} under it",
   },
   // **What that share is a share OF, said where the share is.** The figure
   // above is the annuity, principal and interest, because that is what an
@@ -2296,11 +2324,11 @@ export const COPY = {
   // that it is deliberately unflattering (docs/principles.md P7). A caveat that
   // lives one page away from the verdict it qualifies protects nobody.
   homeMortExcludes: {
-    bg: "Това е само вноската по кредита. В банката ще ти кажат по-голяма месечна сума: отгоре са застраховките и таксата по сметката.",
-    en: "That is the loan payment alone. The bank will quote you a bigger monthly figure: insurance and the account fee come on top.",
+    bg: "В банката ще ти кажат по-голяма вноска: отгоре са застраховките и таксата по сметката.",
+    en: "The bank will quote you a bigger payment: insurance and the account fee come on top.",
   },
   // The total cost of the same credit (APRC / ГПР): interest plus the charges
-  // the bank requires in order to lend. Shown under the rate input so the
+  // the bank requires in order to lend. Said beside the rate, so the
   // cheaper headline number is never the only one the user sees.
   //
   // **«Всички такси» is a promise the indicator does not keep.** The APRC is
@@ -2312,13 +2340,22 @@ export const COPY = {
   // saying every fee is in the figure sends them to a notary they were told
   // they had already counted.
   rateAprc: {
-    bg: "с таксите по кредита (ГПР) излиза <b>{pct}%</b> · ЕЦБ, нови кредити, {p}",
-    en: "with the loan's charges (APRC) it comes to <b>{pct}%</b> · ECB, new loans, {p}",
+    bg: "С таксите по кредита (ГПР) е {pct}%{p}.",
+    en: "With the loan's charges (APRC) it is {pct}%{p}.",
   },
-  // Why 15% down and a 30-year ceiling are not our choices but the law's.
+  // БНБ's three limits in a line, and under it what a decision ahead of its day
+  // changes, in the same words and the same order.
   limitsNote: {
-    bg: "БНБ ограничава ипотеките: кредитът е най-много {ltv}% от оценката, която банката прави на жилището, значи поне {d}% са твои пари, а срокът е най-много {ty} г.",
-    en: "The central bank (BNB) limits mortgages to {ltv}% of the bank's valuation of the home, so at least {d}% has to be your own money, and to {ty} years.",
+    bg: "<b>БНБ сега:</b> кредит до {ltv}% от банковата оценка, всички вноски до {dsti}% от дохода на ръка, срок до {ty}\u00a0г.",
+    en: "<b>The central bank (BNB) now:</b> a loan up to {ltv}% of the bank's valuation, all payments up to {dsti}% of take-home income, a term up to {ty}\u00a0years.",
+  },
+  limitsBriefLead: { bg: "От {date}:", en: "From {date}:" },
+  limitsBriefDown: { bg: "кредит до {v}%", en: "a loan up to {v}%" },
+  limitsBriefDsti: { bg: "всички вноски до {v}%", en: "all payments up to {v}%" },
+  limitsBriefTerm: { bg: "срок до {v}\u00a0г.", en: "a term up to {v}\u00a0years" },
+  limitsBriefOwn: {
+    bg: "За това жилище ще трябват поне {own} ({d}%) твои пари.",
+    en: "This home will take at least {own} ({d}%) of your own money.",
   },
 
   // A БНБ decision that is announced and not yet in force (lib/LimitsNote):

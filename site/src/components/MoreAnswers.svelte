@@ -166,14 +166,12 @@
     maxAffordM2={calc.maxAffordM2}
     limits={calc.limits}
     limitsAhead={calc.limitsAhead}
-    cityNDistricts={calc.cityNDistricts}
     priceIsSourced={calc.homePriceIsSourced}
     basisEurPerM2={calc.homeBasis.eurPerM2}
     basisIsOwn={calc.homeBasis.isOwn}
-    {cityPriceDated}
   />
   {#if calc.homeOn}
-    <HomeTerms {calc} />
+    <HomeTerms {calc} {cityPriceDated} />
   {/if}
 {/snippet}
 

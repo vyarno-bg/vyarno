@@ -276,8 +276,8 @@ const OPEN_DETAILS = () => {
  * with each pass's probe once the page has stopped moving.
  *
  * **The page is walked with motion off, and that is what makes the measurement
- * deterministic rather than fast.** `.mort-reverse` fades in over 280ms and the
- * body cross-fades its background on a theme flip, so a walk timed with a sleep
+ * deterministic rather than fast.** The body cross-fades its background on a
+ * theme flip and what is new on a page fades in, so a walk timed with a sleep
  * reads real elements at real intermediate values — a Windows runner caught one
  * at `opacity: 0.097` and reported 1.16:1, a frame no reader is ever shown.
  * `tokens.css` drops every animation and transition under

@@ -430,6 +430,17 @@ const OWN_MONEY = {
       soon: await row.locator(".own-ahead").allInnerTexts(),
     };
   },
+  // The same card once a home is priced, where the two stand in two lines.
+  "/?city=varna": async (page) => {
+    await page.fill("#inSalary", "1800");
+    await page.check(".homeTog input");
+    const now = await page.locator(".q-home .r-row .rr-t").first().innerText();
+    return {
+      price: figure(/≈([^€]*)€/.exec(now)[1]),
+      now,
+      soon: await page.locator(".q-home .limits-note").allInnerTexts(),
+    };
+  },
 };
 
 for (const [path, read] of Object.entries(OWN_MONEY)) {

@@ -1329,7 +1329,8 @@ code it constrains.
 | `FieldNote`           | Always in the DOM, with only its sentence coming and going: a live region inserted together with its text is not announced                                                               |
 | `JumpTo`              | A sentence that asks for a figure is the route to its box: focus before scroll, so the keyboard rises, and centred, so it clears the sticky bars. Enter in the box goes back to the card |
 | `WayBack`             | Under the pay box, the card that sent the reader there, until it is pressed: a phone's number keys may have no Enter, and a second pay is a second box                                   |
-| `HomeTerms`           | The published rate, the APRC and БНБ's limits, under the home card's answer and not between its boxes and it                                                                             |
+| `HomeTerms`           | БНБ's limits today and what changes them, a line each in the same words, then where the price and the rate come from. The working is folded, and the sources and the APRC are not        |
+| `PayGauge`            | One drawing of our 30% line, for the rent and for a home's payment. The label is in the flow under the bar, so 200% text has room                                                        |
 | `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |
 | `Unloaded`            | Under a served calculator's boxes: says why nothing answers while `showPage` keeps the served page. The region is empty from the start, so the line is announced when it comes           |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                              |

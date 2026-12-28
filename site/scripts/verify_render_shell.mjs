@@ -840,7 +840,7 @@ test("the home block draws its mortgage bar", { skip }, async () => {
     const homeToggle = page.locator(".homeTog input[type=checkbox]").first();
     if (await homeToggle.count()) await homeToggle.check();
     await page.waitForTimeout(300);
-    assert.ok(await page.locator(".mort-bar").count(), "the mortgage cap bar is not drawn");
+    assert.ok(await page.locator(".q-home .gauge").count(), "the mortgage cap bar is not drawn");
     assert.deepEqual(errors, [], errors.join(" | "));
   });
 });
@@ -877,15 +877,18 @@ test(
       await page.locator("#inTerm").fill("20");
       await page.waitForTimeout(300);
 
-      const row = await page.locator(".m-more .q-home .r-row").innerText();
-      assert.match(row, /лихва 3,50%/, `the rate is not in the sentence: ${row}`);
-      assert.match(row, /Срок 20\sг\./, `the term is not in the sentence: ${row}`);
+      const how = page.locator(".m-more .q-home details");
+      await how.locator("summary").click();
+      const said = await how.innerText();
+      assert.match(said, /лихва 3,50%/, `the rate is not in the working: ${said}`);
+      assert.match(said, /за 20\sг\./, `the term is not in the working: ${said}`);
       // Ticked off and on again, the box still holds the rate the sentence says.
       await homeToggle.uncheck();
       await homeToggle.check();
       await page.waitForTimeout(300);
       assert.equal(await page.locator("#inRate").inputValue(), "3,5");
-      assert.match(await page.locator(".m-more .q-home .r-row").innerText(), /лихва 3,50%/);
+      await how.locator("summary").click();
+      assert.match(await how.innerText(), /лихва 3,50%/);
       assert.deepEqual(errors, [], errors.join(" | "));
     });
   }
@@ -902,14 +905,14 @@ test("the home row quotes no payment while the term box holds no term", { skip }
     if (await homeToggle.count()) await homeToggle.check();
     await page.waitForTimeout(300);
     const row = page.locator(".m-more .q-home .r-row");
-    assert.match(await row.innerText(), /Вноската е/, "the scenario never priced a payment");
+    assert.match(await row.innerText(), /на месец, \d+% от/, "the scenario priced no payment");
 
     for (const typed of ["", "0", "-5"]) {
       await page.locator("#inTerm").fill(typed);
       await page.waitForTimeout(300);
       const text = await row.innerText();
       assert.match(text, /Въведи срок на кредита/, `term «${typed}»: the row does not ask for one`);
-      assert.doesNotMatch(text, /вноската|граница|∞|Infinity|NaN/i, `term «${typed}»: ${text}`);
+      assert.doesNotMatch(text, /на месец,|граница|∞|Infinity|NaN/i, `term «${typed}»: ${text}`);
     }
     assert.deepEqual(errors, [], errors.join(" | "));
   });
@@ -935,7 +938,7 @@ test("the home block prices nothing before a €/m² has a source", { skip }, as
       /€\s?\d|\d\s?€/,
       `the row priced a home with no €/m² behind it: ${text}`
     );
-    assert.ok(!(await row.locator(".mort-bar").count()), "the affordability bar was drawn");
+    assert.ok(!(await row.locator(".gauge").count()), "the affordability bar was drawn");
     assert.match(text, /къде живееш|where you live/i, `the row says nothing: ${text}`);
 
     // The basket's € column is computed from take-home less housing. A

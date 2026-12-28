@@ -97,7 +97,7 @@ These are decisions rather than defaults.
   publisher's choice of base year is bad news.
   **There is no threshold mark in the shared frame**, and adding one is not this
   rule recoloured: a threshold is a claim about what a figure ought to be, which
-  is why the 30%-of-net affordability line in `HomeRow` gets the accent this one
+  is why the 30%-of-net affordability line in `PayGauge` gets the accent this one
   gave up.
 - **`--grid` is one step up from `--rule`.** A hairline between rows of text has
   the rows themselves to be found by; a gridline has to be findable across an
