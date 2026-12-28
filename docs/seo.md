@@ -470,7 +470,7 @@ One link, because a second to the same page is navigation noise.
 «Калкулатор за заплата», «от бруто към нето», «минимална работна заплата» and
 «осигурителен таван» are questions whose answer changes with the year, so the
 `<title>`, the description and the `<h1>` carry the year the page computes for,
-and none of them is typed. The entries hold `__PAYROLL_YEAR__`, which
+and none of them is typed. The entries hold `__PAGE_YEAR__`, which
 `gen-jsonld.mjs` fills with the year of the set a build shows
 (`view/payroll.js#payrollShown`), so a budget act printed in December puts
 January's year on the result page before January;
@@ -479,6 +479,12 @@ the same set, so the title is held to COPY like every other page's. A title
 naming last year beside this year's rates is the failure; a slot the payload
 fills cannot produce it, and `verify_render_prerender.mjs` refuses any slot left
 in a served page.
+
+**Every page people search with a year has the slot**, and `gen-jsonld.mjs#YEARED`
+is the list, each row with the function that decides its year. A page of rates
+takes the law's. `/how/` takes the month of its newest inflation figure and
+`/market/` the day of имот.bg's prices, so both say last year in January until
+the new figure is out, which is the year of what is on them.
 
 The rates, the acts they were published in and both НСИ tables are prerendered;
 the payslip is not, by §"The rule" above. `llms.txt` gains the net of the

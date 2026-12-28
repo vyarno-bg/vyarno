@@ -1375,6 +1375,14 @@ export function yearsOfPayPoints(city, region, { quarter, years, params, m2 }) {
 }
 
 /**
+ * The year имот.bg's prices are for, which `/market/` names in its title.
+ *
+ * @param {object|null} cityPrice  data.cityPrice (city_price.json)
+ * @returns {string|null}
+ */
+export const pricesYear = (cityPrice) => /^\d{4}/.exec(imotDay(cityPrice) ?? "")?.[0] ?? null;
+
+/**
  * The asking price per m² in every city имот.bg publish one for, dearest first.
  *
  * Each row keeps its own page and its own snapshot day: 27 pages are read over

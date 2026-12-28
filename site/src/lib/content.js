@@ -2436,8 +2436,8 @@ export const COPY = {
   // arrives as a substitution or is rendered beside the string, never inside
   // it (`verify_copy.mjs` §"no page writes a live figure into its prose").
   howTitle: {
-    bg: "Инфлация, заплати, безработица и данъци в България | Вярно",
-    en: "Inflation, wages, unemployment and tax in Bulgaria | Vyarno",
+    bg: "Инфлация в България {year}, заплати, безработица и данъци | Вярно",
+    en: "Bulgaria inflation rate {year}, wages, unemployment and tax | Vyarno",
   },
   // The route to the page, from the one paragraph on the calculator that is
   // already about where the numbers come from.
@@ -2743,8 +2743,8 @@ export const COPY = {
   // interprets is the cheapest place for a view of the market to get onto a page
   // that must not carry one.
   marketTitle: {
-    bg: "Цени на имоти и цена на кв. м по градове в България | Вярно",
-    en: "Property prices and price per m² by city in Bulgaria | Vyarno",
+    bg: "Цени на имоти {year}: цена на кв. м по градове в България | Вярно",
+    en: "Bulgaria property prices {year}: price per m² by city | Vyarno",
   },
   // A city's page, `/market/<code>/`. The head and the component both read these
   // through `view/city.js#cityHead`, so the entry and the bundle cannot carry two
@@ -4278,10 +4278,10 @@ export const COPY = {
   },
 
   // THE SALARY PAGE, `/salary/` (`src/Salary.svelte`)
-  // The entries carry `__PAYROLL_YEAR__` where this carries {year}: the build
+  // The entries carry `__PAGE_YEAR__` where this carries {year}: the build
   // and the component fill it from the same payload field.
   salTitle: {
-    bg: "Калкулатор за заплата {year}: от бруто към нето и обратно | Вярно",
+    bg: "Калкулатор за заплата {year}: бруто и нето в евро | Вярно",
     en: "Bulgaria net salary calculator {year}: gross to net and back | Vyarno",
   },
   salLede: {
@@ -4379,12 +4379,12 @@ export const COPY = {
   // «първите {cap}» is the ceiling in words. The tax is on the money after the
   // contributions: «остатъка» here would read as the pay above the ceiling.
   salPayslipIntro: {
-    bg: "Осигуровките се взимат само от първите {cap} на месец.",
-    en: "Contributions are taken only on the first {cap} a month.",
+    bg: "Осигуровките се взимат само от първите {cap} на месец. Толкова е осигурителният праг (максималният осигурителен доход) за {year} г.",
+    en: "Contributions are taken only on the first {cap} a month, the maximum insurable income for {year}.",
   },
   salEmployerIntro: {
-    bg: "Плащат се над брутото и не се вадят от заплатата ти.",
-    en: "They are paid on top of the gross and not taken out of your pay.",
+    bg: "Плащат се над брутото и не се вадят от нетната ти заплата.",
+    en: "They are paid on top of the gross and not taken out of your net salary.",
   },
   // The caveat before the tables rather than in the fold under them: a reader
   // told they are «22% под» an average hears «under most people», which an
@@ -4572,8 +4572,8 @@ export const COPY = {
   // the sentences with a figure in them. Every rate, limit and term is a slot
   // filled from `payroll_benefits.json`, so a new act rewords nothing here.
   benTitle: {
-    bg: "Обезщетение за безработица, болнични и майчинство: калкулатор | Вярно",
-    en: "Bulgaria sick pay, maternity and unemployment calculator | Vyarno",
+    bg: "Обезщетение за безработица, болнични и майчинство {year} | Вярно",
+    en: "Sick pay, maternity and unemployment in Bulgaria {year} | Vyarno",
   },
   benTagline: { bg: "болнични, майчинство", en: "sick pay, maternity" },
   benCaseK: { bg: "Какво се е случило", en: "What happened" },
@@ -6018,10 +6018,10 @@ export const COPY = {
   omHowK: { bg: "Как е сметнато", en: "How it is worked out" },
 
   // ---- /za-decata/: the child tax relief -----------------------------------
-  // The words people search with, and nobody types the year.
+  // The words people search with.
   tbkTitle: {
-    bg: "Данъчно облекчение за деца: колко е и докога се иска | Вярно",
-    en: "Child tax relief in Bulgaria: how much and by when | Vyarno",
+    bg: "Данъчно облекчение за деца {year}: колко е и докога се иска | Вярно",
+    en: "Child tax relief in Bulgaria {year}: how much and by when | Vyarno",
   },
   tbkTagline: { bg: "облекчение за деца", en: "child tax relief" },
   tbkH: {
@@ -6260,8 +6260,8 @@ export const COPY = {
 
   // ---- /honorar/: one amount under three contracts ---------------------------
   ctrTitle: {
-    bg: "Калкулатор за граждански договор: хонорар или заплата | Вярно",
-    en: "Civil contract or salary in Bulgaria: calculator | Vyarno",
+    bg: "Калкулатор за граждански договор {year}: хонорар или заплата | Вярно",
+    en: "Civil contract or salary in Bulgaria {year}: calculator | Vyarno",
   },
   ctrTagline: { bg: "заплата или хонорар", en: "salary or fee" },
   ctrH: {

@@ -1387,6 +1387,23 @@ test("a pay typed once is read wherever a pay is asked for", { skip }, async () 
 });
 
 /** The one language control a reader can see, whichever half of the pair it is. */
+test("the figures' own year stays in the title once the page mounts", { skip }, async () => {
+  // The entry's title is filled by the build and the mounted page sets its own.
+  // Two answers would be two titles for one address. The pages titled by a law
+  // are held to it in their own suites, on the reader's day.
+  // «кв. м» is one word on the page, so a no-break space counts as a space.
+  const plain = (title) => title.replaceAll("&amp;", "&").replace(/\s+/g, " ");
+  for (const path of ["/how/", "/en/how/", "/market/", "/en/market/"]) {
+    const served = readFileSync(join(DIST, path, "index.html"), "utf8");
+    const title = plain(/<title>([^<]*)<\/title>/.exec(served)[1]);
+    assert.match(title, /\b20\d{2}\b/, `${path} is served with no year in its title`);
+    await withApp(async (page) => {
+      await page.waitForFunction(() => document.querySelector("#app[data-live]") !== null);
+      assert.equal(plain(await page.title()), title, path);
+    }, path);
+  }
+});
+
 const langLink = (page) =>
   page.locator("header.site .controls a.pill[hreflang]").locator("visible=true");
 

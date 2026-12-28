@@ -66,6 +66,7 @@ import { DOCS } from "../src/lib/legal.js";
 import { SUPPORT_COPY } from "../src/lib/support.js";
 import { PAYLOADS, payloadsFor } from "../src/lib/payloads.js";
 import { cityRow, SOFIA_CITY_CODE } from "../src/lib/view/region.js";
+import { inflationYear } from "../src/lib/view/country.js";
 import { marketCityPrices } from "../src/lib/view/market.js";
 import { creditGlance } from "../src/lib/view/credit.js";
 import { priceList } from "../src/lib/view/prices.js";
@@ -300,12 +301,12 @@ test(
     // rank for, which it can only do if the answers are in the HTML. Read back
     // against the shipped payloads rather than pinned to today's numbers.
     const html = await servedText("how", "index.html");
-    const [categories, payroll, price, mortgage] = await Promise.all(
-      ["hicp_categories", "payroll", "city_price", "mortgage"].map(shipped)
+    const [headline, categories, payroll, price, mortgage] = await Promise.all(
+      ["hicp_headline", "hicp_categories", "payroll", "city_price", "mortgage"].map(shipped)
     );
 
     for (const [what, text] of [
-      ["the page's own title", COPY.howTitle.bg],
+      ["the page's own title", t(COPY.howTitle, "bg", { year: inflationYear(headline) })],
       ["the upstream attribution", attribution("bg")],
       ["the wedge table's heading", COPY.howColEffective.bg],
       ["the ladder's modelled marker", COPY.howModelled.bg],

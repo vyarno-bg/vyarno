@@ -47,7 +47,8 @@ const onDay = (day, fn, context = {}) =>
 for (const lang of ["bg", "en"]) {
   test(`${ROUTE[lang]} answers in two taps and nothing typed`, { skip }, async () => {
     await withApp(async (page, errors) => {
-      assert.equal(await page.title(), say(COPY.tbkTitle, lang));
+      const { income_year: year } = reliefShown(rules, today()).year;
+      assert.equal(await page.title(), say(COPY.tbkTitle, lang, { year: yearText(year) }));
       const family = { children: 1, disability: false };
       assert.equal(await answer(page), sum(expected(family).most, lang));
       await kid(page, 3);

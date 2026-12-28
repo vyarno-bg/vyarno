@@ -58,6 +58,7 @@
     hundredAYearOn,
     hundredOfPay,
     inflationByYear,
+    inflationYear,
     inflationSent,
     jobless,
     tenPeople,
@@ -351,6 +352,7 @@
   const placeOf = (series, period) => series.points.findIndex((p) => p.period === period);
 
   /** Each year's inflation, December on December (`view/country.js#inflationByYear`). */
+  const titleYear = $derived(inflationYear(calc.data.hicpHeadline));
   const years = $derived(inflationByYear(calc.data.hicpHeadline));
   /** A basket group's own list on `/ceni/`, as that page's menu addresses it. */
   const ceniGroup = (code) => langHref(`/ceni/${groupQuery(code)}`, $lang);
@@ -493,7 +495,9 @@
        `<meta name="description">` here does NOT replace the one in
        how/index.html — Svelte appends it and a crawler reads the first of the
        two. The description belongs in the entry file. -->
-  <title>{t(COPY.howTitle, $lang)}</title>
+  {#if titleYear}
+    <title>{t(COPY.howTitle, $lang, { year: titleYear })}</title>
+  {/if}
 </svelte:head>
 
 <SiteHeader page="/how/" tagline={COPY.taglineFigures} />
@@ -715,8 +719,8 @@
   <section id="inflation" class="desk">
     <div class="say">
       <h2>
-        <span class="l-bg">С колко поскъпна животът</span>
-        <span class="l-en">How much the cost of living went up</span>
+        <span class="l-bg">Инфлацията по години: с колко поскъпна животът</span>
+        <span class="l-en">Inflation by year: how much the cost of living went up</span>
       </h2>
     </div>
 

@@ -66,6 +66,7 @@
     marketRegionPopulation,
     marketRegionPopulationLines,
     newestHousing,
+    pricesYear,
     isCarried,
     closingMonth,
     EU_HORIZONS,
@@ -261,6 +262,7 @@
    * their cells, so the division may not exist in any file we publish
    * (docs/legal.md §НСИ) — it exists here, on screen, and nowhere else.
    */
+  const titleYear = $derived(pricesYear(data.cityPrice));
   const afford = $derived(marketCityAffordability(data.cityPrice, data.regionSalary, data.payroll));
   /** Every city, a row each: the figures each city's own page leads with. */
   const m2 = $derived(cityTable(data));
@@ -965,7 +967,9 @@
 </script>
 
 <svelte:head>
-  <title>{t(COPY.marketTitle, $lang)}</title>
+  {#if titleYear}
+    <title>{t(COPY.marketTitle, $lang, { year: titleYear })}</title>
+  {/if}
 </svelte:head>
 
 <SiteHeader page="/market/" tagline={COPY.taglineMarket} />

@@ -573,6 +573,14 @@ export function datasetIds(...names) {
 }
 
 /**
+ * The year the newest inflation figure is for, which `/how/` names in its title.
+ *
+ * @param {{ref_period?: string}|null} payload  data.hicpHeadline
+ * @returns {string|null}
+ */
+export const inflationYear = (payload) => /^\d{4}/.exec(payload?.ref_period ?? "")?.[0] ?? null;
+
+/**
  * Inflation for each calendar year, December on December, for the columns in
  * §инфлацията.
  *
