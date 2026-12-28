@@ -35,6 +35,7 @@
     cityGap,
     cityHead,
     cityHref,
+    cityIn,
     cityPage,
     cityQuarters,
     cityRoster,
@@ -657,12 +658,14 @@
                         bg: "От всички {n} града най-малко искат {w}.",
                         en: "Of all {n} cities, sellers ask the least {w}.",
                       }
-                    : {
-                        bg: "По-скъпо е в {a} от останалите {r} града.",
-                        en: "It is more expensive in {a} of the other {r} cities.",
-                      },
+                    : s.above === 1
+                      ? { bg: "По-скъпо е само {d}.", en: "It is more expensive only {d}." }
+                      : {
+                          bg: "По-скъпо е в {a} от останалите {r} града.",
+                          en: "It is more expensive in {a} of the other {r} cities.",
+                        },
                 $lang,
-                { a: s.above, r: s.count - 1, n: s.count, w: where }
+                { a: s.above, r: s.count - 1, n: s.count, w: where, d: cityIn(s.dearest)[$lang] }
               )}
             </figcaption>
             <Plot
