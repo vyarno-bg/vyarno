@@ -93,7 +93,7 @@ const PAGES = [
   {
     path: "/za-decata/",
     typed: [
-      { "button.kid:nth-child(2)": true, ".more summary": true, "#tbkPay": "2345" },
+      { "button.kid:nth-child(2)": true, ".ask summary": true, "#tbkPay": "2345" },
       { "button.kid:nth-child(3)": true, "#tbkPay": "1789", ".ask .segbtn:nth-child(2)": true },
     ],
     lines: ".result strong",

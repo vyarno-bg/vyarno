@@ -39,6 +39,7 @@
   import { payloadsFor } from "./lib/payloads.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { taxbackSent, taxbackSheet } from "./lib/sheets/taxback.js";
+  import { typing } from "./lib/typing.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { convertPay } from "./lib/view/payroll.js";
   import {
@@ -203,7 +204,7 @@
   <DataLate {notice} inset />
 
   <section class="ask-grid" aria-labelledby="tbk-h">
-    <div class="m-card ask">
+    <div class="m-card ask" use:typing>
       <fieldset>
         <legend>{says(COPY.tbkKidsK)}</legend>
         {#if shown}
@@ -225,7 +226,7 @@
           {/each}
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset class="yesno">
         <legend>{says(COPY.tbkDisK)}</legend>
         <div class="seg">
           <button
@@ -248,6 +249,67 @@
           </button>
         </div>
       </fieldset>
+      <!-- What it asks for is worked with the payroll law, so not without it.
+           Served as its place alone, since nothing in it works before the page. -->
+      {#if now && data.payroll}
+        <details class="own" class:served={prerender} inert={prerender} bind:open={exact}>
+          <summary class="disclose">
+            <span class="dc-caret" aria-hidden="true">›</span>
+            {says(COPY.tbkExactK)}
+          </summary>
+          {#if !prerender}
+            <div class="field">
+              <div class="top">
+                <label for="tbkPay">{says(COPY.tbkPay)}</label>
+                <div class="seg" role="group" aria-label={says(COPY.basisGroup)}>
+                  <button
+                    type="button"
+                    class="segbtn"
+                    aria-pressed={basis === "net"}
+                    onclick={() => setBasis("net")}
+                  >
+                    {says(COPY.salBasisNet)}
+                  </button>
+                  <button
+                    type="button"
+                    class="segbtn"
+                    aria-pressed={basis === "gross"}
+                    onclick={() => setBasis("gross")}
+                  >
+                    {says(COPY.basisGross)}
+                  </button>
+                </div>
+              </div>
+              <span class="unit" data-u="€">
+                <input
+                  id="tbkPay"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  value={typed}
+                  oninput={(e) => {
+                    typed = e.currentTarget.value;
+                    keep();
+                  }}
+                  aria-invalid={amountNote(typed) ? "true" : undefined}
+                  aria-describedby={amountNote(typed) ? "tbkPay-note" : undefined}
+                />
+              </span>
+              <FieldNote id="tbkPay-note" copy={amountNote(typed)} />
+            </div>
+            <div class="field">
+              <label for="tbkMonths">
+                {says(COPY.tbkMonths, { year: yearText(now.year) })}
+              </label>
+              <select id="tbkMonths" bind:value={months}>
+                {#each Array.from({ length: 12 }, (_, i) => 12 - i) as m (m)}
+                  <option value={m}>{m}</option>
+                {/each}
+              </select>
+            </div>
+          {/if}
+        </details>
+      {/if}
       {#if prerender}
         <Unloaded />
         <noscript><p class="nojs">{says(COPY.noScript)}</p></noscript>
@@ -292,76 +354,10 @@
       </div>
     {/if}
 
-    <!-- What it asks for is worked with the payroll law, so not without it. -->
-    {#if now && data.payroll && !prerender}
-      <div class="more">
-        <details bind:open={exact}>
-          <summary class="disclose">
-            <span class="dc-caret" aria-hidden="true">›</span>
-            {says(COPY.tbkExactK)}
-          </summary>
-          <PrivacyLine />
-          <div class="field">
-            <div class="top">
-              <label for="tbkPay">{says(COPY.tbkPay)}</label>
-              <div class="seg" role="group" aria-label={says(COPY.basisGroup)}>
-                <button
-                  type="button"
-                  class="segbtn"
-                  aria-pressed={basis === "net"}
-                  onclick={() => setBasis("net")}
-                >
-                  {says(COPY.salBasisNet)}
-                </button>
-                <button
-                  type="button"
-                  class="segbtn"
-                  aria-pressed={basis === "gross"}
-                  onclick={() => setBasis("gross")}
-                >
-                  {says(COPY.basisGross)}
-                </button>
-              </div>
-            </div>
-            <span class="unit" data-u="€">
-              <input
-                id="tbkPay"
-                type="text"
-                inputmode="decimal"
-                autocomplete="off"
-                value={typed}
-                oninput={(e) => {
-                  typed = e.currentTarget.value;
-                  keep();
-                }}
-                aria-invalid={amountNote(typed) ? "true" : undefined}
-                aria-describedby={amountNote(typed) ? "tbkPay-note" : undefined}
-              />
-            </span>
-            <FieldNote id="tbkPay-note" copy={amountNote(typed)} />
-            {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
-          </div>
-          <div class="field">
-            <label for="tbkMonths">
-              {says(COPY.tbkMonths, { year: yearText(now.year) })}
-            </label>
-            <select id="tbkMonths" bind:value={months}>
-              {#each Array.from({ length: 12 }, (_, i) => 12 - i) as m (m)}
-                <option value={m}>{m}</option>
-              {/each}
-            </select>
-          </div>
-        </details>
-      </div>
-    {:else if now && data.payroll}
-      <!-- Its place, so what is under it stays where it is served. -->
-      <div class="more served" inert>
-        <details>
-          <summary class="disclose">
-            <span class="dc-caret" aria-hidden="true">›</span>
-            {says(COPY.tbkExactK)}
-          </summary>
-        </details>
+    {#if exact && !prerender}
+      <div class="m-card more">
+        {#if typed || $rememberInputs}<RememberInputs onkeep={keep} />{/if}
+        <PrivacyLine />
       </div>
     {/if}
   </section>
@@ -605,6 +601,22 @@
   .hint {
     margin: -4px 0 8px;
   }
+  .yesno {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  /* Only a floated legend is laid out as one of the row. The floor in `rem` is
+     what sends the answers under it at 200% text. */
+  .yesno legend {
+    float: left;
+    flex: 1 1 7rem;
+    margin: 0;
+  }
+  .yesno .seg {
+    flex: none;
+  }
   /* Its card opens on the figure, so the card's own edge is the rule over it. */
   .result:first-child > .figure:first-child {
     border-top: 0;
@@ -706,14 +718,19 @@
   details[open] > summary {
     margin-bottom: 12px;
   }
-  .more > details > :global(:last-child) {
-    margin-bottom: 0;
+  .own {
+    margin-top: 14px;
   }
-  .more.served {
+  .own.served {
     visibility: hidden;
   }
-  .more .field {
-    margin-bottom: 14px;
+  @media (scripting: none) {
+    .own.served {
+      display: none;
+    }
+  }
+  .own .field + .field {
+    margin-top: 14px;
   }
   .top {
     display: flex;

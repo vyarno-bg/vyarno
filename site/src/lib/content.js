@@ -4275,8 +4275,22 @@ export const COPY = {
     en: "I have a medical board (TELK) decision for a disability of 50% or more",
   },
   salTelkTax: {
-    bg: "С ТЕЛК данъкът ти е с {less} по-малко {per}. Ако работодателят още не го смята така, занеси му копие от решението.",
-    en: "The TELK decision takes {less} off your tax {per}. If your employer does not work it out this way yet, give them a copy.",
+    bg: "С ТЕЛК данъкът ти е с {less} по-малко {per}.",
+    en: "The TELK decision takes {less} off your tax {per}.",
+  },
+  salTelkTell: {
+    bg: "Ако работодателят още не го смята така, занеси му копие от решението.",
+    en: "If your employer does not work it out this way yet, give them a copy of the decision.",
+  },
+  // Under the answer itself: a net is that much more, and the gross behind a
+  // net is that much less taxed.
+  salTelkMore: {
+    bg: "с {sum} повече, отколкото без ТЕЛК",
+    en: "{sum} more than without the TELK decision",
+  },
+  salTelkLess: {
+    bg: "с {sum} по-малко данък, отколкото без ТЕЛК",
+    en: "{sum} less tax than without the TELK decision",
   },
   salPeriodK: { bg: "Покажи сумите", en: "Show the amounts" },
   salPerMonth: { bg: "на месец", en: "a month" },
@@ -5977,7 +5991,7 @@ export const COPY = {
     en: "How much tax do you get back for your children?",
   },
   tbkLede: {
-    bg: "Данъчното облекчение за деца можеш да вземеш всеки месец или наведнъж.",
+    bg: "Всеки месец със заплатата или наведнъж.",
     en: "Child tax relief, monthly or all at once.",
   },
   tbkKidsK: { bg: "Колко деца под 18 години имаш?", en: "How many children under 18 do you have?" },

@@ -44,6 +44,7 @@
   import Unloaded from "./components/Unloaded.svelte";
   import Keep from "./lib/Keep.svelte";
   import Send from "./lib/Send.svelte";
+  import { fragment } from "./lib/fragment.js";
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
   import { typing } from "./lib/typing.js";
@@ -103,6 +104,9 @@
   // Whether the relief for lost working capacity is theirs. It says something
   // about their health, so it is stored nowhere, not even for the other language.
   let telk = $state(false);
+  // Whoever came by «ТЕЛК» finds the tick under the answer it moves. For
+  // everybody else it stays out of the way of theirs.
+  const askedTelk = $derived($fragment === "#telk");
   const reliefRows = $derived(data.taxRules?.disability_relief ?? []);
   // The reader's own law, and everybody's: the averages and the minimum wage are
   // other people's pay, and a tick for a TELK decision does not move them.
@@ -395,6 +399,13 @@
                   })}
                 </span>
                 <strong>{cents(slip.basis === "net" ? split.gross : split.net)}</strong>
+                {#if slip.relief}
+                  <span class="gain">
+                    {t(slip.basis === "net" ? COPY.salTelkLess : COPY.salTelkMore, $lang, {
+                      sum: sum(slip.reliefTax * months),
+                    })}
+                  </span>
+                {/if}
               </p>
               <div class="seg period" role="group" aria-label={t(COPY.salPeriodK, $lang)}>
                 {#each [[1, COPY.salPerMonth], [12, COPY.salPerYear]] as [many, word] (many)}
@@ -410,6 +421,7 @@
                 {/each}
               </div>
             </div>
+            {#if askedTelk}{@render telkTick()}{/if}
             <div class="hand">
               <Send
                 mine={!example}
@@ -439,18 +451,7 @@
 
       <!-- What moves the answer for a few, and what becomes of what was typed. -->
       <div class="m-card more">
-        {#if reliefRows.length}
-          <div class="telk">
-            <label>
-              <input type="checkbox" id="telk" disabled={prerender} bind:checked={telk} />
-              <span class="l-bg">{COPY.salTelk.bg}</span>
-              <span class="l-en">{COPY.salTelk.en}</span>
-            </label>
-            {#if slip?.relief}
-              <p>{t(COPY.salTelkTax, $lang, { less: sum(slip.reliefTax * months), per })}</p>
-            {/if}
-          </div>
-        {/if}
+        {#if !askedTelk}{@render telkTick()}{/if}
         {#if !prerender && (typed || $rememberInputs)}<RememberInputs onkeep={keep} />{/if}
         <PrivacyLine />
       </div>
@@ -798,6 +799,26 @@
 
   <NextQuestions from="salary" />
 </main>
+
+{#snippet telkTick()}
+  {#if reliefRows.length}
+    <div class="telk">
+      <label>
+        <input type="checkbox" id="telk" disabled={prerender} bind:checked={telk} />
+        <span class="l-bg">{COPY.salTelk.bg}</span>
+        <span class="l-en">{COPY.salTelk.en}</span>
+      </label>
+      {#if slip?.relief}
+        <p>
+          {#if !askedTelk}
+            {t(COPY.salTelkTax, $lang, { less: sum(slip.reliefTax * months), per })}
+          {/if}
+          {t(COPY.salTelkTell, $lang)}
+        </p>
+      {/if}
+    </div>
+  {/if}
+{/snippet}
 
 <!-- НСИ's own cells and no change in percent: the page ships built, and a figure
      worked out from theirs may not (`docs/legal.md` §НСИ). -->
@@ -1233,9 +1254,17 @@
     gap: 4px;
     margin: 0;
   }
+  .gain {
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--real-ink);
+  }
   .period {
     flex: 0 1 auto;
     flex-wrap: wrap;
+  }
+  .answer .telk {
+    margin-top: 10px;
   }
   .cost {
     margin: 12px 0 8px;
