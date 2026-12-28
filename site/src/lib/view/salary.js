@@ -447,7 +447,7 @@ export function salarySplit(slip, months = 1) {
 
 /**
  * НСИ's average gross pay for the whole country, quarter by quarter, with the
- * same months a year back and in the first year they print.
+ * same months a year back.
  *
  * Read against its own quarter and never the one before: the last one of a
  * year carries bonuses. Every figure is a cell НСИ print, so the page can ship
@@ -464,7 +464,6 @@ export function salaryHistory(sectorSalary) {
     .map((period) => ({ period, value: cells[period] }));
   if (points.length < 5 || points.at(-1).period !== now.refPeriod) return null;
   const [year, quarter] = [Number(now.refPeriod.slice(0, 4)), now.refPeriod.slice(4)];
-  const first = points.find((p) => p.period.endsWith(quarter));
   return {
     form: "columns",
     unit: { kind: "euro", digits: 0 },
@@ -473,7 +472,6 @@ export function salaryHistory(sectorSalary) {
     max: Math.max(...points.map((p) => p.value)),
     now,
     yearAgo: points.find((p) => p.period === `${year - 1}${quarter}`) ?? null,
-    first: Number(first.period.slice(0, 4)) < year - 1 ? first : null,
     openYears: openPayYears(
       sectorSalary,
       points.map((p) => p.period)
