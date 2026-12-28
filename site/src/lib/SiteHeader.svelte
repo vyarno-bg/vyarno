@@ -41,7 +41,7 @@
   } from "$lib/stores.js";
   import { COPY, t } from "$lib/content.js";
   import { currentness, DIRECTORY, tabAt, TABS, toolsIn } from "$lib/nav.js";
-  import { fragment, isSwitch } from "$lib/fragment.js";
+  import { arrival, fragment, isSwitch } from "$lib/fragment.js";
   import { loadAll } from "$lib/data.js";
   import { sofiaDay } from "$lib/view/freshness.js";
   import Icon from "$lib/Icon.svelte";
@@ -86,7 +86,9 @@
    * The answer the reader is on. The address says which, anchor included:
    * `/#q-rent-h` is «Наем» under «Имоти» and plain `/` is «Моите разходи» under
    * «Цени», and a reader who tapped one word has to find that word marked. The
-   * served page has no anchor to read, so it marks the page's own.
+   * served page has no anchor to read, so it marks the page's own. The word
+   * itself and its row are of the address they came by: «Без работа» pressed in
+   * the sick pay card is an answer under «Заплата», and the reader has not left.
    */
   let roomy = $state(true);
   onMount(() => {
@@ -97,7 +99,8 @@
     return () => room.removeEventListener("change", measure);
   });
   const mark = $derived((item) => currentness(item, page, $fragment, roomy) ?? undefined);
-  const shared = $derived(tabAt(page, $fragment));
+  const markTab = $derived((tab) => currentness(tab, page, $arrival, roomy) ?? undefined);
+  const shared = $derived(tabAt(page, $arrival));
 
   /**
    * The section the reader is looking at, or "" near the top of the page.
@@ -320,7 +323,7 @@
         {#each TABS as tab (tab.id)}
           <li class="item" class:built={mounted}>
             {#each ["bg", "en"] as l (l)}
-              <a class="route l-{l}" href={langHref(tab.href, l)} aria-current={mark(tab)}>
+              <a class="route l-{l}" href={langHref(tab.href, l)} aria-current={markTab(tab)}>
                 <span class="glyph"><Icon name={tab.icon} /></span>
                 <span class="word">{tab.label[l]}</span>
                 <span class="chev"><Icon name="chevron" size={16} /></span>
@@ -332,7 +335,7 @@
                   class="route"
                   aria-expanded={open === tab.id}
                   aria-controls="{tab.id}-panel"
-                  aria-current={mark(tab)}
+                  aria-current={markTab(tab)}
                   bind:this={menuButtons[tab.id]}
                   onclick={() => toggle(tab.id)}
                 >

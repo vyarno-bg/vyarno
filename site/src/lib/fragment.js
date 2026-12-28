@@ -23,6 +23,17 @@ const byId = (id) => (id ? document.getElementById(id) : null);
 /** The address's fragment, "#" included, for whatever marks where the reader is. */
 export const fragment = writable(browser ? location.hash : "");
 
+/**
+ * The fragment the reader came by. A press on the page's own switch renames the
+ * answer they are on and not the section they are in, so this one stays.
+ */
+export const arrival = writable(browser ? location.hash : "");
+
+function arrive(hash) {
+  fragment.set(hash);
+  arrival.set(hash);
+}
+
 /** What a reader does to a page that a page never does to itself. */
 const HANDS = ["wheel", "touchmove", "pointerdown", "keydown"];
 
@@ -194,7 +205,7 @@ function clicked(event) {
   event.preventDefault();
   const from = location.href;
   if (location.hash) history.pushState(null, "", link.href);
-  fragment.set("");
+  arrive("");
   release(from);
   letGo();
   scrollTo(0, 0);
@@ -209,7 +220,7 @@ function named(half) {
 }
 
 if (browser) {
-  addEventListener("hashchange", () => fragment.set(location.hash));
+  addEventListener("hashchange", () => arrive(location.hash));
   // On the window, after everything on the page has had the click.
   addEventListener("click", clicked);
 }

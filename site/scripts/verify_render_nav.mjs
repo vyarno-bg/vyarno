@@ -731,6 +731,47 @@ test("a page's switch and the address say the same half", { skip }, async () => 
   );
 });
 
+test("a choice inside a card leaves the reader in the section they came by", { skip }, async () => {
+  // «Без работа» is under «Заплата» and stands in the card of the sick pay page
+  // too: pressed there it swapped the row over the page for another section's.
+  const at = (page) =>
+    page.evaluate(() => {
+      const marked = (sel) =>
+        [...document.querySelectorAll(sel)].filter((a) => a.offsetParent).map((a) => a.innerText);
+      const flat = (all) => all.map((text) => text.replace(/\s+/g, " ").trim());
+      return {
+        words: flat(marked("header.site .route[aria-current]")),
+        row: flat(marked("nav.sub a")).length && flat(marked("nav.sub a"))[0],
+        entries: flat(marked("nav.sub a[aria-current]")),
+      };
+    });
+  const [family, salary] = [COPY.navFamily.bg, COPY.navSalary.bg];
+  const [sick, jobless] = [COPY.navSick.bg, COPY.navJobless.bg];
+  await withApp(
+    async (page) => {
+      const came = await at(page);
+      assert.deepEqual([came.words, came.entries], [[family], [sick]]);
+      await page.click("button#unemployment");
+      assert.equal(new URL(page.url()).hash, "#unemployment");
+      const pressed = await at(page);
+      assert.deepEqual([pressed.words, pressed.row], [came.words, came.row]);
+      assert.deepEqual(pressed.entries, [], "an answer that is not on screen is marked");
+      await page.click("button#maternity");
+      assert.deepEqual((await at(page)).entries, [COPY.navMaternity.bg]);
+    },
+    "/obezshteteniya/",
+    PHONE
+  );
+  await withApp(
+    async (page) => {
+      const came = await at(page);
+      assert.deepEqual([came.words, came.entries], [[salary], [jobless]]);
+    },
+    "/obezshteteniya/#unemployment",
+    PHONE
+  );
+});
+
 test(
   "the row of answers stays at the top of a phone and under the bar on a wide screen",
   { skip },

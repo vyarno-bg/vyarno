@@ -195,6 +195,9 @@ test("an address marks one answer and the word it is under", () => {
   assert.deepEqual(marks("/credit/", "#owed"), ["loans", "credit"]);
   // `/vsichko/` names it under «Заплата», where the reader came from.
   assert.deepEqual(marks("/", "#q-place-h"), ["salary", "averages"]);
+  // A deposit and a card are asked about by their rates and not by a payment.
+  assert.deepEqual(marks("/credit/", "#deposits"), ["loans", "rates"]);
+  assert.deepEqual(marks("/credit/", "#other"), ["loans", "rates"]);
   assert.deepEqual(marks("/market/varna/", ""), ["homes", "market"]);
   // A phone's row has no word for a wide entry, so its page's own is marked.
   assert.deepEqual(marks("/salary/", "#min-wage", true), ["salary", "minwage"]);
