@@ -391,7 +391,7 @@ test("the privacy notice states what is stored and what the host sees", () => {
     ])
   );
 
-  // **The key list comes off `stores.js`, not out of this file.** Hand-kept, it
+  // **The key list comes off the two modules that write, not out of this file.** Hand-kept, it
   // named two keys and went on passing when a third was added — a notice
   // claiming to list everything the site writes, silently short by one, on the
   // page whose whole job is that claim. Read from the source, adding a key with
@@ -401,9 +401,9 @@ test("the privacy notice states what is stored and what the host sees", () => {
   // `matchMedia` at module-evaluation time, and standing those up to learn four
   // string constants is a fake browser this test would then have to keep
   // correct.
-  const STORES = read("src", "lib", "stores.js");
+  const STORES = read("src", "lib", "stores.js") + read("src", "lib", "saved.js");
   const keys = [...STORES.matchAll(/export const \w+_KEY = "(vyarno_\w+)"/g)].map((m) => m[1]);
-  assert.ok(keys.length >= 2, `stores.js exports no storage keys this regex can see: ${keys}`);
+  assert.ok(keys.length >= 2, `no storage keys this regex can see: ${keys}`);
 
   // The storage each key is written to is named as well: a figure handed
   // across in sessionStorage and disclosed as localStorage is a notice
@@ -414,7 +414,7 @@ test("the privacy notice states what is stored and what the host sees", () => {
       assert.ok(
         text[lang].includes(claim),
         `the ${lang} privacy notice no longer names ${claim} — the keys ` +
-          "`stores.js` writes are the only thing the site persists, so they " +
+          "`stores.js` and `saved.js` write are the only thing the site persists, so they " +
           "are the only thing there is to disclose."
       );
     }
@@ -425,7 +425,7 @@ test("the privacy notice states what is stored and what the host sees", () => {
     assert.deepEqual(
       named.filter((k) => !keys.includes(k)),
       [],
-      `the ${lang} privacy notice names a storage key stores.js does not write`
+      `the ${lang} privacy notice names a storage key nothing here writes`
     );
     assert.match(
       text[lang],

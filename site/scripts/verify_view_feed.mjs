@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 
 import { COPY } from "../src/lib/content.js";
 import { atomFeed, feedUrl } from "../src/lib/view/feed.js";
-import { SHARE_ORIGIN } from "../src/lib/view/share.js";
+import { SHARE_ORIGIN } from "../src/lib/view/sheet.js";
 import { buildReleaseRows } from "./release-rows.mjs";
 
 const ROWS = await buildReleaseRows();

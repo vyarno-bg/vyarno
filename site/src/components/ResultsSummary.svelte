@@ -29,14 +29,15 @@
   import { barCeiling, barShare } from "../lib/view/share.js";
   import { costLine, ratesPrintApart } from "../lib/view/results.js";
   import { EURO_BASE_YEAR } from "../lib/view/basket.js";
+  import HomeHand from "./HomeHand.svelte";
   import JumpTo, { jumpTo } from "./JumpTo.svelte";
 
   /** @type {{ calc: import("../lib/calculator.svelte.js").Calculator }} */
   const { calc } = $props();
 
   // The value both bars are drawn against, from `view/share.js` and not written
-  // into the two `style=` expressions: the share image draws the same pair, and
-  // a scale computed in a template is a scale no test can reach.
+  // into the two `style=` expressions: the picture that is sent draws the same
+  // pair, and a scale computed in a template is a scale no test can reach.
   const ceiling = $derived(
     barCeiling({ piPct: calc.pi, officialPct: calc.average.pct, anchor: calc.anchor })
   );
@@ -129,22 +130,12 @@
     <span class="l-bg">{t(COPY.costOnPay, "bg", { s: fmt0(calc.householdNet) })}</span>
     <span class="l-en">{t(COPY.costOnPay, "en", { s: fmt0(calc.householdNet) })}</span>
   </p>
-{:else if cost}
-  {@const args = (l) => ({
-    gross: fmt0(calc.payLadderRows.anchorGross),
-    period: periodMonths(calc.salaryAnchorPeriod, l),
-    prelim: calc.salaryAnchorIsPreliminary ? t(COPY.srcPrelim, l) : "",
-  })}
-  <p class="src example">
-    <span class="l-bg">{t(COPY.averageSrc, "bg", args("bg"))}</span>
-    <span class="l-en">{t(COPY.averageSrc, "en", args("en"))}</span>
-  </p>
-{:else if calc.earnersDirty && calc.payBasis === "gross" && !calc.payroll}
+{:else if !cost && calc.earnersDirty && calc.payBasis === "gross" && !calc.payroll}
   <p class="r-pay">
     <span class="l-bg">{COPY.payNoLaw.bg}</span>
     <span class="l-en">{COPY.payNoLaw.en}</span>
   </p>
-{:else}
+{:else if !cost}
   <p class="r-pay">
     <span class="l-bg">{COPY.costNoPay.bg}</span>
     <span class="l-en">{COPY.costNoPay.en}</span>
@@ -187,6 +178,22 @@
     </span>
   </p>
 </div>
+
+<HomeHand {calc} {cost} ends={windowEnds} preset={presetLabel} {ceiling} fill={verdict.fill} />
+
+<!-- Whose average the example's pay is, once the figure, its window and the
+     buttons have had the first screen of a phone. -->
+{#if cost && !calc.earnersDirty}
+  {@const args = (l) => ({
+    gross: fmt0(calc.payLadderRows.anchorGross),
+    period: periodMonths(calc.salaryAnchorPeriod, l),
+    prelim: calc.salaryAnchorIsPreliminary ? t(COPY.srcPrelim, l) : "",
+  })}
+  <p class="src example">
+    <span class="l-bg">{t(COPY.averageSrc, "bg", args("bg"))}</span>
+    <span class="l-en">{t(COPY.averageSrc, "en", args("en"))}</span>
+  </p>
+{/if}
 
 <div class="r-rate">
   <h2>

@@ -15,6 +15,7 @@
  * origin for anything (`public/_headers`).
  */
 import { COPY, t } from "./content.js";
+import { download } from "./download.js";
 import { dateLong } from "./format.js";
 import { listed } from "./words.js";
 
@@ -278,22 +279,10 @@ export function eurostatFile(spec, path) {
  * Hand the text to the browser as a file.
  *
  * A byte-order mark leads, so a spreadsheet opening the file on a Bulgarian
- * desktop reads UTF-8 rather than windows-1251 and «Евростат» survives. The
- * browser reads the blob after the click returns, and on a busy machine a
- * blob revoked on the next tick is gone before it is read: no file arrives.
+ * desktop reads UTF-8 rather than windows-1251 and «Евростат» survives.
  *
  * @param {string} name  the file name, without the extension
  * @param {string} text
  */
-export function downloadCsv(name, text) {
-  const blob = new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${name}.csv`;
-  a.hidden = true;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
+export const downloadCsv = (name, text) =>
+  download(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }), `${name}.csv`);

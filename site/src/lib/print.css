@@ -33,6 +33,17 @@
  */
 
 @media print {
+  /* One result printed alone: `Keep.svelte` puts a copy of its sheet at the end
+     of the document, and while it is there that is the whole of the paper. */
+  body:has(> .on-paper) > :not(.on-paper) {
+    display: none !important;
+  }
+  .on-paper {
+    display: block !important;
+    max-width: 125mm !important;
+    padding: 0 !important;
+  }
+
   /**
    * Paper is white, and the screen's ground is not.
    *
@@ -98,9 +109,9 @@
    * Everything a reader can only operate is gone, and the list is short by
    * design.
    *
-   * The share block is four buttons and a canvas repeating the headline figure
-   * that is already on the sheet; the remember switch is a setting for this
-   * device; the basket's strip is the headline again, for a thumb on a slider.
+   * «Сподели» and «Запази сметката» open a copy of the answer that is already on
+   * the sheet; the remember switch is a setting for this device; the basket's
+   * strip is the headline again, for a thumb on a slider.
    * A button acts, and nothing acts on paper: «+ добави още един доход», the
    * basket's «+», the presets. One whose words are content says so with
    * `data-prints`, and the pressed half of a switch is content on every page: it
@@ -111,7 +122,7 @@
    * word of the explainer — those are the four things that may not be degraded
    * (docs/principles.md §"Publish the method"), and they all print.
    */
-  .share,
+  .hand,
   .remember,
   .readout,
   .eg [data-jump],

@@ -19,6 +19,7 @@ import { periodLong } from "../src/lib/format.js";
 import { cityRoster } from "../src/lib/view/city.js";
 import { NO_ROWS, PAGES, cityHeadText, feedText, figuresText, pageText } from "./page-text.mjs";
 import { readPayloads } from "./prerender.mjs";
+import { linesOn, sentFrom } from "./sent-examples.mjs";
 import { SENTENCES, typedFigures } from "./typed-figures.mjs";
 import { aYearOn, firstAtBnb, oneWay, still, without } from "./worlds.mjs";
 
@@ -125,6 +126,7 @@ async function read(payloads, { day = TODAY, pay = null, served = false, pages =
           assert.notDeepEqual(answered, opened, `${name} did not take what \`typedOn\` hands it`);
           keep(`${at}, typed ${i + 1}`, answered);
         }
+        keep(`${at}, sent`, sentFrom(name, payloads, day, lang).flatMap(linesOn));
       }
     }
   }
@@ -305,7 +307,10 @@ const NEVER_MOVES = [
   ],
   [/28 области/g, "the oblasts", () => published.regionSalary.regions.length === 28],
   [/(?:ТЕЛК (?:с|от)|disability of) 50%/g, "the disability the relief starts at, by law"],
-  [/1 (?:дете)|2 деца|3 или повече деца|3 or more children/g, "how many children the reader has"],
+  [
+    /1 (?:дете)|2 деца|2 children|3 или повече деца|3 or more children/g,
+    "how many children the reader has",
+  ],
   [/преди 1960|before 1960/g, "КСО, чл. 127: who has a second pension"],
   [/10 календарни дни[^.]*6–8|10 calendar days[^.]*6 to 8/g, "arithmetic on a calendar"],
   // days that have been
@@ -492,6 +497,11 @@ const FIXED = [
     why: "a list from its top, on /kalendar/: whoever is there, it is the highest",
     bg: ["Държавите с най-висока"],
     en: ["countries with the highest"],
+  },
+  {
+    why: "chosen by `view/results.js#basketVerdict`, and `sent-examples.mjs` hands each one in",
+    bg: ["При мен поскъпването е", "Най-много го"],
+    en: ["For me prices rose", "What pushed it up most", "What pulled it down most"],
   },
   {
     why: "a row of what would have to happen, and not of what did",

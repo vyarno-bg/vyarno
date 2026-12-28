@@ -20,15 +20,7 @@
  * module per subject" says which one a new derived value goes in.
  */
 
-import { monthShort, percentShare, periodLong } from "../format.js";
-import { t } from "../content.js";
 import { anchorKind } from "./basket.js";
-
-/** Where a share surface sends a stranger. Checked against the sitemap's own. */
-export const SHARE_ORIGIN = "https://vyarno.bg";
-
-/** The same address as a reader says it, for a surface that cannot carry a link. */
-export const SHARE_DOMAIN = "vyarno.bg";
 
 /**
  * Everything `sharePayload` is allowed to hand onward, as a closed set.
@@ -50,8 +42,6 @@ export const SHARE_FIELDS = Object.freeze([
   "topBgName",
   "topEnName",
   "topPp",
-  "domain",
-  "url",
 ]);
 
 /**
@@ -104,8 +94,8 @@ export const SHARE_FIELDS = Object.freeze([
  * roundings — 7.24 against 4.06 draws as 7,2 and 4,1 over a stated 3,2 — and
  * the two bars say which is longer without arithmetic the reader has to trust.
  *
- * **`activePreset` decides `ownBasket` HERE, not at the call site**, so both
- * share surfaces read one flag — the failure `verdict` is passed in to prevent,
+ * **`activePreset` decides `ownBasket` HERE, not at the call site**, so the
+ * sentence and the picture read one flag — the failure `verdict` is passed in to prevent,
  * one state further back. The four presets count as the reader's own: clicking
  * one is a claim somebody makes, arriving at the default is not.
  *
@@ -154,87 +144,7 @@ export function sharePayload({
     topBgName: top ? top.division.bg_name : "",
     topEnName: top ? top.division.en_name : "",
     topPp: top ? top.contributionPp : NaN,
-    domain: SHARE_DOMAIN,
-    url: SHARE_ORIGIN,
   };
-}
-
-/**
- * Every `COPY` key the share text is assembled from.
- *
- * A share surface is the one place where a missing string is not merely a
- * blank line — it is a message a reader sends to somebody else with `{p}` or
- * `undefined` in it. `verify_copy.mjs` checks each of these exists and that
- * the finished sentence has no unsubstituted brace left in either language.
- */
-export const SHARE_COPY_KEYS = Object.freeze([
-  "shareLineMine",
-  "shareLineNoBasket",
-  "shareWindowY1",
-  "shareWindowSince",
-  "sinceEuroWindow",
-  "shareCta",
-]);
-
-/**
- * The window a shared figure covers, in words. One function for the sentence
- * and the picture, so the two cannot name different windows over one number.
- * `short` is the picture's: its kicker is a single line and does not wrap.
- *
- * @param {object} args
- * @param {object} args.share  `sharePayload()` output
- * @param {object} args.copy   the `COPY` object from `content.js`
- * @param {'bg'|'en'} args.lang
- * @param {boolean} [args.short]  months as «12.2025» rather than «декември 2025 г.»
- * @returns {string}
- */
-export function shareWindowLabel({ share, copy, lang = "bg", short = false }) {
-  if (share.anchor === "y1") return t(copy.shareWindowY1, lang);
-  if (!share.windowFrom || !share.windowTo) {
-    return t(copy.shareWindowSince, lang, { y: String(share.anchor) });
-  }
-  const month = short ? monthShort : periodLong;
-  return t(copy.sinceEuroWindow, lang, {
-    from: month(share.windowFrom, lang),
-    to: month(share.windowTo, lang),
-  });
-}
-
-/**
- * The text a reader copies or hands to the share sheet.
- *
- * Written in the FIRST person, where every other sentence in the app says
- * «ти». The reader is the author of this one — it is spoken by them to
- * somebody who has never opened the site — and «при теб» arriving in a
- * stranger's chat addresses the wrong person.
- *
- * The words live in `content.js` like all the others and are handed in, so
- * this stays the layer that decides which number goes where and the copy stays
- * reviewable in one file.
- *
- * @param {object} args
- * @param {object|null} args.share  `sharePayload()` output
- * @param {object} args.copy        the `COPY` object from `content.js`
- * @param {'bg'|'en'} args.lang
- * @returns {string} the message, or "" when there is nothing to say
- */
-export function shareSentence({ share, copy, lang = "bg" }) {
-  if (!share) return "";
-  const windowLabel = shareWindowLabel({ share, copy, lang });
-  // With no basket described the two rates are one number, so that sentence
-  // carries it once and has no `{p}` slot. The verdict is left to the picture:
-  // beside each other the two figures say which is larger.
-  const body = share.ownBasket
-    ? t(copy.shareLineMine, lang, {
-        p: percentShare(share.piPct, 1, lang),
-        o: percentShare(share.officialPct, 1, lang),
-        w: windowLabel,
-      })
-    : t(copy.shareLineNoBasket, lang, {
-        o: percentShare(share.officialPct, 1, lang),
-        w: windowLabel,
-      });
-  return `${body} ${t(copy.shareCta, lang, { u: share.url })}`;
 }
 
 /**

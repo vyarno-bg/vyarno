@@ -12,39 +12,36 @@
    */
   import { onMount } from "svelte";
   import { lang, langHref, offerToLanguageSwitch, region, takeCarriedFor } from "./lib/stores.js";
+  import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Send from "./lib/Send.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
   import FieldNote, { amountNote } from "./components/FieldNote.svelte";
   import ExampleLine from "./components/ExampleLine.svelte";
-  import OldMoneyShare from "./components/OldMoneyShare.svelte";
   import Unloaded from "./components/Unloaded.svelte";
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
-  import { divisionRateState } from "./lib/view/basket.js";
-  import { dataAge, dataNotice } from "./lib/view/freshness.js";
+  import { asTyped, movedSince, oldmoneySent, oldmoneySheet } from "./lib/sheets/oldmoney.js";
+  import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import {
     LEVA_PER_EURO,
     ROUND_SUM,
     moneyDigits,
     oldMoney,
     oldMoneyPath,
-    oldMoneyShare,
     oldMoneyYears,
     openingYear,
     payYears,
-    priceDigits,
     rememberedFor,
     yearOf,
   } from "./lib/view/oldmoney.js";
   import {
-    amountText,
     dateShort,
     euro,
     httpUrl,
-    integer,
     number,
     parseAmount,
     periodLong,
@@ -70,19 +67,18 @@
 
   // ---- what the reader asks -------------------------------------------------
   const text = (x) => typeof x === "string";
-  const carried = prerender
-    ? null
-    : takeCarriedFor("oldmoney", {
-        sumText: text,
-        picked: (x) => x === null || Number.isInteger(x),
-        cityPicked: text,
-      });
+  const CARRIED = {
+    sumText: text,
+    picked: (x) => x === null || Number.isInteger(x),
+    cityPicked: text,
+  };
+  const carried = prerender ? null : takeCarriedFor("oldmoney", CARRIED);
   let sumText = $state(carried?.sumText ?? "");
   // Null until the reader picks one, so a payload that arrives late still opens
   // on its own year.
   let picked = $state(carried?.picked ?? null);
   let cityPicked = $state(carried?.cityPicked ?? "");
-  $effect(() => offerToLanguageSwitch(() => ({ sumText, picked, cityPicked }), "oldmoney"));
+  const reopen = (held) => ({ sumText, picked, cityPicked } = held);
 
   const headline = $derived(data.hicpHeadline ?? null);
   const years = $derived(oldMoneyYears(headline));
@@ -91,17 +87,18 @@
   const linked = $derived(prerender ? null : yearOf(location.hash, years));
   const year = $derived(years.includes(picked) ? picked : (linked ?? openingYear(years)));
 
+  // The year that is shown and not the one picked: a kept sum opens on its own
+  // year, whatever year the page opens on by then.
+  const held = $derived({ sumText, picked: year, cityPicked });
+  $effect(() => offerToLanguageSwitch(() => held, "oldmoney"));
+
   // ---- the answer -----------------------------------------------------------
   const typed = $derived(sumText.trim() ? parseAmount(sumText) : null);
   const mine = $derived(oldMoney(headline, typed, year));
   const shown = $derived(mine ?? oldMoney(headline, ROUND_SUM, year));
   const note = $derived(amountNote(sumText, true));
-  // A month into a year the two readings can print one index.
-  const MOVED = { up: COPY.omUp, down: COPY.omDown, flat: COPY.omFlat };
 
   const money = (x, l) => euro(x, l, moneyDigits(x));
-  /** The sum as it was typed: «300», «12,50». */
-  const asTyped = (x, l) => (Number.isInteger(x) ? integer(x, l) : amountText(x, l));
 
   // ---- the picture ----------------------------------------------------------
   const W = 600,
@@ -137,7 +134,8 @@
    * way down: a thumb that starts a scroll on the bars would change the answer.
    * The list above is the same choice by keyboard, so the picture is no tab stop.
    */
-  function picks(node) {
+  function picks(node, live) {
+    if (!live) return;
     let from = null;
     const choose = (e) => {
       const box = node.getBoundingClientRect();
@@ -170,7 +168,6 @@
   const cityName = (c, l) => (l === "bg" ? c.bgName : c.enName);
   const payUrl = (p, l) => httpUrl((l === "bg" && p.sourceUrlBg) || p.sourceUrl);
   const spans = $derived(payYears(data.euCompare, data.sectorSalary));
-  const share = $derived(oldMoneyShare(headline, year));
 
   const index = (value, l) => number(value, 2, l);
 </script>
@@ -187,6 +184,68 @@
       <b>{now}</b>
     </span>
   </p>
+{/snippet}
+
+<!-- The round sum from every year. On the picture that is sent it is drawn once
+     more, and there is no year to press on a picture. -->
+{#snippet columns(live)}
+  <div class="plot">
+    <div class="yaxis" aria-hidden="true">
+      {#each chart.axis.values as v (v)}
+        <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">{euro(v, $lang)}</span>
+      {/each}
+    </div>
+    <svg class="pane" viewBox="0 0 {W} {H}" role="img" aria-labelledby="omPath" use:picks={live}>
+      {#each chart.axis.values as v (v)}
+        <line
+          class={v === 0 ? "plot-axis" : "plot-grid"}
+          x1="0"
+          x2={W}
+          y1={plotY(v, chart.axis, H)}
+          y2={plotY(v, chart.axis, H)}
+        />
+      {/each}
+      {#each chart.bars as bar (bar.year)}
+        <rect
+          class="bar"
+          class:on={bar.year === year}
+          x={bar.x}
+          y={bar.y}
+          width={columnW(chart.n, W)}
+          height={H - bar.y}
+        />
+      {/each}
+      <line
+        class="stem"
+        x1={(chart.x / 100) * W}
+        x2={(chart.x / 100) * W}
+        y1={(chart.y / 100) * H}
+        y2={chart.bars[chart.at].y}
+      />
+      <rect class="plot-hit" x="0" y="0" width={W} height={H} />
+    </svg>
+    <div class="over" aria-hidden="true">
+      <span
+        class="tip"
+        style="left:{chart.x}%;top:{chart.y}%;transform:translate({shift(chart.x)}%,-100%)"
+      >
+        {euro(chart.value, $lang)}
+      </span>
+    </div>
+    <div class="xyears" aria-hidden="true">
+      {#each chart.ticks as tick (tick.year)}
+        <span class="plot-tick" style="left:{tick.at}%;transform:translateX({under(tick.at)}%)">
+          {yearText(tick.year)}
+        </span>
+      {/each}
+      <span
+        class="plot-tick chosen"
+        style="left:{chart.x}%;transform:translateX({under(chart.x)}%)"
+      >
+        {yearText(year)}
+      </span>
+    </div>
+  </div>
 {/snippet}
 
 <SiteHeader page="/inflacia/" tagline={COPY.omTagline} />
@@ -280,10 +339,27 @@
             })}
           </p>
           <p>
-            {t(MOVED[divisionRateState(shown.pct)], $lang, {
-              p: number(Math.abs(shown.pct), priceDigits(shown.pct), $lang),
-            })}
+            {movedSince(shown.pct, $lang)}
           </p>
+        </div>
+        <div class="hand">
+          <Send sent={(l) => oldmoneySent(headline, year, l)} served={prerender}>
+            {#snippet art()}
+              <figure class="chart path">
+                <p class="ctitle">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>
+                {@render columns(false)}
+              </figure>
+            {/snippet}
+          </Send>
+          <Keep
+            page="oldmoney"
+            day={sofiaDay(Date.now())}
+            figures={held}
+            fields={CARRIED}
+            served={prerender}
+            sheet={(l) => oldmoneySheet(shown, !mine, l)}
+            {reopen}
+          />
         </div>
         <p class="src">
           {t(COPY.omWhen, $lang, { y: yearText(shown.year), m: periodLong(shown.month, $lang) })}
@@ -294,66 +370,7 @@
 
         <figure class="chart path">
           <p class="ctitle" id="omPath">{t(COPY.omPathK, $lang, { sum: ROUND_SUM })}</p>
-          <div class="plot">
-            <div class="yaxis" aria-hidden="true">
-              {#each chart.axis.values as v (v)}
-                <span class="plot-tick" style="top:{tickAt(v, chart.axis)}%">{euro(v, $lang)}</span>
-              {/each}
-            </div>
-            <svg class="pane" viewBox="0 0 {W} {H}" role="img" aria-labelledby="omPath" use:picks>
-              {#each chart.axis.values as v (v)}
-                <line
-                  class={v === 0 ? "plot-axis" : "plot-grid"}
-                  x1="0"
-                  x2={W}
-                  y1={plotY(v, chart.axis, H)}
-                  y2={plotY(v, chart.axis, H)}
-                />
-              {/each}
-              {#each chart.bars as bar (bar.year)}
-                <rect
-                  class="bar"
-                  class:on={bar.year === year}
-                  x={bar.x}
-                  y={bar.y}
-                  width={columnW(chart.n, W)}
-                  height={H - bar.y}
-                />
-              {/each}
-              <line
-                class="stem"
-                x1={(chart.x / 100) * W}
-                x2={(chart.x / 100) * W}
-                y1={(chart.y / 100) * H}
-                y2={chart.bars[chart.at].y}
-              />
-              <rect class="plot-hit" x="0" y="0" width={W} height={H} />
-            </svg>
-            <div class="over" aria-hidden="true">
-              <span
-                class="tip"
-                style="left:{chart.x}%;top:{chart.y}%;transform:translate({shift(chart.x)}%,-100%)"
-              >
-                {euro(chart.value, $lang)}
-              </span>
-            </div>
-            <div class="xyears" aria-hidden="true">
-              {#each chart.ticks as tick (tick.year)}
-                <span
-                  class="plot-tick"
-                  style="left:{tick.at}%;transform:translateX({under(tick.at)}%)"
-                >
-                  {yearText(tick.year)}
-                </span>
-              {/each}
-              <span
-                class="plot-tick chosen"
-                style="left:{chart.x}%;transform:translateX({under(chart.x)}%)"
-              >
-                {yearText(year)}
-              </span>
-            </div>
-          </div>
+          {@render columns(true)}
           {#if !prerender}<p class="hint">{t(COPY.omPathHint, $lang)}</p>{/if}
         </figure>
       </div>
@@ -438,8 +455,6 @@
         {/each}
       </div>
     </section>
-
-    <OldMoneyShare {share} remembered={beside} {prerender} />
 
     <section id="how">
       <h2>{t(COPY.omHowK, $lang)}</h2>
@@ -698,6 +713,10 @@
     .answer > .path {
       grid-area: 1 / 2 / span 3;
       margin-top: 0;
+    }
+    /* Under both: what the buttons open is wider than the words' column. */
+    .answer > .hand {
+      grid-area: 4 / 1 / auto / -1;
     }
   }
 

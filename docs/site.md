@@ -157,6 +157,7 @@ site/
 │   ├── verify_view_spend.mjs      # what the price rise is charged against
 │   ├── verify_view_results.mjs    # what the results card claims
 │   ├── verify_view_share.mjs      # what leaves the page when a reader shares it
+│   ├── verify_view_sheet.mjs      # what a page may send, and that saving cannot reach sending
 │   ├── verify_view_payroll.mjs    # where a household's pay stands once it is taxed
 │   ├── verify_view_employer.mjs   # what a job costs, and what never reaches the worker
 │   ├── verify_view_region.mjs     # what is published about the област a reader picked
@@ -203,6 +204,7 @@ site/
 │   ├── worlds.mjs                 # …the payloads as another day could have them
 │   ├── page-text.mjs              # …every page, the feed and llms.txt as sentences
 │   ├── typed-figures.mjs          # …and which figures in them a person typed
+│   ├── sent-examples.mjs          # …and everything the ten calculators send
 │   ├── verify_payload_prose.mjs   # retired claims, across payload prose and page alike
 │   ├── live-copy.mjs              # the comment-blanking source reader, shared
 │   ├── verify_format.mjs          # how a number or a date is written
@@ -243,7 +245,8 @@ site/
 │   ├── verify_render_visits.mjs   # a visit counted and refused in a browser, /posetiteli/, the footer's line
 │   ├── verify_render_print.mjs    # what a printer receives: light ground, every address on it
 │   ├── verify_render_payroll.mjs  # payroll and more than one income
-│   ├── verify_render_share.mjs    # the share card and the share text
+│   ├── verify_render_sheet.mjs    # the two buttons under every answer: the same bytes sent
+│   │                              # whatever was typed, one A4, kept only once asked
 │   ├── verify_render_contrast.mjs # painted text ratios · control boundaries
 │   ├── make_map.py                # draws bulgaria.js from Natural Earth (stdlib only)
 │   ├── make-cards.mjs             # draws every page's share card, the README
@@ -296,6 +299,7 @@ site/
         │   ├── employer.js   # what the job costs, and the other denominator
         │   ├── country.js    # the figures /how/ renders with nobody in them
         │   ├── share.js      # what leaves the page when a reader shares it
+        │   ├── sheet.js      # one result on one sheet, and the example a page sends
         │   ├── market.js     # which published field feeds which figure on /market/
         │   ├── flags.js      # which of Eurostat's marks a page explains
         │   ├── city.js       # …on each /market/<city>/
@@ -325,9 +329,12 @@ site/
         ├── content.js    # BG/EN copy + presets + HOME constants
         ├── price-names.js  # /ceni/'s plain name for an item, where the
         │                   # official one needs a statistician
-        ├── share-card.js # the PNG a reader sends, drawn on a canvas
-        ├── oldmoney-card.js  # …and /inflacia/'s, for a round 100 €
-        ├── squares-card.js # …and /kvadrati/'s, the same for every reader
+        ├── photo.js      # a part of the page as a picture, letter by letter
+        ├── download.js   # a file made in the tab, handed over to be saved
+        ├── saved.js      # the results a reader asked this device to keep
+        ├── sheets/       # what each calculator puts on one sheet: the reader's
+        │                 # own, and the example it sends. A file a page, so
+        │                 # that none loads another's words
         ├── format.js     # how a number or a date is written
         ├── words.js      # …and the words a figure chooses: up, down or neither
         ├── fragment.js   # the answer a URL names: opened, pressed, landed on
@@ -344,7 +351,6 @@ site/
         │                 # request a page posts, and when it posts none
         ├── visit-words.js  # the page and the source a visit is told in, for
         │                   # the browser that sends them and the counter
-        ├── share-links.js  # the chat addresses a share opens
         ├── stores.js     # lang · theme · област · the opt-in memory
         ├── build.js      # the build stamp (off <html data-build>, or "dev")
         ├── nav.js        # the site's answers under five words: the ONE list
@@ -366,6 +372,9 @@ site/
         ├── CityMove.svelte    # the city list and the section links, one nav
         │                      # for every /market/<city>/, and the section
         │                      # links alone on /market/ and /how/
+        ├── Send.svelte        # «Сподели»: the page's example, the only way out
+        ├── Keep.svelte        # «Запази сметката»: the reader's own, with no way out
+        ├── Sheet.svelte       # the one sheet both are drawn on
         ├── TakeAway.svelte    # a figure as a CSV and a citation, the two
         │                      # buttons in its source line
         ├── FigureCard.svelte  # one new figure on /kalendar/: a number and its chart
@@ -881,6 +890,7 @@ holds the pairing in both directions, so neither half can be added alone.
 | `employer.js`  | What does the job cost, and how much of that never arrives?                                      | `verify_view_employer.mjs`  |
 | `country.js`   | What does `/how/` render with nobody in it?                                                      | `verify_view_country.mjs`   |
 | `share.js`     | What leaves the page when a reader shares it?                                                    | `verify_view_share.mjs`     |
+| `sheet.js`     | What is on the sheet a reader keeps, and what may a page send?                                   | `verify_view_sheet.mjs`     |
 | `market.js`    | Which published field feeds which figure on `/market/`?                                          | `verify_view_market.mjs`    |
 | `flags.js`     | Which of Eurostat's marks does a page have to explain?                                           | `verify_view_flags.mjs`     |
 | `city.js`      | Which published field feeds which figure on a city's page, `/market/<city>/`?                    | `verify_view_city.mjs`      |
@@ -989,8 +999,6 @@ Rollup chunks this differently the split stands on the paragraph above it.
 | `moveShare({…})`                               | the thirteen shares after one is moved                                                                                              | a rail at its end beside another number than the one dragged to                                                                                                                                                                                                                                                                                                      |
 | `pocketVerdictState(raise, pocket)`            | which of the seven pocket verdicts a raise lands in                                                                                 | a raise that moved nothing being given a direction                                                                                                                                                                                                                                                                                                                   |
 | `sharePayload({…})`                            | the closed set of fields a share surface may carry                                                                                  | **a € figure beside the percentage, which inverts to the salary**                                                                                                                                                                                                                                                                                                    |
-| `shareSentence({share, copy, lang})`           | the message a reader copies or hands to the share sheet                                                                             | a shared number with no national figure beside it, which nobody can place                                                                                                                                                                                                                                                                                            |
-| `shareWindowLabel({share, copy, lang})`        | the window a shared figure covers, in words                                                                                         | the sentence and the picture naming different windows over one number                                                                                                                                                                                                                                                                                                |
 | `barCeiling({…})`                              | the value both comparison bars are drawn against                                                                                    | the picture a reader sends showing a different comparison from the screen it came from                                                                                                                                                                                                                                                                               |
 
 ### Three of these are boundaries, not conveniences
@@ -1164,9 +1172,11 @@ only for a pay reads and writes only that (`keptPay`, `keepPay`), `/credit/` and
 and on hand and write nothing (`KeptIncome.svelte`), `/honorar/` reads the
 first as a gross and writes nothing, and `whenInputsChange`
 tells a page alive in another tab, or behind the Back button, that the record
-has changed or gone. `verify_legal.mjs` reads those names, and which storage
-each is in, out of this file and fails when the privacy notice does not name one
-of them in both languages.
+has changed or gone. The results a reader keeps one at a time are a record of
+their own, `vyarno_saved`, in `saved.js`, which only the calculators load; the
+delete control clears both. `verify_legal.mjs` reads those names, and which
+storage each is in, out of the two files and fails when the privacy notice does
+not name one of them in both languages.
 
 Three constraints, all argued at length in `stores.js` itself:
 
@@ -1184,8 +1194,9 @@ Three constraints, all argued at length in `stores.js` itself:
 - **Nothing is written until the visitor chooses something**, which is ЗЕТ чл.
   4а, ал. 4, т. 2 rather than taste: the exemption is for storage «изрично
   поискана», and a default nobody asked for is the weakest form of that
-  argument. `vyarno_inputs` is the reader themselves, so it is the one key
-  behind a switch, off by default, deleted in the same action as switching off.
+  argument. `vyarno_inputs` is the reader themselves, so it is behind a
+  switch, off by default, deleted in the same action as switching off, and
+  `vyarno_saved` takes a press for each result it holds.
 - **`?city=` from a city's page picks the region and is never written.**
   Following a link is not the reader choosing, so it is the store's first value,
   which `persistOnChange` skips; it leaves the address on load, or a reload
@@ -1228,8 +1239,8 @@ place of an age.
 
 Owns the page's shape and nothing else: the masthead, the one-row data strip,
 the pay card and the basket with the answer beside them, the question cards, the
-method, the share block, the national strip, the other tools, the explainer band
-and the footer, plus the two states that replace the calculator entirely. What
+method, the national strip, the other tools, the explainer band and the footer,
+plus the two states that replace the calculator entirely. What
 is drawn under the strip is there from the first paint, since anything the mount
 adds below it moves a reader who is already there. It constructs the
 `Calculator`, calls `calc.load()` on mount, and passes it down as one prop.
@@ -1306,7 +1317,7 @@ code it constrains.
 | `ExampleLine`         | «Пример», what it is an example of and the way to the box, over a figure nobody typed for (`docs/design.md` §"One box asks")                                                             |
 | `Unloaded`            | Under a served calculator's boxes: says why nothing answers while `showPage` keeps the served page. The region is empty from the start, so the line is announced when it comes           |
 | `PocketRow`           | Seven states, one per verdict; «точно» is bound to a figure printed as 0,0%, and may not be said elsewhere in the dead zone                                                              |
-| `ShareCard`           | The only canvas in an app that draws every chart as inline SVG. An SVG serialised into an `<img>` resolves no `@font-face`, so the card would come back in the system stack              |
+| `HomeHand`            | «Сподели» and «Запази сметката» under the answer: `calc.share` goes, the snapshot is kept, less what is the day's own, so a kept result is known for the one on the screen               |
 
 Three rules cut across all of them, and only these are stated here because no
 single component owns one:

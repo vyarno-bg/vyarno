@@ -43,7 +43,6 @@
   import ResultsCard from "./components/ResultsCard.svelte";
   import MoreAnswers from "./components/MoreAnswers.svelte";
   import MethodDrawer from "./components/MethodDrawer.svelte";
-  import ShareCard from "./components/ShareCard.svelte";
   import CalcWait from "./components/CalcWait.svelte";
   import OtherQuestions from "./components/OtherQuestions.svelte";
   import { COPY, t } from "./lib/content.js";
@@ -309,7 +308,6 @@
         limitsUrl={calc.limits.sourceUrl}
         estatCatUrl={calc.estatCatUrl}
       />
-      <ShareCard share={calc.share} />
     {/if}
 
     <!-- The national strip is OUTSIDE the calculator's branch, and that is the whole

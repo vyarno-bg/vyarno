@@ -27,7 +27,9 @@
     takeCarriedFor,
     whenInputsChange,
   } from "./lib/stores.js";
+  import Keep from "./lib/Keep.svelte";
   import NextQuestions from "./lib/NextQuestions.svelte";
+  import Send from "./lib/Send.svelte";
   import SiteFooter from "./lib/SiteFooter.svelte";
   import SiteHeader from "./lib/SiteHeader.svelte";
   import DataLate from "./components/DataLate.svelte";
@@ -40,6 +42,15 @@
   import { COPY, t } from "./lib/content.js";
   import { loadAll } from "./lib/data.js";
   import { payloadsFor } from "./lib/payloads.js";
+  import {
+    benefitsAssumed,
+    benefitsSent,
+    benefitsSheet,
+    outMonths,
+    sickEmployer,
+    sickNoi,
+    sickSays,
+  } from "./lib/sheets/benefits.js";
   import { dataAge, dataNotice, sofiaDay } from "./lib/view/freshness.js";
   import { typing } from "./lib/typing.js";
   import { convertPay } from "./lib/view/payroll.js";
@@ -145,16 +156,30 @@
   }
   // Which benefit and how many days off sick say something about their health,
   // so a language switch hands over the pay and they set those again.
-  const carried = prerender
-    ? null
-    : takeCarriedFor("benefits", {
-        basis: (x) => x === "net" || x === "gross",
-        typed: (x) => typeof x === "string" && x.length <= 40,
-      });
+  const CARRIED = {
+    basis: (x) => x === "net" || x === "gross",
+    typed: (x) => typeof x === "string" && x.length <= 40,
+  };
+  const carried = prerender ? null : takeCarriedFor("benefits", CARRIED);
   if (carried) ({ basis, typed } = carried);
   else if (!prerender) recall(keptPay());
   $effect(() => offerToLanguageSwitch(() => (typed.trim() ? { basis, typed } : null), "benefits"));
   $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
+  // A lost job is the one case that says nothing of anybody's health, so it is
+  // the one that can be kept on the device, and the one a kept result opens.
+  const KEPT = {
+    ...CARRIED,
+    ended: (x) => x === "mine" || x === "not-mine",
+    repeat: (x) => typeof x === "boolean",
+    band: (x) => typeof x === "string" && x.length <= 2,
+  };
+  const held = $derived(
+    kind === "unemployment" && typed.trim() ? { basis, typed, ended, repeat, band } : null
+  );
+  function reopen(held) {
+    kind = "unemployment";
+    ({ basis, typed, ended, repeat, band } = held);
+  }
   const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, data.payroll ?? null));
 
   const step = (by) => (days = Math.min(SICK_DAYS_MAX, Math.max(1, (daysFit ? days : 5) + by)));
@@ -170,20 +195,25 @@
     maternity: COPY.benCaseMaternity,
     unemployment: COPY.benCaseUnemployment,
   };
-  const START_COPY = {
-    sick: COPY.benStartSick,
-    maternity: COPY.benStartMaternity,
-    unemployment: COPY.benStartOut,
-  };
   const AGAINST_COPY = { same: COPY.benSame, less: COPY.benLess, more: COPY.benMore };
   const against = (panel) =>
     say(AGAINST_COPY[panel.direction], { gap: whole(panel.gap), net: whole(panel.net) });
 
-  function bandText(b) {
-    if (b.from === null) return say(COPY.benYearsTo, { to: b.to });
-    if (b.to === null) return say(COPY.benYearsOver, { from: b.from });
-    return say(COPY.benYearsBetween, { from: b.from, to: b.to });
+  function bandText(b, l = $lang) {
+    if (b.from === null) return t(COPY.benYearsTo, l, { to: b.to });
+    if (b.to === null) return t(COPY.benYearsOver, l, { from: b.from });
+    return t(COPY.benYearsBetween, l, { from: b.from, to: b.to });
   }
+  const sheetOf = (l) => {
+    const chosen = ended === "not-mine" && !repeat && bands.find((b) => String(b.index) === band);
+    return benefitsSheet(
+      {
+        ...{ kind, panel: sick ?? mother ?? out, law, paid, basis: pay.basis, example },
+        ...{ ended, repeat: ended === "not-mine" && repeat, years: chosen && bandText(chosen, l) },
+      },
+      l
+    );
+  };
 
   /** The working days of a sick note, a week to a row of five. */
   const weeks = $derived.by(() => {
@@ -193,13 +223,7 @@
     );
     return Array.from({ length: Math.ceil(all.length / 5) }, (_, w) => all.slice(5 * w, 5 * w + 5));
   });
-  const assumed = $derived(
-    law &&
-      say(COPY.benAssume, {
-        start: say(START_COPY[kind], { month: periodLong(law.month, $lang) }),
-        n: law[kind].average_months,
-      })
-  );
+  const assumed = $derived(law && benefitsAssumed(law, kind, $lang));
   /** Whether what was earned before this month's pay moves the sum shown. */
   const byAverage = $derived((sick ?? mother ?? out)?.byAverage);
 </script>
@@ -237,6 +261,25 @@
     {#if byAverage}{say(COPY.benAssumeRisen)}{/if}
   </p>
   {@render late()}
+{/snippet}
+
+{#snippet hand()}
+  <div class="hand">
+    <Send
+      sent={(l) => benefitsSent(now.benefits, now.payroll, kind, today, l)}
+      served={prerender}
+    />
+    <Keep
+      page="benefits"
+      day={today}
+      figures={held}
+      fields={KEPT}
+      health={kind !== "unemployment"}
+      served={prerender}
+      sheet={sheetOf}
+      {reopen}
+    />
+  </div>
 {/snippet}
 
 {#snippet late()}
@@ -464,15 +507,10 @@
           </p>
         {:else if sick}
           {@const oneDay = sick.employerDays === 1}
-          {@const alone = oneDay ? COPY.benSickAloneOne : COPY.benSickAlone}
           <div class="figures">
-            {@render figure(
-              cents(sick.total),
-              sick.noiDays
-                ? say(COPY.benSickTotal, { n: sick.employerDays + sick.noiDays })
-                : say(alone, { n: sick.employerDays })
-            )}
+            {@render figure(cents(sick.total), sickSays(sick, $lang))}
           </div>
+          {@render hand()}
           <PayrollNote note={{ ahead: law.ahead }} />
           <div
             class="days"
@@ -491,20 +529,12 @@
               <li>
                 <i class="swatch boss" aria-hidden="true"></i>
                 <b>{cents(sick.employerPay)}</b>
-                <span>
-                  {say(oneDay ? COPY.benSickEmployerOne : COPY.benSickEmployer, {
-                    n: sick.employerDays,
-                  })}
-                </span>
+                <span>{sickEmployer(sick, $lang)}</span>
               </li>
               <li>
                 <i class="swatch noi" aria-hidden="true"></i>
                 <b>{cents(sick.noiPay)}</b>
-                <span>
-                  {say(sick.noiDays === 1 ? COPY.benSickNoiOne : COPY.benSickNoi, {
-                    n: sick.noiDays,
-                  })}
-                </span>
+                <span>{sickNoi(sick, $lang)}</span>
               </li>
             </ul>
           {/if}
@@ -543,6 +573,7 @@
             )}
             {@render figure(sum(mother.childCare), say(COPY.benMatSecond), false, "flat")}
           </div>
+          {@render hand()}
           <PayrollNote note={{ ahead: law.ahead }} />
           <div
             class="span"
@@ -584,13 +615,12 @@
           </div>
         {:else if out}
           {@const range = out.monthsMin !== out.monthsMax}
-          {@const months = range
-            ? say(COPY.benOutRange, { min: out.monthsMin, max: out.monthsMax })
-            : say(COPY.benOutMonths, { n: out.monthsMin })}
+          {@const months = outMonths(out, $lang)}
           <div class="figures">
             {@render figure(whole(out.benefit), say(COPY.benOutMonth), true, "noi")}
             {@render figure(months, say(range ? COPY.benOutLongRange : COPY.benOutLong))}
           </div>
+          {@render hand()}
           <PayrollNote note={{ ahead: law.ahead }} />
           <div
             class="days months"
@@ -749,6 +779,10 @@
       grid-area: 1 / 2 / -1;
       padding-left: 2.5rem;
       border-left: 1px solid var(--line);
+    }
+    /* Under both: what the buttons open is wider than half the card. */
+    .answer > .hand {
+      grid-area: 12 / 1 / auto / -1;
     }
   }
 

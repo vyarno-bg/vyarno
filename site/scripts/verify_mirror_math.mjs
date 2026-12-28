@@ -47,7 +47,6 @@ import {
   homeYears,
   cashErosion,
   worthNow,
-  metresOfPay,
   monthlySavingsErosion,
   payrollParams,
   householdNet,
@@ -661,12 +660,6 @@ test("worthNow is cashErosion walked the other way", () => {
   for (const pct of [-3, 0, 5.85, 107.99]) {
     assert.ok(near(cashErosion(worthNow(300, pct), pct).valueToday, 300, 1e-9), String(pct));
   }
-});
-
-test("metresOfPay divides the pay by the price of a metre, or says nothing", () => {
-  assert.ok(near(metresOfPay(1500, 2500), 0.6, 1e-12));
-  assert.equal(metresOfPay(1500, 0), null);
-  assert.equal(metresOfPay(null, 2500), null);
 });
 
 test("cashErosion at 0% inflation eats nothing", () => {

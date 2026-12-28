@@ -11,16 +11,12 @@
  * `scripts/verify_view_oldmoney.mjs`.
  */
 import { BGN_PER_EUR } from "../deal-law.js";
-import { number, periodLong, yearText } from "../format.js";
-import { cashErosion, metresOfPay, rateFor, worthNow } from "../mirror.js";
-import { COPY, t } from "../content.js";
+import { cashErosion, rateFor, worthNow } from "../mirror.js";
 import { isoDay } from "../payloads.js";
-import { cityIn } from "./city.js";
 import { nationalQuarter, nationalRow } from "./country.js";
 import { payIsPreliminary, SOFIA_CITY_CODE } from "./region.js";
-import { SHARE_ORIGIN } from "./share.js";
 
-/** The round sum the picture, the example and the share card are worked for. */
+/** The round sum the picture, the example and what is sent are worked for. */
 export const ROUND_SUM = 100;
 
 /** The rate the changeover was made at, for the method's one line on it. */
@@ -199,8 +195,8 @@ const EVERYDAY = Object.freeze([
 ]);
 
 /**
- * What people remember of a year, beside now: pay, a square metre, bread and
- * fuel, and how much of the second one month of the first bought.
+ * What people remember of a year, beside now: pay, a square metre, bread
+ * and fuel.
  *
  * **A row whose year nobody published is absent, never filled in** from the
  * year beside it. Bread and fuel are an index, so what is known is what one
@@ -213,7 +209,7 @@ const EVERYDAY = Object.freeze([
  */
 export function rememberedFor(payloads, year, city, lang = "bg") {
   if (!oldMoneyYears(payloads.hicpHeadline).includes(year)) {
-    return { pay: null, home: null, cities: [], everyday: [], metres: null };
+    return { pay: null, home: null, cities: [], everyday: [] };
   }
   const pay = payThenAndNow(payloads.euCompare, payloads.sectorSalary, year);
   const cities = oldMoneyCities(payloads.cityPrice, year, lang);
@@ -225,11 +221,7 @@ export function rememberedFor(payloads, year, city, lang = "bg") {
     const now = worthNow(1, rateFor(row, year));
     return { key, now, month: row.latest_index.time, apiUrl: row.api_url_index ?? null };
   });
-  const metres =
-    pay && home
-      ? { then: metresOfPay(pay.then.eur, home.then), now: metresOfPay(pay.now.eur, home.now) }
-      : null;
-  return { pay, home, cities, everyday, metres };
+  return { pay, home, cities, everyday };
 }
 
 /** An amount as this page prints one: cents only where a whole euro hides them. */
@@ -238,66 +230,8 @@ export const moneyDigits = (x) => (Math.abs(x) < 20 ? 2 : 0);
 /** How far prices moved, as the share a reader says: 5,9% on a short span, 108% on a long. */
 export const priceDigits = (pct) => (Math.abs(pct) < 20 ? 1 : 0);
 
-/** The page's own address on a year, as `yearOf` reads it back. */
-export const yearLink = (year, lang) =>
-  `${SHARE_ORIGIN}${lang === "en" ? "/en" : ""}/inflacia/#${yearText(year)}`;
-
 /** The year an address's fragment names, or null when it is not one we hold. */
 export function yearOf(fragment, years) {
   const found = /^#(\d{4})$/.exec(String(fragment ?? ""));
   return found && years.includes(Number(found[1])) ? Number(found[1]) : null;
-}
-
-/**
- * What the picture a reader sends may carry, as a closed set.
- *
- * **No parameter takes the reader's sum**, so none can reach it (P2): the
- * figure is the country's, for a round 100 € of the year they looked at.
- *
- * @param {object|null} headline
- * @param {number|null} year
- */
-export function oldMoneyShare(headline, year) {
-  const answer = oldMoney(headline, ROUND_SUM, year);
-  if (!answer) return null;
-  return {
-    year,
-    month: answer.month,
-    sum: ROUND_SUM,
-    now: answer.now,
-    pct: answer.pct,
-    path: oldMoneyPath(headline),
-  };
-}
-
-/**
- * The line that goes with it: the round sum, the pay in square metres where
- * both ends are published, and the address that opens on the same year.
- *
- * @param {{share: object, remembered: object, lang: "bg"|"en"}} args
- */
-export function oldMoneyMessage({ share, remembered, lang }) {
-  const lines = [
-    t(COPY.omSay, lang, {
-      sum: share.sum,
-      y: yearText(share.year),
-      now: number(share.now, 0, lang),
-      m: periodLong(share.month, lang),
-    }),
-  ];
-  const metres = metresLine({ remembered, year: share.year, lang });
-  if (metres) lines.push(metres);
-  return `${lines.join(" ")} ${yearLink(share.year, lang)}`;
-}
-
-/** «През 2005 г. с една средна заплата се купуваше …», or "" with an end missing. */
-export function metresLine({ remembered, year, lang }) {
-  const { metres, home } = remembered;
-  if (!positive(metres?.then) || !positive(metres?.now)) return "";
-  return t(COPY.omMetres, lang, {
-    y: yearText(year),
-    then: number(metres.then, 2, lang),
-    now: number(metres.now, 2, lang),
-    where: cityIn(home)[lang],
-  });
 }

@@ -354,7 +354,7 @@ off that rather than from here:
   `src/lib/view/`, i.e. which published number reaches which formula, one suite
   per module and the same stem on both. Includes
   the two boundaries — the annuity gets the AAR and never the APRC
-  (`verify_view_home.mjs`), and the share text carries no € figure
+  (`verify_view_home.mjs`), and what `/` sends carries no € figure
   (`verify_view_share.mjs`).
 - `verify_stores.mjs` — the `localStorage` layer.
 - `verify_contrast.mjs` — WCAG AA ratios for every ink × surface pair in both

@@ -223,10 +223,11 @@ test("a figure measured since the euro names both of its months", { skip }, asyn
         }
         // The sentence a reader sends on is the one place the window leaves the
         // page, with no select beside it to say how long it is.
-        const sent = (await page.locator("section.share").innerText()).replace(/\s+/g, " ");
+        await page.locator(".hand .send").click();
+        const sent = await said(page.locator(".hand .panel .words"));
         assert.ok(
           sent.includes(month(months.from)) && sent.includes(month(months.to)),
-          `${path}: the share block does not carry the window's months: "${sent.slice(0, 160)}"`
+          `${path}: what is sent does not carry the window's months: "${sent}"`
         );
         // The one-column layout repeats the window over the basket, and there
         // "since 2025" calls these months a year.

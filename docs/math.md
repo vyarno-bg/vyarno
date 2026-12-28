@@ -310,7 +310,7 @@ two months it compared in one sentence under the answer.
 - **Bread and fuel are what 1 € has become, never a price.** We hold no
   published price of either back to 2000, so the row starts from the euro and
   not from a loaf.
-- **What is sent is worked for a round 100 €.** `view/oldmoney.js#oldMoneyShare`
+- **What is sent is worked for a round 100 €.** `sheets/oldmoney.js#oldmoneySent`
   has no parameter for the reader's sum.
 
 ## The user's own basket
@@ -1849,7 +1849,7 @@ formulas with the article behind each, and the calculations of НОИ's own that
 | the side of the line is read off the share as printed | `view/results.js#lineVerdict` returns the shown percent with its side; `mortgagePanel`'s `capVerdict` and `rentVerdict` are the only verdicts either row reads |
 | a verify link resolves to the number beside it | `view/basket.js#verifyUrl(row, anchor)` |
 | a since-the-euro figure is labelled with the months it covers | `view/basket.js#euroWindow` returns both, the end off `latest_index.time`, or null where a row cannot answer |
-| a shared number must not reconstruct a private one | `view/share.js#sharePayload` takes no salary; `SHARE_FIELDS` is the closed list of what travels, and no € reaches `shareSentence` in either language |
+| a shared number must not reconstruct a private one | `view/share.js#sharePayload` takes no salary; `SHARE_FIELDS` is the closed list of what travels, and no € reaches what `sheets/home.js#homeSent` makes of it, in either language |
 | a shared ranking must not reconstruct a private one either | the ladder position is kept off every share surface: `mirror.js#percentile` inverts through the published rungs, so "ahead of 34%" IS the salary |
 | the payslip itemises a gross, never the typed net as if it were one | `view/payroll.js#payslipPanel` takes `pay.basis` and hands it to `bgHouseholdPayroll`, so a typed gross is itemised as a gross and a typed net is inverted first — the basis travels with the amounts and cannot be assumed |
 | the breakdown's rates are the published ones | `payslipPanel` takes `payroll.json`, not a params object |

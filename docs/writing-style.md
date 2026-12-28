@@ -319,8 +319,7 @@ person in the verb, so «Ти въведе…» normally reads as English word f
 The aorist is the case where it does not: `въведе` is both 2sg and 3sg, so
 dropping the pronoun leaves a sentence that may be about the reader or about
 somebody else. The obvious repair is worse — «Въвел си» is a past participle
-and agrees with a gender the app has never been told, which is the same
-constraint `shareCardVerdictNoBasket` is written around. So the pronoun stays
+and agrees with a gender the app has never been told. So the pronoun stays
 wherever the aorist needs it, and nowhere else.
 
 **Reading it aloud is still the only test that catches the rest**, and it is

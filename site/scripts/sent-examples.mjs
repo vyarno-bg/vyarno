@@ -1,0 +1,109 @@
+/**
+ * Everything the ten calculators send, as `Send.svelte` would be handed it, for
+ * a given day's payloads. `verify_worlds.mjs` reads the sentences in every world
+ * it has, and `verify_view_sheet.mjs` the addresses and the lengths.
+ *
+ * The filename carries no `verify_` prefix: nothing here is a test.
+ */
+import { contributions, officialInflation } from "../src/lib/mirror.js";
+import { benefitsSent } from "../src/lib/sheets/benefits.js";
+import { contractsSent } from "../src/lib/sheets/contracts.js";
+import { loanSent } from "../src/lib/sheets/credit.js";
+import { dealSent } from "../src/lib/sheets/deal.js";
+import { homeSent } from "../src/lib/sheets/home.js";
+import { oldmoneySent } from "../src/lib/sheets/oldmoney.js";
+import { rentbuySent } from "../src/lib/sheets/rentbuy.js";
+import { salarySent } from "../src/lib/sheets/salary.js";
+import { squaresSent } from "../src/lib/sheets/squares.js";
+import { taxbackSent } from "../src/lib/sheets/taxback.js";
+import { EURO_BASE_YEAR, euroWindow, officialBasketWeights } from "../src/lib/view/basket.js";
+import { creditLoanBasis } from "../src/lib/view/credit.js";
+import { marketAverageDeal, newestHousing } from "../src/lib/view/market.js";
+import { oldMoneyYears, openingYear } from "../src/lib/view/oldmoney.js";
+import { rentBuyBasis } from "../src/lib/view/rentbuy.js";
+import { sharePayload } from "../src/lib/view/share.js";
+
+/**
+ * What the home page can have on its hands: the country's basket, one over it,
+ * one near it and one under it, at each kind of window, with its groups rising
+ * and with every one of them falling.
+ */
+export function shares({ hicpCategories }) {
+  const divisions = hicpCategories?.categories ?? [];
+  if (!divisions.length) return [];
+  const refPeriod = hicpCategories.ref_period;
+  return ["y1", 2020, EURO_BASE_YEAR].flatMap((anchor) => {
+    const official = officialInflation(divisions, anchor);
+    const ranked = contributions({
+      divisions,
+      amounts: officialBasketWeights(divisions),
+      splits: [],
+      anchor,
+      spendable: 1000,
+      total: official,
+    });
+    const given = { official, anchor, euroWindow: euroWindow(divisions), ranked, refPeriod };
+    const sunk = [{ ...ranked[0], contributionPp: -0.4 }];
+    return [
+      { pi: official, verdict: "close", activePreset: "official" },
+      { pi: official + 1.3, verdict: "dearer" },
+      { pi: official + 0.04, verdict: "close" },
+      { pi: -1.2, verdict: "cheaper", ranked: sunk },
+      { pi: official - 1, verdict: "cheaper", ranked: [] },
+    ].map((over) => sharePayload({ ...given, ...over }));
+  });
+}
+
+/** Page by page, what it may send: `scripts/page-text.mjs`'s names. */
+const SENT = {
+  app: (data, day, lang) => shares(data).map((share) => homeSent(share, lang)),
+  salary: ({ payroll, sectorSalary }, day, lang) => [salarySent(payroll, sectorSalary, day, lang)],
+  credit({ mortgage, credit, houseMarket, nsiHousing }, day, lang) {
+    const deal = marketAverageDeal(newestHousing(houseMarket, nsiHousing));
+    const home = { price: deal.avg?.value ?? null, period: deal.period };
+    return [loanSent(home, creditLoanBasis(mortgage, day, credit), lang)];
+  },
+  deal: (data, day, lang) => ["buy", "sell"].map((side) => dealSent(side, day, lang)),
+  squares: (data, day, lang) => [squaresSent(data, lang)],
+  rentbuy({ mortgage, credit, houseMarket, nsiHousing }, day, lang) {
+    const housing = newestHousing(houseMarket, nsiHousing);
+    return [rentbuySent(housing, rentBuyBasis(mortgage, credit, day), day, lang)];
+  },
+  oldmoney({ hicpHeadline }, day, lang) {
+    const years = oldMoneyYears(hicpHeadline);
+    // The one it opens on, and the newest, whose change is the least.
+    return [openingYear(years), years.at(-1)].map((year) => oldmoneySent(hicpHeadline, year, lang));
+  },
+  benefits: ({ benefits, payroll }, day, lang) =>
+    ["sick", "maternity", "unemployment"].map((tab) =>
+      benefitsSent(benefits, payroll, tab, day, lang)
+    ),
+  taxback: ({ taxRules }, day, lang) => [taxbackSent(taxRules, day, lang)],
+  contracts: ({ taxRules, payroll }, day, lang) => [contractsSent(taxRules, payroll, day, lang)],
+};
+
+export const SENDING = Object.keys(SENT);
+
+/**
+ * @param {string} name  a page, by its name in `scripts/page-text.mjs`
+ * @param {object} payloads
+ * @param {string} day
+ * @param {"bg"|"en"} lang
+ * @returns {ReturnType<typeof import("../src/lib/view/sheet.js").sendable>[]}
+ *   nothing where the page has no figure to send
+ */
+export const sentFrom = (name, payloads, day, lang) =>
+  (SENT[name]?.(payloads, day, lang) ?? []).filter(Boolean);
+
+/** Every line of it a stranger reads: the message's, then the picture's. */
+export const linesOn = ({ says, sheet }) =>
+  [
+    says,
+    sheet.title,
+    `${sheet.value} ${sheet.says}`,
+    ...[...(sheet.asked ?? []), ...(sheet.lines ?? [])].map(([k, v]) => `${k}: ${v}`),
+    sheet.note,
+    ...sheet.sources,
+  ]
+    .filter(Boolean)
+    .map((line) => line.replace(/\s+/g, " "));

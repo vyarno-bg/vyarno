@@ -20,6 +20,7 @@
    */
   import { onMount } from "svelte";
   import {
+    SLIP_FIELDS,
     keepPay,
     keptPay,
     lang,
@@ -42,6 +43,8 @@
   import PrivacyLine from "./components/PrivacyLine.svelte";
   import RememberInputs from "./components/RememberInputs.svelte";
   import Unloaded from "./components/Unloaded.svelte";
+  import Keep from "./lib/Keep.svelte";
+  import Send from "./lib/Send.svelte";
   import { scrollCue } from "./lib/scrollCue.js";
   import { listed } from "./lib/words.js";
   import { typing } from "./lib/typing.js";
@@ -63,6 +66,7 @@
     salarySources,
     salarySplit,
   } from "./lib/view/salary.js";
+  import { PAY_LINES, salarySent, salarySheet } from "./lib/sheets/salary.js";
   import {
     amountText,
     dateShort,
@@ -145,11 +149,13 @@
 
   // What the other language's page held a moment ago, before anything is drawn.
   const carried = prerender ? null : takeCarriedPay();
-  if (carried) {
-    basis = carried.basis;
-    typed = amountText(carried.amount, $lang);
-    months = carried.months;
-  }
+  const reopen = (held) => {
+    ({ basis, months } = held);
+    typed = amountText(held.amount, $lang);
+    telk = false;
+  };
+  if (carried) reopen(carried);
+  const held = $derived(amount > 0 ? { basis, amount, months } : null);
 
   /** The pay this device was asked to keep, on the side it was typed on. */
   function recall(kept) {
@@ -161,9 +167,7 @@
   $effect(() => whenInputsChange((saved) => recall(keptPay(saved))));
   // What is typed, and neither a published figure put in the box nor a flip.
   const keep = () => keepPay({ basis, amount }, (pay) => convertPay(pay, everyones));
-  $effect(() =>
-    offerToLanguageSwitch(() => (amount > 0 ? { basis, amount, months } : null), "salary")
-  );
+  $effect(() => offerToLanguageSwitch(() => held, "salary"));
 
   /** The toggle converts in place, so the figures under it do not move. */
   function setBasis(to) {
@@ -236,13 +240,6 @@
   const sum = (x, l = $lang) => moneyExact(x, l);
   const pctRange = (low, high, fmt) => (low === high ? fmt(low) : `${fmt(low)}–${fmt(high)}`);
 
-  const LINE_LABEL = {
-    pension: COPY.salLinePension,
-    pension2: COPY.salLinePension2,
-    sicknessMaternity: COPY.salLineSickness,
-    unemployment: COPY.salLineUnemp,
-    health: COPY.salLineHealth,
-  };
   // The statute's name for the same line, as the reader's own payslip has it.
   const LINE_LAW = {
     pension: COPY.payslipPension,
@@ -419,6 +416,22 @@
                 {/each}
               </div>
             </div>
+            <div class="hand">
+              <Send
+                sent={(l) => salarySent(everyones, data.sectorSalary ?? null, today, l)}
+                served={prerender}
+              />
+              <Keep
+                page="salary"
+                day={today}
+                figures={held}
+                fields={SLIP_FIELDS}
+                health={telk}
+                sheet={(l) => salarySheet({ slip, rates, example, months }, l)}
+                served={prerender}
+                {reopen}
+              />
+            </div>
             {@render costBar(split)}
             <!-- Under the picture: over it, whose average it is and from which
                  day are three lines between a figure and what it is made of. -->
@@ -474,7 +487,7 @@
               {#each rates.lines as line, i (line.key)}
                 <tr>
                   <th scope="row">
-                    {t(LINE_LABEL[line.key], $lang)}
+                    {t(PAY_LINES[line.key], $lang)}
                     <span class="aside">{t(LINE_LAW[line.key], $lang)}</span>
                   </th>
                   <td class="num">{pct2(line.employeePct)}</td>
