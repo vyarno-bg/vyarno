@@ -41,6 +41,17 @@
 .chart {
   margin: 16px 0 0;
 }
+/* A figure over its plot stands as far under the heading as one with no chart
+   does, by the heading's own margin. */
+:is(h2 + .chart, .desk:has(> .say > h2:last-child) > .show > .chart:first-child):has(
+  > .plotted > .reads.figure
+) {
+  margin-top: 0;
+
+  & > .plotted > .reads {
+    margin-top: 0;
+  }
+}
 
 /* The frame: a gutter of labels, the plot, a gutter of series names, and the
    window's two ends under it. Both gutters are `auto`, so each takes the width

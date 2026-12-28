@@ -2685,7 +2685,7 @@
                       p: percentSigned(quarter.value, 1, lang),
                     }),
                 ],
-                "; "
+                ". "
               )
             : null}
           {@render barChart({
