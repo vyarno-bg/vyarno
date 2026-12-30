@@ -60,6 +60,7 @@ before it exists, CI's `authorship` job refuses it again on GitHub, and
 ```sh
 make setup                       # venv + npm + git hooks, once after cloning
 make check                       # lint → test → render, in CI's order
+make rehearse                    # the suites again, with the loan rates in their other state
 cd site && npm run check:all     # the same run, without make
 ```
 
@@ -78,6 +79,11 @@ overrides it, and `npx playwright install chromium` in `site/` is the fallback.
 with no browser, and it is the only suite that runs the app, so a template error
 that renders the page blank is invisible to everything else. Read the render
 count — 0 means no browser.
+
+**CI also runs `make rehearse`, and `make check` does not.** For
+some days a month a new loan's newest rate is БНБ's and not the ЕЦБ's, and a
+page or a test that takes either for granted stops the release that changes it.
+Run it after touching what a page says of a loan's rate or of whose it is.
 
 **Never write a test count into a doc.** `site/scripts/check-test-floors.mjs`
 holds the only counts in the repository, as floors: a suite that SHRANK fails,

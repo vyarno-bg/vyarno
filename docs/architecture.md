@@ -218,7 +218,12 @@ payload is committed and parses). Those five are the required checks, and
 `windows` each answer for five jobs, one for the toolchain and four that share
 the browser suites (`site/scripts/render-parts.mjs`): a data refresh waits for
 these checks before a reader gets the figure, and run one after another those
-suites are most of the wait. A sixth,
+suites are most of the wait. `site` answers for four more everywhere but on a
+refresh's own branch: the same suites with the two lending files in the state
+they are not in today, БНБ's month put on a loan's rate or taken off it
+(`site/scripts/rehearse.mjs`, `make rehearse`). `pipeline` runs its own suite a
+second time the same way, so that a page, a test or the audit's book meets both
+states before a release brings the other. A sixth,
 `calendar`, asks whether the payroll table has an entry for the year on the
 clock and whether any payload or `security.txt` is past its own dates, and is red
 without stopping anything: a required check that waits on one publisher, one act

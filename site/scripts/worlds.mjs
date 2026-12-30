@@ -225,5 +225,17 @@ export function firstAtBnb(payloads) {
   return out;
 }
 
+/**
+ * A file as `publish.py` wrote it, with its loan rate in the state it is not in
+ * today: БНБ's months taken off, or their next one put on (`rehearse.mjs`).
+ */
+export function otherRates(key, payload) {
+  const at = FIRST_AT_BNB[key];
+  const block = payload?.[at];
+  if (!block) return payload;
+  const early = block.early ? null : bnbMonths(block, monthAfter(block.ref_period));
+  return { ...payload, [at]: { ...block, early } };
+}
+
 /** The same day with one file that did not arrive. */
 export const without = (payloads, key) => ({ ...payloads, [key]: null });
