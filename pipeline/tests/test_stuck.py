@@ -19,6 +19,7 @@ from vyarno_pipeline.cli import REFRESH_SOURCES
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 NOW = datetime(2026, 12, 30, 12, 24, tzinfo=UTC)
+CYRILLIC = re.compile("[\u0400-\u04ff]")
 
 
 class GitHub:
@@ -69,8 +70,8 @@ def test_a_gate_that_trips_is_one_mail_and_the_run_that_passes_another(github) -
     assert issue["assignees"] == ["the-owner"], "nobody watches this repository"
     _run("success")
     assert issue["state"] == "closed"
-    assert issue["body"].startswith("Оправи се на 30.12.2026")
-    title = "Заседнаха данните за лихвите по кредитите и депозитите"
+    assert issue["body"].startswith("Fixed on 30 December 2026")
+    title = "Data on loan and deposit interest rates has stopped updating"
     assert github.mailed == [f"opened: {title}", f"closed: {title}"]
     # And the next time it stops is a new one.
     _run("failure", "3")
@@ -119,8 +120,9 @@ def test_an_issue_somebody_else_wrote_is_left_alone(github) -> None:
 @pytest.mark.parametrize("source", REFRESH_SOURCES)
 def test_every_arm_has_a_name_the_owner_reads(source: str) -> None:
     """An arm with none would crash the one step that says it is broken."""
-    title, _ = stuck.letter(stuck.Stuck(source, "gate", NOW))
-    assert title == f"Заседнаха данните за {stuck.FIGURES[source]}"
+    title, body = stuck.letter(stuck.Stuck(source, "gate", NOW))
+    assert title == f"Data on {stuck.FIGURES[source]} has stopped updating"
+    assert not CYRILLIC.search(title + body), "the owner asked for issues in English"
     assert set(stuck.FIGURES) == set(REFRESH_SOURCES)
 
 
@@ -131,13 +133,14 @@ def test_every_reason_reads_as_a_sentence_and_finds_its_own_issue_again(why: str
     title, body = stuck.letter(stuck.Stuck(source, why, NOW, said, "https://example.org/run"))
     assert stuck.MARK.search(body).groups() == (source, why)
     assert "{" not in title + body and "—" not in title + body
+    assert not CYRILLIC.search(title + body), "the owner asked for issues in English"
     assert body.count("```") == 2, "the log's own backticks closed the block"
     if why in {"silent", "red", "overdue"}:
-        assert "т 30.12.2026\u00a0г., 14:24\u00a0ч." in body, "the hour is not Sofia's"
+        assert "since 30 December 2026, 14:24 Sofia time" in body, "the hour is not Sofia's"
     # Only a figure whose publisher refuses GitHub's machines can be read from home.
     assert ("make refresh-local SOURCE=region-salary" in body) == (why == "silent")
     # A daily try is promised where the watcher makes one.
-    assert ("Опитваме пак всеки ден" in body) == (why in stuck.TRIED_AGAIN)
+    assert ("We try again every day" in body) == (why in stuck.TRIED_AGAIN)
 
 
 def test_a_failure_after_the_pipeline_passed_does_not_quote_it(github) -> None:

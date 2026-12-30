@@ -335,7 +335,7 @@ December 2026 one HTTP 500 at a link left `refresh-hicp` red for 64 hours.
 **One issue per figure that has stopped, opened once and closed once**
 (`stuck.py`). A dispatched arm runs as `github-actions[bot]` and GitHub mail a
 failed run to whoever started it, so its failure reaches nobody. The issue is
-in Bulgarian, names the figure and the reason, quotes the log's last line, and
+in English, names the figure and the reason, quotes the log's last line, and
 is assigned to whoever GitHub run the schedules as, because this repository has
 no watchers and an issue nobody is assigned to is one nobody is told of:
 

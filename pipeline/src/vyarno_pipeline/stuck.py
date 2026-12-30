@@ -37,64 +37,65 @@ TIMEOUT = 20.0
 RETRIES = 2
 RETRY_WAIT = 3.0
 
-#: „Данните за …“, by the name the arm has in `--source`.
+#: What the title calls each arm's figure, by the arm's name in `--source`.
 FIGURES: dict[str, str] = {
-    "hicp": "инфлацията",
-    "unemployment": "безработицата",
-    "mortgage": "лихвите по жилищните кредити",
-    "credit": "лихвите по кредитите и депозитите",
-    "house-market": "сделките с жилища",
-    "nsi-housing": "цените и продажбите на жилища от НСИ",
-    "city-price": "цените в обявите за жилища",
-    "region-salary": "средните заплати по области",
-    "sector-salary": "средните заплати по дейности",
-    "salary-dist": "разпределението на заплатите",
-    "eu-compare": "България в ЕС",
-    "payroll": "данъците и осигуровките",
+    "hicp": "inflation",
+    "unemployment": "unemployment",
+    "mortgage": "mortgage interest rates",
+    "credit": "loan and deposit interest rates",
+    "house-market": "home sales",
+    "nsi-housing": "NSI's home prices and sales",
+    "city-price": "asking prices for homes",
+    "region-salary": "average wages by region",
+    "sector-salary": "average wages by economic activity",
+    "salary-dist": "the wage distribution",
+    "eu-compare": "Bulgaria in the EU",
+    "payroll": "taxes and social contributions",
 }
 AUDIT = "audit"
 
 #: What stopped it, and what a person has to do about it.
 WHY: dict[str, tuple[str, str]] = {
     "gate": (
-        "Новите числа не минаха проверките ни и затова не ги публикуваме.",
-        "Виж кое число спира проверката и дали грешката е при тях, или при нас. "
-        "Какво пази всяка проверка пише в `docs/validation-gates.md`.",
+        "The new figures failed our checks, so they are not published.",
+        "See which figure trips the check and whether the mistake is the publisher's or "
+        "ours. `docs/validation-gates.md` says what each check guards.",
     ),
     "shape": (
-        "Файлът на институцията изглежда по друг начин и вече не можем да го прочетем.",
-        "Трябва да се поправи четенето на файла.",
+        "The publisher's file has a different layout and we can no longer read it.",
+        "The code that reads the file has to be fixed.",
     ),
     "address": (
-        "Файлът вече не е на адреса, от който го взимаме, или сертификатът на сайта им "
-        "не минава проверка.",
-        "Трябва да се намери новият адрес.",
+        "The file is no longer at the address we fetch it from, or the certificate of "
+        "their site fails verification.",
+        "The new address has to be found.",
     ),
     "moved": (
-        "Файлът вече не е на адреса, на който следим кога излиза.",
-        "Трябва да се намери новият адрес. Дотогава няма да забележим кога са излезли новите данни.",
+        "The file is no longer at the address where we watch for its release.",
+        "The new address has to be found. Until then a new release goes unnoticed.",
     ),
+    # A step out of time ends with no exit code, so this cannot blame either side.
     "broke": (
-        "Обновяването спря заради грешка при нас, а не при институцията.",
-        "Виж на коя стъпка е спряло.",
+        "The run stopped at one of our own steps, on an error or out of time.",
+        "See which step it stopped at, and what it was waiting for.",
     ),
     "red": (
-        "Обновяването завършва с грешка от {since} насам.",
-        "Виж на коя стъпка спира.",
+        "The refresh has been ending in an error since {since}.",
+        "See which step it stops at.",
     ),
     "tests": (
-        "Числата минаха проверките, но страниците с тях не минаха тестовете и промяната "
-        "не влезе в сайта.",
-        "Виж кой тест не минава в заявката за промяна.",
+        "The figures passed the checks, but the pages that show them failed their tests "
+        "and the change did not reach the site.",
+        "See which test fails in the pull request.",
     ),
     "silent": (
-        "Институцията не отговаря на заявките ни от {since}, а новите данни вече трябваше "
-        "да са излезли.",
-        "При нас няма нищо за поправяне. Щом отговорят, обновяването тръгва само.",
+        "The publisher has not answered our requests since {since}, and the new data "
+        "should already be out.",
+        "There is nothing to fix on our side. The refresh starts by itself once they answer.",
     ),
     "overdue": (
-        "От {since} няма нито едно успешно обновяване, а и резервното не е минало.",
-        "Виж дали GitHub не е изключил задачата.",
+        "No refresh has passed since {since}, and neither has the backstop run.",
+        "Check whether GitHub has disabled the workflow.",
     ),
 }
 #: Whose green ends which. A run says nothing about an address only the watcher
@@ -123,43 +124,46 @@ class Stuck:
 
 
 def _sofia(at: datetime) -> str:
+    # `%B` is English here: nothing in this process sets a locale.
     local = at.astimezone(SOFIA)
-    return f"{local.day}.{local.month:02d}.{local.year}\u00a0г., {local:%H:%M}\u00a0ч."
+    return f"{local.day} {local:%B %Y, %H:%M} Sofia time"
 
 
 def letter(stuck: Stuck) -> tuple[str, str]:
-    """The issue's title and body, in Bulgarian: the owner reads it in a mail."""
+    """The issue's title and body, in English like the rest of what we put on GitHub."""
     since = _sofia(stuck.since)
     if stuck.source == AUDIT:
-        title = "Число на сайта се разминава с източника"
+        title = "A figure on the site differs from its source"
         lines = [
-            "Седмичната проверка отвори източниците и намери число, което вече не е същото там.",
-            "Виж кое е то в края на лога. Ако институцията го е поправила, обновяването ще го "
-            "донесе само, а ако не го донесе, причината е при нас.",
+            "The weekly check opened the sources and found a figure that is no longer the "
+            "same there.",
+            "The end of the log says which. If the publisher corrected it, the refresh brings "
+            "the correction by itself. If it does not, the cause is on our side.",
         ]
     else:
         figure = FIGURES[stuck.source]
         why, what = WHY[stuck.why]
-        title = f"Заседнаха данните за {figure}"
+        title = f"Data on {figure} has stopped updating"
         lines = [
-            f"Данните за {figure} не се обновяват.",
-            f"**Защо:** {why.format(since=since)}",
-            f"**Какво следва:** {what}",
+            f"The data on {figure} is not being refreshed.",
+            f"**Why:** {why.format(since=since)}",
+            f"**What next:** {what}",
         ]
         if stuck.why == "silent" and stuck.source in LOCAL_SOURCES:
             lines.append(
-                "Ако сайтът им се отваря при теб, отказват само на машините на GitHub. Тогава "
-                f"помага `make refresh-local SOURCE={stuck.source}` от твоя компютър."
+                "If their site opens for you, they refuse only GitHub's machines. Then "
+                f"`make refresh-local SOURCE={stuck.source}` from your computer gets the data."
             )
-        again = "Опитваме пак всеки ден и след всяка поправка в `pipeline/`. "
+        again = "We try again every day and after every fix in `pipeline/`. "
         lines.append(
-            "На сайта стоят предишните данни с техния период. "
-            f"{again if stuck.why in TRIED_AGAIN else ''}Щом мине, това съобщение се затваря само."
+            "The site keeps the previous data, with its period. "
+            f"{again if stuck.why in TRIED_AGAIN else ''}Once a run passes, this issue "
+            "closes by itself."
         )
     if stuck.said:
-        lines.append("Последно от лога:\n\n```text\n" + stuck.said.replace("`", "'") + "\n```")
+        lines.append("Last from the log:\n\n```text\n" + stuck.said.replace("`", "'") + "\n```")
     if stuck.url:
-        lines.append(f"[Целият лог]({stuck.url})")
+        lines.append(f"[Full log]({stuck.url})")
     lines.append(f"<!-- stuck:{stuck.source}:{stuck.why} -->")
     return title, "\n\n".join(lines) + "\n"
 
@@ -225,7 +229,7 @@ def over(issues: list[dict[str, Any]], ends: frozenset[str], now: datetime) -> N
     """Close the arm's issues this good news is an answer to."""
     for issue in issues:
         if issue["why"] in ends:
-            body = f"Оправи се на {_sofia(now)}\n\n{issue['body']}"
+            body = f"Fixed on {_sofia(now)}\n\n{issue['body']}"
             closed = {"state": "closed", "state_reason": "completed", "body": body}
             call("PATCH", f"issues/{issue['number']}", closed)
 

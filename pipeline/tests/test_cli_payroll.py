@@ -66,6 +66,33 @@ def test_the_committed_appendix_publishes(tmp_path: Path) -> None:
     assert sorted(p.name for p in tmp_path.iterdir()) == PUBLISHED
 
 
+def test_an_act_is_opened_once_a_run_however_often_it_is_cited_or_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ДВ drop a runner's connections, a minute each, and the step has fourteen.
+
+    On 2026-12-30 it ran out of them asking for the same 12 acts 31 times.
+    """
+    real, asked = dv._get_page, []
+
+    def page(url: str) -> str:
+        asked.append(url)
+        if len(asked) == 5:
+            raise httpx.ConnectError("refused")
+        return real(url)
+
+    monkeypatch.setattr(dv, "_get_page", page)
+    monkeypatch.setattr(cli, "NETWORK_RETRY_WAITS", (0.0, 0.0))
+    args = ["refresh", "--source", "payroll", "--retry-network", "--out", str(tmp_path)]
+    result = CliRunner().invoke(cli.main, args)
+
+    assert result.exit_code == 0, result.output
+    assert "trying again" in result.output
+    # The refused one twice, and nothing the first attempt had read a second time.
+    assert sorted(asked) == sorted([*set(asked), asked[4]])
+    assert len(set(asked)) > 5
+
+
 def test_a_rate_outside_the_statutory_span_stops_at_the_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
