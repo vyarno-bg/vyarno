@@ -932,9 +932,15 @@ def credit(p: dict[str, Any], book: Book) -> None:
         round(savings["deposits_eur_m"] / savings["loans_eur_m"], 4),
     )
     cross = savings["cross_check"]
-    owed = p["outstanding"]["volume_by_period"]["total"][when]
     book.ours("savings.cross_check.ecb_bsi_eur_m", cross["ecb_bsi_eur_m"], savings["loans_eur_m"])
-    book.ours("savings.cross_check.bnb_eur_m", cross["bnb_eur_m"], owed)
+    # From БНБ's own cells and not `outstanding`'s total: BSI has a month some
+    # days before MIR, and `outstanding` stops where MIR's rate on it does.
+    book.hold(
+        "savings.cross_check.bnb_eur_m",
+        cross["bnb_eur_m"],
+        tuple(table.at(when, line=line) for table, line in _owed_in().values()),
+        lambda *blocks: round(sum(blocks), 3),
+    )
     book.ours(
         "savings.cross_check.delta_pct",
         cross["delta_pct"],
@@ -946,11 +952,16 @@ def _two(value: float) -> float:
     return round(value, 2)
 
 
+def _owed_in() -> dict[str, tuple[Table, str]]:
+    """The four blocks every household loan is in, each by its workbook and its column."""
+    tables = {name: (LOANS, _line("amount", name)) for name in ("housing", "consumer", "other")}
+    return {**tables, "overdraft": (REVOLVING, _line("amount", "overdraft"))}
+
+
 def _owed(p: dict[str, Any], book: Book) -> None:
     """What households owe, from БНБ's two workbooks, block by block."""
     owed, when = p["outstanding"], p["outstanding"]["ref_period"]
-    tables = {name: (LOANS, _line("amount", name)) for name in ("housing", "consumer", "other")}
-    tables["overdraft"] = (REVOLVING, _line("amount", "overdraft"))
+    tables = _owed_in()
     for name, (table, line) in tables.items():
         book.series(
             f"outstanding.volume_by_period.{name}",

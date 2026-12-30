@@ -464,20 +464,26 @@ def reconcile(
 
     unheaded: set[str] = set()
     for figure in book.figures:
-        # Every figure's cells sit in one table.
-        table = figure.cells[0].table
-        answer = answers[table]
-        if isinstance(answer, str):
-            tally.missed[answer] += figure.value is not None
+        # A sum over two workbooks waits for both of them, and has moved at its
+        # publisher's if either was loaded since we wrote it.
+        tables = {cell.table: answers[cell.table] for cell in figure.cells}
+        if refused := next((a for a in tables.values() if isinstance(a, str)), None):
+            tally.missed[refused] += figure.value is not None
             continue
-        if _is_book(table) and answer.cells and (lost := _unfound(figure.cells, answer)):
+        unread = (
+            (table, _unfound((c for c in figure.cells if c.table == table), answer))
+            for table, answer in tables.items()
+            if _is_book(table) and answer.cells
+        )
+        if found := next(((table, lost) for table, lost in unread if lost), None):
+            table, lost = found
             why = f"{_file(table)}: under a heading this does not find"
             tally.missed[why] += figure.value is not None
             if lost not in unheaded:
                 unheaded.add(lost)
                 say(UNREAD, figure.path, f"{_file(table)} has no line headed {lost!r}")
             continue
-        live = [answer.cells.get((c.coords, c.period)) for c in figure.cells]
+        live = [tables[c.table].cells.get((c.coords, c.period)) for c in figure.cells]
         asked = " and ".join(_name(c) for c in figure.cells)
         if None in live:
             if figure.value is not None:
@@ -487,10 +493,12 @@ def reconcile(
         if figure.value is not None and abs(again - figure.value) <= 1e-9:
             tally.held += 1
             continue
+        stamps = [answer.stamp for answer in tables.values()]
+        stamp = None if None in stamps else max(stamps)
         say(
-            _late(answer.stamp, book.written, now),
+            _late(stamp, book.written, now),
             figure.path,
-            f"published {figure.value}, {asked} gives {again} since {answer.stamp}",
+            f"published {figure.value}, {asked} gives {again} since {stamp}",
         )
 
     # A cell that is not served has been said to be GONE, and has no flag or name.

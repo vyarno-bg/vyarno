@@ -45,7 +45,6 @@ def test_every_published_number_has_a_publisher_or_a_sum_behind_it(name: str) ->
     claimed = {f.path for f in book.figures if f.value is not None} | {w[0] for w in book.worked}
     assert claimed - set(paths) <= {"classification.weights_ref_year", "shape.ref_year"}
     assert [w for w in book.worked if abs(w[1] - w[2]) > 1e-9] == []
-    assert all(len({cell.table for cell in f.cells}) == 1 for f in book.figures)
 
 
 def test_a_field_nobody_declared_is_unclaimed() -> None:
@@ -161,6 +160,36 @@ def test_whose_move_a_difference_is_turns_on_when_the_publisher_loaded_it(
     first = min(payload["series_by_period"])
     assert [(f.verdict, f.path) for f in findings] == [(verdict, f"series_by_period.{first}")]
     assert exits == code
+
+
+def test_a_sum_over_two_workbooks_is_held_against_both_of_them() -> None:
+    """БНБ's household total beside BSI's: three blocks in one file, the overdrafts in another.
+
+    `outstanding` prints that total as well, but not for the days BSI have a
+    month and MIR do not, and those days come every month.
+    """
+    book = audit_book.open_book("credit", PAYLOADS["credit"])
+    [total] = [f for f in book.figures if f.path == "savings.cross_check.bnb_eur_m"]
+    loans, revolving = audit_book.LOANS, audit_book.REVOLVING
+    assert [cell.table for cell in total.cells] == [loans, loans, loans, revolving]
+    alone = audit_book.Book("credit", NOW.date() - timedelta(days=21), figures=[total])
+    payload = {"savings": {"cross_check": {"bnb_eur_m": total.value}}}
+    blocks = [1000.0, 2000.0, 3000.0, round(total.value - 6000, 3)]
+
+    def audited(overdrafts, said=None):
+        *three, last = [(cell.coords, cell.period) for cell in total.cells]
+        answers = {
+            loans: Answer(dict(zip(three, blocks, strict=False)), NOW - timedelta(days=30)),
+            revolving: said or Answer({last: overdrafts}, NOW - timedelta(hours=1)),
+        }
+        findings, tally = audit.reconcile(alone, payload, answers, NOW)
+        return [f.verdict for f in findings], tally.held, sum(tally.missed.values())
+
+    assert audited(blocks[3]) == ([], 1, 0)
+    # The second file was loaded an hour ago and the first before we wrote.
+    assert audited(blocks[3] + 1) == (["MOVED"], 0, 0)
+    assert audited(blocks[3], said="www.bnb.bg: HTTP 503") == ([], 0, 1)
+    assert audited(blocks[3], said=Answer({}, NOW)) == (["GONE"], 0, 0)
 
 
 def test_a_cell_the_publisher_does_not_serve_is_gone() -> None:
