@@ -336,13 +336,14 @@ test("every figure on the country page names a source and a period", { skip }, a
 
     // The publishers THIS page names, each reachable from it. The footer's
     // attribution line is a licence condition; these are the links that make it
-    // checkable. БНБ is not among them: §`#loan` is a pointer now and the
-    // outstanding book and the lending limits render on `/credit/`, where
-    // `verify_render_credit.mjs` makes the same assertion over the same host.
+    // checkable. The bank is whichever has the home-loan rate's newest month,
+    // and for some days of every month that is БНБ (`view/lending.js`).
     const hrefs = await page
       .locator("main.national a[href^='https://']")
       .evaluateAll((els) => els.map((el) => el.getAttribute("href")).join(" "));
-    for (const host of ["ec.europa.eu", "nsi.bg", "imot.bg", "ecb.europa.eu"]) {
+    const bank = { ecb: "ecb.europa.eu", bnb: "bnb.bg" }[published("mortgage").new_business.source];
+    assert.ok(bank, "the home-loan rate is from a bank this does not know");
+    for (const host of ["ec.europa.eu", "nsi.bg", "imot.bg", bank]) {
       assert.ok(
         hrefs.includes(host),
         `/how/ renders figures from ${host} and links to none of them`

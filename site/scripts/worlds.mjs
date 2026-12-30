@@ -167,25 +167,60 @@ export function aYearOn(o, key = "") {
 
 const FIRST_AT_BNB = Object.freeze({ mortgage: "new_business", credit: "consumer" });
 
-/** The days БНБ have a new loan's rate and the ЕЦБ do not, which are in every month. */
+const monthAfter = (period) => {
+  const [year, month] = period.split("-").map(Number);
+  return new Date(Date.UTC(year, month)).toISOString().slice(0, 7);
+};
+/** Every month a block anywhere in `o` is dated by, the newest last. */
+const monthsOf = (o) =>
+  Object.entries(Object(o))
+    .flatMap(([key, v]) =>
+      typeof v === "string" ? (/ref_period$/.test(key) ? [v] : []) : monthsOf(v)
+    )
+    .filter((v) => /^\d{4}-\d\d$/.test(v))
+    .sort();
+
+/** БНБ's months of a rate, from the one after `block`'s own through `ref_period`. */
+function bnbMonths(block, ref_period) {
+  const value_pct = Math.round((block.value_pct + 0.12) * 100) / 100;
+  const series_by_period = {};
+  for (let m = monthAfter(block.ref_period); m <= ref_period; m = monthAfter(m)) {
+    series_by_period[m] = value_pct;
+  }
+  return {
+    source: "bnb",
+    dataset: "first.xlsx",
+    source_url: "https://www.bnb.bg/first.xlsx",
+    ref_period,
+    value_pct,
+    series_by_period,
+  };
+}
+
+/**
+ * The days БНБ have a new loan's rate and the ЕЦБ do not, which are in every
+ * month. БНБ's newest month here is past every month the ЕЦБ have of anything
+ * in the two files: BSI reach a month before MIR do, and a month the ЕЦБ have
+ * a balance for says nothing of whose a rate is.
+ */
 export function firstAtBnb(payloads) {
   const out = { ...payloads };
+  const ref_period = monthAfter(
+    monthsOf(Object.keys(FIRST_AT_BNB).map((key) => payloads[key])).at(-1)
+  );
   for (const [key, at] of Object.entries(FIRST_AT_BNB)) {
-    const { early: _, before, ...block } = payloads[key][at];
-    const [year, month] = (before?.ref_period ?? block.ref_period).split("-").map(Number);
-    const ref_period = new Date(Date.UTC(year, month)).toISOString().slice(0, 7);
-    const value_pct = block.value_pct + 0.1234;
-    const early = {
-      source: "bnb",
-      source_url: "https://www.bnb.bg/first.xlsx",
-      dataset: "first.xlsx",
-      ref_period,
-      value_pct,
-      series_by_period: { [ref_period]: value_pct },
-    };
-    out[key] = before
-      ? payloads[key]
-      : atItsNewest(key, { ...payloads[key], [at]: { ...block, early } });
+    const { early: _, ...block } = payloads[key][at];
+    const early = bnbMonths(block, ref_period);
+    // A file БНБ are first in already has their months on it, and gets one more.
+    const first = block.before
+      ? {
+          ...block,
+          ref_period,
+          value_pct: early.value_pct,
+          series_by_period: { ...block.series_by_period, ...early.series_by_period },
+        }
+      : atItsNewest(key, { ...payloads[key], [at]: { ...block, early } })[at];
+    out[key] = { ...payloads[key], [at]: first };
   }
   return out;
 }

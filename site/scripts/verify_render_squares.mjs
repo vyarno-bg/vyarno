@@ -49,15 +49,18 @@ test("a budget worked out on / buys as many metres there as here", { skip }, asy
       return [Number(price.replaceAll(" ", "")), Number(/(\d+) кв\. м/.exec(said)[1])];
     });
   await withApp(async (page) => {
+    // Walked up in steps that buy a tenth of a square metre, until three sums
+    // round apart: a fixed list of pays can all land in the lower half of a
+    // metre at one rate, and then proves nothing at the next.
     let apart = 0;
-    for (const pay of ["1300", "1350", "1400", "1450", "1500", "1550"]) {
-      await page.fill("#inSalary", pay);
+    for (let pay = 1300; apart < 3 && pay < 2300; pay += 3) {
+      await page.fill("#inSalary", String(pay));
       const [price, metres] = await read(page);
       const exact = price / PRICE.get("varna");
       assert.equal(metres, Math.floor(exact), `${price} € on a pay of ${pay}`);
       if (Math.round(exact) !== metres) apart += 1;
     }
-    assert.ok(apart > 0, "every sum rounds to the same both ways, so nothing is tested");
+    assert.equal(apart, 3, "no sum rounds apart the two ways, so nothing is tested");
   }, "/?city=varna");
 });
 
