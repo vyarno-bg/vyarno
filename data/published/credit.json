@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-27",
-  "first_read": "2026-12-03",
+  "as_of": "2026-12-30",
+  "first_read": "2026-12-30",
   "schema_version": "1.4",
   "source": "ecb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
@@ -106,7 +106,16 @@
       "monthly_moves": 81,
       "monthly_moves_larger": 29
     },
-    "early": null,
+    "early": {
+      "source": "bnb",
+      "dataset": "s_ir_loan_nbf_hh_bg.xlsx, sheet LOAN_NBF_HH, Кредити за потребление × в евро",
+      "source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_nbf_hh_bg.xlsx",
+      "ref_period": "2026-11",
+      "value_pct": 8.8682,
+      "series_by_period": {
+        "2026-11": 8.8682
+      }
+    },
     "aprc_pct": 8.91,
     "aprc_ref_period": "2026-10",
     "aprc_source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2B.A.C.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
@@ -1857,12 +1866,12 @@
     "_role": "what Bulgarian households have put in the bank, against what they owe it, over the one window both are published on. The two levels are the ЕЦБ's and the euro-per-euro ratio between them is ours",
     "source": "ecb",
     "dataset": "BSI M.BG.N.A.L20.A.1.U6.2250.Z01.E (deposit liabilities) and M.BG.N.A.A20.A.1.U6.2250.Z01.E (loans), both domestic counterparty (U6), households and NPISH (S.14+S.15), all currencies, stocks",
-    "ref_period": "2026-10",
-    "deposits_eur_m": 57799.21,
+    "ref_period": "2026-11",
+    "deposits_eur_m": 57901.19,
     "deposits_source_url": "https://data-api.ecb.europa.eu/service/data/BSI/M.BG.N.A.L20.A.1.U6.2250.Z01.E?format=jsondata&startPeriod=2014-01",
-    "loans_eur_m": 33634.72,
+    "loans_eur_m": 34169.32,
     "loans_source_url": "https://data-api.ecb.europa.eu/service/data/BSI/M.BG.N.A.A20.A.1.U6.2250.Z01.E?format=jsondata&startPeriod=2014-01",
-    "ratio": 1.7184,
+    "ratio": 1.6945,
     "ratio_basis": "ours: the deposit level divided by the loan level, both ЕЦБ BSI, same month, same counterparty sector and same counterpart area",
     "deposits_by_period": {
       "2014-01": 19606.29,
@@ -2018,7 +2027,8 @@
       "2026-07": 56858.73,
       "2026-08": 57190.83,
       "2026-09": 57221.53,
-      "2026-10": 57799.21
+      "2026-10": 57799.21,
+      "2026-11": 57901.19
     },
     "loans_by_period": {
       "2014-01": 9506.83,
@@ -2174,15 +2184,16 @@
       "2026-07": 32129.26,
       "2026-08": 32637.39,
       "2026-09": 33115.49,
-      "2026-10": 33634.72
+      "2026-10": 33634.72,
+      "2026-11": 34169.32
     },
     "series_starts": "2014-01",
     "why_it_starts_there": "both series in ЕЦБ BSI begin at 2014-01, so the deposit line cannot be drawn before it. The loan line is not run on alone from БНБ's workbooks: two lines over two windows are two questions on one picture, and the ratio between them would have no date",
     "scope": "households resident in Bulgaria (COUNT_AREA U6), together with the non-profit institutions serving them (S.14+S.15). The ЕЦБ publish the deposit breakdown by type on the whole-euro-area counterparty alone, so this block carries the two totals and no split",
     "cross_check": {
-      "ecb_bsi_eur_m": 33634.72,
-      "bnb_eur_m": 32916.811,
-      "delta_pct": 2.181
+      "ecb_bsi_eur_m": 34169.32,
+      "bnb_eur_m": 33434.873,
+      "delta_pct": 2.197
     },
     "cross_check_basis": "БНБ's household total for the same month, from the workbooks in `outstanding`. ЕЦБ BSI runs above it because БНБ's interest-rate statistics leave out loans in default and loans restructured below market rates, and BSI counts every loan on the banks' books"
   }
