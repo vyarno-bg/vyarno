@@ -50,6 +50,12 @@
 # the tree owes the date, which no change under review can answer for.
 # `pytest -m calendar` in `pipeline/` and `npm run verify:dates` in `site/`.
 #
+# `pipeline` and `site` each run their suites a second time, with the loan rates
+# in the state they are not in today, and `site` waits for `site-rehearsal` to
+# do it in a browser. `make rehearse` is that run, and `make check` leaves it
+# out: it is every suite again, for a change that touches what a page says of a
+# loan's rate or of whose it is.
+#
 #   make setup     once, after cloning
 #   make check     everything CI runs
 #   make help      the full list
@@ -92,7 +98,7 @@ PYTEST := pipeline/.venv/bin/pytest
 RUFF := pipeline/.venv/bin/ruff
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lock check fmt lint test build render headers citations audit coverage clean refresh-local
+.PHONY: help setup lock check fmt lint test build render rehearse headers citations audit coverage clean refresh-local
 
 help: ## Show this list
 	@echo "Вярно — make targets:"
@@ -147,6 +153,11 @@ build: ## Production build of the site
 
 render: ## Build, then load the built page in a browser and assert it rendered
 	@node site/scripts/check-all.mjs render
+
+rehearse: $(PYTEST) ## Both suites with the loan rates in the state they are not in today
+	@node site/scripts/find-chromium.mjs
+	cd site && node scripts/rehearse.mjs "../$(PYTEST) -q --rootdir ../pipeline ../pipeline/tests && \
+		npm run verify:math && npm run build && node scripts/render-parts.mjs"
 
 headers: ## Ask the live origin whether it serves what _headers declares, and unrewritten HTML
 	@# Deliberately outside `check`: it needs a network and a deployed site.

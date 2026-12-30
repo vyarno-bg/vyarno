@@ -347,6 +347,15 @@ Related traps, each of which has bitten here:
   goes red on a correct refresh, and the refresh is what it stops. A rule over
   whatever the file says may read the file; a case that needs a city below a
   line, a series that turned or a law with a successor brings its own.
+- **A publisher taken for granted.** For some days of every month a new loan's
+  newest rate is БНБ's and not the ЕЦБ's (`view/lending.js`), and the bank a page
+  must name or link is read from the payload. CI runs every suite in both
+  states, so the one a change was not written in is met before a release brings
+  it: `site/scripts/rehearse.mjs`.
+- **Inputs meant to fall on both sides of a line, picked by hand.** At some rate
+  a fixed list of sums lands on one side, and the guard that notices is then
+  what stops the refresh. Walk the input until it crosses, as
+  `verify_render_squares.mjs` does for a sum that rounds down.
 - **A name that claims more than the assertions check.** The name is what the
   next reader trusts and what a reviewer reads instead of the body, so a test
   called "the chip reads as a control, and not as a verdict" that measures only
@@ -663,6 +672,7 @@ it to chase the line.
 
 ```sh
 make check          # everything CI runs, in CI's order
+make rehearse       # the suites again, with the loan rates in their other state
 make coverage       # both suites, measured
 ```
 

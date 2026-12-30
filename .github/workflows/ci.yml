@@ -181,10 +181,15 @@ jobs:
         # each checks the reports it produced and no step waits on the other.
         # Node is preinstalled on the runner image; this needs no setup-node.
         run: node site/scripts/check-test-floors.mjs pytest
+      - name: The offline suite again, in the loan rates' other state
+        # `site-rehearsal` below says why, and why not on a refresh's branch.
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'data/') }}
+        run: node site/scripts/rehearse.mjs "cd pipeline && pytest -q"
 
   # What the `site` check is made of. The browser suites take many times what
   # everything else here does, and a data refresh waits for all of it, so they
-  # are dealt over four runners and `site` answers for the five jobs together.
+  # are dealt over four runners and `site` answers for the five jobs together,
+  # and for the four of `site-rehearsal` under them.
   site-tools:
     name: site tools
     runs-on: ubuntu-latest
@@ -219,6 +224,11 @@ jobs:
         # so the floor check has to be asked for here too. Otherwise the guard
         # exists only for people running `make check` locally.
         run: node scripts/check-test-floors.mjs node
+      - name: Math, wiring, contracts and contrast, in the loan rates' other state
+        # `site-rehearsal` below is the browser's half of this, and says why.
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'data/') }}
+        working-directory: site
+        run: node scripts/rehearse.mjs npm run verify:math
 
   site-pages:
     name: site pages ${{ matrix.part }}
@@ -316,9 +326,58 @@ jobs:
         # throws on render, such as a broken `{#each}` key.
         run: node scripts/render-parts.mjs --part ${{ matrix.part }}/4
 
+  # The browser suites again, over the loan rates in the state they are not in
+  # today.
+  #
+  # For some days of every month БНБ have a new loan's rate and the ЕЦБ do not,
+  # and the two lending files say so (`site/scripts/rehearse.mjs`). Without
+  # this a page or a test written in one state meets the other for the first
+  # time in a refresh's own pull request, and a red suite there is a figure
+  # held back from readers until somebody opens the issue.
+  #
+  # Not on a refresh's branch: it brings the new state itself, `site-pages`
+  # runs in it, and a release does not wait for a state that has not come.
+  site-rehearsal:
+    name: site rehearsal ${{ matrix.part }}
+    if: ${{ !startsWith(github.head_ref || github.ref_name, 'data/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        working-directory: site
+        run: npm ci
+      # The two browser steps are `site-pages`' own, and argued there.
+      - name: Cache the Chromium Playwright downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('site/package-lock.json') }}
+      - name: Install Chromium for the render smoke test
+        working-directory: site
+        timeout-minutes: 5
+        run: npx playwright install chromium
+      - name: The built page renders in the other state
+        working-directory: site
+        # Built inside the rehearsal: `dist/` carries the payloads it was made from.
+        run: >-
+          node scripts/rehearse.mjs
+          "npm run build && node scripts/render-parts.mjs --part ${{ matrix.part }}/4"
+
   site:
     name: site · lint + types + math + contracts + build
-    needs: [site-tools, site-pages]
+    needs: [site-tools, site-pages, site-rehearsal]
     # Without it a red job above leaves this one skipped, and branch protection
     # counts a skipped check as passed.
     if: always()
@@ -327,10 +386,14 @@ jobs:
     steps:
       - name: Every job this check stands for passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          RESULTS: ${{ needs.site-tools.result }} ${{ needs.site-pages.result }}
+          REHEARSAL: ${{ needs.site-rehearsal.result }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          echo "$RESULTS"
+          echo "$RESULTS, rehearsal $REHEARSAL"
           [ "$RESULTS" = "success success" ]
+          # Skipped on a refresh's branch and nowhere else.
+          case "$BRANCH" in data/*) [ "$REHEARSAL" = "skipped" ] ;; *) [ "$REHEARSAL" = "success" ] ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

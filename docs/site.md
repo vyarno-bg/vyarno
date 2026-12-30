@@ -110,6 +110,7 @@ site/
 │   ├── check-test-floors.mjs  # no suite got smaller — the only counts there are
 │   ├── tap-by-suite.mjs       # the TAP reporter, plus what each suite file passed
 │   ├── render-parts.mjs       # the browser suites in parts: at once here, a runner each in CI
+│   ├── rehearse.mjs           # a command run over the loan rates in the state they are not in today
 │   ├── find-chromium.mjs      # which browser test:render will use, proved by launching it
 │   ├── check-live-headers.mjs # the deployed origin against _headers, over HTTP
 │   ├── indexnow.mjs           # after a deploy: which pages' words changed, and telling IndexNow
