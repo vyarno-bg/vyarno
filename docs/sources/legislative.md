@@ -288,6 +288,14 @@ unhandled traceback and exit 1 — the one code that says "the code is broken".
 `pipeline/tests/test_refresh_reliability.py` holds both: the exit code, and
 that the fetch retries.
 
+**An act is opened once a run, however many figures cite it.** On 2026-12-30 ДВ
+stalled 11 of the runner's first 21 requests for the full 60 s while the arm
+asked for the same 12 acts 31 times, and the step ran out of its 14 minutes: a
+red run with no exit code, which `stuck.py` can only report as a step of ours.
+`refresh` keeps each page it has read (`dv._material`), across its network
+retries too. The connect is given 10 s of the page's 60, because the stall of
+2026-10-29 was a SYN the firewall never answered.
+
 Nothing about the published payload changes while this fails. `payroll.json`
 carries a 366-day cadence because the table is legislative, so a refused fetch
 leaves the last good payload in place and the freshness check silent. The arm

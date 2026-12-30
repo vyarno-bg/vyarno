@@ -65,6 +65,9 @@ MATERIAL_URL_TEMPLATE = "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat
 # legible against each other.
 RETRIES = 2
 RETRY_WAIT = 3.0
+# The firewall in front of ДВ drops a runner's SYN and never answers it, and a
+# handshake it lets through takes under a second: 10 s to connect, 60 for the page.
+TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 
 # The statutory span, КСО чл. 6, ал. 1, т. 7. Not a sanity guess: a rate
 # outside it is not a surprising figure, it is a parse that has left the rate
@@ -226,7 +229,7 @@ def _get_page(url: str) -> str:
     """
     for attempt in range(RETRIES):
         try:
-            with httpx.Client(timeout=60.0, follow_redirects=True) as client:
+            with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
                 response = client.get(url)
                 response.raise_for_status()
                 return response.text
@@ -251,12 +254,28 @@ def _get_page(url: str) -> str:
     raise AssertionError("retry loop exited without returning or raising")
 
 
+def _material(material_id: int, opened: dict[int, str] | None) -> tuple[str, str]:
+    """A ДВ material's address and its page, asked for once per `opened`.
+
+    An act once printed does not change, and one run cites the same few many
+    times: 31 citations of 12 acts on 2026-12-30, when ДВ stalled every other
+    request for a minute and the step ran out of its 14 on the 22nd.
+    """
+    url = MATERIAL_URL_TEMPLATE.format(material_id=material_id)
+    if opened is None:
+        return url, _get_page(url)
+    if material_id not in opened:
+        opened[material_id] = _get_page(url)
+    return url, opened[material_id]
+
+
 def fetch_tzpb_appendix(
     material_id: int,
     appendix: str,
     *,
     expect_issue: int,
     expect_date: str,
+    opened: dict[int, str] | None = None,
 ) -> dict[str, Any]:
     """Fetch one ЗБДОО ТЗПБ appendix from ДВ, with its citation verified.
 
@@ -266,14 +285,14 @@ def fetch_tzpb_appendix(
         appendix: the heading to read, e.g. «Приложение № 2А към чл. 14, т. 2».
         expect_issue: the ДВ issue the caller's entry cites.
         expect_date: that issue's date, ISO.
+        opened: the pages this run has read, by `idMat` (`_material`).
 
     Raises:
         httpx.HTTPError on network/TLS failure (caller exits 4).
         ValueError when the document is not the act the entry describes, or
             the table does not parse whole.
     """
-    url = MATERIAL_URL_TEMPLATE.format(material_id=material_id)
-    page = _get_page(url)
+    url, page = _material(material_id, opened)
 
     issue, issued_on = parse_issue(page)
     if (issue, issued_on) != (expect_issue, expect_date):
@@ -300,6 +319,7 @@ def fetch_provision(
     expect_issue: int,
     expect_date: str,
     quote: str,
+    opened: dict[int, str] | None = None,
 ) -> dict[str, Any]:
     """Open one ДВ material and prove a transcribed figure is printed in it.
 
@@ -314,8 +334,7 @@ def fetch_provision(
         httpx.HTTPError on network/TLS failure (caller exits 4).
         ValueError when the material is another issue, or does not say it.
     """
-    url = MATERIAL_URL_TEMPLATE.format(material_id=material_id)
-    page = _get_page(url)
+    url, page = _material(material_id, opened)
 
     issue, issued_on = parse_issue(page)
     if (issue, issued_on) != (expect_issue, expect_date):

@@ -753,6 +753,7 @@ def refresh(
     """Pull latest observations, validate, write /data/published/*.json."""
     out.mkdir(parents=True, exist_ok=True)
     as_of = clock.today()
+    dv_pages: dict[int, str] = {}
     arms: list[tuple[str, Callable[[], None]]] = [
         ("hicp", lambda: _refresh_hicp(out, geo, since_year, skip_link_check, as_of)),
         ("unemployment", lambda: _refresh_unemployment(out, geo, as_of)),
@@ -762,7 +763,7 @@ def refresh(
         ("region-salary", lambda: _refresh_region_salary(out, as_of)),
         ("sector-salary", lambda: _refresh_sector_salary(out, as_of)),
         ("salary-dist", lambda: _refresh_salary_dist(out, as_of)),
-        ("payroll", lambda: _refresh_payroll(out, as_of)),
+        ("payroll", lambda: _refresh_payroll(out, as_of, dv_pages)),
         ("house-market", lambda: _refresh_house_market(out, geo, skip_link_check, as_of)),
         ("nsi-housing", lambda: _refresh_nsi_housing(out, as_of)),
         ("eu-compare", lambda: _refresh_eu_compare(out, skip_link_check, as_of)),
@@ -1607,7 +1608,7 @@ def _refresh_salary_dist(out: Path, as_of: date) -> None:
     )
 
 
-def _refresh_payroll(out: Path, as_of: date) -> None:
+def _refresh_payroll(out: Path, as_of: date, opened: dict[int, str] | None = None) -> None:
     """Build payroll.json and the two law files beside it from their dated tables and ДВ.
 
     Most BG payroll parameters (contribution rates both sides, flat tax, max
@@ -1628,6 +1629,9 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
     three a year apart.
     """
     click.echo("→ building payroll.json (BG payroll parameters)...")
+    # The ДВ pages already read, which `refresh` keeps across its network
+    # retries: a second attempt asks only for what the first did not get.
+    opened = {} if opened is None else opened
 
     def from_dv(what: str, fetch: Callable[[], dict]) -> dict:
         try:
@@ -1657,6 +1661,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
                 citation["appendix"],
                 expect_issue=citation["gazette_issue"],
                 expect_date=citation["gazette_date"].isoformat(),
+                opened=opened,
             ),
         )
         click.echo(f"  read {len(got['activities'])} economic activities")
@@ -1682,6 +1687,7 @@ def _refresh_payroll(out: Path, as_of: date) -> None:
                 expect_issue=cite["gazette_issue"],
                 expect_date=cite["gazette_date"].isoformat(),
                 quote=cite["quote"],
+                opened=opened,
             ),
         )
 
