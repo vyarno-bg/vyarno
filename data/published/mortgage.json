@@ -1,6 +1,6 @@
 {
-  "as_of": "2026-12-27",
-  "first_read": "2026-12-03",
+  "as_of": "2026-12-30",
+  "first_read": "2026-12-30",
   "schema_version": "4.2",
   "source": "ecb+bnb",
   "source_url": "https://data-api.ecb.europa.eu/service/data/MIR/M.BG.B.A2C.A.R.A.2250.EUR.N?format=jsondata&startPeriod=2020-01",
@@ -316,7 +316,16 @@
         "monthly_moves_larger": 0
       }
     },
-    "early": null,
+    "early": {
+      "source": "bnb",
+      "dataset": "s_ir_loan_nbf_hh_bg.xlsx, sheet LOAN_NBF_HH, Жилищни кредити × в евро",
+      "source_url": "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_download/s_ir_loan_nbf_hh_bg.xlsx",
+      "ref_period": "2026-11",
+      "value_pct": 2.4049,
+      "series_by_period": {
+        "2026-11": 2.4049
+      }
+    },
     "currency": "EUR",
     "currency_history": "BGN through 2025-12, EUR from 2026-01 (BG adopted the euro on 2026-01-01)",
     "methodology_change": "Bulgaria adopted the euro on 2026-01-01. Before then CURRENCY_TRANS=EUR counted only the home loans DENOMINATED in euro, 14.4% of new lending in 2025-12, and BGN counted the rest. The rate and the APRC here are each the BGN key through 2025-12 spliced with the EUR key from 2026-01, the currency of the day, so their months through 2025-12 describe the lev loans alone; the volume adds the two keys up and describes every loan. Reading the EUR key alone across the changeover would report that euro slice as the national mortgage market. How far each series steps at the join, against the median of its own month-to-month moves, is in the `splice` beside it."
