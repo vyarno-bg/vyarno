@@ -1,14 +1,14 @@
 {
-  "as_of": "2026-12-22",
-  "first_read": "2026-12-22",
+  "as_of": "2027-01-01",
+  "first_read": "2027-01-01",
   "schema_version": "1.0",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
   "payload_name": "payroll_benefits",
   "bgn_per_eur": 1.95583,
-  "effective_year": 2026,
-  "effective_from": "2026-01-01",
-  "effective_to": "2026-12-31",
+  "effective_year": 2027,
+  "effective_from": "2027-01-01",
+  "effective_to": "2027-12-31",
   "sick": {
     "insured_months": 6,
     "employer_days": 2,
@@ -22,10 +22,10 @@
     "average_months": 24,
     "days": 410,
     "days_before_birth": 45,
-    "return_rate": 0.5,
+    "return_rate": 0.75,
     "father_days": 15,
     "father_insured_months": 6,
-    "child_care_month_eur": 398.81
+    "child_care_month_eur": 450.0
   },
   "unemployment": {
     "insured_months": 12,
@@ -58,77 +58,14 @@
     ],
     "reduced_months": 4,
     "repeat_within_years": 3,
-    "day_min_eur": 9.21,
-    "day_max_eur": 54.78
+    "day_min_eur": 13.0,
+    "day_max_eur": 60.76
   },
   "amounts_source": {
-    "provision": "ЗБДОО 2026 чл. 11 и 12",
-    "gazette_issue": 68,
-    "gazette_date": "2026-07-28",
-    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982"
-  },
-  "next": {
-    "effective_year": 2027,
-    "effective_from": "2027-01-01",
-    "effective_to": "2027-12-31",
-    "sick": {
-      "insured_months": 6,
-      "employer_days": 2,
-      "employer_rate": 0.7,
-      "rate": 0.8,
-      "average_months": 18
-    },
-    "maternity": {
-      "insured_months": 12,
-      "rate": 0.9,
-      "average_months": 24,
-      "days": 410,
-      "days_before_birth": 45,
-      "return_rate": 0.75,
-      "father_days": 15,
-      "father_insured_months": 6,
-      "child_care_month_eur": 450.0
-    },
-    "unemployment": {
-      "insured_months": 12,
-      "insured_within_months": 18,
-      "register_working_days": 7,
-      "apply_months": 3,
-      "rate": 0.6,
-      "average_months": 24,
-      "duration": [
-        {
-          "up_to_years": 3,
-          "months": 4
-        },
-        {
-          "up_to_years": 7,
-          "months": 6
-        },
-        {
-          "up_to_years": 11,
-          "months": 8
-        },
-        {
-          "up_to_years": 15,
-          "months": 10
-        },
-        {
-          "up_to_years": null,
-          "months": 12
-        }
-      ],
-      "reduced_months": 4,
-      "repeat_within_years": 3,
-      "day_min_eur": 13.0,
-      "day_max_eur": 60.76
-    },
-    "amounts_source": {
-      "provision": "ЗБДОО 2027 чл. 11, чл. 12 и § 5",
-      "gazette_issue": 115,
-      "gazette_date": "2026-12-22",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405"
-    }
+    "provision": "ЗБДОО 2027 чл. 11, чл. 12 и § 5",
+    "gazette_issue": 115,
+    "gazette_date": "2026-12-22",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405"
   },
   "sources": {
     "sick": [
@@ -258,7 +195,19 @@
     "2027-09": 20,
     "2027-10": 21,
     "2027-11": 22,
-    "2027-12": 20
+    "2027-12": 20,
+    "2028-01": 20,
+    "2028-02": 21,
+    "2028-03": 22,
+    "2028-04": 18,
+    "2028-05": 20,
+    "2028-06": 22,
+    "2028-07": 21,
+    "2028-08": 23,
+    "2028-09": 19,
+    "2028-10": 22,
+    "2028-11": 22,
+    "2028-12": 18
   },
   "notes": "What НОИ pay for sick leave, maternity and unemployment, for an employee on an employment contract. Percentages, day counts and waiting periods are КСО's; the daily limits on unemployment benefit and the monthly amount for a child up to two are set each year by ЗБДОО. `pay_steps` carries the monthly ceiling on insurable income, the personal contributions and the tax each month of an average is read under, and `working_days_by_month` the calendar's working days under КТ чл. 154. Transcribed from the acts in pipeline/src/vyarno_pipeline/benefits.py; there is no machine-readable feed."
 }
