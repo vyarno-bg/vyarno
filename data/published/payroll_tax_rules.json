@@ -1,42 +1,25 @@
 {
-  "as_of": "2026-12-22",
-  "first_read": "2026-12-22",
+  "as_of": "2027-01-01",
+  "first_read": "2027-01-01",
   "schema_version": "1.0",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
   "payload_name": "payroll_tax_rules",
   "bgn_per_eur": 1.95583,
-  "effective_year": 2026,
-  "effective_from": "2026-08-01",
-  "effective_to": "2026-12-31",
+  "effective_year": 2027,
+  "effective_from": "2027-01-01",
+  "effective_to": "2027-12-31",
   "expenses_rate": 0.25,
   "civil_person_rate": 0.1198,
   "civil_payer_rate": 0.1582,
   "self_employed_rate": 0.278,
   "self_employed_sickness_rate": 0.035,
-  "self_employed_min_eur": 620.2,
+  "self_employed_min_eur": 660.0,
   "amounts_source": {
-    "provision": "ЗБДОО 2026 чл. 9, т. 2, б. „б“",
-    "gazette_issue": 68,
-    "gazette_date": "2026-07-28",
-    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982"
-  },
-  "next": {
-    "effective_year": 2027,
-    "effective_from": "2027-01-01",
-    "effective_to": "2027-12-31",
-    "expenses_rate": 0.25,
-    "civil_person_rate": 0.1198,
-    "civil_payer_rate": 0.1582,
-    "self_employed_rate": 0.278,
-    "self_employed_sickness_rate": 0.035,
-    "self_employed_min_eur": 660.0,
-    "amounts_source": {
-      "provision": "ЗБДОО 2027 чл. 9, т. 2",
-      "gazette_issue": 115,
-      "gazette_date": "2026-12-22",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405"
-    }
+    "provision": "ЗБДОО 2027 чл. 9, т. 2",
+    "gazette_issue": 115,
+    "gazette_date": "2026-12-22",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405"
   },
   "child_relief": {
     "income_tax_rate": 0.1,
@@ -191,17 +174,6 @@
     }
   },
   "disability_relief": [
-    {
-      "from_income_year": 2008,
-      "year_eur": 4049.43,
-      "month_eur": 337.45,
-      "source": {
-        "provision": "ЗДДФЛ чл. 18",
-        "gazette_issue": 113,
-        "gazette_date": "2007-12-28",
-        "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611"
-      }
-    },
     {
       "from_income_year": 2027,
       "year_eur": 5280.0,

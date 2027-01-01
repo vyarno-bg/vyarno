@@ -1,14 +1,14 @@
 {
-  "as_of": "2026-12-22",
-  "first_read": "2026-12-22",
+  "as_of": "2027-01-01",
+  "first_read": "2027-01-01",
   "schema_version": "1.0",
   "source": "legislation",
   "source_url": "https://dv.parliament.bg/",
-  "gazette_issue": 68,
-  "gazette_date": "2026-07-28",
+  "gazette_issue": 115,
+  "gazette_date": "2026-12-22",
   "payload_name": "payroll",
-  "effective_year": 2026,
-  "effective_from": "2026-08-01",
+  "effective_year": 2027,
+  "effective_from": "2027-01-01",
   "bgn_per_eur": 1.95583,
   "employee_contrib_rates": {
     "pension": 0.0658,
@@ -30,18 +30,18 @@
     "min": 0.004,
     "max": 0.011,
     "classification": "КИД-2025",
-    "appendix": "Приложение № 2А към чл. 14, т. 2",
-    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982",
-    "gazette_issue": 68,
-    "gazette_date": "2026-07-28",
+    "appendix": "Приложение № 2 към чл. 14",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405",
+    "gazette_issue": 115,
+    "gazette_date": "2026-12-22",
     "section_classification": "КИД-2008",
     "by_nsi_section": {
       "Agriculture,forestry and fishing": {
-        "min": 0.007,
+        "min": 0.009,
         "max": 0.011
       },
       "Mining and quarrying": {
-        "min": 0.007,
+        "min": 0.004,
         "max": 0.011
       },
       "Manufacturing": {
@@ -62,7 +62,7 @@
       },
       "Wholesale and retail trade;repair of motor vehicles and motorcycles": {
         "min": 0.005,
-        "max": 0.005
+        "max": 0.007
       },
       "Transportation and storage": {
         "min": 0.007,
@@ -89,7 +89,7 @@
         "max": 0.005
       },
       "Administrative and support service activities": {
-        "min": 0.005,
+        "min": 0.004,
         "max": 0.011
       },
       "Public administration and defence;compulsory social security": {
@@ -115,21 +115,21 @@
     }
   },
   "income_tax_rate": 0.1,
-  "max_insurable_income_eur": 2300.0,
-  "max_insurable_income_bgn": 4498.41,
+  "max_insurable_income_eur": 2400.0,
+  "max_insurable_income_bgn": 4693.99,
   "max_insurable_income_source": {
-    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=244982",
-    "provision": "ЗБДОО 2026 чл. 9, т. 2, б. „в“",
-    "gazette_issue": 68,
-    "gazette_date": "2026-07-28"
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405",
+    "provision": "ЗБДОО 2027 чл. 9, т. 3",
+    "gazette_issue": 115,
+    "gazette_date": "2026-12-22"
   },
-  "min_wage_gross_eur": 620.2,
-  "min_wage_gross_bgn": 1213.0,
+  "min_wage_gross_eur": 660.0,
+  "min_wage_gross_bgn": 1290.85,
   "min_wage_gross_source": {
-    "provision": "ПМС № 243 от 13.11.2025 г., член единствен, ал. 1",
-    "gazette_issue": 98,
-    "gazette_date": "2025-11-18",
-    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=238961"
+    "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
+    "gazette_issue": 100,
+    "gazette_date": "2026-11-03",
+    "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238"
   },
   "income_tax_rate_source": {
     "provision": "ЗДДФЛ чл. 48, ал. 1",
@@ -137,150 +137,6 @@
     "gazette_date": "2007-12-28",
     "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611"
   },
-  "scheduled_changes": [
-    {
-      "field": "min_wage_gross",
-      "value_eur": 660.0,
-      "effective_from": "2027-01-01",
-      "note": "The statutory minimum monthly wage rises from €620.20 to €660 on 2027-01-01 (hourly €3.98), under Council of Ministers Decree No 235 of 2026-10-29 on the basis of Labour Code art. 244, promulgated in ДВ бр. 100 of 2026-11-03.",
-      "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
-      "gazette_issue": 100,
-      "gazette_date": "2026-11-03",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238"
-    }
-  ],
-  "next": {
-    "gazette_issue": 115,
-    "gazette_date": "2026-12-22",
-    "effective_year": 2027,
-    "effective_from": "2027-01-01",
-    "employee_contrib_rates": {
-      "pension": 0.0658,
-      "pension2": 0.022,
-      "sickness_maternity": 0.014,
-      "unemployment": 0.004,
-      "health": 0.032,
-      "total": 0.1378
-    },
-    "employer_contrib_rates": {
-      "pension": 0.0822,
-      "pension2": 0.028,
-      "sickness_maternity": 0.021,
-      "unemployment": 0.006,
-      "health": 0.048,
-      "total": 0.1852
-    },
-    "work_accident": {
-      "min": 0.004,
-      "max": 0.011,
-      "classification": "КИД-2025",
-      "appendix": "Приложение № 2 към чл. 14",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405",
-      "gazette_issue": 115,
-      "gazette_date": "2026-12-22",
-      "section_classification": "КИД-2008",
-      "by_nsi_section": {
-        "Agriculture,forestry and fishing": {
-          "min": 0.009,
-          "max": 0.011
-        },
-        "Mining and quarrying": {
-          "min": 0.004,
-          "max": 0.011
-        },
-        "Manufacturing": {
-          "min": 0.005,
-          "max": 0.011
-        },
-        "Electricity,gas,steam and air conditioning supply": {
-          "min": 0.009,
-          "max": 0.009
-        },
-        "Water supply,sewerage,waste management and remediation activities": {
-          "min": 0.009,
-          "max": 0.011
-        },
-        "Construction": {
-          "min": 0.011,
-          "max": 0.011
-        },
-        "Wholesale and retail trade;repair of motor vehicles and motorcycles": {
-          "min": 0.005,
-          "max": 0.007
-        },
-        "Transportation and storage": {
-          "min": 0.007,
-          "max": 0.011
-        },
-        "Accommodation and food service activities": {
-          "min": 0.005,
-          "max": 0.005
-        },
-        "Information and communication": {
-          "min": 0.004,
-          "max": 0.007
-        },
-        "Financial and insurance activities": {
-          "min": 0.004,
-          "max": 0.004
-        },
-        "Real estate activities": {
-          "min": 0.011,
-          "max": 0.011
-        },
-        "Professional,scientific and technical activities": {
-          "min": 0.004,
-          "max": 0.005
-        },
-        "Administrative and support service activities": {
-          "min": 0.004,
-          "max": 0.011
-        },
-        "Public administration and defence;compulsory social security": {
-          "min": 0.007,
-          "max": 0.007
-        },
-        "Education": {
-          "min": 0.005,
-          "max": 0.005
-        },
-        "Human health and social work activities": {
-          "min": 0.005,
-          "max": 0.005
-        },
-        "Arts,entertainment and recreation": {
-          "min": 0.005,
-          "max": 0.007
-        },
-        "Other service activities": {
-          "min": 0.004,
-          "max": 0.005
-        }
-      }
-    },
-    "income_tax_rate": 0.1,
-    "max_insurable_income_eur": 2400.0,
-    "max_insurable_income_bgn": 4693.99,
-    "max_insurable_income_source": {
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=248405",
-      "provision": "ЗБДОО 2027 чл. 9, т. 3",
-      "gazette_issue": 115,
-      "gazette_date": "2026-12-22"
-    },
-    "min_wage_gross_eur": 660.0,
-    "min_wage_gross_bgn": 1290.85,
-    "min_wage_gross_source": {
-      "provision": "ПМС № 235 от 29.10.2026 г., член единствен, ал. 1",
-      "gazette_issue": 100,
-      "gazette_date": "2026-11-03",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=247238"
-    },
-    "income_tax_rate_source": {
-      "provision": "ЗДДФЛ чл. 48, ал. 1",
-      "gazette_issue": 113,
-      "gazette_date": "2007-12-28",
-      "source_url": "https://dv.parliament.bg/DVWeb/showMaterialDV.jsp?idMat=4611"
-    }
-  },
-  "notes": "Bulgarian payroll parameters for employee net-pay math (effective 2026). Employee social contributions total 13.78% (III категория труд, born after 1959) plus a 10% flat income tax; social contributions are capped at the maximum insurable income (the income-tax base is NOT capped). The employer pays a further 18.52% on the same capped base, and that total EXCLUDES ТЗПБ, which is set per economic activity and published under `work_accident` as a range. Legislative constants — there is no machine-readable feed; maintained as a dated table in pipeline/src/vyarno_pipeline/payroll.py, except the ТЗПБ table, which is read from Държавен вестник. State Social Insurance Budget Act 2026 (ЗБДОО 2026), adopted by the National Assembly on 2026-07-22, promulgated in ДВ бр. 68 of 2026-07-28 and in force 2026-08-01: the maximum insurable income rises to €2300 for all insured persons. The five employee contribution rates, the 10% flat tax and the €620.20 minimum wage are unchanged from 2026-01-01."
+  "scheduled_changes": [],
+  "notes": "Bulgarian payroll parameters for employee net-pay math (effective 2027). Employee social contributions total 13.78% (III категория труд, born after 1959) plus a 10% flat income tax; social contributions are capped at the maximum insurable income (the income-tax base is NOT capped). The employer pays a further 18.52% on the same capped base, and that total EXCLUDES ТЗПБ, which is set per economic activity and published under `work_accident` as a range. Legislative constants — there is no machine-readable feed; maintained as a dated table in pipeline/src/vyarno_pipeline/payroll.py, except the ТЗПБ table, which is read from Държавен вестник. State Social Insurance Budget Act 2027 (ЗБДОО 2027), adopted by the National Assembly on 2026-12-09, promulgated in ДВ бр. 115 of 2026-12-22 and in force 2027-01-01: the maximum insurable income rises to €2400. The minimum wage rises to €660 under Council of Ministers Decree No 235 of 2026-10-29. The five employee contribution rates and the 10% flat tax are unchanged; the 8% health contribution is restated by ЗБНЗОК 2027, чл. 2, in the same issue."
 }
